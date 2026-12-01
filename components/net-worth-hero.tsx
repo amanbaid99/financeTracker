@@ -1,6 +1,7 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
-import { formatINR, formatINRCompact } from "@/lib/format";
+import { formatDate, formatINR, formatINRCompact } from "@/lib/format";
+import type { NetWorthChange } from "@/lib/home";
 
 /** "−₹1,79,483" for a negative amount. */
 const signed = (n: number) => `${n < 0 ? "−" : ""}${formatINR(Math.abs(n))}`;
@@ -16,6 +17,7 @@ export function NetWorthHero({
   href,
   debtLine,
   hideTitle = false,
+  change = null,
 }: {
   own: number;
   owe: number;
@@ -27,6 +29,8 @@ export function NetWorthHero({
   debtLine?: string | null;
   /** Leave out the "Net worth" label when the page title already says it. */
   hideTitle?: boolean;
+  /** Change since about a month ago, from recorded updates. */
+  change?: NetWorthChange | null;
 }) {
   const total = own + owe;
   // Keep a sliver of each side visible so a small amount still shows.
@@ -46,6 +50,19 @@ export function NetWorthHero({
       <p className="tabular mt-1 break-words text-[2.5rem] font-semibold leading-none tracking-tight">
         {signed(own - owe)}
       </p>
+      {change && (
+        <p className="tabular mt-3 inline-flex items-center gap-1.5 rounded-full bg-hero-chip px-3 py-1 text-xs font-medium">
+          {change.amount > 0 ? (
+            <TrendingUp className="size-3.5 text-hero-accent" aria-hidden />
+          ) : (
+            <TrendingDown className="size-3.5 text-hero-danger" aria-hidden />
+          )}
+          <span>
+            {change.amount > 0 ? "Up" : "Down"} {formatINR(Math.abs(change.amount))} since{" "}
+            {formatDate(change.since).replace(/ \d{4}$/, "")}
+          </span>
+        </p>
+      )}
       <div className="mt-7 space-y-2.5">
         <div className="flex h-3 gap-1" aria-hidden>
           {own > 0 || !owe ? (

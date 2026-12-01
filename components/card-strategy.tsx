@@ -33,7 +33,7 @@ export function CardStrategy({ cards }: { cards: Card[] }) {
       aria-label="Card strategy"
       className="overflow-hidden rounded-2xl border border-primary/15 bg-card shadow-sm"
     >
-      <details className="group/strategy">
+      <details id="card-cheat-sheet" className="group/strategy scroll-mt-16">
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 bg-primary-soft/50 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
           <Compass className="size-4 text-primary" aria-hidden />
           <h2 className="flex-1">Which card to use</h2>

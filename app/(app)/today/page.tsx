@@ -14,6 +14,7 @@ import {
   loadCurrentNetWorth,
   loadBudget,
   loadGoals,
+  loadNetWorthHistory,
   loadSnapshot,
 } from "@/lib/data";
 import {
@@ -21,6 +22,7 @@ import {
   cardMilestones,
   emergencyMonths,
   homeStatus,
+  netWorthChange,
   thisMonth,
   upcomingPayments,
 } from "@/lib/home";
@@ -73,6 +75,7 @@ export default async function HomePage() {
     loadBudget(),
   ]);
   const today = g.today;
+  const change = netWorthChange(await loadNetWorthHistory(today), today);
   const snoozes = (snapshot.settings?.update_snoozes ?? {}) as Record<
     string,
     unknown
@@ -136,6 +139,7 @@ export default async function HomePage() {
         owe={worth.liabilities}
         href="/assets"
         debtLine={debtLine(loans, today)}
+        change={change}
       />
       <HomeStatus
         tone={status.tone}

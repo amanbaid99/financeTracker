@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardMilestones, focusGoals } from "@/lib/home";
+import { cardMilestones, focusGoals, netWorthChange } from "@/lib/home";
 import type { TrackedGoal } from "@/lib/tracker";
 import type { Card, Milestone } from "@/lib/cards";
 import type { Loan } from "@/lib/loans";
@@ -44,5 +44,21 @@ describe("Home focus", () => {
     const [result] = cardMilestones([card([milestone("target", null)], 2000)], [loan], today);
     expect(result.state.spentNow).toBe(1000);
     expect(result.state.remaining).toBe(9000);
+  });
+});
+
+describe("net worth change", () => {
+  const row = (day: string, assets: number, liabilities = 0) => ({ day, assets, liabilities });
+  it("compares with the last record on or before a month ago", () => {
+    const rows = [row("2026-10-01", 100000), row("2026-10-15", 110000, 5000), row("2026-11-10", 150000, 5000)];
+    expect(netWorthChange(rows, "2026-11-18")).toEqual({ amount: 40000, since: "2026-10-15" });
+  });
+  it("uses the oldest record when history is shorter than a month but at least a week old", () => {
+    expect(netWorthChange([row("2026-11-05", 100000), row("2026-11-17", 90000)], "2026-11-18")).toEqual({ amount: -10000, since: "2026-11-05" });
+    expect(netWorthChange([row("2026-11-15", 100000), row("2026-11-17", 90000)], "2026-11-18")).toBeNull();
+  });
+  it("shows nothing with one record or no change", () => {
+    expect(netWorthChange([row("2026-10-01", 100000)], "2026-11-18")).toBeNull();
+    expect(netWorthChange([row("2026-10-01", 100000), row("2026-11-01", 100000)], "2026-11-18")).toBeNull();
   });
 });

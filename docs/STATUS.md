@@ -1,5 +1,14 @@
 # Status
 
+## Five references from the owner's UI picks, 1 Dec 2026
+
+- Home: the net worth card shows "Up/Down ₹X since <date>" from `net_worth_history` (`loadNetWorthHistory`, `netWorthChange` in lib/home.ts): latest record against the last one on or before a month ago, or the oldest if at least a week old. History records only change when holdings or loans are saved, so the chip follows recorded updates.
+- Budget: `BudgetHero` (components/budget-hero.tsx) is a dark card "For you this month" with Personal spending, about ₹X a day, and "How this is worked out" (take-home, fixed costs and EMIs, Save & invest, anything not given a place). `DueThisMonth` lists EMIs, unpaid card bills with a due date and bills fund payments from today to month end (`lib/due-this-month.ts`), with a total.
+- Goals: `GoalsSummary` dark card, "Saved across N goals" and "₹X a month going in" (Budget SIPs when planned, else holding SIPs).
+- Cards: each card is drawn as a card face (`lib/card-face.ts`: SBI/PhonePe navy, Amazon/ICICI black, Millennia light blue, HSBC/TravelOne grey, others the dark hero look) in a swipeable row; tapping selects it (`aria-pressed`) and its details show below: round Log bill, Milestone, Edit card and Cheat sheet (opens and scrolls to "Which card to use" when it has rows), milestones, statements and lounges. The cheat sheet moved below the details.
+
+Verification: lint, typecheck, unit tests (new due-this-month and net worth change cases), Python tests, full e2e pass. Checked at 375px with sample data for four cards.
+
 ## One planner, 1 Dec 2026
 
 All goal numbers now come from the tracker. New `lib/goal-split.ts`: `goalShort` (shortfall at the deadline at today's pace, bills funds use their own short), `goalNeed` (monthly: Required minus Budget SIPs or holding SIPs; once: today's amount that closes the shortfall; both rounded up to ₹500) and `splitAmount` (Goals order, each up to its need, with left over and still short).

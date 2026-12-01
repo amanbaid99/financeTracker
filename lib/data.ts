@@ -12,7 +12,7 @@ import { cache } from "react";
 import type { Card, Period } from "@/lib/cards";
 import { budget, type Cost, type Income } from "@/lib/budget";
 import { loanInput, loanView, type Loan, type LoanType } from "@/lib/loans";
-import { todayIST } from "@/lib/dates";
+import { addMonths, todayIST } from "@/lib/dates";
 import { PRIVACY_VERSION } from "@/lib/legal";
 import type { Database, Tables } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -532,6 +532,30 @@ export const loadBudget = cache(async () => {
   };
 });
 
+
+/** Net worth history rows from about five weeks back, for the change chip. */
+export const loadNetWorthHistory = cache(async (today: string) => {
+  const { supabase, user } = await requireUser();
+  const from = addMonths(today, -2);
+  const [recent, oldest] = await Promise.all([
+    supabase
+      .from("net_worth_history")
+      .select("day,assets,liabilities")
+      .eq("user_id", user.id)
+      .gte("day", from)
+      .order("day", { ascending: true }),
+    supabase
+      .from("net_worth_history")
+      .select("day,assets,liabilities")
+      .eq("user_id", user.id)
+      .order("day", { ascending: true })
+      .limit(1),
+  ]);
+  // History is a nice-to-have: without it the chip just doesn't show.
+  if (recent.error || oldest.error) return [];
+  const rows = [...(oldest.data ?? []), ...(recent.data ?? [])];
+  return rows.filter((r, i) => rows.findIndex((x) => x.day === r.day) === i);
+});
 
 /** Current balances only. No performance history or market-price fetch. */
 export const loadCurrentNetWorth = cache(async () => {

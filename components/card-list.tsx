@@ -4,7 +4,7 @@ import { SimpleCardSheet } from "@/components/simple-card-sheet";
 import { CardStrategy } from "@/components/card-strategy";
 import { CardLounges } from "@/components/card-lounges";
 
-import { Check, ChevronDown, CreditCard, Pencil, Plus } from "lucide-react";
+import { Check, Compass, CreditCard, Pencil, Plus, Target } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 import { useDayRefresh } from "@/components/use-day-refresh";
@@ -16,6 +16,7 @@ import { Input, Select } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import {
   cardsForMilestones,
+  headlineMilestone,
   milestoneState,
   PERIOD_LABELS,
   type Bill,
@@ -34,6 +35,8 @@ import { formatDate, formatINR } from "@/lib/format";
 import { clearParam } from "@/lib/clear-param";
 import { useQuickAction } from "@/components/quick-add";
 import { cn } from "@/lib/utils";
+import { cardFace } from "@/lib/card-face";
+import { cardSpendGuide } from "@/lib/card-strategy";
 
 function useRun(onDone?: (id?: string) => void) {
   const router = useRouter();
@@ -550,6 +553,102 @@ type SheetState =
   | { kind: "pick" }
   | null;
 
+/** A round icon button with a label under it. */
+function RoundAction({
+  icon: Icon,
+  label,
+  onClick,
+  "aria-label": ariaLabel,
+}: {
+  icon: typeof Plus;
+  label: string;
+  onClick: () => void;
+  "aria-label"?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={ariaLabel}
+      className="press flex min-h-11 flex-col items-center gap-1.5 text-xs font-medium"
+    >
+      <span className="inline-flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
+        <Icon className="size-5" aria-hidden />
+      </span>
+      {label}
+    </button>
+  );
+}
+
+/** One card drawn as a card, in its bank's colour, with its next milestone. */
+function CardFace({
+  card,
+  today,
+  selected,
+  onSelect,
+}: {
+  card: Card;
+  today: string;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const states = card.milestones.map((m) => milestoneState(m, today, card));
+  const reached = states.length > 0 && states.every((st) => st.status === "achieved");
+  const next = headlineMilestone(states);
+  const latest = [...card.bills].sort((x, y) => y.month.localeCompare(x.month))[0];
+  return (
+    <button
+      type="button"
+      aria-label={card.label}
+      aria-pressed={selected}
+      onClick={(e) => {
+        onSelect();
+        // Bring the tapped card fully into view, respecting the side gutter.
+        e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
+      }}
+      className={cn(
+        "press flex aspect-[1.7] w-full flex-col justify-between rounded-3xl p-4 text-left shadow-md transition",
+        cardFace(card.label),
+        selected ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : "opacity-80",
+      )}
+    >
+      <span className="flex items-start justify-between gap-2">
+        <span className="min-w-0 break-words text-base font-semibold leading-snug">
+          {card.label}
+        </span>
+        {reached ? (
+          <Check className="size-5 shrink-0" strokeWidth={2.5} aria-hidden />
+        ) : (
+          <CreditCard className="size-5 shrink-0 opacity-70" aria-hidden />
+        )}
+      </span>
+      <span className="block space-y-1.5">
+        {next && !reached ? (
+          <>
+            <span className="flex items-baseline justify-between gap-2 text-xs">
+              <span className="min-w-0 truncate opacity-80">{milestoneLabel(next)}</span>
+              <span className="tabular font-semibold">{Math.round(next.progress * 100)}%</span>
+            </span>
+            <span className="block h-1.5 overflow-hidden rounded-full bg-current/20">
+              <span
+                className="block h-full rounded-full bg-current"
+                style={{ width: `${Math.max(2, next.progress * 100)}%` }}
+              />
+            </span>
+          </>
+        ) : (
+          <span className="block text-xs opacity-80">
+            {reached ? "✓ All reached" : "No milestones yet"}
+          </span>
+        )}
+        <span className="block text-xs opacity-70">
+          {latest ? `Last statement: ${monthLabel(latest.month)}` : "No statements logged"}
+        </span>
+      </span>
+    </button>
+  );
+}
+
 export function CardList({
   cards,
   today,
@@ -626,7 +725,6 @@ export function CardList({
           </Button>
         )}
       </header>
-      <CardStrategy cards={cards} />
       {cards.length === 0 ? (
         <div className="space-y-2 rounded-2xl border bg-card p-6 text-center">
           <CreditCard className="mx-auto size-8 text-primary" aria-hidden />
@@ -647,177 +745,142 @@ export function CardList({
           </Button>
         </div>
       ) : (
-        <ul className="space-y-3">
-          {cardsForMilestones(cards, today).map((c) => {
-            const states = c.milestones.map((m) => milestoneState(m, today, c));
-            const allReached =
-              states.length > 0 && states.every((s) => s.status === "achieved");
-            const latest = [...c.bills].sort((x, y) =>
-              y.month.localeCompare(x.month),
-            )[0];
-            const isOpen = open === c.id;
-            return (
-              <li
-                key={c.id}
-                data-card-id={c.id}
-                className={cn(
-                  "overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm",
-                  isOpen && "border-primary/40",
-                )}
+        (() => {
+          const ordered = cardsForMilestones(cards, today);
+          const c = ordered.find((x) => x.id === open) ?? ordered[0];
+          const states = c.milestones.map((m) => milestoneState(m, today, c));
+          const allReached =
+            states.length > 0 && states.every((st) => st.status === "achieved");
+          const hasCheatSheet = cardSpendGuide(cards).some((g) => g.rows.length);
+          return (
+            <>
+              {/* Your cards as cards: swipe and tap one to see it below. */}
+              <ul
+                aria-label="Your cards"
+                className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
-                {/* The whole header opens the card (the name's button covers it). */}
-                <div className="relative bg-gradient-to-br from-primary-soft/40 to-card p-4">
-                  <div className="flex items-start gap-3">
-                    <span
-                      className={cn(
-                        "inline-flex size-9 shrink-0 items-center justify-center rounded-2xl",
-                        allReached
-                          ? "bg-success-soft text-success"
-                          : "bg-primary-soft text-primary",
-                      )}
-                      aria-hidden
-                    >
-                      {allReached ? (
-                        <Check className="size-5" strokeWidth={2.5} />
-                      ) : (
-                        <CreditCard className="size-5" />
-                      )}
-                    </span>
-                    <div className="min-w-0 flex-1 pt-1">
-                      <button
-                        type="button"
-                        aria-expanded={isOpen}
-                        onClick={() => setOpen(isOpen ? null : c.id)}
-                        className="block w-full break-words text-left text-base font-semibold leading-snug after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary"
-                      >
-                        {c.label}
-                      </button>
-                      {allReached && (
-                        <p className="mt-0.5 text-xs font-medium text-success">
-                          {states.length === 1
-                            ? "Milestone reached"
-                            : `All ${states.length} milestones reached`}
-                        </p>
-                      )}
-                    </div>
-                    <ChevronDown
-                      className={cn(
-                        "mt-1 size-4 shrink-0 text-muted-foreground transition-transform",
-                        isOpen && "rotate-180",
-                      )}
-                      aria-hidden
-                    />
-                  </div>
-                  <div className="mt-1 flex items-center justify-between gap-3">
-                    {!isOpen ? (
-                      <p className="min-w-0 text-xs text-muted-foreground">
-                        {latest
-                          ? `Last statement: ${monthLabel(latest.month)}`
-                          : "No statements logged"}
-                      </p>
-                    ) : (
-                      <span />
+                {ordered.map((card) => (
+                  <li
+                    key={card.id}
+                    data-card-id={card.id}
+                    className={cn(
+                      "shrink-0 snap-start",
+                      ordered.length > 1 ? "w-[82%]" : "w-full",
                     )}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="relative z-10 min-h-11 shrink-0 text-primary"
-                      aria-label={`Log a ${c.label} bill`}
-                      onClick={() =>
-                        setSheet({ kind: "bill", card: c, bill: null })
-                      }
-                    >
-                      <Plus className="size-4" />
-                      Log bill
-                    </Button>
-                  </div>
+                  >
+                    <CardFace
+                      card={card}
+                      today={today}
+                      selected={card.id === c.id}
+                      onSelect={() => setOpen(card.id)}
+                    />
+                  </li>
+                ))}
+              </ul>
+
+              <section
+                aria-label={`${c.label} details`}
+                className="space-y-4"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1">
+                  <h2 className="break-words text-lg font-semibold">{c.label}</h2>
+                  {allReached && (
+                    <p className="text-xs font-medium text-success">
+                      {states.length === 1
+                        ? "Milestone reached"
+                        : `All ${states.length} milestones reached`}
+                    </p>
+                  )}
+                </div>
+                <div
+                  role="group"
+                  aria-label="Card actions"
+                  className="grid grid-cols-4 gap-2"
+                >
+                  <RoundAction
+                    icon={Plus}
+                    label="Log bill"
+                    aria-label={`Log a ${c.label} bill`}
+                    onClick={() => setSheet({ kind: "bill", card: c, bill: null })}
+                  />
+                  <RoundAction
+                    icon={Target}
+                    label="Milestone"
+                    aria-label="Add milestone"
+                    onClick={() =>
+                      setSheet({ kind: "milestone", cardId: c.id, milestone: null })
+                    }
+                  />
+                  <RoundAction
+                    icon={Pencil}
+                    label="Edit card"
+                    onClick={() => setSheet({ kind: "card", card: c })}
+                  />
+                  {hasCheatSheet && (
+                    <RoundAction
+                      icon={Compass}
+                      label="Cheat sheet"
+                      onClick={() => {
+                        const d = document.getElementById("card-cheat-sheet");
+                        if (d instanceof HTMLDetailsElement) {
+                          d.open = true;
+                          d.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }
+                      }}
+                    />
+                  )}
                 </div>
 
-                {/* A card with every milestone reached stays short until opened. */}
-                {((states.length > 0 && !allReached) || isOpen) && (
-                  <section
-                    aria-label={`${c.label} milestones`}
-                    className="border-t border-border/50 px-4 py-1"
-                  >
-                    {states.length > 0 ? (
-                      <ul className="divide-y">
-                        {[...states]
-                          .sort(
-                            (a, b) =>
-                              Number(a.status === "achieved") -
-                              Number(b.status === "achieved"),
-                          )
-                          .map((s) => (
-                            <MilestoneRow
-                              key={s.id}
-                              s={s}
-                              noCardYear={!c.yearStart}
-                              emi={c.emiPerBill}
-                              showDetails={isOpen}
-                              onEdit={() =>
-                                setSheet({
-                                  kind: "milestone",
-                                  cardId: c.id,
-                                  milestone: s,
-                                })
-                              }
-                            />
-                          ))}
-                      </ul>
-                    ) : (
-                      <p className="pb-2 text-sm text-muted-foreground">
-                        No milestones yet. Add one to track a reward.
-                      </p>
-                    )}
+                <section
+                  aria-label={`${c.label} milestones`}
+                  className="surface-card rounded-3xl border border-border/60 bg-card px-4 py-1"
+                >
+                  {states.length > 0 ? (
+                    <ul className="divide-y">
+                      {[...states]
+                        .sort(
+                          (a, b) =>
+                            Number(a.status === "achieved") -
+                            Number(b.status === "achieved"),
+                        )
+                        .map((st) => (
+                          <MilestoneRow
+                            key={st.id}
+                            s={st}
+                            noCardYear={!c.yearStart}
+                            emi={c.emiPerBill}
+                            showDetails
+                            onEdit={() =>
+                              setSheet({
+                                kind: "milestone",
+                                cardId: c.id,
+                                milestone: st,
+                              })
+                            }
+                          />
+                        ))}
+                    </ul>
+                  ) : (
+                    <p className="py-3 text-sm text-muted-foreground">
+                      No milestones yet. Add one to track a reward.
+                    </p>
+                  )}
+                </section>
 
-                  </section>
-                )}
-
-                {isOpen && (
-                  <div className="expand-in space-y-4 border-t px-4 pb-4 pt-2">
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11"
-                        onClick={() =>
-                          setSheet({
-                            kind: "milestone",
-                            cardId: c.id,
-                            milestone: null,
-                          })
-                        }
-                      >
-                        <Plus className="size-4" />
-                        Add milestone
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11"
-                        onClick={() => setSheet({ kind: "card", card: c })}
-                      >
-                        <Pencil className="size-4" />
-                        Edit card
-                      </Button>
-                    </div>
-
-                    <BillsSection
-                      card={c}
-                      onEdit={(b) =>
-                        setSheet({ kind: "bill", card: c, bill: b })
-                      }
-                    />
-
-                    <CardLounges card={c} today={today} />
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                <div className="surface-card space-y-4 rounded-3xl border border-border/60 bg-card px-4 pb-4 pt-2">
+                  <BillsSection
+                    card={c}
+                    onEdit={(b) => setSheet({ kind: "bill", card: c, bill: b })}
+                  />
+                  <CardLounges card={c} today={today} />
+                </div>
+              </section>
+            </>
+          );
+        })()
       )}
+
+      <CardStrategy cards={cards} />
 
       {sheet?.kind === "card" && (
         <SimpleCardSheet

@@ -716,8 +716,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByLabel("Visits",{exact:true}).fill("4");
   await page.getByLabel("Resets",{exact:true}).selectOption("quarter");
   await page.getByRole("button", { name: "Save card",exact:true }).click();
+  // Cards are drawn as cards; the selected one's details show below.
   const cardRow = page.getByRole("button", { name: "Regalia Gold", exact: true });
-  await expect(cardRow).toHaveAttribute("aria-expanded", "true");
+  await expect(cardRow).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("group", { name: "Card actions" })).toBeVisible();
   // A fee waiver milestone: progress comes from the bills you log.
   await page.getByRole("button", { name: "Add milestone" }).click();
   await page.getByRole("button", { name: "+ Annual fee waiver" }).click();
@@ -731,9 +733,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   });
   await expect(feeBar).toHaveAttribute("aria-valuenow", "0");
   await cardRow.click();
-  await expect(cardRow).toHaveAttribute("aria-expanded", "false");
+  await expect(cardRow).toHaveAttribute("aria-pressed", "true");
   await expect(feeBar).toBeVisible();
-  await cardRow.click();
   await expect(
     page.getByText("No bills logged in this period yet"),
   ).toBeVisible();

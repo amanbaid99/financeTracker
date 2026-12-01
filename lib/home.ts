@@ -148,3 +148,32 @@ export function cardBillNudge(
 export function thisMonth(updates: UpdateDue[]): UpdateDue[] {
   return updates.filter((u) => !u.key.startsWith("statement:"));
 }
+
+export interface NetWorthChange {
+  /** Net worth now minus net worth on `since`, from recorded updates. */
+  amount: number;
+  since: string;
+}
+
+/**
+ * Change in net worth over about a month, from the daily history the
+ * database keeps when holdings or loans are updated. Uses the latest record
+ * on or before a month ago, or the oldest one if it's at least a week old.
+ * Null with too little history or no change.
+ */
+export function netWorthChange(
+  rows: { day: string; assets: number; liabilities: number }[],
+  today: string,
+): NetWorthChange | null {
+  const sorted = [...rows].filter((r) => r.day <= today).sort((a, b) => a.day.localeCompare(b.day));
+  if (sorted.length < 2) return null;
+  const latest = sorted.at(-1)!;
+  const cutoff = addMonths(today, -1);
+  const base =
+    [...sorted].reverse().find((r) => r.day <= cutoff) ??
+    (daysUntil(sorted[0].day, today) >= 7 ? sorted[0] : null);
+  if (!base || base === latest) return null;
+  const net = (r: { assets: number; liabilities: number }) => r.assets - r.liabilities;
+  const amount = Math.round(net(latest) - net(base));
+  return amount ? { amount, since: base.day } : null;
+}

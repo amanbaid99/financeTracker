@@ -1,4 +1,5 @@
 "use client";
+import { BudgetHero } from "@/components/budget-hero";
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -65,6 +66,8 @@ export function BudgetExperience({
   loadError,
   goals = [],
   heading,
+  today,
+  due,
 }: {
   initial: BudgetSheet | null;
   saved: boolean;
@@ -75,6 +78,10 @@ export function BudgetExperience({
   sips: number;
   loadError: string | null;
   heading?: ReactNode;
+  /** Today in IST, for the per-day figure. */
+  today?: string;
+  /** What's due this month, shown under the hero number. */
+  due?: ReactNode;
   /** Your goals, one SIP line each. */
   goals?: { id: string; label: string; requiredMonthly?: number | null; vehicles?: { id: string; label: string; assetClass: string }[] }[];
 }) {
@@ -223,6 +230,16 @@ export function BudgetExperience({
           {loadError}
         </p>
       )}
+      {today && plan.salary > 0 && (
+        <BudgetHero
+          salary={plan.salary}
+          fixed={totals.find((b) => b.id === "essentials")?.amount ?? 0}
+          future={future}
+          personal={totals.find((b) => b.id === "personal")?.amount ?? 0}
+          today={today}
+        />
+      )}
+      {due}
       <div className="surface-card overflow-hidden rounded-3xl border border-primary/15 bg-card">
         <div className="space-y-3 bg-gradient-to-br from-primary/5 to-transparent p-4">
           <button
