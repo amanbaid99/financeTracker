@@ -12,32 +12,13 @@ import type { SipStrategy } from "@/lib/sip-plan";
 import type { Suggestion } from "@/lib/allocate";
 import { GoalIcon } from "@/components/goal-icon";
 import { Progress } from "@/components/ui/progress";
-import { formatDate, formatINR, formatINRCompact } from "@/lib/format";
+import { formatDate, formatINR, formatINRCompact, pct } from "@/lib/format";
+import { goalRequiredSip } from "@/lib/goal-required-sip";
 import { orderGoals } from "@/lib/goal-order";
 import { monthYear } from "@/lib/goal-summary";
 import { goalStatus, goalSubline, type GoalStatus } from "@/lib/goal-status";
 import type { Investment, Link, TrackedGoal } from "@/lib/tracker";
 import { cn } from "@/lib/utils";
-
-const PILL: Record<GoalStatus["tone"], string> = {
-  success: "bg-success-soft text-success",
-  warning: "bg-warning-soft text-warning",
-  danger: "bg-danger-soft text-danger",
-  muted: "bg-muted text-muted-foreground",
-};
-
-export function StatusPill({ status }: { status: GoalStatus }) {
-  return (
-    <span
-      className={cn(
-        "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
-        PILL[status.tone],
-      )}
-    >
-      {status.label}
-    </span>
-  );
-}
 
 /** A loan's repayment: what's repaid of what you withdrew, or what's left. */
 function LoanRepaid({ g }: { g: TrackedGoal }) {
@@ -120,12 +101,12 @@ export function GoalList({
   const renderGoals = (items: TrackedGoal[]) => (
     <ul className="space-y-3">
       {items.map((g) => {
-        const st = goalStatus(g, today, between);
         const sub = g.loanState
           ? g.targetDate
             ? `Close by ${monthYear(g.targetDate)}`
             : ""
           : goalSubline(g);
+        const requiredMonthly = goalRequiredSip(g);
         const isOpen = open === g.id;
         const panelId = `goal-${g.id}`;
         return (
@@ -151,7 +132,6 @@ export function GoalList({
                   <span className="min-w-0 break-words text-base font-semibold leading-snug">
                     {g.name}
                   </span>
-                  <StatusPill status={st} />
                 </div>
                 {(sub || g.niceToHave) && (
                   <span className="block text-xs text-muted-foreground">
@@ -185,9 +165,13 @@ export function GoalList({
                         </span>
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {Math.round(g.progress * 100)}% saved
+                        {g.progress > 0 && g.progress < 0.0001 ? "<0.01%" : pct(g.progress, g.progress > 0 && g.progress < 0.01 ? 2 : 0)} saved
                       </span>
                     </p>
+                    {g.emergencyProgress && (()=>{const next=g.emergencyProgress.stages.find(s=>!s.reached);return next ? <div className="space-y-1 pt-1"><p className="tabular text-xs text-muted-foreground">Next: {next.months} {next.months===1?"month":"months"}{next.stretch?" (stretch)":""} · {formatINRCompact(Math.max(0,next.target-g.current))} to go</p><Progress className="h-1" value={next.progress*100} label={`${g.name}: ${next.months}-month milestone`}/></div>:null;})()}
+                    {requiredMonthly !== null && requiredMonthly > 0 && (
+                      <p className="tabular text-xs text-muted-foreground">{g.loanState ? "Save to foreclose" : "Required"}: {formatINR(requiredMonthly)}/month</p>
+                    )}
                   </>
                 )}
               </div>
@@ -205,6 +189,8 @@ export function GoalList({
                 id={panelId}
                 className="expand-in space-y-3 border-t px-4 pb-3 pt-3"
               >
+                {g.emergencyProgress && <section aria-label="Emergency fund milestones" className="space-y-3"><p className="text-xs text-muted-foreground">{formatINR(g.emergencyProgress.monthlyCosts)}/month fixed costs, rounded up to {formatINR(g.emergencyProgress.roundedMonthly)}.</p><ol className="space-y-3">{g.emergencyProgress.stages.map(stage=><li key={stage.months} className="space-y-1"><div className="tabular flex justify-between gap-2 text-xs"><span>{stage.months} {stage.months===1?"month":"months"}{stage.stretch?" · stretch":""}{stage.reached?" · reached":""}</span><span>{formatINRCompact(g.current)} / {formatINRCompact(stage.target)}</span></div><Progress className="h-1.5" value={stage.progress*100} tone={stage.reached?"success":"neutral"} label={`${g.name}: ${stage.months} months of costs`}/></li>)}</ol><p className="text-xs text-muted-foreground">One fund, shown at each milestone. Stretch milestones don’t increase your saved goal target or delay other goals.</p></section>}
+                {g.type === "retirement" && g.retirementSpending && <p className="text-xs text-muted-foreground">Plans for {formatINR(g.retirementSpending.monthlyToday)}/month in today’s buying power for {g.retirementSpending.years} years. Assumes {g.retirementSpending.inflationPct}% inflation and {g.retirementSpending.afterTaxReturnPct}% annual return after tax during retirement. Estimates, not guaranteed income.</p>}
                 <PlannedSip goal={g} />
                 <GoalInvestments
                   goal={g}

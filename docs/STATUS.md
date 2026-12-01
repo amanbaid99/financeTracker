@@ -1,15 +1,115 @@
 # Status
 
-
-
-
-
-
 ## Fresh look and the own vs owe chart, 1 Dec 2026
 
 Per the owner (style: the dark hero card from one reference with clean lists from another, no stat tiles). Home and Net worth open with `NetWorthHero` (components/net-worth-hero.tsx): a dark card in every theme with the accent's bright shade (`--primary-bright`, `--hero-*` tokens in app/globals.css), net worth, change since the first recorded day, You own / You owe, and one chart of both. Solid lines are `net_worth_history`; dotted lines are `projectNetWorth` (lib/net-worth-projection.ts): own grows only by monthly SIPs (Budget SIP rows, else holdings' SIP amounts), no returns; loans follow their EMIs from today's balance. The crossing month is marked. Window: a year past the crossing when behind, a year past debt-free when ahead, five years when it never crosses. 1Y / 5Y / All chips; tap to read a point. Rose and terracotta accents get a lavender owe line. White theme page is off-white (#f4f4f6) with white cards; tab bar is frosted; + is round; Home's Focus goals and Debt repayment have titles above their cards with a See all link. Removed unused components/net-worth-card.tsx and components/trend-chart.tsx; `loadNetWorth` now returns the projection. No migration.
 
-Verification: lint, typecheck, 868 unit tests (PGlite tests need a longer timeout while Docker runs), 40 Python tests, full e2e pass. Checked at 375px in White, Black and Beige.
+Verification: lint, typecheck, unit tests (PGlite tests need a longer timeout while Docker runs), 40 Python tests, full e2e pass. Checked at 375px in White, Black and Beige.
+
+## Use required SIP amount, 27 Nov 2026
+
+Edit SIPs shows a small dotted-underlined Use required link beside each required-monthly line when its input differs. Fills only that goal’s draft amount, updates live balance feedback and disappears when matched. Unknown requirements have no shortcut; zero remains valid. No auto-save, redistribution or inclusion-switch changes.
+
+## Emergency milestones and goal review, 27 Nov 2026
+
+Emergency goals show overall saving progress and progress to the next 1/3/6/12/24-month milestone, with all stages visible when opened. Costs come from saved Budget fixed expenses, rounded up to the next ₹10,000. Expense-linked goals store a month count and derive their main amount before goal tracking and allocation, so changing expenses updates both projections and milestone bars without background writes. A stored amount remains a fallback when Budget is unavailable. Six months is the main target; 12/24 are labelled stretch and do not increase allocation needs. Manual emergency goals are preserved.
+
+Owner-confirmed review updates are applied separately after deployment with a private backup and optimistic guards: emergency six-month target and September 2028 deadline, HDFC 1 then HDFC 2 closure in December 2027/2028, Marriage at end-2029, and retirement spending with ₹1 lakh/month in today’s buying power for 20 years. The retirement corpus calculator uses monthly inflation-adjusted withdrawals with 6% inflation and 5% return after tax during retirement: ₹2.6415298 crore today, rounded to a ₹2.7 crore today-value goal. Existing 6% pre-retirement inflation is applied once to 2059. Assumptions are visible and survive goal edits. Travel, SIP draft state, holdings and existing allocations are unchanged.
+
+Verification: 49 targeted unit/integration tests, lint, TypeScript and production build pass. Browser checks cover main/next progress, all five stages, stretch labels and 320/375/768px widths. The exact five-row hosted-data transaction passed an in-memory PostgreSQL check for guarded updates, unchanged Travel and stale reapplication rejection. No hosted writes were used for testing.
+
+## Small goal progress precision, 26 Nov 2026
+
+Goal cards show positive progress below 1% with two decimal places. Positive values below 0.01% show <0.01% rather than falsely appearing as zero. Zero and progress at or above 1% retain whole percentages. Presentation only, no finance changes.
+
+## Monthly foreclosure saving on goal cards, 26 Nov 2026
+
+Loan payoff cards now show the quiet Save to foreclose: ₹X/month line for dated early-closure goals. Reuses goalRequiredSip and the existing loan projection: future EMIs reduce the closing balance, configured foreclosure fees/GST are included, and assigned savings reduce the monthly need. This is saving separately from the EMI. Omits the line when ordinary EMIs close the loan first or no target date supports a monthly estimate. No balance or transaction changes.
+
+## Quiet monthly goal requirement, 26 Nov 2026
+
+Goal cards show one small muted Required: ₹X/month line beneath the progress figures. Reuses the same goalRequiredSip calculator as Budget, showing total monthly need after existing coverage rather than an additional gap or saved contribution. Omits the line for loan cards, fully funded goals and goals without a viable deadline. No calculation or data changes.
+
+## SIP projection inclusion switch, 26 Nov 2026
+
+Budget SIPs has an Include SIPs in goals switch. Stores optional sipsIncluded in existing budget JSON, with legacy inclusion preserved unless explicitly disabled. Off retains all draft amounts and splits, hides planned contribution figures and gates future monthly allocation in older saved hybrid projections to zero. Existing holdings, actual recorded contributions, one-time allocations and historical plans are unchanged. Saving uses the existing authenticated budget action and layout revalidation. No migration. Verification: 27 targeted unit/action/integration tests, lint, TypeScript and production build pass; real-component checks cover toggle state, draft copy, keyboard access, retained amounts and 320/375/768px layouts.
+
+## Live SIP edit balance, 26 Nov 2026
+
+Edit SIPs keeps a live allocated-total and remaining/over-limit summary at the top while goal amounts scroll. Uses Save & invest when available, including an explicitly saved zero; a no-salary budget compares against the saved SIP total with an explicit label. A new plan without either reference says so instead of claiming a budget. No automatic redistribution or persistence changes. Nine unit tests, lint, TypeScript and mobile real-component checks cover under/over/equal/blank input, fallback and cancel preservation.
+
+## Collapsible card cheat sheet, 25 Nov 2026
+
+The compact cheat sheet now starts collapsed behind a keyboard-accessible disclosure. Uses owner-requested tag colours: ICICI black, HSBC dark grey, SBI navy and Millennia light blue, with contrasting text. No reward, persistence or ordering changes.
+
+## One-view card cheat sheet, 25 Nov 2026
+
+Replaces repeated spend-group headings and descriptions with an always-visible seven-row Spend / Card / Value table. Short card labels have consistent colour badges and accessible full names. HSBC redemption context appears once under the rows; caps remain collapsed. Reward choices and calculations are unchanged. Lint, TypeScript and production build pass. Real-component browser checks at 320/375/768px confirm all seven rows fit within a 520px-tall panel, no horizontal overflow, accessible labels and expandable conditions.
+
+## Compact card reference additions, 25 Nov 2026
+
+Adds owner-requested HSBC offline/big-purchase and SBI PhonePe merchant-UPI reminders when matching saved reward buckets exist. HSBC travel displays estimated 7.2% redemption value and base spends 3.6%, based on 4/2 points per ₹100 at the owner-selected ₹1.80 per Accor point. Labels distinguish redemption value from cashback; conditions retain caps, exclusions and forex-charge caveats. Tightens strategy and card-panel padding, gaps and milestone spacing, preserving touch controls. No data changes. Verification: 10 targeted unit tests, lint, TypeScript and production build pass; browser checks confirm six groups, seven choices, HSBC percentages and no overflow at 320/375/768px.
+
+## Spend-type card reference, 25 Nov 2026
+
+Replaces the long per-card strategy notes and editor with four intentional spend groups: online shopping (Amazon and other online), utilities/recharges, food delivery, and travel/forex. Each use has one matching confirmed card and a brief reward line. Caps/conditions stay under one collapsed details section. Unsupported categories such as fuel are omitted. Retains saved personal notes and existing storage without modifying hosted records. No live comparisons, AI or transaction tracking. Verification: 16 targeted unit tests, lint, TypeScript and production build pass; real-component browser checks cover four groups, five choices, collapsed caps and no overflow at 320/375/768px.
+
+## No-milestone card ordering, 25 Nov 2026
+
+Cards without milestones now appear after unfinished and fully reached milestone cards. Empty milestone panels and add prompts stay hidden until opened; bill logging, settings and lounges remain available. No manual no-milestone flag or data changes.
+
+## Card strategy and visual refresh, 25 Nov 2026
+
+Adds an expandable personal-reference panel with editable per-card reminders and starting notes for recognized, matching saved terms. No purchase comparison, AI, transaction sync or cap-usage calculation. Saves only optional strategy JSON within existing feature_details with owner checks and a stale-write guard, preserving issuer review timestamps, benefit IDs, logs and milestone data. An empty saved heading intentionally hides a card. Card panels have softer headers, more space, explicit spend/target totals and lighter Log bill actions. No schema or hosted data changes. Verification includes unit checks for scoped persistence, concurrent-change rejection, custom notes and hiding, plus real-component mobile checks at 320/375/768px covering defaults, editing, failed-save retention and hiding. Targeted 48 unit tests, lint, TypeScript and production build pass.
+
+## Cards essentials, 25 Nov 2026
+
+Cards now shows only milestones, fee-waiver spend progress, bill logging and lounge allowances with visit logs. Replaces the reward wizard with a short card/settings form. Existing reward data is retained but no longer surfaced on Cards; existing milestones, bills and lounge log IDs are preserved. No database migration. Verification: lint, TypeScript, 923 unit tests, 40 Python tests and production build pass. Real-component mobile checks at 320/375/768px cover lounge logging, settings and preservation of existing reward fields. A repeated database-unit run hit its five-second timeout; isolated rerun with a longer runner timeout passed. Full signed-in E2E remains unavailable because the local database stack could not be installed in this workspace.
+
+## Home shortfall deadlines, 25 Nov 2026
+
+Home shortfall messages now show the full deadline including its year, for both goal targets and upcoming bills. Reuses the existing date formatter. Goal cards on Goals and Home no longer show status tags; amounts and progress bars remain.
+
+## Compact Cards and confirmed card terms, 25 Nov 2026
+
+Simplifies the benefits hub to one purchase form, a leading estimate, short alternatives and collapsed limits. A single Edit benefits chooser replaces the repeated terms list and category grid. Comparisons now accept store/app and payment method, keep merchant/app-specific rates from applying to unrelated purchases, and choose the most specific applicable bucket before calculating its cap. Multi-category rules share one stated cap group without stacking base rewards or switching to base after a cap. Insurance, gift cards and common excluded spend types are explicit categories. Ask detects payment context and avoids reading a card nickname as its payment method. Lounge rules can retain a separate annual limit with an unknown reset, and conditional voucher-or-lounge choices are not shown as unconditional visits available. No new schema.
+
+Four owner-confirmed card configurations are applied separately after matching production code is ready, with a private backup and optimistic transaction guards. HSBC uses the owner-selected ₹1.80 per point for Accor hotels; up-to-6X portal promotions are descriptive, not assumed. HDFC’s ₹50 redemption fee is recorded per redemption, not deducted from every purchase. Existing annual fees, card-year starts, statements and unrelated benefits are preserved. Verification: lint, TypeScript, 923 unit tests, 40 Python tests and production build pass. Real-component mobile checks at 320/375/768px use the exact proposed terms and cover merchant/payment scoping, distinct insurance caps, chosen hotel-point values, conditional lounge choices, unknown annual reset, compact editing, comma-separated merchants and Ask. The exact private data-write SQL passed an in-memory PostgreSQL check for stale-data rollback and owner isolation. Full local E2E could not start because Docker image unpacking ran out of space; retries were stopped. No hosted records were used for testing.
+
+## Guided cards, spend guide and card questions, 25 Nov 2026
+
+Reuses existing card, reviewed-benefit JSON, milestone and lounge-log models. One guided setup replaces the long card form, detailed term editor and separate AI review form: basics, rewards, optional benefits, review. PDF/text reading prefills the same questions; ungrounded legacy extracted benefit lines are excluded. Supports cashback and points with explicit earning steps, optional point value/redemption, caps and reset periods. Known point values are compared with exact integer-paise ranking; unknowns are excluded. Existing lounge IDs, metadata, statement reminders and milestones are preserved. Confirmation uses existing actions; partial milestone failures are disclosed and retries reuse stable client-generated card/child IDs through the existing owner-scoped primary-key upsert, including ambiguous network failures. No schema change or hosted finance edits.
+
+Cards adds a compact category guide and an Ask link. Ask has money/card starters, new-chat and retained-question retry. Common comparisons, lounge quotas, fees, point values and caps are answered deterministically from current saved terms without requiring AI consent, model setup or consuming its quota. Broader money/AI questions retain the existing consent requirement. Missing amounts/categories prompt clarification, and amount-only card follow-ups stay in the card workflow. More open questions retain coded AI context with points metadata. General retail rates do not establish fuel, bills, UPI or international eligibility; those need explicit category rates. Other merchant eligibility and cap usage remain unverified; remaining lounge visits do not imply eligibility. Verification: lint, TypeScript, 918 unit tests, 40 Python tests and production build pass. Real-component browser checks at 320/375/768px cover manual creation, decimal point values, points cash-value caps, category comparison, existing-card edits, PDF/text prefill, partial milestone-save retry without duplicate cards, Ask request retry without duplicate turns and local-only card chat. Existing happy-path E2E selectors are updated, but the full signed-in local E2E was not run. No hosted financial records were modified.
+
+## Card reading progress, 25 Nov 2026
+
+Card brochure/text reading now replaces the form with an animated progress screen during the request. It shows real permission, PDF extraction and feature-reading phases, followed by the existing review. No simulated percentages or timed completion claims. Reduced motion is respected, with a live status announcement and a reminder that nothing is saved. Errors return to the retained input and password/consent handling remains intact. The original form stays mounted while hidden, preserving native file selection. TypeScript, targeted lint and production build pass. Real-component browser checks at 320/375/768px verify text and PDF stages, retry with retained text, no save before review, reduced motion and no horizontal overflow.
+
+## Reviewed card benefits and lounge visits, 25 Nov 2026
+
+Paste features also accepts typed text or external AI research, with a generic copyable research prompt requesting official links and quotes. Clipboard failure exposes selectable text; no private card labels are copied. Human source review remains required. Extends the existing brochure reader and review sheet with editable cashback rules, supporting quotes, detailed terms and lounge allowances. Explicit human confirmation is required before structured terms enter comparisons or Ask. Ordinary card edits preserve reviewed terms. Cards has a compact Which card?/Lounges section; detailed terms stay collapsed. Cashback comparisons use integer basis points and exact arithmetic, display conditional published upper bounds and do not infer point values, cap usage or merchant eligibility. Lounge counts come from user-confirmed visit logs, with calendar/card-year periods and visible eligibility conditions. Card-year allowances require a known anniversary. Guest/shared quota conditions remain detailed terms. No bank sync or automatic lounge eligibility claims. Ask receives coded current reviewed card facts and locally computed lounge counts; no raw PDF or private card labels. Additive feature_details on credit_cards and owner/parent-scoped card_lounge_visits with no update permission. Verification: lint, TypeScript, 900 unit tests, 40 Python tests and production build pass. Real-component checks at 320/375/768px cover comparison, decimal input, source review, failed-save retry, clipboard success/failure and lounge log add/remove. PostgreSQL tests cover RLS, spoofed parents, update denial and deletion cascade. Hosted schema, grants, policies and unchanged security advisors verified. Full signed-in E2E was not run; affected selectors are updated. No hosted financial records were modified for testing.
+
+## Small required-SIP labels, 25 Nov 2026
+
+Budget now passes a goal’s total required monthly SIP to Your SIPs and shows one muted Required: ₹X/month line under the goal. Reuses requiredSip with existing target, corpus, return and horizon; bills use their existing monthlyNeed. Missing or elapsed deadlines omit the estimate rather than displaying a misleading zero. No extra analysis or controls. Planned amounts, custom splits and financial records are unchanged. Verification: lint, TypeScript, 883 unit tests, 40 Python tests and production build pass. Regression cases verify total versus extra funding, existing corpus, bills, funded goals and missing/elapsed dates. Mobile checks at 320/375/768px verify one muted 12px line in saved/edit views, omission when unavailable and no extra controls or overflow.
+
+## Custom per-goal SIP vehicle splits, 25 Nov 2026
+
+Added underlined Adjust split to saved multi-fund goal breakdowns. A single sheet shows the fixed goal total, vehicle amount fields and sticky Save split/Cancel. Changed amounts stay exact within the sheet; untouched funds share the remainder, with deterministic integer rounding. Oversubscribed or all-fixed incomplete splits cannot be saved and never create negative automatic amounts. Cancel and failed saves retain confirmed data. Goal totals and all other goal rows stay unchanged.
+
+Optional vehicleAmounts on existing SIP rows stores only explicit choices in the current budget JSON. No new table or migration. Goal-total and budget changes scale the saved choices proportionally, preserving existing scaling behaviour; equal split remains the default. The asset mix uses resolved custom amounts. Holding IDs are supplied from current goal vehicles, and confirmation verifies ownership of both goals and holdings. Stale vehicles require review. No goal ownership, actual contributions, balances or provider SIPs are changed. Verification: lint, TypeScript, 880 unit tests, 40 Python tests and production build pass. Cases cover the ₹6,000/₹500/₹2,750 example, sequential choices, exact zero, oversubscription, stale IDs, retrieval-order stability, large integer rounding, proportional scaling, ownership rejection and custom asset mix. Browser checks at 320/375/768px verify unchanged goal/other-goal totals, cancel/save/reopen, goal-total scaling, invalid split blocking, no duplicate dialogs, pending/error/retry handling, keyboard-sized controls and no overflow. Full signed-in E2E remains unverified; no hosted financial records changed for tests.
+
+## Budget UI and editing flow, 25 Nov 2026
+
+Implemented the agreed review: Your SIPs starts with allocated/available totals and the exact remaining or over-budget amount. Saved goal/fund amounts are read-only; Edit SIPs opens a keyboard-aware sheet with a draft, unsaved indication and sticky Save/Cancel controls. Cancel discards edits and failed saves keep the draft. All goals and positive fund breakdowns remain visible. Existing manual amounts, equal fund split, asset mix and proportional budget scaling are unchanged.
+
+Budget options is beside the heading, with distinct Clear SIP amounts and Reset entire budget confirmations. SIP-only clearing saves an empty sips array while retaining Budget; full reset reuses the existing atomic RPC. Summary and expense edit controls now use consistent Edit labels, with tighter rows and padding. Income, personal, saving and cost edits preview resulting saving/SIP totals using prepareBudgetEdit, extracted from the existing save path to keep calculations identical. Setup has always-visible optional blank cost fields instead of inclusion checkboxes, and explains missing required input before Review allocation. No new schema or hosted financial records changed. Verification: lint, TypeScript, 866 unit tests, 40 Python tests and production build pass. Real-component checks at 320/375/768px cover all eight changes, confirmation/cancellation, preview-to-save totals, both reset scopes, setup validation and no horizontal overflow. A keyboard-sized viewport keeps Save/Cancel visible while scrolling fields. Pending-save/error/retry checks verify locked fields and retained drafts. Full signed-in E2E remains unverified; its selectors were updated for the editor sheet.
+
+
+
+
+
 
 ## Not adding new money, and the SIP split as a list, 25 Nov 2026
 

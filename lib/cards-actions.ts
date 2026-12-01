@@ -1,5 +1,9 @@
 "use server";
 
+import { benefitDraftSchema, readCardBenefits, emptyBenefits } from "@/lib/card-benefits";
+import { cardStrategySchema } from "@/lib/card-strategy";
+import type { Json } from "@/lib/supabase/database.types";
+import { todayIST } from "@/lib/dates";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -10,9 +14,9 @@ type Result = { ok: true; id?: string } | { ok: false; error: string };
 
 async function session() {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) redirect("/login");
-  return { supabase, userId: data.user.id };
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub) redirect("/login");
+  return { supabase, userId: data.claims.sub };
 }
 
 function fail(e: unknown): Result {
@@ -39,6 +43,7 @@ const money = z.number().int().min(0).max(1e12);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "pick a date");
 
 const cardSchema = z.object({
+  createId: z.string().uuid().optional(),
   id: z.string().uuid().nullable(),
   label: z.string().trim().min(1, "name the card").max(40),
   annualFee: money.nullable(),
@@ -46,7 +51,9 @@ const cardSchema = z.object({
   yearStart: isoDate.nullable(),
   rewards: z.string().trim().max(200).nullable(),
   benefits: z.array(z.string().trim().min(1).max(120)).max(30),
-  bestFor: z.array(z.enum(SPEND_CATEGORY_KEYS)).max(8).optional(),
+  reviewedBenefits: benefitDraftSchema.optional(),
+  humanConfirmed: z.literal(true).optional(),
+  bestFor: z.array(z.enum(SPEND_CATEGORY_KEYS)).max(20).optional(),
 });
 
 export async function saveCard(
@@ -54,8 +61,19 @@ export async function saveCard(
 ): Promise<Result> {
   try {
     const v = cardSchema.parse(input);
+    if (v.reviewedBenefits && !v.humanConfirmed)
+      throw new Error("Check the brochure terms before saving.");
     const { supabase, userId } = await session();
     const row = {
+      ...(v.reviewedBenefits
+        ? {
+            feature_details: {
+              ...v.reviewedBenefits,
+              version: 1,
+              reviewedAt: new Date().toISOString(),
+            },
+          }
+        : {}),
       label: v.label,
       annual_fee: v.annualFee,
       ...(v.statementDay !== undefined
@@ -76,7 +94,11 @@ export async function saveCard(
           .single()
       : await supabase
           .from("credit_cards")
-          .insert({ ...row, user_id: userId })
+          [v.createId ? "upsert" : "insert"]({
+            ...row,
+            user_id: userId,
+            ...(v.createId ? { id: v.createId } : {}),
+          })
           .select("id")
           .single();
     if (res.error) throw new Error(res.error.message);
@@ -103,6 +125,7 @@ export async function deleteCard(id: string): Promise<Result> {
 
 const milestoneSchema = z
   .object({
+    createId: z.string().uuid().optional(),
     id: z.string().uuid().nullable(),
     cardId: z.string().uuid(),
     name: z.string().trim().min(1, "name the milestone").max(80),
@@ -140,7 +163,11 @@ export async function saveMilestone(
           .single()
       : await supabase
           .from("card_milestones")
-          .insert({ ...row, user_id: userId })
+          [v.createId ? "upsert" : "insert"]({
+            ...row,
+            user_id: userId,
+            ...(v.createId ? { id: v.createId } : {}),
+          })
           .select("id")
           .single();
     if (res.error) throw new Error(res.error.message);
@@ -248,4 +275,79 @@ export async function deleteBill(id: string): Promise<Result> {
   } catch (e) {
     return fail(e);
   }
+}
+
+/** A confirmed visit log, not an automatic bank feed or eligibility check. */
+export async function logLoungeVisit(input: {
+  cardId: string;
+  ruleId: string;
+  date: string;
+  visits: number;
+}): Promise<Result> {
+  try {
+    const v = z
+      .object({
+        cardId: z.string().uuid(),
+        ruleId: z.string().min(1).max(80),
+        date: z.string().date(),
+        visits: z.number().int().min(1).max(99),
+      })
+      .parse(input);
+    if (v.date > todayIST()) throw new Error("Use today or a past visit date.");
+    const { supabase, userId } = await session();
+    const card = await supabase
+      .from("credit_cards")
+      .select("feature_details")
+      .eq("id", v.cardId)
+      .eq("user_id", userId)
+      .single();
+    if (card.error) throw new Error("Card not found.");
+    const b = readCardBenefits(card.data.feature_details);
+    if (!b?.lounges.some((r) => r.id === v.ruleId))
+      throw new Error("Review this lounge benefit first.");
+    const res = await supabase.from("card_lounge_visits").insert({
+      user_id: userId,
+      card_id: v.cardId,
+      rule_id: v.ruleId,
+      visited_on: v.date,
+      visits: v.visits,
+    });
+    if (res.error) throw new Error(res.error.message);
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}
+export async function deleteLoungeVisit(id: string): Promise<Result> {
+  try {
+    const { supabase, userId } = await session();
+    const res = await supabase
+      .from("card_lounge_visits")
+      .delete()
+      .eq("id", z.string().uuid().parse(id))
+      .eq("user_id", userId)
+      .select("id")
+      .single();
+    if (res.error) throw new Error("Couldn't remove the visit. Try again.");
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Change only a personal reminder, preserving issuer terms and lounge IDs. */
+export async function saveCardStrategy(input: { cardId: string; strategy: { useFor: string; remember: string } }): Promise<Result> {
+  try {
+    const v = z.object({cardId:z.string().uuid(),strategy:cardStrategySchema}).parse(input);
+    const {supabase,userId}=await session();
+    const row=await supabase.from("credit_cards").select("feature_details").eq("id",v.cardId).eq("user_id",userId).single();
+    if(row.error)throw new Error("Card not found.");
+    const previous=row.data.feature_details;
+    const base=previous && typeof previous==="object" && !Array.isArray(previous) ? previous : {...emptyBenefits(),version:1,reviewedAt:new Date().toISOString()};
+    let query=supabase.from("credit_cards").update({feature_details:{...base,strategy:v.strategy} as Json}).eq("id",v.cardId).eq("user_id",userId);
+    query=previous===null?query.is("feature_details",null):query.eq("feature_details",JSON.stringify(previous));
+    const res=await query.select("id").single();
+    if(res.error)throw new Error("The card changed while saving. Refresh and try again.");
+    return done(v.cardId);
+  }catch(e){return fail(e);}
 }

@@ -1,18 +1,14 @@
 "use client";
 
-import {
-  Check,
-  ChevronDown,
-  CreditCard,
-  FileText,
-  Pencil,
-  Plus,
-} from "lucide-react";
+import { SimpleCardSheet } from "@/components/simple-card-sheet";
+import { CardStrategy } from "@/components/card-strategy";
+import { CardLounges } from "@/components/card-lounges";
+
+import { Check, ChevronDown, CreditCard, Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 import { useDayRefresh } from "@/components/use-day-refresh";
 import { GuideButton } from "@/components/guides";
-import { CardFeaturesSheet } from "@/components/card-features";
 import { Field } from "@/components/forms/field";
 import { MoneyInput } from "@/components/money-input";
 import { Sheet } from "@/components/sheet";
@@ -23,7 +19,6 @@ import {
   cardsForMilestones,
   milestoneState,
   PERIOD_LABELS,
-  periodBounds,
   type Bill,
   type Card,
   type MilestoneState,
@@ -31,13 +26,10 @@ import {
 } from "@/lib/cards";
 import {
   deleteBill,
-  deleteCard,
   deleteMilestone,
   saveBill,
-  saveCard,
   saveMilestone,
 } from "@/lib/cards-actions";
-import { SPEND_CATEGORIES, type SpendCategory } from "@/lib/card-advisor";
 import { milestoneLabel } from "@/lib/milestone-label";
 import { formatDate, formatINR } from "@/lib/format";
 import { clearParam } from "@/lib/clear-param";
@@ -109,7 +101,7 @@ function MilestoneRow({
       ? "success"
       : s.status === "missed"
         ? "danger"
-        : "neutral";
+        : "primary";
   const pill = STATUS[s.status];
   const pace =
     s.neededPerMonth !== null && s.status !== "missed" && s.remaining > 0
@@ -121,7 +113,7 @@ function MilestoneRow({
         type="button"
         onClick={onEdit}
         aria-label={`Edit milestone ${s.name}`}
-        className="press block w-full space-y-1.5 text-left"
+        className="press block w-full space-y-2 text-left"
       >
         <span className="flex items-start justify-between gap-2">
           <span className="min-w-0 break-words text-sm font-medium">
@@ -138,18 +130,51 @@ function MilestoneRow({
             </span>
           )}
         </span>
+        <span className="tabular flex items-baseline justify-between gap-3">
+          <span className="text-base font-semibold">
+            {formatINR(s.spentNow)}
+            <span className="ml-1 text-xs font-normal text-muted-foreground">
+              of {formatINR(s.target)}
+            </span>
+          </span>
+          <span className="text-xs font-medium text-primary">
+            {Math.round(s.progress * 100)}%
+          </span>
+        </span>
         <Progress
           value={s.progress * 100}
-          className="h-1.5"
+          className="h-2"
           tone={tone}
           label={`${s.name} progress`}
         />
         <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
-          <span className={cn("tabular font-medium",s.status==="achieved"?"text-success":s.status==="missed"?"text-danger":"text-foreground")}>{s.status==="achieved"?`✓ Target of ${formatINR(s.target)} reached`:`${formatINR(s.remaining)} to go`}</span>
-          {s.end&&s.status!=="achieved"&&<span className="text-muted-foreground">{s.status==="missed"?"Ended":"By"} {formatDate(s.end)}</span>}
+          <span
+            className={cn(
+              "tabular font-medium",
+              s.status === "achieved"
+                ? "text-success"
+                : s.status === "missed"
+                  ? "text-danger"
+                  : "text-foreground",
+            )}
+          >
+            {s.status === "achieved"
+              ? `✓ Target of ${formatINR(s.target)} reached`
+              : `${formatINR(s.remaining)} to go`}
+          </span>
+          {s.end && s.status !== "achieved" && (
+            <span className="text-muted-foreground">
+              {s.status === "missed" ? "Ended" : "By"} {formatDate(s.end)}
+            </span>
+          )}
         </span>
       </button>
-      {showDetails && <p className="tabular mt-1 text-xs text-muted-foreground">{formatINR(s.spentNow)} of {formatINR(s.target)} eligible spending{pace}</p>}
+      {showDetails && (
+        <p className="tabular mt-1 text-xs text-muted-foreground">
+          {formatINR(s.spentNow)} of {formatINR(s.target)} eligible spending
+          {pace}
+        </p>
+      )}
       {showDetails && (
         <p className="mt-1 text-xs text-muted-foreground">
           {s.billCount > 0
@@ -159,204 +184,11 @@ function MilestoneRow({
             ? `, leaving out ${formatINR(emi)} of loan EMI a bill`
             : ""}
           {s.period === "card_year" && noCardYear
-            ? ". Using Jan to Dec; set the card year in About this card."
+            ? ". Using Jan to Dec; set the card year in Edit card."
             : "."}
         </p>
       )}
     </li>
-  );
-}
-
-function CardSheet({
-  card,
-  onClose,
-  onSaved,
-  onFeatures,
-}: {
-  card: Card | null;
-  onClose: () => void;
-  onSaved: (id?: string) => void;
-  /** New cards only: switch to filling it in from a features PDF. */
-  onFeatures?: () => void;
-}) {
-  const [label, setLabel] = useState(card?.label ?? "");
-  const [fee, setFee] = useState<number | null>(card?.annualFee ?? null);
-  const [statementDay, setStatementDay] = useState(
-    String(card?.statementDay ?? ""),
-  );
-  const [yearStart, setYearStart] = useState(card?.yearStart ?? "");
-  const [rewards, setRewards] = useState(card?.rewards ?? "");
-  const [benefits, setBenefits] = useState((card?.benefits ?? []).join("\n"));
-  const [bestFor, setBestFor] = useState<SpendCategory[]>(
-    (card?.bestFor ?? []) as SpendCategory[],
-  );
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const { pending, run, errorText } = useRun((id) => {
-    onSaved(id);
-    onClose();
-  });
-
-  return (
-    <Sheet title={card ? "Edit card" : "Add a card"} onClose={onClose}>
-      {!card && onFeatures && (
-        <button
-          type="button"
-          onClick={onFeatures}
-          className="press mb-4 flex w-full items-center gap-3 rounded-xl bg-primary-soft p-3 text-left text-sm text-primary"
-        >
-          <FileText className="size-4 shrink-0" aria-hidden />
-          <span>
-            <span className="block font-medium">
-              Fill it in from its features
-            </span>
-            <span className="block text-xs">
-              Upload the PDF or describe the card
-            </span>
-          </span>
-        </button>
-      )}
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(() =>
-            saveCard({
-              id: card?.id ?? null,
-              label,
-              annualFee: fee,
-              statementDay: statementDay ? Number(statementDay) : null,
-              yearStart: yearStart || null,
-              rewards: rewards.trim() || null,
-              benefits: benefits
-                .split("\n")
-                .map((b) => b.trim())
-                .filter(Boolean),
-              bestFor,
-            }),
-          );
-        }}
-      >
-        <Field
-          label="Card name"
-          htmlFor="c-label"
-          hint="Never enter the card number."
-        >
-          <Input
-            id="c-label"
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            maxLength={40}
-            placeholder="e.g. HDFC Regalia Gold"
-            required
-          />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Annual fee" htmlFor="c-fee">
-            <MoneyInput
-              id="c-fee"
-              value={fee}
-              onChange={setFee}
-              placeholder="0"
-            />
-          </Field>
-          <Field label="Card year starts" htmlFor="c-year">
-            <Input
-              id="c-year"
-              type="date"
-              value={yearStart}
-              onChange={(e) => setYearStart(e.target.value)}
-            />
-          </Field>
-        </div>
-        <Field
-          label="Statement day (optional)"
-          htmlFor="c-statement"
-          hint="Day of the month your statement is generated. Used for reminders, not payment tracking. Leave blank to turn reminders off."
-        >
-          <Input
-            id="c-statement"
-            type="number"
-            min={1}
-            max={31}
-            value={statementDay}
-            onChange={(e) => setStatementDay(e.target.value)}
-            placeholder="e.g. 20"
-          />
-        </Field>
-        <Field label="Rewards (optional)" htmlFor="c-rewards">
-          <Input
-            id="c-rewards"
-            value={rewards}
-            onChange={(e) => setRewards(e.target.value)}
-            maxLength={200}
-            placeholder="e.g. 4 points per ₹150, 1 point = ₹0.50"
-          />
-        </Field>
-        <Field label="Benefits, one per line" htmlFor="c-benefits">
-          <textarea
-            id="c-benefits"
-            value={benefits}
-            onChange={(e) => setBenefits(e.target.value)}
-            rows={4}
-            placeholder={
-              "4 lounge visits a quarter\n5% cashback on travel\nFuel surcharge waiver"
-            }
-            className="w-full rounded-lg border border-input bg-card px-3 py-2 text-base sm:text-sm"
-          />
-        </Field>
-        <fieldset className="space-y-1.5">
-          <legend className="text-sm font-medium">Best for</legend>
-          <div className="flex flex-wrap gap-2">
-            {(Object.keys(SPEND_CATEGORIES) as SpendCategory[]).map((c) => {
-              const on = bestFor.includes(c);
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() =>
-                    setBestFor((s) =>
-                      on ? s.filter((x) => x !== c) : [...s, c],
-                    )
-                  }
-                  className={cn(
-                    "min-h-11 rounded-full border px-3 py-1 text-xs",
-                    on
-                      ? "border-primary bg-primary-soft text-primary"
-                      : "text-muted-foreground",
-                  )}
-                >
-                  {SPEND_CATEGORIES[c]}
-                </button>
-              );
-            })}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Used to suggest which card to use.
-          </p>
-        </fieldset>
-        {errorText}
-        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
-          {pending ? "Saving…" : card ? "Save card" : "Add card"}
-        </Button>
-        {card && (
-          <Button
-            type="button"
-            variant={confirmDelete ? "destructive" : "ghost"}
-            size="sm"
-            className="min-h-11 w-full"
-            disabled={pending}
-            onClick={() =>
-              confirmDelete
-                ? run(() => deleteCard(card.id))
-                : setConfirmDelete(true)
-            }
-          >
-            {confirmDelete ? "Tap again to delete this card" : "Delete card"}
-          </Button>
-        )}
-      </form>
-    </Sheet>
   );
 }
 
@@ -685,7 +517,6 @@ function BillsSection({
     <section className="space-y-1" aria-label={`${card.label} bills`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Statements</h3>
-
       </div>
       {card.bills.length === 0 ? (
         <p className="text-sm text-muted-foreground">
@@ -713,108 +544,10 @@ function BillsSection({
   );
 }
 
-function AboutCard({
-  card,
-  today,
-  onFeatures,
-}: {
-  card: Card;
-  today: string;
-  onFeatures: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const year = card.yearStart
-    ? periodBounds("card_year", today, card.yearStart, null)
-    : null;
-  return (
-    <section aria-label={`About ${card.label}`} className="border-t pt-3">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="flex min-h-11 w-full items-center justify-between text-sm font-semibold"
-      >
-        About this card
-        <ChevronDown
-          className={cn(
-            "size-4 text-muted-foreground transition-transform",
-            open && "rotate-180",
-          )}
-          aria-hidden
-        />
-      </button>
-      {open && (
-        <div className="mt-3 space-y-3 text-sm">
-          <dl className="space-y-1">
-            <div>
-              <dt className="inline text-muted-foreground">Annual fee: </dt>
-              <dd className="inline">
-                {card.annualFee ? formatINR(card.annualFee) : "None"}
-              </dd>
-            </div>
-            <div>
-              <dt className="inline text-muted-foreground">Card year: </dt>
-              <dd className="inline">
-                {year
-                  ? `${formatDate(year.start)} to ${formatDate(year.end)}`
-                  : "Not set (Jan to Dec is used)"}
-              </dd>
-            </div>
-            {card.rewards && (
-              <div>
-                <dt className="inline text-muted-foreground">Rewards: </dt>
-                <dd className="inline">{card.rewards}</dd>
-              </div>
-            )}
-          </dl>
-          {card.bestFor.length > 0 && (
-            <div
-              className="flex flex-wrap gap-1.5"
-              aria-label={`${card.label} is best for`}
-            >
-              {card.bestFor.map((b) => (
-                <span
-                  key={b}
-                  className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs text-primary"
-                >
-                  {SPEND_CATEGORIES[b as SpendCategory] ?? b}
-                </span>
-              ))}
-            </div>
-          )}
-          {card.benefits.length > 0 && (
-            <ul
-              className="list-disc space-y-0.5 pl-5"
-              aria-label={`${card.label} benefits`}
-            >
-              {card.benefits.map((b) => (
-                <li key={b}>{b}</li>
-              ))}
-            </ul>
-          )}
-          <div>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="min-h-11"
-              onClick={onFeatures}
-            >
-              <FileText /> Read features
-            </Button>
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
-
 type SheetState =
   | { kind: "card"; card: Card | null }
   | { kind: "milestone"; cardId: string; milestone: MilestoneState | null }
   | { kind: "bill"; card: Card; bill: Bill | null; month?: string }
-  | { kind: "features"; card: Card | null }
   | { kind: "pick" }
   | null;
 
@@ -878,19 +611,42 @@ export function CardList({
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center justify-between gap-3"><div className="flex items-center gap-1"><h1 className="text-2xl font-semibold tracking-tight">Cards</h1><GuideButton id="cards" /></div>{cards.length>0&&<Button variant="outline" size="sm" className="min-h-11" onClick={()=>setSheet({kind:"card",card:null})}><Plus className="size-4" />Add a card</Button>}</header>
+      <header className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Cards</h1>
+          <GuideButton id="cards" />
+        </div>
+        {cards.length > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-h-11"
+            onClick={() => setSheet({ kind: "card", card: null })}
+          >
+            <Plus className="size-4" />
+            Add a card
+          </Button>
+        )}
+      </header>
+      <CardStrategy cards={cards} />
       {cards.length === 0 ? (
         <div className="space-y-2 rounded-2xl border bg-card p-6 text-center">
           <CreditCard className="mx-auto size-8 text-primary" aria-hidden />
           <p className="font-semibold">
-            Track your cards&apos; benefits and milestones
+            Track milestones, fee waivers and lounge visits
           </p>
           <p className="text-sm text-muted-foreground">
             Add a card, log its monthly bills, and see how close you are to fee
             waivers and bonus points.
           </p>
-          <Button type="button" className="min-h-11 w-full" onClick={()=>setSheet({kind:"card",card:null})}><Plus />Add a card</Button>
-
+          <Button
+            type="button"
+            className="min-h-11 w-full"
+            onClick={() => setSheet({ kind: "card", card: null })}
+          >
+            <Plus />
+            Add a card
+          </Button>
         </div>
       ) : (
         <ul className="space-y-3">
@@ -907,16 +663,16 @@ export function CardList({
                 key={c.id}
                 data-card-id={c.id}
                 className={cn(
-                  "overflow-hidden rounded-2xl border border-border/70 bg-card",
-                  isOpen && "border-primary",
+                  "overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm",
+                  isOpen && "border-primary/40",
                 )}
               >
                 {/* The whole header opens the card (the name's button covers it). */}
-                <div className="relative p-4">
+                <div className="relative bg-gradient-to-br from-primary-soft/40 to-card p-4">
                   <div className="flex items-start gap-3">
                     <span
                       className={cn(
-                        "inline-flex size-8 shrink-0 items-center justify-center rounded-xl",
+                        "inline-flex size-9 shrink-0 items-center justify-center rounded-2xl",
                         allReached
                           ? "bg-success-soft text-success"
                           : "bg-primary-soft text-primary",
@@ -934,7 +690,7 @@ export function CardList({
                         type="button"
                         aria-expanded={isOpen}
                         onClick={() => setOpen(isOpen ? null : c.id)}
-                        className="block w-full break-words text-left font-semibold leading-snug after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary"
+                        className="block w-full break-words text-left text-base font-semibold leading-snug after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-primary"
                       >
                         {c.label}
                       </button>
@@ -954,14 +710,37 @@ export function CardList({
                       aria-hidden
                     />
                   </div>
-                  <div className="mt-2 flex items-center justify-between gap-3">{!isOpen?<p className="min-w-0 text-xs text-muted-foreground">{latest?`Last statement: ${monthLabel(latest.month)}`:"No statements logged"}</p>:<span/>}<Button type="button" variant="outline" size="sm" className="relative z-10 min-h-11 shrink-0" aria-label={`Log a ${c.label} bill`} onClick={()=>setSheet({kind:"bill",card:c,bill:null})}><Plus className="size-4" />Log bill</Button></div>
+                  <div className="mt-1 flex items-center justify-between gap-3">
+                    {!isOpen ? (
+                      <p className="min-w-0 text-xs text-muted-foreground">
+                        {latest
+                          ? `Last statement: ${monthLabel(latest.month)}`
+                          : "No statements logged"}
+                      </p>
+                    ) : (
+                      <span />
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="relative z-10 min-h-11 shrink-0 text-primary"
+                      aria-label={`Log a ${c.label} bill`}
+                      onClick={() =>
+                        setSheet({ kind: "bill", card: c, bill: null })
+                      }
+                    >
+                      <Plus className="size-4" />
+                      Log bill
+                    </Button>
+                  </div>
                 </div>
 
                 {/* A card with every milestone reached stays short until opened. */}
-                {(!allReached || isOpen) && (
+                {((states.length > 0 && !allReached) || isOpen) && (
                   <section
                     aria-label={`${c.label} milestones`}
-                    className="border-t px-4 pb-3"
+                    className="border-t border-border/50 px-4 py-1"
                   >
                     {states.length > 0 ? (
                       <ul className="divide-y">
@@ -993,12 +772,17 @@ export function CardList({
                         No milestones yet. Add one to track a reward.
                       </p>
                     )}
-                    {(!isOpen && states.length === 0) && (
+
+                  </section>
+                )}
+
+                {isOpen && (
+                  <div className="expand-in space-y-4 border-t px-4 pb-4 pt-2">
+                    <div className="grid grid-cols-2 gap-2">
                       <Button
-                        type="button"
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
-                        className="min-h-11 w-full"
+                        className="min-h-11"
                         onClick={() =>
                           setSheet({
                             kind: "milestone",
@@ -1007,16 +791,19 @@ export function CardList({
                           })
                         }
                       >
-                        <Plus />
+                        <Plus className="size-4" />
                         Add milestone
                       </Button>
-                    )}
-                  </section>
-                )}
-
-                {isOpen && (
-                  <div className="expand-in space-y-4 border-t px-4 pb-4 pt-2">
-                    <div className="grid grid-cols-2 gap-2"><Button variant="outline" size="sm" className="min-h-11" onClick={()=>setSheet({kind:"milestone",cardId:c.id,milestone:null})}><Plus className="size-4" />Add milestone</Button><Button variant="outline" size="sm" className="min-h-11" onClick={()=>setSheet({kind:"card",card:c})}><Pencil className="size-4" />Edit card</Button></div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11"
+                        onClick={() => setSheet({ kind: "card", card: c })}
+                      >
+                        <Pencil className="size-4" />
+                        Edit card
+                      </Button>
+                    </div>
 
                     <BillsSection
                       card={c}
@@ -1025,13 +812,7 @@ export function CardList({
                       }
                     />
 
-
-
-                    <AboutCard
-                      card={c}
-                      today={today}
-                      onFeatures={() => setSheet({ kind: "features", card: c })}
-                    />
+                    <CardLounges card={c} today={today} />
                   </div>
                 )}
               </li>
@@ -1040,13 +821,11 @@ export function CardList({
         </ul>
       )}
 
-
       {sheet?.kind === "card" && (
-        <CardSheet
+        <SimpleCardSheet
           card={sheet.card}
           onClose={close}
           onSaved={(id) => id && setOpen(id)}
-          onFeatures={() => setSheet({ kind: "features", card: null })}
         />
       )}
       {sheet?.kind === "milestone" && (
@@ -1084,9 +863,7 @@ export function CardList({
           </ul>
         </Sheet>
       )}
-      {sheet?.kind === "features" && (
-        <CardFeaturesSheet card={sheet.card} onClose={close} />
-      )}
+
       {sheet?.kind === "bill" && (
         <BillSheet
           card={sheet.card}

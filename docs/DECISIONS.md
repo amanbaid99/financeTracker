@@ -1,5 +1,17 @@
 # Product decisions
 
+## Own vs owe chart and a fresh look, 1 Dec 2026
+
+The owner asked for one chart of what you own and what you owe on Home and Net worth, with a projection that adds monthly SIPs only (no assumed returns) and pays loans on their EMIs, marking the month you'd own more than you owe. Dark hero card in all themes, clean lists, no stat tiles. Supersedes "Net worth shows today's figures only, no chart" (Nov 8).
+
+## Guided card setup and local card answers, 25 Nov 2026
+
+Card setup asks basic questions rather than exposing source-review fields. Unknown rates and point values stay unknown. Manual entry and PDF/text prefill share the same final confirmation. Points are ranked only with an explicit redemption value, using documented spend steps and exact paise internally; whole-rupee estimates remain in the UI. Quotas and issuer conditions are separate from actual eligibility. Reuse credit_cards.feature_details and existing milestones and visit logs. Common Ask card questions use deterministic local answers; broader explanations use the existing AI service with coded names. No provider reward synchronization or automatic account updates.
+
+## Human-reviewed card benefits, 25 Nov 2026
+
+Reuse the brochure reader for PDFs, typed terms and external AI research. A generic copyable prompt asks for official sources and supporting quotes; external research is never automatically verified. The owner explicitly confirms structured terms before saving. Compare published cashback rules only, with visible conditions and known category exclusions. Do not infer point redemption values, track reward-cap usage or claim merchant eligibility. Lounge visits are a manual log against independently reviewed quotas; remaining allowance is not proof of eligibility. Detailed terms stay collapsed and can inform Ask through coded card names. No provider transactions or automatic benefit changes.
+
 ## Consistent edits and reset, 24 Nov 2026
 
 Income and fixed-cost edits preserve the personal spending choice and make Save & invest the remainder. Explicit saving edits can still change the remaining personal amount. Reset Budget now explicitly resets active monthly SIP planning too; SIP-only reset retains Budget. Resets append a marker and preserve historical plans, goal coverage and actual provider/investment records. Reset state outranks legacy profile defaults. After a reset, enter a new amount or use the current budget to build fresh recommendations.
@@ -229,7 +241,6 @@ Portfolio uses current recorded balances only. Upload CAS for funds and ETFs; ma
 
 SPEC.md was the first build plan (Oct 24, 2026). The app has since moved away from parts of it:
 
-- **Dec 1: Own vs owe chart and refresh** (owner asked): one chart of what you own and what you owe on Home and Net worth, with a projection that adds monthly SIPs only (no assumed returns) and pays loans on their EMIs, marking the month you'd own more than you owe. Dark hero card in all themes, clean lists, no stat tiles. Supersedes "Net worth shows today's figures only, no chart" (Nov 8).
 - **No dashboard, budget, priority ladder or onboarding stepper.** The app now starts on Goals.
   Goals, the investments linked to them and the money plan answer "where should my next rupee go".
   The old routes redirect to `/goals`, and `lib/engine` no longer exists.

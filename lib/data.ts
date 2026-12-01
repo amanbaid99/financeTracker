@@ -1,3 +1,6 @@
+import { emergencyProgress, withEmergencyTarget } from "./emergency-progress";
+import { budgetEssentials } from "./budget-sip-amount";
+import { readCardBenefits } from "./card-benefits";
 import { budgetSheetSchema } from "./budget-sheet";
 import { loadHybridContext } from "./hybrid-data";
 import { readGoalPlanning, readHoldingPlanning } from "./hybrid-settings";
@@ -30,7 +33,7 @@ import {
   type TrackedGoal,
 } from "@/lib/tracker";
 import { loadSipMinimums } from "./sip-minimums-data";
-import { sipsByGoal, sipTotal } from "@/lib/budget-sips";
+import { includedSipRows, sipsByGoal, sipTotal } from "@/lib/budget-sips";
 import { projectNetWorth } from "@/lib/net-worth-projection";
 import { autoAllocate, type AutoAllocation } from "@/lib/auto-allocate";
 
@@ -210,6 +213,7 @@ export const needsPrivacyConsent = cache(async (): Promise<boolean> => {
 
 export interface GoalsData {
   goals: TrackedGoal[];
+  sipsIncluded?: boolean;
   investments: Investment[];
   links: Link[];
   /** How your money is split across goals, worked out automatically. */
@@ -230,7 +234,9 @@ function check<T>(res: {
 }
 
 export async function readGoals(): Promise<GoalsData> {
-  const [snap, loans,hybridContext] = await Promise.all([loadSnapshot(), loadLoans(),loadHybridContext()]);
+  const [snap, loans,hybridContext, rawBudget] = await Promise.all([loadSnapshot(), loadLoans(),loadHybridContext(),loadSavedSheet().catch(()=>null)]);
+  const savedBudget=budgetSheetSchema.safeParse(rawBudget).data;
+  const monthlyFixedCosts=budgetEssentials(savedBudget??null);
   const goals = { data: snap.goals, error: null };
   const holdings = { data: snap.holdings, error: null };
   const allocations = { data: snap.allocations, error: null };
@@ -315,6 +321,7 @@ export async function readGoals(): Promise<GoalsData> {
             }))
         : null,
   }));
+  for(let index=0;index<inputs.length;index++)inputs[index]=withEmergencyTarget(inputs[index],monthlyFixedCosts);
   const bare = inputs.map((g) => trackGoal(g, investments, [], today));
   let allocation = autoAllocate(bare, investments, today);
   // Saved mappings (a confirmed plan, or a suggestion you accepted on Goals)
@@ -362,14 +369,17 @@ export async function readGoals(): Promise<GoalsData> {
     };
   }
   // Monthly SIPs you set on Budget, per goal.
-  const plannedSips = await loadSavedSheet()
-    .then((raw) => sipsByGoal(budgetSheetSchema.safeParse(raw).data?.sips ?? []))
-    .catch(() => new Map<string, number>());
+  const sheetSips = await loadSavedSheet()
+    .then(raw => {const sheet=budgetSheetSchema.safeParse(raw).data;return {included:sheet?.sipsIncluded!==false,rows:includedSipRows(sheet)};})
+    .catch(() => ({included:true,rows:[]}));
+  const plannedSips=sipsByGoal(sheetSips.rows);
   const hasSipPlan = plannedSips.size > 0;
   const tracked = inputs.map((g) => {
     const c = allocation.covers[g.id];
+    const trackedGoal=trackGoal(g, investments, links, today);
     return {
-      ...trackGoal(g, investments, links, today),
+      ...trackedGoal,
+      emergencyProgress: g.type === "emergency_fund" ? emergencyProgress(trackedGoal.current,monthlyFixedCosts) : null,
       plannedMonthly: hasSipPlan ? (plannedSips.get(g.id) ?? 0) : undefined,
       confirmedMapping: useSaved,
       cover: c && { taken: c.taken, short: c.short, why: c.why },
@@ -377,6 +387,7 @@ export async function readGoals(): Promise<GoalsData> {
   });
   return {
     goals: tracked,
+    sipsIncluded: sheetSips.included,
     investments,
     links,
     allocation,
@@ -400,7 +411,13 @@ export const loadGoals = cache(readGoals);
 /** The user's credit cards with their milestones. */
 export const loadCards = cache(
   async (): Promise<{ cards: Card[]; today: string }> => {
-    const snap = await loadSnapshot();
+    const [snap, {supabase, user}] = await Promise.all([loadSnapshot(), requireUser()]);
+    const [features, visits] = await Promise.all([
+      supabase.from("credit_cards").select("id,feature_details").eq("user_id",user.id),
+      supabase.from("card_lounge_visits").select("id,card_id,rule_id,visited_on,visits").eq("user_id",user.id).order("visited_on",{ascending:false}),
+    ]);
+    const details = new Map(check(features).map(c=>[c.id, readCardBenefits(c.feature_details)]));
+    const logs = check(visits);
     const cards = { data: snap.cards, error: null };
     const milestones = { data: snap.card_milestones, error: null };
     const bills = { data: snap.card_bills, error: null };
@@ -411,6 +428,8 @@ export const loadCards = cache(
       cards: check(cards).map((c) => ({
         id: c.id,
         label: c.label,
+        featureDetails: details.get(c.id) ?? null,
+        loungeVisits: logs.filter(v=>v.card_id===c.id).map(v=>({id:v.id,ruleId:v.rule_id,date:v.visited_on,visits:v.visits})),
         annualFee: c.annual_fee,
         statementDay: c.statement_day,
         yearStart: c.year_start,
@@ -609,8 +628,8 @@ export const loadMoneyPlan = cache(async () => {
           input.lump,
           unallocatedLiquidValue(investments, links, today),
         ),
-        monthlySavings: capacity.availableSavings,
-        monthlyPlanLimit: Math.min(input.monthly, capacity.availableSavings),
+        monthlySavings: g.sipsIncluded === false ? 0 : capacity.availableSavings,
+        monthlyPlanLimit: g.sipsIncluded === false ? 0 : Math.min(input.monthly, capacity.availableSavings),
         budgetDeficit: capacity.budgetDeficit,
         today,
         minimums,
@@ -686,8 +705,8 @@ export const loadNetWorth = cache(async () => {
     .select("day, assets, liabilities")
     .order("day", { ascending: false })
     .limit(800);
-  const rows = budgetSheetSchema.safeParse(sheet).data?.sips ?? [];
-  // SIPs set on Budget; holdings' own SIP amounts before any are set.
+  const rows = includedSipRows(budgetSheetSchema.safeParse(sheet).data);
+  // SIPs set on Budget (not drafts); else holdings' own SIP amounts.
   const monthlySip = rows.length
     ? sipTotal(rows)
     : goals.investments.reduce((s, i) => s + i.monthlySip, 0);

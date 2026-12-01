@@ -144,7 +144,7 @@ export const HELP: HelpTopic[] = [
     q: "How does Work it out find a goal's amount?",
     a: [
       "Retirement: the money needed to keep today's spending, grown with prices, from when you stop working until the age you plan for, while the rest keeps earning.",
-      "Emergency fund: months of essential costs and EMIs. Home: the down payment plus stamp duty and other buying costs.",
+      "Emergency fund: months of essential costs and EMIs. Linked emergency goals round saved Budget fixed expenses up to the next ₹10,000 and multiply by the selected cover months. The main target and the 1/3/6/12/24-month progress milestones update when expenses change. Twelve and twenty-four months are stretch milestones, not additional pots or mandatory allocations. Retirement goals can retain the monthly spending, duration, inflation and after-tax return assumptions behind their target. Home: the down payment plus stamp duty and other buying costs.",
       "For anything else, AI can suggest a low, typical and high cost from a short description. The app does all the maths, and you check before saving.",
     ],
     tags: "retirement corpus calculator estimate",
@@ -155,11 +155,11 @@ export const HELP: HelpTopic[] = [
     q: "How does the budget work?",
     a: [
       "Tap Create budget. Two screens: enter income, fixed costs and personal spending together, then review the allocation and save.",
-      "Known fixed costs and EMIs come from your records. Rent and Utilities stay blank when unknown. Transport and day-to-day spending are not added automatically; choose one Personal spending amount instead. Untick anything you don't pay, fix amounts, or add an expense by name and amount.",
+      "Known fixed costs and EMIs come from your records. Rent and Utilities stay blank when unknown. Transport and day-to-day spending are not added automatically; choose one Personal spending amount instead. Leave costs you don't pay blank, fix amounts, or add an expense by name and amount.",
       "With a salary, choose how much to keep for Personal spending, including your day-to-day costs and personal costs already listed. Save & invest is exactly what remains after essentials and that personal amount. Existing SIPs count inside Save & invest. If this is less than your running SIPs, review them with your provider; the app does not change them.",
       "With no salary right now, the budget is just your monthly costs. Covered till salary uses it to show how long your money lasts.",
-      "After saving, tap Personal or Save & invest in the summary to edit that amount. Fixed costs stay visible below: tap a row to edit or remove it, or use Add cost. Personal details appear only if you have named personal costs. Tap Edit beside income to change it. Changing income or fixed costs keeps your personal spending amount and recalculates Save & invest from what remains. Each change saves only when you tap Save.",
-      "Budget options has Run setup again and Reset budget. No actual spending is tracked.",
+      "After saving, tap Personal or Save & invest in the summary to edit that amount. Fixed costs stay visible below: tap a row to edit or remove it, or use Add cost. Personal details appear only if you have named personal costs. Tap Edit beside income to change it. Changing income or fixed costs keeps your personal spending amount and recalculates Save & invest from what remains. Each change previews the new Save & invest and planned SIP total before you tap Save.",
+      "Budget options is beside the page heading. It has Run setup again, Clear SIP amounts and Reset entire budget. No actual spending is tracked.",
     ],
     tags: "income costs expenses budget free to invest plan",
   },
@@ -168,7 +168,7 @@ export const HELP: HelpTopic[] = [
     section: "Budget",
     q: "How do I reset my budget and start over?",
     a: [
-      "Below the saved budget, open Budget options, choose Reset budget, then Reset and start over. Run setup again goes through the three steps without deleting first. Keep my budget or closing the panel cancels without deleting anything.",
+      "Open Budget options beside the heading. Clear SIP amounts keeps your budget, while Reset entire budget clears both the budget and SIP amounts after confirmation. Run setup again goes through the two steps without deleting first. Keep my budget or closing the panel cancels without deleting anything.",
       "Reset budget clears your budget and active monthly SIP plan together, so an old amount cannot reappear. Plan history is retained. Your loans, holdings, actual provider SIPs, income records, goals and cards stay as they are. If the reset fails, both saved plans remain unchanged.",
     ],
     tags: "delete clear budget start over reset",
@@ -187,9 +187,10 @@ export const HELP: HelpTopic[] = [
     section: "Budget",
     q: "How do I plan my monthly SIPs?",
     a: [
-      "On Budget, under Fixed spending, Your SIPs lists each of your goals with an amount box. Type how much you'll put towards each goal a month, leave a box empty for ₹0, then tap Save SIPs. Undo puts back what you saved. Nothing is suggested or filled in for you.",
-      "If a goal is covered by more than one fund or account, a short list under its box splits the amount equally between them, for example ₹6,000 each for two funds. Fixed deposits and EPF are left out, since they don't take a monthly SIP. So is any holding marked Not adding new money: open it on Net worth, tick that box and save.",
-      "At the top, once you've entered an amount, you see your SIP total, its share of what you save, and a bar of where it goes: equity, debt, hybrid, gold, cash and so on. Each goal's amount is split equally across its funds and added up by type. A goal with no fund shows as No fund yet. Below the goals, the card compares your total with Save & invest: all assigned, ₹X left to assign, or ₹X more than your budget sets aside. When Save & invest changes later, your SIP amounts change in the same proportion.",
+      "Your SIPs shows the saved total, remaining budget and goal/fund breakdown. Each goal shows a small Required monthly amount when its deadline or bill schedule supports a calculation. Use Include SIPs in goals to decide whether the saved monthly plan counts in goal projections. Off keeps amounts and splits as a draft without changing holdings or actual recorded contributions. Existing plans remain included unless you switch them off. Tap Edit SIPs for one amount box per goal. Use required appears beside a calculated requirement when your amount differs; tapping it fills that input without saving or changing other goals. The top summary updates as you type with the amount left to allocate or over budget. Without a salary budget, it compares against the clearly labelled saved SIP total. Blank means ₹0. Save SIPs and Cancel stay visible as you scroll; Cancel discards the draft. Nothing is saved while typing. Adjust split beside a goal’s fund breakdown opens a sheet with its total fixed. Change a fund amount and untouched funds share the remainder. Save split confirms just that goal; Cancel leaves the saved split unchanged.",
+      "If a goal is covered by more than one fund or account, a short list shows the saved split, equal by default and custom after Adjust split. Fixed deposits and EPF are left out, since they don't take a monthly SIP. So is any holding marked Not adding new money: open it on Net worth, tick that box and save.",
+      "At the top, you see your allocated total and remaining or over-budget amount. The investment mix adds up the saved fund amounts by type: equity, debt, hybrid, gold, cash and so on. A goal with no available fund shows as No fund yet. When Save & invest changes later, your SIP amounts change in the same proportion.",
+      "Fund splits default to equal amounts. Your chosen amounts are saved per goal. Changing a goal total or the budget scales saved fund choices proportionally. The asset mix reflects the custom split; provider SIPs and current investment balances are unchanged.",
       "Goals shows each goal's monthly amount from your SIPs, and whether it's enough to be on time. These are plans only. Set up SIPs with your provider.",
     ],
     tags: "budget sip save invest monthly allocation plan",
@@ -245,6 +246,17 @@ export const HELP: HelpTopic[] = [
       "You review every fund before anything is saved: what changed, what's new, and whether you withdrew any money.",
     ],
     tags: "import pdf mutual funds update values",
+  },
+  {
+    id: "card-benefits",
+    section: "Cards and loans",
+    q: "How do card recommendations and lounge visits work?",
+    a: [
+      "Edit benefits opens a short card chooser, keeping the main page focused on one purchase. Set up a card in four short steps: basics, cashback or points rates, optional lounge access and milestones, then review and save. Unknown rates can stay blank. A points card needs its earning step and a confirmed redemption value to be ranked. Known conversions apply to the stated redemption only. Card-year starts and statement reminders remain optional.",
+      "Cards focuses on spend milestones, fee waivers, monthly statement logs and lounge visits. Which card to use opens a compact Spend / Card / Value table, collapsed by default. Short card labels use consistent colours; full names remain available for accessibility. It shows a few confirmed choices with a short reward line, while caps and conditions stay under Limits to remember. Offline/big purchases and merchant UPI are included for matching saved terms. HSBC percentages estimate Accor redemption value at ₹1.80/point, not cashback or guaranteed savings. Unconfirmed categories are omitted. Saved personal notes are retained but are no longer shown in this guide. This is not a live comparison or reward-cap tracker. Add a card with its name, annual fee and card-year start. Edit card manages optional lounge allowances. Reward comparisons, brochure reading and reward setup are no longer part of the Cards page.",
+      "Lounges shows visits left from your manual visit log. Open Visit log to record a real visit or remove a mistaken entry. Allowances reset by the reviewed month, calendar quarter, calendar year or card year. Set a card-year start date in Edit card when needed. Remaining visits do not prove eligibility: check spend conditions, participating lounges and guest charges. Shared or guest quotas should stay in details unless they have an independent allowance.",
+    ],
+    tags: "credit card brochure cashback rewards lounge airport benefits points",
   },
   // Cards and loans
   {
