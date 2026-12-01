@@ -94,22 +94,26 @@ describe("updates due", () => {
     expect(updatesDue({...base,today:"2027-01-01",loans:[{...loan,confirmedOn:"2026-12-20"}]})).toEqual([]);
     expect(updatesDue({...base,today:"2027-01-01",loans:[{...loan,outstanding:0}]})).toEqual([]);
   });
-  it("CAS review is optional and quarterly, not every new month",()=>{
-    expect(updatesDue({...base,hasFunds:true,today:"2027-01-04",lastCas:"2026-10-05T10:00:00Z"})).toEqual([]);
-    const review=updatesDue({...base,hasFunds:true,today:"2027-01-05",lastCas:"2026-10-05T10:00:00Z"})[0];
-    expect(review.key).toBe("cas:2027-01-05");expect(review.optional).toBe(true);
+  it("asks for a balance update once a month, after the last CAS or amount edit",()=>{
+    expect(updatesDue({...base,hasFunds:true,today:"2026-11-04",lastCas:"2026-10-05T10:00:00Z"})).toEqual([]);
+    const review=updatesDue({...base,hasFunds:true,today:"2026-11-05",lastCas:"2026-10-05T10:00:00Z"})[0];
+    expect(review.key).toBe("balances:2026-11-05");expect(review.optional).toBeUndefined();expect(review.href).toBe("/import");
+    // A later manual edit pushes it back.
+    expect(updatesDue({...base,hasFunds:true,today:"2026-11-05",lastCas:"2026-10-05T10:00:00Z",lastBalances:"2026-10-20T10:00:00Z"})).toEqual([]);
+    // No funds: update amounts by hand instead of a CAS.
+    expect(updatesDue({...base,hasHoldings:true,today:"2026-11-05"})[0].href).toBe("/assets?do=update");
     expect(updatesDue({...base,hasFunds:false})).toEqual([]);
   });
   it("review keys remain stable across month boundaries",()=>{
     const opts={...base,loans:[loan],hasFunds:true,lastCas:"2026-10-05T10:00:00Z"};
     expect(updatesDue({...opts,today:"2027-01-31"}).map(i=>i.key)).toEqual(updatesDue({...opts,today:"2027-02-01"}).map(i=>i.key));
   });
-  it("uses IST dates for quarterly CAS review",()=>{
-    expect(updatesDue({...base,hasFunds:true,today:"2027-02-28",lastCas:"2026-11-30T18:40:00Z"})).toEqual([]);
-    expect(updatesDue({...base,hasFunds:true,today:"2027-03-01",lastCas:"2026-11-30T18:40:00Z"})).toHaveLength(1);
+  it("uses IST dates for the monthly balance update",()=>{
+    expect(updatesDue({...base,hasFunds:true,today:"2026-12-31",lastCas:"2026-11-30T18:40:00Z"})).toEqual([]);
+    expect(updatesDue({...base,hasFunds:true,today:"2027-01-01",lastCas:"2026-11-30T18:40:00Z"})).toHaveLength(1);
   });
-  it("snoozes optional reviews across month boundaries and restores them on the chosen day",()=>{
-    const opts={...base,hasFunds:true,snoozes:{"cas:initial":"2026-12-06"}};
+  it("snoozes the balance update and restores it on the chosen day",()=>{
+    const opts={...base,hasFunds:true,snoozes:{"balances:initial":"2026-12-06"}};
     expect(updatesDue({...opts,today:"2026-12-05"})).toEqual([]);
     expect(updatesDue({...opts,today:"2026-12-06"})).toHaveLength(1);
   });

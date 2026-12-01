@@ -1,45 +1,41 @@
 import { orderGoals } from "./goal-order";
 import type { TrackedGoal } from "./tracker";
-import { milestoneState, type Card } from "./cards";
+import { headlineMilestone, milestoneState, type Card } from "./cards";
 import { cardEmis, loanView, type Loan } from "./loans";
 import { addMonths } from "./dates";
 import { formatDate, formatINR } from "./format";
 import { goalStatus } from "./goal-status";
-import { milestoneLabel } from "./milestone-label";
 import type { UpdateDue } from "./updates";
 
-/** Use the same priority order as Goals; completed goals leave the focus list. */
+/** Every unfinished goal, in the same priority order as Goals. */
 export function focusGoals(goals: TrackedGoal[], today: string) {
-  return orderGoals(goals, today)
-    .filter((g) => g.status !== "reached")
-    .slice(0, 3);
+  return orderGoals(goals, today).filter((g) => g.status !== "reached");
 }
 
-/** The unfinished milestone with the least eligible spending left, using eligible statement spending. */
-export function nextMilestone(cards: Card[], loans: Loan[], today: string) {
-  return (
-    cards
-      .flatMap((card) =>
-        card.milestones
-          .filter((m) => m.target > 0)
-          .map((m) => ({
-            card,
-            state: milestoneState(m, today, {
-              ...card,
-              emiPerBill: cardEmis(loans, card.id, today),
-            }),
-          })),
-      )
-      .filter(
-        ({ state }) => state.status !== "achieved" && state.status !== "missed",
-      )
-      .sort(
-        (a, b) =>
-          a.state.remaining - b.state.remaining ||
-          b.state.progress - a.state.progress ||
-          (a.state.end ?? "9999").localeCompare(b.state.end ?? "9999"),
-      )[0] ?? null
-  );
+/**
+ * One open milestone per card (the one ending soonest), soonest first.
+ * Reached and missed milestones are left out.
+ */
+export function cardMilestones(cards: Card[], loans: Loan[], today: string) {
+  return cards
+    .flatMap((card) => {
+      const states = card.milestones
+        .filter((m) => m.target > 0)
+        .map((m) =>
+          milestoneState(m, today, {
+            ...card,
+            emiPerBill: cardEmis(loans, card.id, today),
+          }),
+        )
+        .filter((st) => st.status !== "achieved" && st.status !== "missed");
+      const state = headlineMilestone(states);
+      return state ? [{ card, state }] : [];
+    })
+    .sort(
+      (a, b) =>
+        (a.state.end ?? "9999").localeCompare(b.state.end ?? "9999") ||
+        a.state.remaining - b.state.remaining,
+    );
 }
 
 // ---- Home redesign: status, this month, coming up. Pure; callers pass today.
@@ -133,14 +129,6 @@ export function emergencyMonths(
   return Math.floor(((g.emergencyReserve?Math.min(g.current,g.emergencyReserve):g.current) / essentialsMonthly) * 10) / 10;
 }
 
-/** The milestone, but only when it's close: little left or ending soon. */
-export function closeMilestone(cards: Card[], loans: Loan[], today: string) {
-  const m = nextMilestone(cards, loans, today);
-  if (!m) return null;
-  const soon = m.state.end ? daysUntil(today, m.state.end) <= 30 : false;
-  return m.state.remaining <= 10000 || soon ? m : null;
-}
-
 /**
  * Card bills to log: from the 1st of each month, last month's bill for any
  * card that doesn't have one yet. Stays until they're all logged.
@@ -156,26 +144,7 @@ export function cardBillNudge(
   return missing ? { missing, month } : null;
 }
 
-/** Everything to do this month: reminders, and a card milestone when it's close. */
-export function thisMonth({
-  updates,
-  milestone,
-}: {
-  updates: UpdateDue[];
-  milestone: ReturnType<typeof closeMilestone>;
-}): UpdateDue[] {
-  const ms: UpdateDue[] = milestone
-    ? [
-        {
-          key: `milestone-${milestone.card.id}`,
-          title: `${milestone.card.label}: ${formatINR(milestone.state.remaining)} to the milestone`,
-          detail: milestoneLabel(milestone.state),
-          href: `/cards?open=${encodeURIComponent(milestone.card.id)}`,
-          actionLabel: "Open",
-          snooze: false,
-        },
-      ]
-    : [];
-  // Card statements have their own one-line nudge on Home.
-  return [...updates.filter((u) => !u.key.startsWith("statement:")), ...ms];
+/** Everything to do this month. Card statements have their own line on Home. */
+export function thisMonth(updates: UpdateDue[]): UpdateDue[] {
+  return updates.filter((u) => !u.key.startsWith("statement:"));
 }

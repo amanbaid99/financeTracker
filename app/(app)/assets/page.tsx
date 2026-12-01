@@ -14,7 +14,6 @@ import { NetWorthHero } from "@/components/net-worth-hero";
 // import { AI_CONSENT_VERSION } from "@/lib/legal";
 import { buildPortfolio } from "@/lib/portfolio";
 import {UnallocatedMoney} from "@/components/unallocated-money";
-import { cueCategory } from "@/lib/home-cues";
 
 export const metadata: Metadata = { title: "Net worth" };
 
@@ -24,7 +23,8 @@ export default async function PortfolioPage({
   searchParams: Promise<{ do?: string;category?:string }>;
 }) {
   const { do: action,category } = await searchParams;
-  const initialCategory=action==="add"?cueCategory(category):null;
+  // Only the four kinds Home used to suggest can be prefilled from a link.
+  const initialCategory=action==="add"&&["liquid_fund","short_debt_fund","balanced_advantage","equity_index"].includes(category??"")?category!:null;
   // One snapshot for everything here (shared with the layout).
   const [{ investments, links, goals, today }, snap, worth, loans] =
     await Promise.all([

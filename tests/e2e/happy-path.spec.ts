@@ -404,7 +404,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.goto("/today");
   await expect(page.getByRole("region", { name: "How you're doing" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Your money" })).toContainText("You owe");
-  await expect(page.getByRole("heading", { name: "Focus goals" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your goals" })).toBeVisible();
+  // The monthly check-in: SIPs in one line with a way to change them. Amounts
+  // were just updated, so no balance update is due yet.
+  await expect(page.getByRole("heading", { name: "Your SIPs" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Edit SIPs" })).toHaveAttribute("href", "/goals/budget#sips");
+  await expect(page.getByText("Update your balances")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "EMIs in the next 30 days" })).toHaveCount(0);
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
@@ -861,6 +866,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(houseSplit.getByRole("listitem").first()).toContainText(/₹[\d,]+/);
   await expect(sipCard.getByText(/remaining to allocate|over budget|All saving allocated/)).toBeVisible();
   await page.screenshot({ path: "test-results/budget-375.png", fullPage: true });
+  // Home shows the SIP total in one line.
+  await page.goto("/today");
+  const homeSips = page.getByRole("region", { name: "Your SIPs" });
+  await expect(homeSips).toContainText("₹12,000 a month into 1 goal");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.screenshot({ path: "test-results/home-sips-375.png" });
   // Goals shows what the SIPs put into each goal.
   await page.goto("/goals");
   await page.getByRole("button", { name: /^House/ }).click();

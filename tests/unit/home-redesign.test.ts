@@ -49,8 +49,7 @@ describe("Home lists", () => {
   });
 
   it("keeps card statements out of This month, since they have their own line", () => {
-    const items = thisMonth({
-      updates: [
+    const items = thisMonth([
         {
           key: "statement:c1:2026-11-01",
           title: "Log c1 statement",
@@ -63,9 +62,7 @@ describe("Home lists", () => {
           detail: "",
           href: "/import",
         },
-      ],
-      milestone: null,
-    });
+    ]);
     expect(items.map((i) => i.key)).toEqual(["cas"]);
   });
 

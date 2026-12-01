@@ -19,14 +19,19 @@ export function updatesDue({
   cards,
   loans,
   lastCas,
+  lastBalances = null,
   hasFunds,
+  hasHoldings = false,
   snoozes = {},
 }: {
   today: string;
   cards: Card[];
   loans: Loan[];
   lastCas: string | null;
+  /** Latest time any holding's amount was edited. */
+  lastBalances?: string | null;
   hasFunds: boolean;
+  hasHoldings?: boolean;
   snoozes?: Record<string, unknown>;
 }): UpdateDue[] {
   const month = today.slice(0, 7);
@@ -55,11 +60,13 @@ export function updatesDue({
     items.push({key:`loan:${l.id}:${reviewOn}`,title:`Review ${l.name} balance`,
       optional:true,actionLabel:"Review balance",detail:"An optional quarterly check against your lender. Scheduled progress is estimated; no payment is assumed confirmed.",href:`/updates?loan=${l.id}`});
   }
-  const lastCasDay=lastCas?todayIST(new Date(lastCas)):null;
-  const casReviewOn=lastCasDay?addMonths(lastCasDay,3):null;
-  if(hasFunds&&(!casReviewOn||today>=casReviewOn))items.push({
-    key:`cas:${casReviewOn??"initial"}`,title:"Review investment balances",optional:true,actionLabel:"Upload CAS",
-    detail:"Optional quarterly refresh. Your recorded balances and saved plan remain available until you choose to update them.",href:"/import"});
+  // Monthly: refresh balances once a month after the last CAS or amount update.
+  const lastDay=[lastCas,lastBalances].filter((x):x is string=>!!x).map(x=>todayIST(new Date(x))).sort().at(-1)??null;
+  const dueOn=lastDay?addMonths(lastDay,1):null;
+  if((hasFunds||hasHoldings)&&(!dueOn||today>=dueOn))items.push({
+    key:`balances:${dueOn??"initial"}`,title:"Update your balances",actionLabel:hasFunds?"Upload CAS":"Update amounts",
+    detail:hasFunds?"Upload this month's CAS for your funds, then update EPF, bank and other amounts.":"Update EPF, bank and other amounts so your goals show where you are.",
+    href:hasFunds?"/import":"/assets?do=update"});
   return items.filter(
     (i) =>
       typeof snoozes[i.key] !== "string" || (snoozes[i.key] as string) <= today,

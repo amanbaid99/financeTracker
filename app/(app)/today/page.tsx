@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import {
   CardBillNudge,
   HomeGoals,
+  HomeMilestones,
+  HomeSips,
   HomeStatus,
 } from "@/components/home-sections";
 import { NetWorthHero } from "@/components/net-worth-hero";
@@ -16,13 +18,15 @@ import {
 } from "@/lib/data";
 import {
   cardBillNudge,
-  closeMilestone,
+  cardMilestones,
   emergencyMonths,
   homeStatus,
   thisMonth,
   upcomingPayments,
 } from "@/lib/home";
-import { homeNextUp } from "@/lib/home-cues";
+import { loadBudgetSheet } from "@/lib/budget-ratio-data";
+import { budgetSipAmount } from "@/lib/budget-sip-amount";
+import { sipStatus, sipsByGoal } from "@/lib/budget-sips";
 import { updatesDue } from "@/lib/updates";
 import { debtOverview, type Loan } from "@/lib/loans";
 import { monthYear } from "@/lib/goal-summary";
@@ -56,7 +60,8 @@ const DAY = new Intl.DateTimeFormat("en-IN", {
 });
 
 /**
- * Home: net worth, status, card bills to log, useful actions and focus goals.
+ * Home, the monthly check-in: net worth, status, what to update this month,
+ * goals, SIPs and card milestones.
  */
 export default async function HomePage() {
   const [g, c, loans, worth, snapshot, b] = await Promise.all([
@@ -77,16 +82,35 @@ export default async function HomePage() {
     cards: c.cards,
     loans,
     lastCas: snapshot.settings?.last_cas_import_at ?? null,
+    lastBalances:
+      g.investments
+        .map((i) => i.updatedAt ?? "")
+        .sort()
+        .at(-1) || null,
     hasFunds: g.investments.some(
       (i) => i.kind === "mutual_fund" || i.kind === "gold",
     ),
+    hasHoldings: g.investments.length > 0,
     snoozes,
   });
   const payments = upcomingPayments(loans, today);
-  const todo = thisMonth({
-    updates: homeNextUp(due, []),
-    milestone: closeMilestone(c.cards, loans, today),
-  });
+  const todo = thisMonth(due);
+  const milestones = cardMilestones(c.cards, loans, today);
+  // Your SIPs, as Budget shows them.
+  const sheet = await loadBudgetSheet(
+    b.budget.income || b.recordIncome,
+    b.loanEmis,
+  );
+  const active = new Set(
+    g.goals.filter((x) => x.status !== "reached" && !x.completed).map((x) => x.id),
+  );
+  const sipRows = (sheet.plan?.sips ?? []).filter(
+    (r) => r.goalId && active.has(r.goalId),
+  );
+  const sips = sipStatus(
+    sipRows,
+    sheet.plan ? budgetSipAmount(sheet.plan, sheet.saved) : null,
+  );
   const bills = cardBillNudge(c.cards, today);
   const status = homeStatus({
     payments,
@@ -125,6 +149,16 @@ export default async function HomePage() {
         today={today}
         emergencyMonths={emergencyMonths(g.goals, essentials)}
       />
+      {g.goals.length > 0 && (
+        <HomeSips
+          assigned={sips.assigned}
+          left={sips.left}
+          over={sips.over}
+          goals={sipsByGoal(sipRows).size}
+          included={sheet.plan?.sipsIncluded !== false}
+        />
+      )}
+      <HomeMilestones items={milestones} />
 
       <UpdatesDue items={todo.filter(i=>i.optional)} today={today} row title="Optional quarterly review"/>
     </main>

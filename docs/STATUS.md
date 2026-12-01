@@ -1,5 +1,14 @@
 # Status
 
+## Monthly check-in Home, 1 Dec 2026
+
+Home is built for a once-a-month visit. Order: date and greeting, net worth card, status line, card bill nudge and This month, Your goals (every unfinished goal in Goals order, with an "At risk"/"Behind" style chip when its status is warning or danger), Your SIPs (one line from Budget's saved SIPs: "₹X a month into N goals" and left to allocate or over budget, with Edit SIPs to `/goals/budget#sips`), Card milestones (one open milestone per card, soonest deadline first: progress, reward, amount to go, days left), then the optional quarterly loan review.
+- `updatesDue` now asks for "Update your balances" once a month (not optional), a month after the later of the last CAS import and the last holding edit. With funds it opens Import, otherwise Update amounts. Loan balance review stays optional and quarterly.
+- `lib/home.ts`: `focusGoals` lists every unfinished goal; `cardMilestones` replaces `nextMilestone`/`closeMilestone`; `thisMonth` takes the updates list only. `lib/home-cues.ts` (unused fund setup cues) removed.
+- Emergency fund and bills fund stay separate goals with their own holdings (owner's choice).
+
+Verification: lint, typecheck, 863 unit tests, 40 Python tests, full e2e pass (checks Home's SIP line).
+
 ## Simpler, once-a-month app, 1 Dec 2026
 
 Owner asked to remove guides, help, SIP strategy and other overhead, hide Ask, and drop Covered till salary and the no-salary option.

@@ -7,9 +7,12 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import { formatINRCompact, pct } from "@/lib/format";
+import { formatINR, formatINRCompact, pct } from "@/lib/format";
 import { GoalIcon } from "@/components/goal-icon";
 import { focusGoals, type HomeTone } from "@/lib/home";
+import { goalStatus } from "@/lib/goal-status";
+import type { Card, MilestoneState } from "@/lib/cards";
+import { milestoneLabel } from "@/lib/milestone-label";
 import type { TrackedGoal } from "@/lib/tracker";
 import { cn } from "@/lib/utils";
 
@@ -114,7 +117,7 @@ export function CardBillNudge({
   );
 }
 
-/** Top three goals with a few words each; the emergency fund in months. */
+/** Every unfinished goal with its progress; the emergency fund in months. */
 export function HomeGoals({
   goals,
   today,
@@ -161,7 +164,7 @@ export function HomeGoals({
       data-guide="home-focus"
       className="space-y-2"
     >
-      <SectionHeader id="home-goals" title="Focus goals" href="/goals" />
+      <SectionHeader id="home-goals" title="Your goals" href="/goals" />
       <ul className="surface-card divide-y divide-border/70 rounded-3xl border border-border/60 bg-card px-4">
         {focus.map((g) => {
           const detail =
@@ -179,6 +182,21 @@ export function HomeGoals({
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="min-w-0 break-words text-sm font-medium">
                       {g.name}
+                      {(() => {
+                        const st = goalStatus(g, today);
+                        return st.tone === "warning" || st.tone === "danger" ? (
+                          <span
+                            className={cn(
+                              "ml-2 rounded-full px-2 py-0.5 text-xs font-medium",
+                              st.tone === "danger"
+                                ? "bg-danger-soft text-danger"
+                                : "bg-warning-soft text-warning",
+                            )}
+                          >
+                            {st.label}
+                          </span>
+                        ) : null;
+                      })()}
                     </h3>
                     <span className="tabular shrink-0 text-sm font-semibold">
                       {g.progress > 0 && g.progress < 0.0001
@@ -202,6 +220,109 @@ export function HomeGoals({
             </li>
           );
         })}
+      </ul>
+    </section>
+  );
+}
+
+/** Your SIPs in one line, with a way into Budget to change them. */
+export function HomeSips({
+  assigned,
+  left,
+  over,
+  goals,
+  included,
+}: {
+  assigned: number;
+  left: number;
+  over: number;
+  goals: number;
+  included: boolean;
+}) {
+  return (
+    <section aria-labelledby="home-sips" className="space-y-2">
+      <SectionHeader
+        id="home-sips"
+        title="Your SIPs"
+        href="/goals/budget#sips"
+        link="Edit SIPs"
+      />
+      <div className="surface-card space-y-1 rounded-3xl border border-border/60 bg-card px-4 py-3">
+        {assigned > 0 ? (
+          <>
+            <p className="tabular text-sm font-medium">
+              {formatINR(assigned)} a month into {goals}{" "}
+              {goals === 1 ? "goal" : "goals"}
+            </p>
+            <p
+              className={cn(
+                "tabular text-xs",
+                over > 0
+                  ? "text-danger"
+                  : left > 0
+                    ? "text-warning"
+                    : "text-muted-foreground",
+              )}
+            >
+              {over > 0
+                ? `${formatINR(over)} over your budget`
+                : left > 0
+                  ? `${formatINR(left)} left to allocate`
+                  : included
+                    ? "All your saving is allocated."
+                    : "A draft: not counted in goals yet."}
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No SIPs planned yet. Set an amount for each goal in Budget.
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** One open milestone per card: how far along, and what's left. */
+export function HomeMilestones({
+  items,
+}: {
+  items: { card: Card; state: MilestoneState }[];
+}) {
+  if (!items.length) return null;
+  return (
+    <section aria-labelledby="home-milestones" className="space-y-2">
+      <SectionHeader id="home-milestones" title="Card milestones" href="/cards" />
+      <ul className="surface-card divide-y divide-border/70 rounded-3xl border border-border/60 bg-card px-4">
+        {items.map(({ card, state }) => (
+          <li key={card.id}>
+            <Link
+              href={`/cards?open=${encodeURIComponent(card.id)}`}
+              className="press block space-y-1.5 py-3"
+            >
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="min-w-0 break-words text-sm font-medium">
+                  {card.label}
+                </h3>
+                <span className="tabular shrink-0 text-sm font-semibold">
+                  {pct(state.progress)}
+                </span>
+              </div>
+              <Progress
+                value={state.progress * 100}
+                tone={state.status === "behind" ? "warning" : "neutral"}
+                label={`${card.label} milestone progress`}
+                className="h-1.5"
+              />
+              <p className="tabular text-xs text-muted-foreground">
+                {milestoneLabel(state)} · {formatINR(state.remaining)} to go
+                {state.daysLeft !== null
+                  ? ` · ${state.daysLeft} ${state.daysLeft === 1 ? "day" : "days"} left`
+                  : ""}
+              </p>
+            </Link>
+          </li>
+        ))}
       </ul>
     </section>
   );
