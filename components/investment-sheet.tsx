@@ -116,6 +116,9 @@ export function InvestmentSheet({
   );
   const [ret, setRet] = useState(investment?.returnPct?.toString() ?? "");
   const [noNewMoney, setNoNewMoney] = useState(!!investment?.noNewMoney);
+  const [paidByEmployer, setPaidByEmployer] = useState(
+    !!investment?.paidByEmployer,
+  );
   const [percent, setPercent] = useState(
     String(
       initialPercent ??
@@ -191,6 +194,9 @@ export function InvestmentSheet({
             ? { valuationDate: investment.valuationDate }
             : {}),
           ...(noNewMoney ? { noNewMoney: true } : {}),
+          ...(paidByEmployer && (kind === "epf" || kind === "nps")
+            ? { paidByEmployer: true }
+            : {}),
         },
         percent: pct,
         fromPlan,
@@ -368,6 +374,21 @@ export function InvestmentSheet({
                   ? `This also counts toward ${otherGoals === 1 ? "another goal" : `${otherGoals} other goals`}, so it changes there too.`
                   : `This counts toward ${otherGoals === 1 ? "a goal" : `${otherGoals} goals`}, so it changes there too.`}
               </p>
+            )}
+            {(kind === "epf" || kind === "nps") && (
+              <label className="flex items-start gap-2 text-sm">
+                <Checkbox
+                  checked={paidByEmployer}
+                  onChange={(e) => setPaidByEmployer(e.target.checked)}
+                />
+                <span>
+                  Paid by employer from salary
+                  <span className="block text-xs text-muted-foreground">
+                    The monthly amount comes off your payslip, so linked goals
+                    need that much less from your own saving.
+                  </span>
+                </span>
+              </label>
             )}
             {kind !== "fd" && kind !== "epf" && (
               <label className="flex items-start gap-2 text-sm">

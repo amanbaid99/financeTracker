@@ -135,6 +135,10 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  { date: "2026-12-01", title: "Rounder SIP amounts, and employer money counts", items: [
+    { title: "Rounded to ₹500", text: "Required amounts round up to the next ₹500. Fund splits round up from the top, and the last fund takes the rest." },
+    { title: "Paid by employer", text: "Mark an EPF or NPS holding as paid by your employer from salary. Its monthly amount comes off Required for the goals it's linked to." },
+  ] },
   { date: "2026-12-01", title: "A fresh, simpler look", items: [
     { title: "Net worth at a glance", text: "A dark net worth card with your accent colour and one bar of what you own against what you owe.", show: { path: "/today", target: "net-worth" } },
     { title: "Holdings with no goal", text: "Simplify your portfolio is gone. Net worth now just lists holdings that aren't linked to a goal, with a Link button." },

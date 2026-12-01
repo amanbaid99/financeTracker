@@ -20,6 +20,8 @@ export interface Investment {
   valuationDate?: string|null;
   /** Kept, but no new money goes in: left out of SIP splits and suggestions. */
   noNewMoney?: boolean;
+  /** Its monthly amount comes straight from salary (EPF, NPS), so goals need that much less from you. */
+  paidByEmployer?: boolean;
   id: string;
   kind: string;
   name: string | null;

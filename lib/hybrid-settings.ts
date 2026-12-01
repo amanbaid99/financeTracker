@@ -19,6 +19,8 @@ export const holdingPlanningSchema = z.object({
   valuationDate: z.iso.date().nullable().optional(),
   /** You're keeping it but not putting new money in, so no SIP is planned. */
   noNewMoney: z.boolean().optional(),
+  /** Paid straight from salary by your employer (EPF, NPS), not from your SIP budget. */
+  paidByEmployer: z.boolean().optional(),
 });
 export const readGoalPlanning = (raw: unknown) =>
   goalPlanningSchema.safeParse(raw).data ?? {};

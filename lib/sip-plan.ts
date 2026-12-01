@@ -295,6 +295,7 @@ export function goalFirstCandidates(
     (i) =>
       linked.has(i.id) &&
       !i.noNewMoney &&
+      !i.paidByEmployer &&
       (ASSUME_HOLDINGS_WITHDRAWABLE ||
         !i.availability ||
         i.availability === "available") &&

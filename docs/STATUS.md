@@ -1,5 +1,16 @@
 # Status
 
+## Rounder SIP amounts and employer-paid holdings, 1 Dec 2026
+
+Owner asked for ₹500 rounding and for employer EPF to reduce what a goal needs.
+- `goalRequiredSip` (goal cards' Required line and Budget's Required / Use required) rounds up to ₹500 (`roundUpToStep`, `SAVE_STEP` in lib/goal-required-sip.ts) and takes off `employerMonthly`: the linked share of monthly SIP on holdings marked `paidByEmployer`. Own SIPs are still not taken off. Never below zero.
+- New holding planning flag `paidByEmployer` (planning_details JSON, no migration). The holding sheet shows "Paid by employer from salary" for EPF and NPS. Such holdings are left out of Budget SIP vehicles and the money plan's SIP candidates. Budget ratio goal shares (lib/budget-ratios.ts) also leave out employer money and round to ₹500.
+- Budget SIP fund splits round up to ₹500 top to bottom in on-screen order; the last fund takes the rest so totals stay exact (`roundTopDown` in lib/sip-vehicle-split.ts). Scaled saved choices round the same way, with unchosen money last.
+- The money plan (lib/allocate.ts, lib/sip-plan.ts) already used ₹500 steps and already took off all linked SIPs, so it is unchanged.
+- Help and What's new updated.
+
+Verification: lint, typecheck, unit tests (new cases for rounding, employer subtraction and top-down splits), Python tests.
+
 ## End-to-end test green again, 1 Dec 2026
 
 The Playwright happy path was stale after the Ask and Budget redesigns. Ask: AI consent sits under "Enable AI for broader questions" (opened before consent and again after Ask is turned off); once on, the test taps My money and the starter "Where could I withdraw ₹10,000 from?" (the old skin treatment starter is gone). Budget: the SIP card reads "₹X of ₹Y allocated / month", the mix is "Investment mix", and the status is "remaining to allocate", "over budget" or "All saving allocated". Goal cards earlier in the test expect "Required: ₹X/month" and "100% saved". Test-only changes.

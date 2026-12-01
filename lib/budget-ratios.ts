@@ -1,3 +1,4 @@
+import { employerMonthly, roundUpToStep } from "./goal-required-sip";
 import { z } from "zod";
 import type { TrackedGoal } from "./tracker";
 import { orderGoals } from "./goal-order";
@@ -124,7 +125,8 @@ export function suggestChildren(bucket: RatioBucket, amount: number, context: Ra
   const goals = orderGoals(context.goals, context.today).filter((g) => g.status !== "reached" && !g.loanState && (bucket.kind === "savings" ? g.type === "emergency_fund" || !!g.billsFund : g.type !== "emergency_fund" && !g.billsFund)).slice(0, 20);
   let remaining = amount;
   const allocations = goals.map((g) => {
-    const need = Math.max(0, Math.ceil(g.monthlySip + g.extraSipNeeded)) || Math.ceil(Math.max(0, g.futureTarget - g.current) / Math.max(1, g.months ?? 12));
+    // Employer-paid money (EPF, NPS) comes off the payslip, not this budget.
+    const need = roundUpToStep(g.monthlySip + g.extraSipNeeded - employerMonthly(g)) || roundUpToStep(Math.max(0, g.futureTarget - g.current) / Math.max(1, g.months ?? 12) - employerMonthly(g));
     const assigned = Math.min(remaining, need);
     remaining -= assigned;
     return { goal: g, assigned };

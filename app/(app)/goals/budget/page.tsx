@@ -48,7 +48,8 @@ export default async function BudgetPage() {
               (l) =>
                 l.investment.kind !== "fd" &&
                 l.investment.kind !== "epf" &&
-                !l.investment.noNewMoney,
+                !l.investment.noNewMoney &&
+                !l.investment.paidByEmployer,
             )
             .map((l) => ({
               id: l.investment.id,

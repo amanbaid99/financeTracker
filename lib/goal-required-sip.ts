@@ -1,8 +1,31 @@
 import { requiredSip, type TrackedGoal } from "./tracker";
-/** Total monthly funding needed, not the extra amount above an existing SIP. */
+
+/** Suggested monthly amounts round up to this step. */
+export const SAVE_STEP = 500;
+export const roundUpToStep = (n: number, step = SAVE_STEP) =>
+  n <= 0 ? 0 : Math.ceil(n / step) * step;
+
+/** Monthly money already going into this goal straight from salary (EPF, NPS). */
+export function employerMonthly(goal: Pick<TrackedGoal, "lines">): number {
+  return (goal.lines ?? [])
+    .filter((l) => l.investment.paidByEmployer)
+    .reduce((s, l) => s + l.monthlySip, 0);
+}
+
+/**
+ * Monthly funding still needed from your own saving, rounded up to ₹500.
+ * Counts what's already saved, then takes off what your employer pays in for
+ * you (holdings marked "Paid by employer"), since that never leaves your salary.
+ * Your own SIPs are not taken off: this is the total to plan, not the gap.
+ */
 export function goalRequiredSip(goal: TrackedGoal): number | null {
   if (goal.loanState && goal.emisCloseFirst && goal.months !== null) return 0;
-  if (goal.billsFund) return Math.max(0,Math.ceil(goal.billsFund.monthlyNeed));
+  const employer = employerMonthly(goal);
+  if (goal.billsFund)
+    return roundUpToStep(goal.billsFund.monthlyNeed - employer);
   if (goal.months === null || goal.months <= 0) return null;
-  return Math.max(0,Math.ceil(requiredSip(goal.futureTarget,goal.current,goal.returnPct,goal.months)));
+  return roundUpToStep(
+    requiredSip(goal.futureTarget, goal.current, goal.returnPct, goal.months) -
+      employer,
+  );
 }
