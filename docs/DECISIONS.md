@@ -1,5 +1,13 @@
 # Product decisions
 
+## A personal app, 1 Dec 2026
+
+The owner is the only user and plans to keep it that way for now. Design for the owner: firm rules
+and the owner's own defaults instead of settings and options for other people. Generality that only
+serves hypothetical users can be removed. Unchanged: data stays in the database (nothing personal in
+code), AI privacy, confirm-before-save, no named fund suggestions, RLS and invite-only sign-in.
+Supersedes "one owner and a few friends".
+
 ## Net worth card without a chart, 1 Dec 2026
 
 The owner removed the own vs owe chart and projection the same day: net worth is one dark card with the number and a single own vs owe bar ("less info, more visual"). Simplify your portfolio is removed; Net worth only lists holdings with no goal linked. Supersedes the chart part of the entry below.

@@ -1,8 +1,13 @@
 # Working on Tracker
 
-Tracker is a private, invite-only personal finance PWA for one owner and a few friends. It tracks
-goals, the investments that pay for them, credit card milestones, and suggests how to split money
-across goals. Mobile first (designed at 375px), Indian rupees, IST dates.
+Tracker is a private personal finance PWA built for one person: the owner. It tracks goals, the
+investments that pay for them, credit card milestones, and suggests how to split money across
+goals. Mobile first (designed at 375px), Indian rupees, IST dates.
+
+**Build for the owner, not for "anyone".** Prefer one firm rule that fits the owner over options
+and settings for hypothetical users. Remove generality that only exists for other people. The
+owner's numbers still live in the database (never hard-coded), and the privacy, confirmation and
+RLS rules below still apply. Sign-in stays invite-only.
 
 Read this file first, then [docs/STATUS.md](docs/STATUS.md) for what's live and open,
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code fits together,
