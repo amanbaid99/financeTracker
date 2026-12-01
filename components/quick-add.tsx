@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, FileUp, Plus, Receipt, RefreshCw, Target, Wallet } from "lucide-react";
+import { CalendarDays, Coins, FileUp, Plus, Receipt, RefreshCw, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -23,6 +23,7 @@ export function useQuickAction(action: string, fn: () => void) {
 const ACTIONS = [
   {href:"/assets/withdraw",label:"Plan a withdrawal",hint:"See which holdings you could use and the effect on goals",icon:Wallet},
   { href:"/goals/budget#sips", label:"SIPs", hint:"Set your monthly SIPs and the goal each is for", icon:CalendarDays },
+  { href:"/goals?do=extra", label:"I have extra money", hint:"See which goal needs it next", icon:Coins },
   {
     href: "/goals/new",
     label: "New goal",

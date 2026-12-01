@@ -1,5 +1,9 @@
 # Product decisions
 
+## One number for the emergency fund, 1 Dec 2026
+
+The owner found the 1/3/6/12/24 month stages too much. The emergency fund is a goal with a number of months of fixed costs (or a typed amount) and one total; its Required a month is the recommended saving. Supersedes "Emergency milestones and goal review" (27 Nov). I have extra money returns, using the one planner's priority order.
+
 ## One planner, 1 Dec 2026
 
 The owner asked for every number to come from one place. The tracker is that place: Required a

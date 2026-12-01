@@ -117,15 +117,13 @@ export function CardBillNudge({
   );
 }
 
-/** Every unfinished goal with its progress; the emergency fund in months. */
+/** Every unfinished goal with its progress. */
 export function HomeGoals({
   goals,
   today,
-  emergencyMonths,
 }: {
   goals: TrackedGoal[];
   today: string;
-  emergencyMonths: number | null;
 }) {
   const focus = focusGoals(goals, today);
   if (!goals.length)
@@ -167,10 +165,7 @@ export function HomeGoals({
       <SectionHeader id="home-goals" title="Your goals" href="/goals" />
       <ul className="surface-card divide-y divide-border/70 rounded-3xl border border-border/60 bg-card px-4">
         {focus.map((g) => {
-          const detail =
-            g.type === "emergency_fund" && emergencyMonths !== null
-              ? `Covers ${emergencyMonths} ${emergencyMonths === 1 ? "month" : "months"} of costs`
-              : `${formatINRCompact(g.current)} of ${formatINRCompact(g.futureTarget)}`;
+          const detail = `${formatINRCompact(g.current)} of ${formatINRCompact(g.futureTarget)}`;
           return (
             <li key={g.id}>
               <Link

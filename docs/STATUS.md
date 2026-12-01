@@ -1,5 +1,12 @@
 # Status
 
+## Simple emergency fund and I have extra money, 1 Dec 2026
+
+- Emergency fund: one goal with one total. The 1/3/6/12/24 milestone stages, the "Next: 1 month" line and Home's "Covers N months" line are gone (`emergencyProgress` removed; `lib/emergency-progress.ts` keeps `emergencyMonthlyCost` and `withEmergencyTarget`). The goal form has "Months of fixed costs" (any whole number 1 to 36, schema widened from 1/3/6/12/24); the target is months × Budget fixed costs and EMIs a month, still rounded up to ₹10,000 a month, and follows the Budget on every load. Leave months blank to type an amount. Its Required a month in Your SIPs is the recommended saving.
+- I have extra money is back on the + menu (`/goals?do=extra`, components/extra-money.tsx): an amount, One time or Every month, split with `splitAmount` in the Goals order, each goal up to what it needs next (`goalNeed`), with what's left over and what goals still need. Suggestion only, nothing saved, goal names only.
+
+Verification: lint, typecheck, 755 unit tests, 40 Python tests, full e2e pass (opens I have extra money). Checked at 375px.
+
 ## Five references from the owner's UI picks, 1 Dec 2026
 
 - Home: the net worth card shows "Up/Down ₹X since <date>" from `net_worth_history` (`loadNetWorthHistory`, `netWorthChange` in lib/home.ts): latest record against the last one on or before a month ago, or the oldest if at least a week old. History records only change when holdings or loans are saved, so the chip follows recorded updates.

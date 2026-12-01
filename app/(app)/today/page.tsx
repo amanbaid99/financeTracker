@@ -20,7 +20,6 @@ import {
 import {
   cardBillNudge,
   cardMilestones,
-  emergencyMonths,
   homeStatus,
   netWorthChange,
   thisMonth,
@@ -120,7 +119,6 @@ export default async function HomePage() {
     goals: g.goals,
     today,
   });
-  const essentials = b.budget.costs + b.budget.emis;
 
   return (
     <main className="space-y-4">
@@ -151,7 +149,6 @@ export default async function HomePage() {
       <HomeGoals
         goals={g.goals}
         today={today}
-        emergencyMonths={emergencyMonths(g.goals, essentials)}
       />
       {g.goals.length > 0 && (
         <HomeSips

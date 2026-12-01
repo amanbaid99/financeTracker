@@ -2,6 +2,7 @@
 
 import { useDayRefresh } from "@/components/use-day-refresh";
 import { GoalList } from "@/components/goal-list";
+import { ExtraMoney } from "@/components/extra-money";
 import type { Investment, Link, TrackedGoal } from "@/lib/tracker";
 
 /** Your goals, refreshed when the day changes. */
@@ -11,11 +12,16 @@ export function GoalsOverview(props: {
   links: Link[];
   today: string;
   initialOpen: string | null;
+  /** Opened from the + menu's "I have extra money". */
+  autoExtra?: boolean;
 }) {
   useDayRefresh(props.today);
   return (
-    <div id="your-goals" className="scroll-mt-20">
-      <GoalList {...props} />
-    </div>
+    <>
+      <ExtraMoney goals={props.goals} today={props.today} autoOpen={props.autoExtra} />
+      <div id="your-goals" className="scroll-mt-20">
+        <GoalList {...props} />
+      </div>
+    </>
   );
 }

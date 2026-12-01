@@ -119,16 +119,6 @@ export function homeStatus({
   return { tone: "success", text: "You're on track." };
 }
 
-/** Months of essential costs the emergency fund covers, or null without one. */
-export function emergencyMonths(
-  goals: TrackedGoal[],
-  essentialsMonthly: number,
-): number | null {
-  const g = goals.find((x) => x.type === "emergency_fund"||(x.emergencyReserve??0)>0);
-  if (!g || essentialsMonthly <= 0) return null;
-  return Math.floor(((g.emergencyReserve?Math.min(g.current,g.emergencyReserve):g.current) / essentialsMonthly) * 10) / 10;
-}
-
 /**
  * Card bills to log: from the 1st of each month, last month's bill for any
  * card that doesn't have one yet. Stays until they're all logged.

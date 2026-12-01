@@ -97,6 +97,14 @@ export function GoalForm({
     initial?.targetDate ?? goal?.targetDate ?? "",
   );
   const [inflate, setInflate] = useState(goal ? goal.targetType !== "future" && !!goal.inflationPct : true);
+  const [efMonths, setEfMonths] = useState(
+    goal?.emergencyTargetMonths ? String(goal.emergencyTargetMonths) : "",
+  );
+  // A month of costs, from the target the Budget last gave this goal.
+  const efPerMonth =
+    goal?.emergencyTargetMonths && goal.target > 0
+      ? Math.round(goal.target / goal.emergencyTargetMonths)
+      : null;
   const [planning, setPlanning] = useState({
     retirementSpending: goal?.retirementSpending,
     emergencyTargetMonths: goal?.emergencyTargetMonths,
@@ -318,7 +326,11 @@ export function GoalForm({
         id: goal?.id ?? null,
         type: type!,
         name,
-        target: isLoan ? (loanInput?.outstanding ?? 0) : (target ?? 0),
+        target: isLoan
+          ? (loanInput?.outstanding ?? 0)
+          : type === "emergency_fund" && planning.emergencyTargetMonths
+            ? (efPerMonth ?? 0) * planning.emergencyTargetMonths
+            : (target ?? 0),
         targetDate: isBills || noDate ? null : date || null,
         inflationPct:
           !isLoan && !isBills && !(type === "emergency_fund" && planning.emergencyTargetMonths) && inflate && !noDate
@@ -609,17 +621,69 @@ export function GoalForm({
         </div>}
         <BillsEditor rows={bills} onChange={setBills} />
         </>
-      ) : type === "emergency_fund" && planning.emergencyTargetMonths ? (
-        <div className="space-y-1"><p className="text-sm font-medium">{planning.emergencyTargetMonths} months of fixed expenses</p><p className="tabular font-semibold">{formatINR(goal?.target ?? target ?? 0)}</p><p className="text-xs text-muted-foreground">Updates automatically from your Budget’s fixed expenses, rounded up to the next ₹10,000 per month.</p></div>
+      ) : type === "emergency_fund" ? (
+        <div className="space-y-3">
+          <Field
+            label="Months of fixed costs"
+            htmlFor="g-ef-months"
+            hint="Your Budget's fixed costs and EMIs a month, times this. Leave it blank to type an amount instead."
+          >
+            <Input
+              id="g-ef-months"
+              inputMode="numeric"
+              value={efMonths}
+              onChange={(e) => {
+                const text = e.target.value.replace(/\D/g, "").slice(0, 2);
+                setEfMonths(text);
+                const n = Number(text);
+                setPlanning((p) => ({
+                  ...p,
+                  emergencyTargetMonths: n >= 1 && n <= 36 ? n : undefined,
+                }));
+              }}
+              placeholder="e.g. 6"
+            />
+          </Field>
+          {planning.emergencyTargetMonths ? (
+            <p className="text-sm">
+              Target:{" "}
+              <b className="tabular">
+                {efPerMonth
+                  ? formatINR(efPerMonth * planning.emergencyTargetMonths)
+                  : "worked out from your Budget once saved"}
+              </b>
+            </p>
+          ) : (
+          <Field
+            label="How much do you need?"
+            htmlFor="g-target"
+            hint={
+              type === "emergency_fund"
+                ? "Usually 6 months of your expenses."
+                : undefined
+            }
+          >
+            <MoneyInput
+              id="g-target"
+              value={target}
+              onChange={setTarget}
+              placeholder="e.g. 20,00,000"
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setCalc(true)}
+              className="mt-1.5 inline-flex items-center gap-1 text-sm font-medium text-primary"
+            >
+              <Calculator className="size-4" aria-hidden /> Not sure? Work it out
+            </button>
+          </Field>
+          )}
+        </div>
       ) : (
         <Field
           label="How much do you need?"
           htmlFor="g-target"
-          hint={
-            type === "emergency_fund"
-              ? "Usually 6 months of your expenses."
-              : undefined
-          }
         >
           <MoneyInput
             id="g-target"

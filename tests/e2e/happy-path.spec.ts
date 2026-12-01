@@ -93,7 +93,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.evaluate(() => window.scrollTo(0, 0)); // + hides while scrolling down
   await page.getByRole("button", { name: "Add or update", exact: true }).click();
   const shortcuts = page.getByRole("dialog", { name: "What would you like to do?" });
-  await expect(shortcuts.getByRole("link", { name: /^I have extra money/ })).toHaveCount(0);
+  await expect(shortcuts.getByRole("link", { name: /^I have extra money/ })).toBeVisible();
   await shortcuts.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByText("What are you saving for?")).toBeVisible();
   // Old Home aliases open Home; other legacy pages still open Goals.
@@ -338,9 +338,18 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // Coverage is a goal detail, not a separate approval inbox.
   await page.goto("/goals");
   await expect(page.getByRole("region", {name:"Suggestions"})).toHaveCount(0);
-  // Extra money suggestions are gone: old links land on Budget's SIPs.
+  // Extra money: split in the Goals order, nothing saved.
   await page.goto("/goals?do=extra");
-  await expect(page).toHaveURL(/\/goals\/budget/);
+  const extra = page.getByRole("dialog", { name: "I have extra money" });
+  await extra.getByLabel("How much?").fill("50000");
+  await expect(
+    extra
+      .getByRole("list", { name: "Where it goes" })
+      .or(extra.getByText(/^Your goals don't need a one-time amount right now\.$/)),
+  ).toBeVisible();
+  await extra.getByRole("button", { name: "Every month" }).click();
+  await expect(extra.getByRole("button", { name: "Every month" })).toHaveAttribute("aria-pressed", "true");
+  await extra.getByRole("button", { name: "Close", exact: true }).click();
 
   // Bills fund: one liquid fund for known payments.
   const inMonths = (n: number) => {

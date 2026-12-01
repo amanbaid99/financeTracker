@@ -1,32 +1,16 @@
 import { expect, it } from "vitest";
 import {
-  emergencyProgress,
+  emergencyMonthlyCost,
   withEmergencyTarget,
 } from "@/lib/emergency-progress";
 import { retirementCorpusToday } from "@/lib/retirement-needs";
-it("rounds costs up and shows ordered milestones against the same assigned savings", () => {
-  const p = emergencyProgress(40000, 68015)!;
-  expect(p.roundedMonthly).toBe(70000);
-  expect(p.stages.map((s) => [s.months, s.target])).toEqual([
-    [1, 70000],
-    [3, 210000],
-    [6, 420000],
-    [12, 840000],
-    [24, 1680000],
-  ]);
-  expect(p.stages.map((s) => s.saved)).toEqual(Array(5).fill(40000));
-  expect(p.stages.filter((s) => s.stretch).map((s) => s.months)).toEqual([
-    12, 24,
-  ]);
-  expect(p.stages[0].progress).toBeCloseTo(4 / 7);
-  expect(
-    emergencyProgress(210000, 68015)!.stages.find((s) => !s.reached)?.months,
-  ).toBe(6);
-  expect(
-    emergencyProgress(2000000, 70000)!.stages.every((s) => s.progress === 1),
-  ).toBe(true);
-  expect(emergencyProgress(40000, 0)).toBeNull();
-  expect(emergencyProgress(40000, 70000)!.roundedMonthly).toBe(70000);
+it("works out a month of fixed costs, rounded up to the next ₹10,000", () => {
+  expect(emergencyMonthlyCost(68015)).toBe(70000);
+  expect(emergencyMonthlyCost(70000)).toBe(70000);
+  expect(emergencyMonthlyCost(0)).toBeNull();
+});
+it("takes any number of months, not just set steps", () => {
+  expect(withEmergencyTarget({ type: "emergency_fund", target: 0, emergencyTargetMonths: 9 }, 68015).target).toBe(630000);
 });
 it("prices finite retirement spending in today's money without applying pre-retirement inflation twice", () => {
   expect(retirementCorpusToday(100000, 20, 6, 5)).toBe(26415298);

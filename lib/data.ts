@@ -1,4 +1,4 @@
-import { emergencyProgress, withEmergencyTarget } from "./emergency-progress";
+import { withEmergencyTarget } from "./emergency-progress";
 import { budgetEssentials } from "./budget-sip-amount";
 import { readCardBenefits } from "./card-benefits";
 import { budgetSheetSchema } from "./budget-sheet";
@@ -335,7 +335,6 @@ export async function readGoals(): Promise<GoalsData> {
     const trackedGoal=trackGoal(g, investments, links, today);
     return {
       ...trackedGoal,
-      emergencyProgress: g.type === "emergency_fund" ? emergencyProgress(trackedGoal.current,monthlyFixedCosts) : null,
       plannedMonthly: hasSipPlan ? (plannedSips.get(g.id) ?? 0) : undefined,
       confirmedMapping: useSaved,
       cover: {

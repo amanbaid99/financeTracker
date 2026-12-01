@@ -18,7 +18,7 @@ export default async function GoalsPage({
 }) {
   const { open, do: action } = await searchParams;
   // Planning lives in Budget's Your SIPs now.
-  if(action==="plan"||action==="extra")redirect("/goals/budget#sips");
+  if(action==="plan")redirect("/goals/budget#sips");
   const { goals, investments, links, today } = await loadGoals();
   // Every investment remains updatable from the + menu.
   const goalNames = new Map(goals.map((g) => [g.id, g.name]));
@@ -71,6 +71,7 @@ export default async function GoalsPage({
             links={links}
             today={today}
             initialOpen={open ?? null}
+            autoExtra={action === "extra"}
           />
         </>
       )}
