@@ -25,8 +25,8 @@ export const GUIDES: Record<GuideId, Guide> = {
     steps: [
       "Net worth shows what you own against what you owe as one bar. Tap it for your holdings.",
       "From the 1st of each month, one line reminds you to log last month's card bills until they're all in. This month lists reminders and a card milestone when it's close.",
-      "A short status highlights how you are doing and what needs attention.",
-      "Focus goals shows your first three goals. The emergency fund shows how many months of costs it covers.",
+      "One slim line says how you are doing, with a count when something needs you. The net worth card shows how much of your loans is repaid.",
+      "Focus goals shows your first three goals with their icon and % saved. The emergency fund shows how many months of costs it covers.",
     ],
   },
   "quick-add": {
@@ -138,7 +138,8 @@ export const RELEASES: Release[] = [
   { date: "2026-12-01", title: "A fresh, simpler look", items: [
     { title: "Net worth at a glance", text: "A dark net worth card with your accent colour and one bar of what you own against what you owe.", show: { path: "/today", target: "net-worth" } },
     { title: "Holdings with no goal", text: "Simplify your portfolio is gone. Net worth now just lists holdings that aren't linked to a goal, with a Link button." },
-    { title: "A cleaner design", text: "Softer pages, a round + button and tidier sections on Home." },
+    { title: "A calmer Home", text: "A slim status line, loan progress inside the net worth card, and goals with icons and % saved." },
+    { title: "A cleaner design", text: "Softer pages, a round + button and tidier sections." },
   ] },
  {date:"2026-11-27",title:"Fill the required SIP in one tap",items:[{title:"Use required",text:"While editing SIPs, tap Use required beside a goal to fill its calculated monthly amount. The remaining balance updates, and you still choose when to save."}]},
  {date:"2026-11-27",title:"Your emergency fund, one milestone at a time",items:[{title:"See the next step",text:"Emergency savings show 1, 3, 6, 12 and 24 months of costs. Linked targets update with Budget expenses, rounded up. Open the goal to see every milestone; 12 and 24 months are stretch milestones."}]},

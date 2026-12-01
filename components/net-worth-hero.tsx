@@ -14,6 +14,7 @@ export function NetWorthHero({
   owe,
   label = "Your money",
   href,
+  debtLine,
 }: {
   own: number;
   owe: number;
@@ -21,6 +22,8 @@ export function NetWorthHero({
   label?: string;
   /** Makes the card a link (Home). */
   href?: string;
+  /** One line about paying loans off (Home). */
+  debtLine?: string | null;
 }) {
   const total = own + owe;
   // Keep a sliver of each side visible so a small amount still shows.
@@ -68,6 +71,11 @@ export function NetWorthHero({
           </div>
         </dl>
       </div>
+      {debtLine && (
+        <p className="mt-4 border-t border-white/10 pt-3 text-xs text-hero-muted">
+          {debtLine}
+        </p>
+      )}
     </>
   );
   return (

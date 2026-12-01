@@ -1,5 +1,11 @@
 # Status
 
+## Calmer Home, 1 Dec 2026
+
+Owner picked Home ideas 1 to 3. The status is one slim row (icon, text, "N to do" chip only when there's something to do). The Debt repayment card is removed (`HomeDebt` deleted); the Home net worth card ends with one line from `debtOverview`: "17% of loans repaid · debt-free by Jan 2037 (estimated)". Focus goals rows have the goal icon, % saved on the right (same rounding as Goals) and a thin bar. Help, Home guide and What's new updated.
+
+Verification: lint, typecheck, 935 unit tests, 40 Python tests. The e2e passes all Home checks and still stops at the old Ask step (line 646).
+
 ## Simpler net worth card, no Simplify, 1 Dec 2026
 
 Per the owner, the own vs owe chart and its projection are gone (lib/net-worth-projection.ts, its test and `loadNetWorth` removed). `NetWorthHero` (components/net-worth-hero.tsx) is now a server component: the dark accent card with net worth and one bar of own against owe, with the two amounts under it; on Home the whole card links to Net worth. Simplify your portfolio is removed (components/simplify-card.tsx, lib/simplify.ts and its test; `tidySuggestions` keeps only the equity-for-a-near-goal check). Money not assigned to goals became "Not linked to a goal" (components/unallocated-money.tsx): only holdings with no goal at all, name and value, and a Link button when coverage is confirmed. Help, guides and What's new updated.

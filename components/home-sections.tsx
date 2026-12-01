@@ -1,5 +1,3 @@
-import { debtOverview } from "@/lib/loans";
-import { monthYear } from "@/lib/goal-summary";
 import Link from "next/link";
 import {
   ChevronRight,
@@ -9,7 +7,8 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import { formatINRCompact } from "@/lib/format";
+import { formatINRCompact, pct } from "@/lib/format";
+import { GoalIcon } from "@/components/goal-icon";
 import { focusGoals, type HomeTone } from "@/lib/home";
 import type { TrackedGoal } from "@/lib/tracker";
 import { cn } from "@/lib/utils";
@@ -55,7 +54,7 @@ export function SectionHeader({
   );
 }
 
-/** Am I okay? One line, plus how much there is to do. */
+/** Am I okay? One slim line, with a count when there's something to do. */
 export function HomeStatus({
   tone,
   text,
@@ -69,17 +68,15 @@ export function HomeStatus({
   return (
     <section
       aria-label="How you're doing"
-      className={cn("flex items-start gap-3 rounded-3xl px-4 py-3.5", t.box)}
+      className={cn("flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5", t.box)}
     >
-      <t.Icon className={cn("mt-0.5 size-5 shrink-0", t.icon)} aria-hidden />
-      <div className="min-w-0 space-y-0.5">
-        <p className="break-words font-semibold">{text}</p>
-        <p className="text-sm text-muted-foreground">
-          {todo === 0
-            ? "Nothing to do right now."
-            : `${todo} ${todo === 1 ? "thing" : "things"} to do this month.`}
-        </p>
-      </div>
+      <t.Icon className={cn("size-4 shrink-0", t.icon)} aria-hidden />
+      <p className="min-w-0 flex-1 break-words text-sm font-medium">{text}</p>
+      {todo > 0 && (
+        <span className="shrink-0 rounded-full bg-card/70 px-2 py-0.5 text-xs font-medium">
+          {todo} to do
+        </span>
+      )}
     </section>
   );
 }
@@ -176,74 +173,37 @@ export function HomeGoals({
             <li key={g.id}>
               <Link
                 href={`/goals?open=${encodeURIComponent(g.id)}`}
-                className="press block space-y-2 py-3"
+                className="press flex items-center gap-3 py-3"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="min-w-0 break-words text-sm font-medium">
-                    {g.name}
-                  </h3>
+                <GoalIcon type={g.type} className="size-10 rounded-2xl" />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="min-w-0 break-words text-sm font-medium">
+                      {g.name}
+                    </h3>
+                    <span className="tabular shrink-0 text-sm font-semibold">
+                      {g.progress > 0 && g.progress < 0.0001
+                        ? "<0.01%"
+                        : pct(
+                            g.progress,
+                            g.progress > 0 && g.progress < 0.01 ? 2 : 0,
+                          )}
+                    </span>
+                  </div>
+                  <Progress
+                    value={g.progress * 100}
+                    label={`${g.name} progress`}
+                    className="h-1.5"
+                  />
+                  <p className="tabular text-xs text-muted-foreground">
+                    {detail}
+                  </p>
                 </div>
-                <Progress
-                  value={g.progress * 100}
-                  label={`${g.name} progress`}
-                  className="h-1.5"
-                />
-                <p className="tabular text-xs text-muted-foreground">
-                  {detail}
-                </p>
               </Link>
             </li>
           );
         })}
       </ul>
-    </section>
-  );
-}
-
-/** A visual schedule projection, separate from the recorded debt used in net worth. */
-export function HomeDebt({
-  loans,
-  today,
-}: {
-  loans: import("@/lib/loans").Loan[];
-  today: string;
-}) {
-  const d = debtOverview(loans, today);
-  if (!d) return null;
-  return (
-    <section aria-labelledby="home-debt-h" className="space-y-2">
-      <SectionHeader
-        id="home-debt-h"
-        title="Debt repayment"
-        href="/assets#owe-h"
-        link="View loans"
-      />
-      <div className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4">
-      {d.progress !== null ? (
-        <div className="space-y-2">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="tabular text-2xl font-semibold">
-              {Math.round(d.progress * 100)}% repaid
-            </p>
-            <span className="text-xs text-muted-foreground">Estimated</span>
-          </div>
-          <Progress
-            value={d.progress * 100}
-            label="Estimated debt repayment progress"
-            className="h-2.5"
-          />
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">Progress unavailable</p>
-      )}
-      <p className="text-xs text-muted-foreground">
-        {d.scheduledPayoff
-          ? "Estimated payoff reached"
-          : d.debtFree
-            ? `Estimated debt-free ${monthYear(d.debtFree)}`
-            : "Payoff estimate unavailable"}
-      </p>
-      </div>
     </section>
   );
 }

@@ -4,7 +4,6 @@ import {
   CardBillNudge,
   HomeGoals,
   HomeStatus,
-  HomeDebt,
 } from "@/components/home-sections";
 import { NetWorthHero } from "@/components/net-worth-hero";
 import { UpdatesDue } from "@/components/updates-due";
@@ -26,8 +25,21 @@ import {
 } from "@/lib/home";
 import { homeNextUp } from "@/lib/home-cues";
 import { updatesDue } from "@/lib/updates";
+import { debtOverview, type Loan } from "@/lib/loans";
+import { monthYear } from "@/lib/goal-summary";
 
 export const metadata: Metadata = { title: "Home" };
+
+/** "17% of loans repaid · debt-free by Jan 2037", both estimated. */
+function debtLine(loans: Loan[], today: string): string | null {
+  const d = debtOverview(loans, today);
+  if (!d) return null;
+  const parts = [
+    d.progress !== null && `${Math.round(d.progress * 100)}% of loans repaid`,
+    d.debtFree && !d.scheduledPayoff && `debt-free by ${monthYear(d.debtFree)}`,
+  ].filter(Boolean);
+  return parts.length ? `${parts.join(" · ")} (estimated)` : null;
+}
 
 const DAY = new Intl.DateTimeFormat("en-IN", {
   weekday: "long",
@@ -88,7 +100,12 @@ export default async function HomePage() {
           {DAY.format(new Date(`${today}T00:00:00Z`))}
         </p>
       </header>
-      <NetWorthHero own={worth.assets} owe={worth.liabilities} href="/assets" />
+      <NetWorthHero
+        own={worth.assets}
+        owe={worth.liabilities}
+        href="/assets"
+        debtLine={debtLine(loans, today)}
+      />
       <HomeStatus
         tone={status.tone}
         text={status.text}
@@ -96,7 +113,6 @@ export default async function HomePage() {
       />
       {bills && <CardBillNudge missing={bills.missing} month={bills.month} />}
       <UpdatesDue items={todo.filter(i=>!i.optional)} today={today} compact title="This month" />
-      <HomeDebt loans={loans} today={today}/>
       <HomeGoals
         goals={g.goals}
         today={today}
