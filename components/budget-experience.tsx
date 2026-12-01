@@ -179,21 +179,17 @@ export function BudgetExperience({
       </section>
     );
 
-  const noSalary = !!plan.noSalary;
   const amountOf = (r: BudgetSheetRow) => rowAmount(r, plan.salary);
   const rowsIn = (id: BucketId) =>
     plan.rows.filter((r) => bucketFor(r.category) === id);
-  const totals = BUCKETS.filter((b) => !noSalary || b.id !== "future").map(
+  const totals = BUCKETS.map(
     (b) => ({
       ...b,
       amount: rowsIn(b.id).reduce((s, r) => s + amountOf(r), 0),
     }),
   );
   const future = totals.find((b) => b.id === "future")?.amount ?? 0;
-  const costs = totals
-    .filter((b) => b.id !== "future")
-    .reduce((s, b) => s + b.amount, 0);
-  const over = noSalary ? 0 : -sheetTotals(plan).remaining;
+  const over = -sheetTotals(plan).remaining;
 
   const preview = (next: BudgetSheet) => {
     const result = prepareBudgetEdit(plan,next);
@@ -238,37 +234,30 @@ export function BudgetExperience({
           >
             <span>
               <span className="block text-xs text-muted-foreground">
-                {noSalary ? "Monthly spending" : "Monthly take-home"}
+                Monthly take-home
               </span>
               <span className="tabular mt-1 block break-words text-3xl font-semibold tracking-tight">
-                {formatINR(noSalary ? costs : plan.salary)}
+                {formatINR(plan.salary)}
               </span>
-              {noSalary && (
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  No salary right now
-                </span>
-              )}
             </span>
             <span className="flex shrink-0 items-center gap-1 rounded-full border bg-card px-3 py-2 text-xs text-primary">
               <Pencil className="size-3.5" aria-hidden /> Edit
             </span>
           </button>
-          {!noSalary && (
             <div
-              aria-hidden
-              className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-muted"
-            >
-              {totals.map((b) => (
-                <span
-                  key={b.id}
-                  className={b.color}
-                  style={{
-                    width: `${(b.amount / Math.max(plan.salary, sheetTotals(plan).allocated, 1)) * 100}%`,
-                  }}
-                />
-              ))}
-            </div>
-          )}
+            aria-hidden
+            className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-muted"
+          >
+            {totals.map((b) => (
+              <span
+                key={b.id}
+                className={b.color}
+                style={{
+                  width: `${(b.amount / Math.max(plan.salary, sheetTotals(plan).allocated, 1)) * 100}%`,
+                }}
+              />
+            ))}
+          </div>
           <div
             className="divide-y divide-border/60"
             aria-label="Monthly allocation"
@@ -293,7 +282,7 @@ export function BudgetExperience({
                     {formatINRCompact(b.amount)}
                   </span>
                   <span className="tabular whitespace-nowrap text-right text-xs text-muted-foreground">
-                    {!noSalary && plan.salary > 0
+                    {plan.salary > 0
                       ? `${Math.round((b.amount / plan.salary) * 100)}%`
                       : ""}
                   </span>
@@ -305,7 +294,7 @@ export function BudgetExperience({
                 </>
               );
               const rowClass =
-                cn("grid min-h-11 w-full items-center gap-1.5 py-2 text-left", noSalary ? "grid-cols-[minmax(0,1fr)_auto_0px_2rem]" : "grid-cols-[minmax(0,1fr)_auto_2rem_2rem]");
+                "grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto_2rem_2rem] items-center gap-1.5 py-2 text-left";
               return b.id === "essentials" ? (
                 <div key={b.id} className={rowClass}>
                   {content}
@@ -491,7 +480,6 @@ export function BudgetExperience({
         <AmountSheet
           preview={(amount)=>{
             const rows=plan.rows.filter(r=>!isRuleRow(r)&&r.id!=="setup-personal");
-            if(noSalary)return preview({...plan,rows:[...rows,{id:"setup-personal",name:"Personal spending",category:"personal",mode:"amount",value:Math.max(0,amount-rows.filter(r=>r.category==="personal").reduce((n,r)=>n+amountOf(r),0)),loanId:null}]});
             const split=personalBudget(plan.salary,rows,amount);if(!split.valid)return null;
             return preview({...plan,rows,rules:{savings:{mode:"amount",value:0},investing:{mode:"amount",value:0},future:{mode:"amount",value:split.future}}});
           }}
@@ -507,45 +495,17 @@ export function BudgetExperience({
               (r) => !isRuleRow(r) && r.id !== "setup-personal",
             );
             const split = personalBudget(plan.salary, rows, amount);
-            const minimum = rows
-              .filter((r) => r.category === "personal")
-              .reduce((n, r) => n + amountOf(r), 0);
-            if (noSalary) {
-              if (amount < minimum)
-                return setError(
-                  `Your listed personal costs total ${formatINR(minimum)}. Reduce those costs first.`,
-                );
-              persist({
-                ...plan,
-                rows: [
-                  ...rows,
-                  ...(amount > minimum
-                    ? [
-                        {
-                          id: "setup-personal",
-                          name: "Personal spending",
-                          category: "personal" as const,
-                          mode: "amount" as const,
-                          value: amount - minimum,
-                          loanId: null,
-                        },
-                      ]
-                    : []),
-                ],
-              });
-            } else {
-              if (!split.valid)
-                return setError(split.error ?? "Review your personal amount.");
-              persist({
-                ...plan,
-                rows,
-                rules: {
-                  savings: { mode: "amount", value: 0 },
-                  investing: { mode: "amount", value: 0 },
-                  future: { mode: "amount", value: split.future },
-                },
-              });
-            }
+            if (!split.valid)
+              return setError(split.error ?? "Review your personal amount.");
+            persist({
+              ...plan,
+              rows,
+              rules: {
+                savings: { mode: "amount", value: 0 },
+                investing: { mode: "amount", value: 0 },
+                future: { mode: "amount", value: split.future },
+              },
+            });
           }}
         />
       )}
@@ -578,25 +538,13 @@ export function BudgetExperience({
       )}
       {editing?.kind === "income" && (
         <IncomeSheet
-          preview={(amount,none)=>preview({...plan,salary:none?0:amount,noSalary:none||undefined,rules:none?{savings:{mode:"amount",value:0},investing:{mode:"amount",value:0},future:{mode:"amount",value:0}}:plan.rules})}
+          preview={(amount)=>preview({...plan,salary:amount,noSalary:undefined})}
           salary={plan.salary}
-          noSalary={noSalary}
           pending={pending}
           error={error}
           onClose={() => !pending && edit(null)}
-          onSave={(nextSalary, none) =>
-            persist({
-              ...plan,
-              salary: none ? 0 : nextSalary,
-              noSalary: none || undefined,
-              rules: none
-                ? {
-                    savings: { mode: "amount", value: 0 },
-                    investing: { mode: "amount", value: 0 },
-                    future: { mode: "amount", value: 0 },
-                  }
-                : plan.rules,
-            })
+          onSave={(nextSalary) =>
+            persist({ ...plan, salary: nextSalary, noSalary: undefined })
           }
         />
       )}
@@ -833,7 +781,6 @@ function AmountSheet({
 
 function IncomeSheet({
   salary,
-  noSalary,
   pending,
   error,
   onClose,
@@ -841,50 +788,33 @@ function IncomeSheet({
   preview,
 }: {
   salary: number;
-  noSalary: boolean;
   pending: boolean;
   error: string;
   onClose: () => void;
-  onSave: (salary: number, noSalary: boolean) => void;
-  preview?: (salary: number, noSalary: boolean) => ReactNode;
+  onSave: (salary: number) => void;
+  preview?: (salary: number) => ReactNode;
 }) {
   const [amount, setAmount] = useState<number | null>(salary || null);
-  const [none, setNone] = useState(noSalary);
   return (
     <Sheet title="Income" onClose={onClose}>
       <form
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          onSave(amount ?? 0, none);
+          onSave(amount ?? 0);
         }}
       >
         <fieldset disabled={pending} className="min-w-0 space-y-4">
-          <label className="flex items-center gap-3 rounded-xl border p-3 text-sm">
-            <input
-              type="checkbox"
-              className="size-4 accent-primary"
-              checked={none}
-              onChange={(e) => setNone(e.target.checked)}
-            />
-            No salary right now
-          </label>
-          {!none && (
-            <Field label="Monthly take-home income" htmlFor="income-input">
-              <MoneyInput
-                id="income-input"
-                value={amount}
-                onChange={setAmount}
-              />
-            </Field>
-          )}
+          <Field label="Monthly take-home income" htmlFor="income-input">
+            <MoneyInput id="income-input" value={amount} onChange={setAmount} />
+          </Field>
           {error && (
             <p role="alert" className="text-sm text-danger">
               {error}
             </p>
           )}
-          {(none||amount!==null)&&preview?.(amount??0,none)}
-          <SheetActions pending={pending} disabled={!none&&!amount} onCancel={onClose} />
+          {amount!==null&&preview?.(amount)}
+          <SheetActions pending={pending} disabled={!amount} onCancel={onClose} />
         </fieldset>
       </form>
     </Sheet>

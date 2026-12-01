@@ -71,7 +71,7 @@ SUPABASE_PUBLISHABLE_KEY=... SUPABASE_SECRET_KEY=... npm run test:rls   # keys: 
   test stale code. `scripts/e2e.sh` does both.
 - e2e starts a fake OpenRouter (`tests/e2e/fake-openrouter.mjs`, port 5329) and the statement
   reader with a fixture (port 5328). No real AI or network calls.
-- e2e runs at 375px wide. New first-visit guides are closed automatically by a locator handler.
+- e2e runs at 375px wide.
 - When you change UI text that the e2e test looks for, update `tests/e2e/happy-path.spec.ts`.
 - `tests/unit/real-plan.test.ts` holds an anonymised copy of a real goal list. When a plan or
   tracker change moves its numbers, check the new numbers make sense before updating them.
@@ -94,16 +94,11 @@ Vercel builds every push to the working branch (region `bom1`). `api/*.py` are P
 (statement reader and PDF text). `requirements.txt` is what Vercel installs, so only `casparser`
 and its dependencies are available there (it brings `pypdfium2`; `pypdf` is **not** available).
 
-## Help, releases and guides
+## Status and changes
 
-- `lib/help.ts` is the Help page. When behaviour it describes changes, update the answer in the
-  same commit.
-- Update `docs/STATUS.md` at the end of each task.
-- The tour (`lib/tour.ts`) points at elements marked `data-guide="..."`. Keep those attributes
-  when you move things. A What's new item can set `show` to be part of "Show me around".
-- User-visible features get a "What's new" entry: add it to the top of `RELEASES` in
-`lib/guides.ts` (date = launch date). Each tab has a first-visit guide in `GUIDES` in the same
-file; update its steps when the tab's flow changes.
+- Update `docs/STATUS.md` at the end of each task. It is the changelog: there is no in-app Help,
+  What's new, tour or first-visit guide (removed 1 Dec 2026), so don't add them back.
+- Ask (AI) is hidden: no header button, opened from Settings ("Open Ask"). Its code stays.
 
 ## Gotchas
 
@@ -111,8 +106,8 @@ file; update its steps when the tab's flow changes.
 - `/home`, `/overview`, `/dashboard`, `/budget`, `/holdings` and other old routes redirect to
   `/goals` (`next.config.ts`), because installed PWAs remember their old start URL. Don't reuse
   them. `/portfolio` goes to `/assets`, `/liabilities` to `/goals`, `/liabilities/cards` to
-  `/cards`, `/liabilities/salary` and `/goals/runway` to `/goals/salary`, and `/goals/roadmap` to
-  `/goals/plan`.
+  `/cards`, `/goals/plan` and `/goals/roadmap` to `/goals`, `/liabilities/salary`, `/goals/runway`
+  and `/goals/salary` to `/goals/budget`, and `/help` and `/whats-new` to `/today`.
 - Quick actions from the + button (`components/quick-add.tsx`) navigate with `?do=...`, or, when
   already on that page, fire a `tracker:quick-action` event. Pages listen with `useQuickAction`.
   Clear the param with `clearParam` after opening.

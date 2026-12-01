@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { GuideButton } from "@/components/guides";
 import { AskChat, AskConsent } from "@/components/ask-chat";
 import { openRouterSettings } from "@/lib/ai/openrouter";
 import { loadSnapshot } from "@/lib/data";
@@ -19,7 +18,6 @@ export default async function AskPage({
     <main className="space-y-4">
       <div className="flex items-center gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Ask</h1>
-        <GuideButton id="ask" />
       </div>
       <AskChat
         initialTopic={

@@ -17,7 +17,6 @@ import {
   budgetSheetSchema,
   rowAmount,
   type BudgetSheet,
-  type BudgetSheetRow,
   type SheetLoan,
 } from "@/lib/budget-sheet";
 import type { KnownBudgetCost } from "@/lib/budget-assist";
@@ -42,7 +41,6 @@ export function BudgetGuide({
   onSaved: (plan: BudgetSheet) => void;
 }) {
   const [salary, setSalary] = useState(initial.salary);
-  const [noSalary, setNoSalary] = useState(!!initial.noSalary);
   const [items, setItems] = useState(() =>
     budgetSetupCosts(initial, costs, loans),
   );
@@ -70,22 +68,8 @@ export function BudgetGuide({
     personalAmount = personal ?? minimum;
   const split = personalBudget(salary, rows, personalAmount);
   const fixed = expenseTotal(rows, salary),
-    future = noSalary ? 0 : split.future;
-  const planRows: BudgetSheetRow[] =
-    noSalary && personalAmount > minimum
-      ? [
-          ...rows,
-          {
-            id: "setup-personal",
-            name: "Personal spending",
-            category: "personal",
-            mode: "amount",
-            value: personalAmount - minimum,
-            loanId: null,
-          },
-        ]
-      : rows;
-  const plan = composeGuidedBudget(salary, planRows, loans, future, noSalary);
+    future = split.future;
+  const plan = composeGuidedBudget(salary, rows, loans, future);
   const personalValid =
     Number.isSafeInteger(personalAmount) &&
     personalAmount >= minimum &&
@@ -93,8 +77,10 @@ export function BudgetGuide({
   const valid =
     budgetSheetSchema.safeParse(plan).success &&
     personalValid &&
-    (noSalary ||
-      (salary > 0 && salary <= 1e9 && personal !== null && split.valid));
+    salary > 0 &&
+    salary <= 1e9 &&
+    personal !== null &&
+    split.valid;
   const shares = [
     { name: "Fixed spending", amount: fixed, color: "bg-slate-500" },
     { name: "Personal spending", amount: personalAmount, color: "bg-pink-500" },
@@ -143,24 +129,13 @@ export function BudgetGuide({
         <fieldset disabled={pending} className="min-w-0 space-y-4">
           {step === 0 ? (
             <>
-              <label className="flex min-h-10 items-center gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primary"
-                  checked={noSalary}
-                  onChange={(e) => setNoSalary(e.target.checked)}
+              <Field label="Monthly take-home income" htmlFor="guide-income">
+                <MoneyInput
+                  id="guide-income"
+                  value={salary || null}
+                  onChange={(v) => setSalary(v ?? 0)}
                 />
-                No salary right now
-              </label>
-              {!noSalary && (
-                <Field label="Monthly take-home income" htmlFor="guide-income">
-                  <MoneyInput
-                    id="guide-income"
-                    value={salary || null}
-                    onChange={(v) => setSalary(v ?? 0)}
-                  />
-                </Field>
-              )}
+              </Field>
               <div className="space-y-2 border-t pt-3">
                 <h3 className="text-sm font-semibold">Fixed spending</h3>
                 <p className="text-xs text-muted-foreground">
@@ -240,14 +215,14 @@ export function BudgetGuide({
                 />
               </Field>
               {(personal !== null || minimum > 0) &&
-                (!personalValid || (!noSalary && !split.valid)) && (
+                (!personalValid || !split.valid) && (
                   <p role="alert" className="text-sm text-danger">
                     {personalAmount < minimum
                       ? `Your listed personal costs already total ${formatINR(minimum)}. Change those costs or keep at least this amount.`
                       : (split.error ?? "Enter a whole-rupee personal amount.")}
                   </p>
                 )}
-              {!valid && <p id="budget-setup-needed" className="text-xs text-muted-foreground">{!noSalary && salary<=0 ? "Enter your monthly take-home income." : !noSalary && personal===null ? "Enter personal spending, or type 0 if none." : "Check the amounts above before continuing."}</p>}
+              {!valid && <p id="budget-setup-needed" className="text-xs text-muted-foreground">{salary<=0 ? "Enter your monthly take-home income." : personal===null ? "Enter personal spending, or type 0 if none." : "Check the amounts above before continuing."}</p>}
               <Button
                 aria-describedby={!valid ? "budget-setup-needed" : undefined}
                 className="w-full"
@@ -259,12 +234,10 @@ export function BudgetGuide({
             </>
           ) : (
             <>
-              {!noSalary && (
-                <p className="flex justify-between gap-3 text-sm">
-                  <span>Take-home income</span>
-                  <b className="tabular">{formatINR(salary)}</b>
-                </p>
-              )}
+              <p className="flex justify-between gap-3 text-sm">
+                <span>Take-home income</span>
+                <b className="tabular">{formatINR(salary)}</b>
+              </p>
               <div
                 aria-hidden
                 className="flex h-2 overflow-hidden rounded-full bg-muted"
@@ -274,7 +247,7 @@ export function BudgetGuide({
                     key={s.name}
                     className={s.color}
                     style={{
-                      width: `${(s.amount / Math.max(noSalary ? 0 : salary, fixed + personalAmount + future, 1)) * 100}%`,
+                      width: `${(s.amount / Math.max(salary, fixed + personalAmount + future, 1)) * 100}%`,
                     }}
                   />
                 ))}
@@ -298,18 +271,11 @@ export function BudgetGuide({
                   </div>
                 ))}
               </dl>
-              {noSalary ? (
-                <p className="text-sm text-muted-foreground">
-                  Your monthly costs total {formatINR(fixed + personalAmount)}.
-                  There are no new saving contributions without income.
-                </p>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Save & invest is what remains after fixed spending and your
-                  personal amount.
-                </p>
-              )}
-              {sips > 0 && !noSalary && (
+              <p className="text-sm text-muted-foreground">
+                Save & invest is what remains after fixed spending and your
+                personal amount.
+              </p>
+              {sips > 0 && (
                 <p className="text-xs text-muted-foreground">
                   Includes your recorded {formatINR(sips)}/mo SIPs.
                   {future < sips

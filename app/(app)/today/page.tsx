@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { GuideButton } from "@/components/guides";
 import {
   CardBillNudge,
   HomeGoals,
@@ -11,8 +10,8 @@ import {
   loadCards,
   loadLoans,
   loadCurrentNetWorth,
-  loadMoneyPlan,
-  loadRunway,
+  loadBudget,
+  loadGoals,
   loadSnapshot,
 } from "@/lib/data";
 import {
@@ -60,13 +59,13 @@ const DAY = new Intl.DateTimeFormat("en-IN", {
  * Home: net worth, status, card bills to log, useful actions and focus goals.
  */
 export default async function HomePage() {
-  const [g, c, loans, worth, snapshot, runway] = await Promise.all([
-    loadMoneyPlan(),
+  const [g, c, loans, worth, snapshot, b] = await Promise.all([
+    loadGoals(),
     loadCards(),
     loadLoans(),
     loadCurrentNetWorth(),
     loadSnapshot(),
-    loadRunway(),
+    loadBudget(),
   ]);
   const today = g.today;
   const snoozes = (snapshot.settings?.update_snoozes ?? {}) as Record<
@@ -93,9 +92,8 @@ export default async function HomePage() {
     payments,
     goals: g.goals,
     today,
-    between: runway.active,
   });
-  const essentials = g.budget.costs + g.budget.emis;
+  const essentials = b.budget.costs + b.budget.emis;
 
   return (
     <main className="space-y-4">
@@ -107,7 +105,6 @@ export default async function HomePage() {
           <h1 className="text-2xl font-semibold tracking-tight">
             {greeting()}
           </h1>
-          <GuideButton id="home" />
         </div>
       </header>
       <NetWorthHero
@@ -126,7 +123,6 @@ export default async function HomePage() {
       <HomeGoals
         goals={g.goals}
         today={today}
-        between={runway.active}
         emergencyMonths={emergencyMonths(g.goals, essentials)}
       />
 

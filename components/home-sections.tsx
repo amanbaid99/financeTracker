@@ -122,7 +122,6 @@ export function HomeGoals({
 }: {
   goals: TrackedGoal[];
   today: string;
-  between: boolean;
   emergencyMonths: number | null;
 }) {
   const focus = focusGoals(goals, today);

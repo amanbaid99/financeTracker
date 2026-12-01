@@ -8,7 +8,6 @@ import { Check, ChevronDown, CreditCard, Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 import { useDayRefresh } from "@/components/use-day-refresh";
-import { GuideButton } from "@/components/guides";
 import { Field } from "@/components/forms/field";
 import { MoneyInput } from "@/components/money-input";
 import { Sheet } from "@/components/sheet";
@@ -614,7 +613,6 @@ export function CardList({
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Cards</h1>
-          <GuideButton id="cards" />
         </div>
         {cards.length > 0 && (
           <Button

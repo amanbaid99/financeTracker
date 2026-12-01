@@ -33,8 +33,6 @@ const LABELS: [RegExp, string][] = [
   [/^\/ask/, "Ask"],
   [/^\/import/, "Import"],
   [/^\/settings/, "Settings"],
-  [/^\/help/, "Help"],
-  [/^\/whats-new/, "What's new"],
 ];
 const labelFor = (path: string) =>
   LABELS.find(([re]) => re.test(path))?.[1] ?? "Back";

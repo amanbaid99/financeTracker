@@ -4,13 +4,7 @@ import { readCardBenefits } from "./card-benefits";
 import { budgetSheetSchema } from "./budget-sheet";
 import { loadHybridContext } from "./hybrid-data";
 import { readGoalPlanning, readHoldingPlanning } from "./hybrid-settings";
-import { hybridMoneyPlan } from "./hybrid-plan";
-import {
-  monthlyCapacity,
-  calculateHybrid,
-  unallocatedLiquidValue,
-} from "./hybrid-engine";
-import {sipCapacity} from "./sip-capacity";
+import { calculateHybrid } from "./hybrid-engine";
 import {savedBudgetInputs} from "./planner-budget";
 import "server-only";
 import { redirect } from "next/navigation";
@@ -18,21 +12,17 @@ import { cache } from "react";
 import type { Card, Period } from "@/lib/cards";
 import { budget, type Cost, type Income } from "@/lib/budget";
 import { loanInput, loanView, type Loan, type LoanType } from "@/lib/loans";
-import { pendingReleases, type Release } from "@/lib/guides";
 import { todayIST } from "@/lib/dates";
 import { PRIVACY_VERSION } from "@/lib/legal";
 import type { Database, Tables } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
-import { betweenJobs, runway, type RunwayItem } from "@/lib/runway";
 import {
-  freePercent,
   trackGoal,
   type GoalInput,
   type Investment,
   type Link,
   type TrackedGoal,
 } from "@/lib/tracker";
-import { loadSipMinimums } from "./sip-minimums-data";
 import { includedSipRows, sipsByGoal } from "@/lib/budget-sips";
 import { autoAllocate, type AutoAllocation } from "@/lib/auto-allocate";
 
@@ -461,26 +451,6 @@ export const loadCards = cache(
   },
 );
 
-/** Which guides this person has seen and which launches they haven't read. */
-export const loadOnboarding = cache(
-  async (): Promise<{ seenGuides: string[]; releases: Release[] }> => {
-    const snap = await loadSnapshot();
-    // When someone joined: their first privacy acceptance, made at sign-up.
-    const settings = { data: snap.settings };
-    const joined = {
-      data: snap.joined_at ? { created_at: snap.joined_at } : null,
-    };
-    const data = settings.data;
-    return {
-      seenGuides: data?.seen_guides ?? [],
-      releases: pendingReleases(
-        data?.whats_new_seen ?? null,
-        joined.data?.created_at ?? new Date().toISOString(),
-      ),
-    };
-  },
-);
-
 /** Every loan with its marked payments and the goal saving to close it. */
 export const loadLoans = cache(async (): Promise<Loan[]> => {
   const snap = await loadSnapshot();
@@ -592,83 +562,6 @@ export const loadBudget = cache(async () => {
   };
 });
 
-/** The money plan as Goals and the plan page show it, worked out once. */
-export const loadMoneyPlan = cache(async () => {
-  const [g, b, minimums] = await Promise.all([
-    loadGoals(),
-    loadBudget(),
-    loadSipMinimums(),
-  ]);
-  const { goals, investments, links, today, plan: input } = g;
-  const sipsNow = investments.reduce((s, i) => s + i.monthlySip, 0);
-  const unassigned = Math.round(
-    investments.reduce(
-      (s, i) => s + (i.value * freePercent(i.id, links)) / 100,
-      0,
-    ),
-  );
-  const context = await loadHybridContext();
-  const prior=context.plans[0]?.inputs as {cashBuffer?:number;budgetSource?:string;declaredMonthlySavings?:number;monthlySavings?:number;exactHoldings?:boolean;allocationMode?:"safety_deadline";monthlyEssentials?:number}|undefined;
-  const priorBuffer=prior?.cashBuffer;
-  const computedCapacity = monthlyCapacity(
-    b.budget.income,
-    b.budget.costs,
-    b.budget.emis,
-    Number.isSafeInteger(priorBuffer) && priorBuffer! >= 0 ? priorBuffer : 0,
-  );
-  const capacity = prior?.budgetSource==="standalone"?sipCapacity(false,0,0,prior.declaredMonthlySavings??prior.monthlySavings):b.budgetConfigured?sipCapacity(true,computedCapacity.availableSavings,computedCapacity.budgetDeficit):prior?.budgetSource==="manual"?sipCapacity(false,0,0,prior.declaredMonthlySavings??prior.monthlySavings):computedCapacity;
-  const plan = input && !context.sipReset
-    ? hybridMoneyPlan({
-        goals,
-        investments,
-        links,
-        riskTolerance: context.riskTolerance,
-        oneTime: Math.min(
-          input.lump,
-          unallocatedLiquidValue(investments, links, today),
-        ),
-        monthlySavings: g.sipsIncluded === false ? 0 : capacity.availableSavings,
-        monthlyPlanLimit: g.sipsIncluded === false ? 0 : Math.min(input.monthly, capacity.availableSavings),
-        budgetDeficit: capacity.budgetDeficit,
-        today,
-        minimums,
-        exactHoldings:prior?.exactHoldings,
-        allocationMode:prior?.allocationMode,
-        monthlyEssentials:prior?.budgetSource==="standalone"?prior.monthlyEssentials??0:b.budgetConfigured?b.budget.costs+b.budget.emis:prior?.monthlyEssentials??0,
-      })
-    : null;
-  return {
-    ...g,
-    goals: goals.map((goal) => {
-      const funding = plan?.hybrid?.goals.find((f) => f.goalId === goal.id);
-      return funding
-        ? {
-            ...goal,
-            funding,
-            current: funding.existingCoverage,
-            futureTarget: funding.targetCorpus,
-            progress: funding.targetCorpus
-              ? Math.min(1, funding.existingCoverage / funding.targetCorpus)
-              : 1,
-            projected: funding.projectedCorpus,
-            extraSipNeeded: funding.monthlyShortfall,
-            status:
-              goal.completed || funding.status === "fully_funded"
-                ? ("reached" as const)
-                : funding.status === "on_track"
-                  ? ("on_track" as const)
-                  : ("behind" as const),
-          }
-        : goal;
-    }),
-    budget: b.budget,
-    plan,
-    planInput: input,
-    sipsNow,
-    unassigned,
-    budgetMonthly: b.budget.income > 0 ? b.budget.planMonthly : null,
-  };
-});
 
 /** Current balances only. No performance history or market-price fetch. */
 export const loadCurrentNetWorth = cache(async () => {
@@ -684,56 +577,3 @@ export const loadCurrentNetWorth = cache(async () => {
   };
 });
 
-/** Between jobs and "Covered till salary", worked out once per request. */
-export const loadRunway = cache(async () => {
-  const [snap, g, loans, b] = await Promise.all([
-    loadSnapshot(),
-    loadGoals(),
-    loadLoans(),
-    loadBudget(),
-  ]);
-  const p = snap.profile;
-  const items: RunwayItem[] = (snap.runway_items ?? []).map((i) => ({
-    id: i.id,
-    kind: i.kind as RunwayItem["kind"],
-    label: i.label,
-    amount: i.amount,
-    due: i.due,
-    done: i.done,
-  }));
-  const active = betweenJobs(p, g.today);
-  const bills = g.goals.flatMap((goal) =>
-    (goal.billsFund?.upcoming ?? []).map((e) => ({
-      goalId: goal.id,
-      name: e.name,
-      amount: e.amount,
-      date: e.date,
-    })),
-  );
-  const result =
-    p?.salary_best && p.salary_worst
-      ? runway({
-          today: g.today,
-          salaryBest: p.salary_best,
-          salaryWorst: p.salary_worst,
-          investments: g.investments,
-          loans,
-          monthlyLiving: b.budget.costs,
-          bills,
-          // One-off payments and money owed were removed on 17 Nov 2026.
-          items: [],
-          choices: (p?.runway_choices as Record<string, boolean>) ?? {},
-        })
-      : null;
-  return {
-    active,
-    salaryBest: p?.salary_best ?? null,
-    salaryWorst: p?.salary_worst ?? null,
-    runway: result,
-    items,
-    today: g.today,
-    monthlyLiving: b.budget.costs,
-    bills,
-    choices: (p?.runway_choices as Record<string, boolean>) ?? {},
-  };
-});

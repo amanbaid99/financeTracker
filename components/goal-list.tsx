@@ -8,12 +8,9 @@ import {
   EditGoalButton,
   GoalInvestments,
 } from "@/components/goal-actions";
-import type { SipStrategy } from "@/lib/sip-plan";
-import type { Suggestion } from "@/lib/allocate";
 import { GoalIcon } from "@/components/goal-icon";
 import { Progress } from "@/components/ui/progress";
 import { formatDate, formatINR, formatINRCompact, pct } from "@/lib/format";
-import { goalRequiredSip } from "@/lib/goal-required-sip";
 import { orderGoals } from "@/lib/goal-order";
 import { monthYear } from "@/lib/goal-summary";
 import { goalStatus, goalSubline, type GoalStatus } from "@/lib/goal-status";
@@ -73,13 +70,8 @@ export function GoalList({
   today,
   initialOpen,
   filter = null,
-  between = false,
 }: {
-  /** Between jobs: savings goals wait for the salary instead of being behind. */
-  between?: boolean;
   filter?: GoalStatus["tone"] | null;
-  suggestions?: Suggestion[];
-  strategy?: SipStrategy;
   goals: TrackedGoal[];
   investments: Investment[];
   links: Link[];
@@ -89,7 +81,7 @@ export function GoalList({
   const [open, setOpen] = useState<string | null>(initialOpen);
 
   const filtered = filter
-    ? goals.filter((g) => goalStatus(g, today, between).tone === filter)
+    ? goals.filter((g) => goalStatus(g, today).tone === filter)
     : goals;
   // Essentials first, then flexible goals by deadline. The first three are the
   // ones to focus on; nothing is folded away.
@@ -106,7 +98,6 @@ export function GoalList({
             ? `Close by ${monthYear(g.targetDate)}`
             : ""
           : goalSubline(g);
-        const requiredMonthly = goalRequiredSip(g);
         const isOpen = open === g.id;
         const panelId = `goal-${g.id}`;
         return (
@@ -169,9 +160,7 @@ export function GoalList({
                       </span>
                     </p>
                     {g.emergencyProgress && (()=>{const next=g.emergencyProgress.stages.find(s=>!s.reached);return next ? <div className="space-y-1 pt-1"><p className="tabular text-xs text-muted-foreground">Next: {next.months} {next.months===1?"month":"months"}{next.stretch?" (stretch)":""} · {formatINRCompact(Math.max(0,next.target-g.current))} to go</p><Progress className="h-1" value={next.progress*100} label={`${g.name}: ${next.months}-month milestone`}/></div>:null;})()}
-                    {requiredMonthly !== null && requiredMonthly > 0 && (
-                      <p className="tabular text-xs text-muted-foreground">{g.loanState ? "Save to foreclose" : "Required"}: {formatINR(requiredMonthly)}/month</p>
-                    )}
+                    
                   </>
                 )}
               </div>
@@ -196,7 +185,6 @@ export function GoalList({
                   goal={g}
                   investments={investments}
                   links={links}
-                  simple
                 />
                 {g.billsFund && g.billsFund.upcoming.length > 0 && (
                   <section className="space-y-2">

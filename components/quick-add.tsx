@@ -1,10 +1,9 @@
 "use client";
 
-import { CalendarDays, Coins, FileUp, Plus, Receipt, RefreshCw, Target, Wallet } from "lucide-react";
+import { CalendarDays, FileUp, Plus, Receipt, RefreshCw, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { GuideButton, useGuides } from "@/components/guides";
 import { Sheet } from "@/components/sheet";
 
 /** Event sent when a + action targets the page you're already on. */
@@ -24,7 +23,6 @@ export function useQuickAction(action: string, fn: () => void) {
 const ACTIONS = [
   {href:"/assets/withdraw",label:"Plan a withdrawal",hint:"See which holdings you could use and the effect on goals",icon:Wallet},
   { href:"/goals/budget#sips", label:"SIPs", hint:"Set your monthly SIPs and the goal each is for", icon:CalendarDays },
-  { href:"/goals?do=extra", label:"I have extra money", hint:"See where a bonus or spare cash helps most", icon:Coins },
   {
     href: "/goals/new",
     label: "New goal",
@@ -68,7 +66,6 @@ export function hasQuickActions(path: string): boolean {
 /** One docked action for adding and updating, without covering page content. */
 export function QuickAdd() {
   const path = usePathname();
-  const { seen, markSeen } = useGuides();
   const [open, setOpen] = useState(false);
   const actions =
     path === "/assets"
@@ -92,7 +89,6 @@ export function QuickAdd() {
       <button
         type="button"
         onClick={() => {
-          if (!seen.has("quick-add")) markSeen("quick-add");
           setOpen(true);
         }}
         aria-label="Add or update"
@@ -103,12 +99,9 @@ export function QuickAdd() {
       </button>
       {open && (
         <Sheet title="What would you like to do?" onClose={close}>
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <p className="text-sm text-muted-foreground">
-              Your everyday shortcuts
-            </p>
-            <GuideButton id="quick-add" autoShow={false} />
-          </div>
+          <p className="mb-3 text-sm text-muted-foreground">
+            Your everyday shortcuts
+          </p>
           <ul className="grid grid-cols-2 gap-2">
             {actions.map((a) => (
               <li key={a.href}>

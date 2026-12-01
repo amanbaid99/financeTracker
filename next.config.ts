@@ -34,17 +34,10 @@ const nextConfig: NextConfig = {
         destination: "/cards",
         permanent: false,
       },
-      {
-        source: "/liabilities/salary",
-        destination: "/goals/salary",
-        permanent: false,
-      },
+      // 1 Dec 2026: Covered till salary, Help and What's new were removed.
+      ...["/liabilities/salary", "/goals/runway", "/goals/salary"].map(source=>({source,destination:"/goals/budget",permanent:false})),
+      ...["/help", "/whats-new"].map(source=>({source,destination:"/today",permanent:false})),
       { source: "/liabilities", destination: "/goals", permanent: false },
-      {
-        source: "/goals/runway",
-        destination: "/goals/salary",
-        permanent: false,
-      },
       ...["/goals/plan", "/goals/order", "/goals/roadmap"].map(source=>({source,destination:"/goals",permanent:false})),
       // Home returned on 18 Nov 2026 at /today.
       ...[...old, "/home", "/overview"].flatMap((p) => [

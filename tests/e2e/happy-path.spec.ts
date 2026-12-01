@@ -1,7 +1,6 @@
 // Sign-in and goal tracking happy path against the LOCAL Supabase stack.
 // Signs in with the real email code read from the local mail catcher (Mailpit).
 import { createClient } from "@supabase/supabase-js";
-import { GUIDES } from "../../lib/guides";
 import { expect, test } from "@playwright/test";
 
 const SUPABASE_URL = process.env.SUPABASE_URL ?? "http://127.0.0.1:54321";
@@ -40,12 +39,6 @@ test.beforeAll(async () => {
   const { error } = await admin.from("allowed_emails").insert({ email });
   if (error) throw error;
 });
-
-const GUIDE_TITLES = new RegExp(
-  `^(${Object.values(GUIDES)
-    .map((g) => g.title)
-    .join("|")})$`,
-);
 
 test("invite-only sign in and goal tracking", async ({ page }) => {
   // The bottom tab bar, and the + menu for adding and updating.
@@ -90,44 +83,19 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByLabel("Code from the email", { exact: true }).fill(code);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/today$/);
-  const homeGuide = page.getByRole("dialog", { name: "Your money at a glance" });
-  await expect(homeGuide).toBeVisible();
-  await homeGuide.getByRole("button", { name: "Got it" }).click();
+  // No first-visit guides or tour: it's a personal app.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Goals", exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(5);
-  // First visit: the Goals guide pops up once, and (i) brings it back.
-  // A new user gets no "What's new".
-  const goalsGuide = page.getByRole("dialog", { name: "How goals work" });
-  await expect(goalsGuide).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "What's new" })).toHaveCount(0);
-  const savedSeen = page.waitForResponse((r) => r.request().method() === "POST");
-  await goalsGuide.getByRole("button", { name: "Got it" }).click();
-  await savedSeen;
-  await expect(goalsGuide).toHaveCount(0);
-  // One welcome per tab: no separate hint bubble for the + button.
-  await expect(page.getByRole("complementary", { name: "About the plus button" })).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Guide:/ })).toHaveCount(0);
+  // Ask is hidden from the header; it lives in Settings.
+  await expect(page.getByRole("link", { name: "Ask", exact: true })).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 0)); // + hides while scrolling down
   await page.getByRole("button", { name: "Add or update", exact: true }).click();
   const shortcuts = page.getByRole("dialog", { name: "What would you like to do?" });
-  await expect(shortcuts.getByRole("link", { name: /^Add a card/ })).toHaveCount(0);
-  await shortcuts.getByRole("button", { name: "Guide: Using the plus button" }).click();
-  const plusGuide = page.getByRole("dialog", { name: "Using the plus button" });
-  await expect(plusGuide).toContainText("Add a new card in the Cards tab");
-  await plusGuide.getByRole("button", { name: "Got it" }).click();
+  await expect(shortcuts.getByRole("link", { name: /^I have extra money/ })).toHaveCount(0);
   await shortcuts.getByRole("button", { name: "Close", exact: true }).click();
-  await page.reload();
   await expect(page.getByText("What are you saving for?")).toBeVisible();
-  await expect(goalsGuide).toHaveCount(0);
-  await page.getByRole("button", { name: "Guide: How goals work" }).click();
-  await expect(goalsGuide).toBeVisible();
-  await goalsGuide.getByRole("button", { name: "Got it" }).click();
-  // Other sections' guides pop up on first visit; close them as they come.
-  const sectionGuide = page.getByRole("dialog", { name: GUIDE_TITLES });
-  const closeGuides = async () =>
-    page.addLocatorHandler(sectionGuide, async (d) => {
-      await d.getByRole("button", { name: "Got it" }).click();
-    });
-  await closeGuides();
   // Old Home aliases open Home; other legacy pages still open Goals.
   for (const old of [
     "/dashboard",
@@ -217,10 +185,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toHaveCount(0);
   await expect(page.getByText("Needed each month to be on time")).toHaveCount(0);
   await expect(page.getByText(/^\+₹[\d,]+\/mo$/)).toHaveCount(0);
-  // Goal cards show a quiet monthly requirement instead of a status label.
+  // The monthly requirement lives in Budget's Your SIPs, not on goal cards.
   await expect(
     page.getByRole("button", { name: /^House/ }),
-  ).toContainText(/Required: ₹[\d,]+\/month/);
+  ).not.toContainText(/Required:/);
   await page.screenshot({
     path: "test-results/goal-house-375.png",
     fullPage: true,
@@ -370,16 +338,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // Coverage is a goal detail, not a separate approval inbox.
   await page.goto("/goals");
   await expect(page.getByRole("region", {name:"Suggestions"})).toHaveCount(0);
-  // Extra money: where a one-time amount would go, without saving anything.
-  await page.getByRole("link", { name: "Goals", exact: true }).first().click();
+  // Extra money suggestions are gone: old links land on Budget's SIPs.
   await page.goto("/goals?do=extra");
-  await page.getByLabel("How much?").fill("50000");
-  await expect(
-    page
-      .getByRole("list", { name: "Where it goes" })
-      .or(page.getByText(/^Your goals do(n't| not) need a one-time amount right now\.$/)),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page).toHaveURL(/\/goals\/budget/);
 
   // Bills fund: one liquid fund for known payments.
   const inMonths = (n: number) => {
@@ -630,8 +591,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     fullPage: true,
   });
 
-  // Ask: off until turned on, asks a follow-up, answers with your own names.
-  await page.getByRole("link", { name: "Ask", exact: true }).click();
+  // Ask: hidden from the header, opened from Settings. Off until turned on,
+  // asks a follow-up, answers with your own names.
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Open Ask" }).click();
   // Card questions are answered locally; AI sits behind its own fold.
   await page.getByText("Enable AI for broader questions", { exact: true }).click();
   await page.getByText("What's sent to the AI", { exact: true }).click();
@@ -688,7 +651,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Turn Ask off" }).click();
   await expect(page.getByText("Turned off")).toBeVisible();
-  await page.getByRole("link", { name: "Ask", exact: true }).click();
+  await page.getByRole("link", { name: "Open Ask" }).click();
   await page.getByText("Enable AI for broader questions", { exact: true }).click();
   await expect(page.getByRole("button", { name: "Turn on Ask" })).toBeVisible();
 
@@ -834,41 +797,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL(/\/cards$/);
 
-  // Guides in Settings: read what's new, and replay the section guides.
-  await page.removeLocatorHandler(sectionGuide);
+  // Help, What's new and the tour are gone; old links go Home.
   await page.getByRole("link", { name: "Settings" }).click();
-  // Every past update on its own page, and Back returns to Settings.
-  await page.getByRole("link", { name: /What's new, every update/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "What's new" })).toBeVisible();
-  await expect(page.getByText("Monthly bills").first()).toBeVisible();
-  await page.getByRole("link", { name: "Settings", exact: true }).first().click();
-  await expect(page).toHaveURL(/\/settings$/);
-  // Help: searchable answers.
-  await page.getByRole("link", { name: /Help and common questions/ }).click();
-  await page.getByRole("searchbox", { name: "Search help" }).fill("net worth");
-  await expect(page.getByText("How is net worth worked out?")).toBeVisible();
-  await expect(page.getByText("What does AI see?")).toHaveCount(0);
-  await page.getByRole("link", { name: "Settings", exact: true }).first().click();
-  // The tour points at real things, moving between tabs, and can be skipped.
-  await page.getByRole("button", { name: "Take the tour" }).click();
-  const tourCard = page.getByRole("dialog", { name: "Your focus goals" });
-  await expect(tourCard).toBeVisible();
-  await expect(page).toHaveURL(/\/today$/);
-  await tourCard.getByRole("button", { name: "Next" }).click();
-  await expect(page.getByRole("dialog").filter({ hasText: /of 10/ })).toBeVisible();
-  await page.getByRole("button", { name: "Skip" }).click();
-  await expect(page.getByRole("dialog").filter({ hasText: /of 10/ })).toHaveCount(0);
-  await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByRole("button", { name: "Show guides again" }).click();
-  await expect(
-    page.getByText("Guides will show again when you open each section."),
-  ).toBeVisible();
-  await tab("Cards").click();
-  const cardsGuide = page.getByRole("dialog", { name: "Cards and milestones" });
-  await expect(cardsGuide).toContainText("Log bill");
-  await page.screenshot({ path: "test-results/guide-375.png" });
-  await cardsGuide.getByRole("button", { name: "Got it" }).click();
-  await closeGuides();
+  await expect(page.getByText(/What's new|Help and common questions|Take the tour/)).toHaveCount(0);
+  for (const old of ["/help", "/whats-new"]) {
+    await page.goto(old);
+    await expect(page).toHaveURL(/\/today$/);
+  }
 
   // Not sure how much? The calculator works it out and fills the goal in.
   await quick("New goal");
@@ -933,12 +868,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByRole("link", { name: /a month from your SIPs/ })).toBeVisible();
 
   await page.goto("/goals/budget");
-  // Between jobs: no salary makes the budget just monthly costs.
+  // Income is always a salary: no "No salary right now" option.
   await page.getByRole("button", { name: "Edit income" }).click();
-  await page.getByText("No salary right now").click();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Edit income" })).toContainText("No salary right now");
-  await expect(page.getByRole("link", { name: /for Your plan$/ })).toHaveCount(0);
+  await expect(page.getByText("No salary right now")).toHaveCount(0);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("link", { name: "Goals", exact: true }).first().click();
 
   // Removed pages and old bookmarks return to Goals.

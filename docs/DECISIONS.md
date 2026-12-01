@@ -1,5 +1,17 @@
 # Product decisions
 
+## A once-a-month app, 1 Dec 2026
+
+The owner opens Tracker about once a month: check status and progress, change SIP planning, check
+card milestones. Removed as overhead for a one-person app: first-visit guides, the tour, What's
+new, the Help page, Covered till salary (and between-jobs "on hold" statuses), the "No salary right
+now" budget option, the Goals-tab money plan and extra-money suggestions with their SIP strategy
+choice, the "How to save for it" fund suggestion, and the Required line on goal cards. Planning
+happens in Budget's Your SIPs, which keeps Required per goal. Goals and Home now read goals the same
+way Budget does (`loadGoals`), not through a saved money plan. Ask stays in code, hidden behind
+Settings. The remaining planners (`hybrid-engine`, `allocate`, `sip-plan`, `auto-allocate`) still
+feed Ask, withdrawals and coverage; merging them is the next step.
+
 ## A personal app, 1 Dec 2026
 
 The owner is the only user and plans to keep it that way for now. Design for the owner: firm rules

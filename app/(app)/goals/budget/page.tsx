@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { BudgetExperience } from "@/components/budget-experience";
-import { GuideButton } from "@/components/guides";
 import { loadBudgetSheet } from "@/lib/budget-ratio-data";
 import { loadBudget, loadGoals } from "@/lib/data";
 import { goalRequiredSip } from "@/lib/goal-required-sip";
@@ -28,7 +27,6 @@ export default async function BudgetPage() {
         heading={<div className="space-y-1">
         <div className="flex items-center gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Budget</h1>
-          <GuideButton id="budget" />
         </div>
       </div>}
         initial={sheet.plan}

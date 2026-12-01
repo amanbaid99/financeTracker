@@ -2,7 +2,6 @@
 // import { PortfolioReview } from "@/components/portfolio-review";
 // import { resultSchema } from "@/lib/portfolio-review/checks";
 import { FileUp } from "lucide-react";
-import { GuideButton } from "@/components/guides";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PortfolioOverview } from "@/components/portfolio-overview";
@@ -77,7 +76,6 @@ export default async function PortfolioPage({
         )}
         <div className="flex items-center gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Net worth</h1>
-          <GuideButton id="portfolio" />
         </div>
         <div className="space-y-3 rounded-2xl border bg-card p-6 text-center">
           <p className="font-semibold">Nothing here yet</p>
@@ -107,7 +105,6 @@ export default async function PortfolioPage({
       <div className="space-y-1">
         <div className="flex items-center gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Net worth</h1>
-          <GuideButton id="portfolio" />
         </div>
       </div>
       {updatable.length > 0 && (

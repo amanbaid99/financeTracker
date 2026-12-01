@@ -1,5 +1,18 @@
 # Status
 
+## Simpler, once-a-month app, 1 Dec 2026
+
+Owner asked to remove guides, help, SIP strategy and other overhead, hide Ask, and drop Covered till salary and the no-salary option.
+- Removed: `components/guides.tsx`, `tour.tsx`, `guide-settings.tsx`, `help-list.tsx`, `lib/guides.ts`, `help.ts`, `tour.ts`, `guide-actions.ts`, the `/help` and `/whats-new` pages (both redirect to `/today`), and every (i) guide button.
+- Ask: header button removed; Settings' Ask card has "Open Ask". Card benefits' "Ask about my cards" link removed. `/ask` still works.
+- Covered till salary: `lib/runway*.ts`, `components/runway-*.tsx`, `loadRunway`, `/goals/salary` (redirects to Budget) and the between-jobs `onHold` status are gone. Budget's guided setup and income sheet no longer offer "No salary right now"; saving income clears an old `noSalary` flag. The schema still reads it.
+- Goals tab: no money plan card, extra money sheet, SIP strategy toggle, fund suggestion or Required line. Goals and Home load with `loadGoals` (same as Budget); `loadMoneyPlan` is removed. `?do=plan` and `?do=extra` go to Budget's SIPs; "I have extra money" left the + menu.
+- Deleted code nothing used (some already dead): `money-plan`, `extra-money`, `plan-view`, `next-step`, `goal-details`, `investment-vehicles`, `budget-card`, `withdraw-question` components; `fund-goal`, `hybrid-actions`, `plan-review`, `sip-worksheet`, `sip-reset-actions`, `sip-minimums-actions`, `sip-minimums-data`, `sip-capacity`, `budget-actions` and their tests.
+- Still dead but left for the owner to decide: `lib/radar/*`, unused card components (`card-benefits`, `card-setup`, `card-advisor`, `card-features`, `card-reading-progress`), `lib/hybrid-mapping.ts`, `lib/prices.ts`, `lib/statement/insights.ts`.
+- No migration. `settings.seen_guides`, `whats_new_seen` and `runway_items` stay in the database, unused.
+
+Verification: lint, typecheck, 873 unit tests, 40 Python tests, full e2e pass (updated for the removals).
+
 ## Rounder SIP amounts and employer-paid holdings, 1 Dec 2026
 
 Owner asked for ₹500 rounding and for employer EPF to reduce what a goal needs.

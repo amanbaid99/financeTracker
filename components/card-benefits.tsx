@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plane, Sparkles } from "lucide-react";
@@ -411,13 +410,7 @@ export function CardBenefitsHub({
           </>
         )}
       </div>
-      <div className="flex items-center justify-between gap-3 border-t px-4">
-        <Link
-          href="/ask?topic=cards"
-          className="inline-flex min-h-11 items-center text-sm text-primary"
-        >
-          Ask about my cards
-        </Link>
+      <div className="flex items-center justify-end gap-3 border-t px-4">
         <button
           type="button"
           onClick={() => setManage(true)}

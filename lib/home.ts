@@ -95,12 +95,10 @@ export function homeStatus({
   payments,
   goals,
   today,
-  between = false,
 }: {
   payments: Payment[];
   goals: TrackedGoal[];
   today: string;
-  between?: boolean;
 }): { tone: HomeTone; text: string } {
   const late = payments.find((p) => p.overdue);
   if (late)
@@ -109,7 +107,7 @@ export function homeStatus({
       text: `${late.name} of ${formatINR(late.amount)} was due ${shortDate(late.date)}.`,
     };
   for (const g of focusGoals(goals, today)) {
-    const s = goalStatus(g, today, between);
+    const s = goalStatus(g, today);
     if (s.tone !== "danger" && s.tone !== "warning") continue;
     const short = g.cover?.short ?? 0;
     const when = g.billsFund?.short?.by ?? g.targetDate;

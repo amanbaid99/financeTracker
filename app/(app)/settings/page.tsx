@@ -6,7 +6,6 @@ import {
   AskSettings,
   ThemeSettings,
 } from "@/components/settings-forms";
-import { GuideSettings } from "@/components/guide-settings";
 import { InviteSettings } from "@/components/invite-settings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { loadSnapshot, requireUser } from "@/lib/data";
@@ -66,14 +65,11 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <AskSettings enabled={profile?.ai_enabled ?? false} />
-        </CardContent>
-      </Card>
-      <Card data-guide="help">
-        <CardHeader>
-          <CardTitle>Help and guides</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <GuideSettings />
+          <p className="mt-3 text-sm">
+            <Link href="/ask" className="text-primary underline">
+              Open Ask
+            </Link>
+          </p>
         </CardContent>
       </Card>
       <Card>

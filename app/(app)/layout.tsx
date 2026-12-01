@@ -4,26 +4,19 @@ import { Suspense, ViewTransition } from "react";
 import { AppTabs } from "@/components/app-tabs";
 import { NavHistory } from "@/components/back-link";
 import { ToastProvider } from "@/components/ui/toast";
-import { TourProvider } from "@/components/tour";
 import { DisclaimerFooter } from "@/components/disclaimer";
-import { GuidesProvider } from "@/components/guides";
 import { Logo } from "@/components/logo";
-import { AskLink, SettingsLink } from "@/components/nav-pending";
-import { loadOnboarding, needsPrivacyConsent } from "@/lib/data";
+import { SettingsLink } from "@/components/nav-pending";
+import { needsPrivacyConsent } from "@/lib/data";
 
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [needsConsent, { seenGuides, releases }] = await Promise.all([
-    needsPrivacyConsent(),
-    loadOnboarding(),
-  ]);
+  const needsConsent = await needsPrivacyConsent();
   if (needsConsent) redirect("/consent");
   return (
-    <TourProvider>
-      <GuidesProvider seenGuides={seenGuides} releases={releases}>
         <ToastProvider>
           <header className="sticky top-0 z-30 bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
             <div className="mx-auto flex h-12 w-full max-w-3xl items-center justify-between gap-2 px-4">
@@ -31,7 +24,6 @@ export default async function AppLayout({
                 <Logo />
               </Link>
               <div className="flex items-center gap-1">
-                <AskLink />
                 <SettingsLink />
               </div>
             </div>
@@ -52,8 +44,6 @@ export default async function AppLayout({
             <NavHistory />
           </Suspense>
         </ToastProvider>
-      </GuidesProvider>
-    </TourProvider>
   );
 }
 

@@ -1,13 +1,11 @@
 import {redirect} from "next/navigation";
 import { Plus } from "lucide-react";
-import { GuideButton } from "@/components/guides";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExtraMoney } from "@/components/extra-money";
 import { GoalsOverview } from "@/components/goals-overview";
 import { UpdateButton } from "@/components/update-values";
 import { buttonVariants } from "@/components/ui/button";
-import { loadMoneyPlan, loadRunway } from "@/lib/data";
+import { loadGoals } from "@/lib/data";
 import { sortGoals } from "@/lib/goal-summary";
 
 export const metadata: Metadata = { title: "Goals" };
@@ -18,19 +16,9 @@ export default async function GoalsPage({
   searchParams: Promise<{ open?: string; do?: string }>;
 }) {
   const { open, do: action } = await searchParams;
-  if(action==="plan")redirect("/goals/budget#sips");
-  const {
-    goals,
-    investments,
-    links,
-    today,
-    plan,
-    budget: monthBudget,
-    sipsNow,
-    unassigned,
-    budgetMonthly,
-  } = await loadMoneyPlan();
-  const between=await loadRunway();
+  // Planning lives in Budget's Your SIPs now.
+  if(action==="plan"||action==="extra")redirect("/goals/budget#sips");
+  const { goals, investments, links, today } = await loadGoals();
   // Every investment remains updatable from the + menu.
   const goalNames = new Map(goals.map((g) => [g.id, g.name]));
   const updatable = investments.map((i) => ({
@@ -47,7 +35,6 @@ export default async function GoalsPage({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
               <h1 className="text-2xl font-semibold tracking-tight">Goals</h1>
-              <GuideButton id="goals" />
             </div>
           </div>
 
@@ -62,7 +49,6 @@ export default async function GoalsPage({
         />
       )}
 
-      {goals.length===0&&<ExtraMoney goals={goals} investments={investments} links={links} today={today} plan={plan} sipsNow={sipsNow} autoOpen={action==="extra"} />}
       {goals.length === 0 ? (
         <div className="space-y-3 rounded-2xl border bg-card p-6 text-center">
           <p className="text-lg font-semibold">What are you saving for?</p>
@@ -78,20 +64,11 @@ export default async function GoalsPage({
       ) : (
         <>
           <GoalsOverview
-            budget={monthBudget}
-            suggestions={plan?.suggestions ?? []}
             goals={sortGoals(goals)}
             investments={investments}
             links={links}
             today={today}
             initialOpen={open ?? null}
-            plan={plan}
-            sipsNow={sipsNow}
-            unassigned={unassigned}
-            autoOpen={action === "plan"}
-            autoExtra={action === "extra"}
-            budgetMonthly={budgetMonthly}
-            between={between.active}
           />
         </>
       )}
