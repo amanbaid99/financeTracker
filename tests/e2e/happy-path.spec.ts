@@ -217,7 +217,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toHaveCount(0);
   await expect(page.getByText("Needed each month to be on time")).toHaveCount(0);
   await expect(page.getByText(/^\+₹[\d,]+\/mo$/)).toHaveCount(0);
-  await expect(page.getByText(/^Behind/).first()).toBeVisible();
+  // Goal cards show a quiet monthly requirement instead of a status label.
+  await expect(
+    page.getByRole("button", { name: /^House/ }),
+  ).toContainText(/Required: ₹[\d,]+\/month/);
   await page.screenshot({
     path: "test-results/goal-house-375.png",
     fullPage: true,
@@ -424,7 +427,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await billsCard.click();
   // Nothing is folded away: a covered bills fund stays in the one list.
   await expect(page.locator("main details summary", { hasText: "Covered at your current pace" })).toHaveCount(0);
-  await expect(billsCard).toContainText("Covered");
+  await expect(billsCard).toContainText("100% saved");
   await expect(billsCard).toContainText(/Next: Gym, \d+ \w{3}/);
   await expect(page.getByRole("button", { name: "Edit Bills liquid fund" })).toBeVisible();
   o = await page.evaluate(
@@ -631,6 +634,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
 
   // Ask: off until turned on, asks a follow-up, answers with your own names.
   await page.getByRole("link", { name: "Ask", exact: true }).click();
+  // Card questions are answered locally; AI sits behind its own fold.
+  await page.getByText("Enable AI for broader questions", { exact: true }).click();
   await page.getByText("What's sent to the AI", { exact: true }).click();
   await expect(page.getByText("Sent through OpenRouter:")).toBeVisible();
   await page.screenshot({
