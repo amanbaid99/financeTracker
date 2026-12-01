@@ -15,6 +15,7 @@ export function NetWorthHero({
   label = "Your money",
   href,
   debtLine,
+  hideTitle = false,
 }: {
   own: number;
   owe: number;
@@ -24,13 +25,17 @@ export function NetWorthHero({
   href?: string;
   /** One line about paying loans off (Home). */
   debtLine?: string | null;
+  /** Leave out the "Net worth" label when the page title already says it. */
+  hideTitle?: boolean;
 }) {
   const total = own + owe;
   // Keep a sliver of each side visible so a small amount still shows.
   const ownPct = total ? Math.min(97, Math.max(3, (own / total) * 100)) : 100;
   const body = (
     <>
-      <div className="flex items-start justify-between gap-3">
+      <div
+        className={hideTitle && !href ? "sr-only" : "flex items-start justify-between gap-3"}
+      >
         <p className="text-sm text-hero-muted">Net worth</p>
         {href && (
           <span className="-mr-1 -mt-1 inline-flex size-9 items-center justify-center rounded-full bg-hero-chip">

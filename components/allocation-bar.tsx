@@ -40,7 +40,7 @@ export function CompactAllocation({
   return (
     <div className="space-y-2 pt-3">
       <div
-        className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full"
+        className="flex h-4 w-full gap-1 overflow-hidden rounded-full"
         role="group"
         aria-label={label}
       >
@@ -80,7 +80,7 @@ export function CompactAllocation({
         })}
       </div>
       <ul
-        className="flex flex-wrap gap-1.5 pt-1"
+        className="grid grid-cols-2 gap-x-2 gap-y-0.5 pt-1"
         aria-label={`${label} legend`}
       >
         {items.map((c) => {
@@ -88,17 +88,17 @@ export function CompactAllocation({
             <>
               <span
                 className={cn(
-                  "size-2 shrink-0 rounded-full",
+                  "size-2.5 shrink-0 rounded-full",
                   swatchFor(c.slot),
                 )}
                 aria-hidden
               />
-              {c.label}
+              <span className="min-w-0 flex-1 truncate text-left">{c.label}</span>
               <span className="tabular font-semibold">{pct(c.share)}</span>
             </>
           );
           const base =
-            "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs";
+            "flex min-h-9 w-full items-center gap-2 rounded-xl px-2 text-sm";
           return (
             <li key={c.key}>
               {onSelect ? (
@@ -110,14 +110,14 @@ export function CompactAllocation({
                   className={cn(
                     base,
                     active === c.key
-                      ? "border-primary/40 bg-primary-soft text-primary"
-                      : "border-border/70 bg-card hover:bg-muted/60",
+                      ? "bg-primary-soft text-primary"
+                      : "hover:bg-muted/60",
                   )}
                 >
                   {chip}
                 </button>
               ) : (
-                <span className={cn(base, "border-border/70 bg-card")}>
+                <span className={base}>
                   {chip}
                 </span>
               )}

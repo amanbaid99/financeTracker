@@ -30,6 +30,14 @@ import { monthYear } from "@/lib/goal-summary";
 
 export const metadata: Metadata = { title: "Home" };
 
+/** "Good morning" and so on, by the hour in India. */
+function greeting(now = new Date()): string {
+  const hour = new Date(now.getTime() + 5.5 * 3_600_000).getUTCHours();
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
 /** "17% of loans repaid · debt-free by Jan 2037", both estimated. */
 function debtLine(loans: Loan[], today: string): string | null {
   const d = debtOverview(loans, today);
@@ -92,13 +100,15 @@ export default async function HomePage() {
   return (
     <main className="space-y-4">
       <header className="space-y-0.5">
-        <div className="flex items-center gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Home</h1>
-          <GuideButton id="home" />
-        </div>
         <p className="text-sm text-muted-foreground">
           {DAY.format(new Date(`${today}T00:00:00Z`))}
         </p>
+        <div className="flex items-center gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {greeting()}
+          </h1>
+          <GuideButton id="home" />
+        </div>
       </header>
       <NetWorthHero
         own={worth.assets}
@@ -120,7 +130,7 @@ export default async function HomePage() {
         emergencyMonths={emergencyMonths(g.goals, essentials)}
       />
 
-      <UpdatesDue items={todo.filter(i=>i.optional)} today={today} compact title="Optional quarterly review"/>
+      <UpdatesDue items={todo.filter(i=>i.optional)} today={today} row title="Optional quarterly review"/>
     </main>
   );
 }

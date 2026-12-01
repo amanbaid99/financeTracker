@@ -118,8 +118,7 @@ export default async function PortfolioPage({
         />
       )}
 
-      <NetWorthHero own={worth.assets} owe={worth.liabilities} label="Net worth summary" />
-      <OweList loans={loans} today={today} />
+      <NetWorthHero own={worth.assets} owe={worth.liabilities} label="Net worth summary" hideTitle />
       <section aria-labelledby="own-h" className="space-y-2">
       <h2 id="own-h" className="px-0.5 text-lg font-semibold">What you own</h2>
       <PortfolioOverview
@@ -136,6 +135,7 @@ export default async function PortfolioPage({
           initialCategory={initialCategory}
       />
       </section>
+      <OweList loans={loans} today={today} />
       <UnallocatedMoney investments={investments} links={links} goals={goals}/>
     </main>
   );

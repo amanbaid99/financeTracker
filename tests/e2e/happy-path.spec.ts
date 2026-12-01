@@ -607,11 +607,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .click();
   await expect(page.getByRole("button", { name: "Clear asset filter" })).toBeVisible();
   await page.getByRole("button", { name: "Clear asset filter" }).click();
-  await page.getByRole("searchbox", { name: "Search holdings" }).fill("Index SIP");
-  await expect(page.getByRole("list", { name: "Holdings" }).locator(":scope > li")).toHaveCount(1);
-  await page.getByRole("searchbox", { name: "Search holdings" }).fill("");
-  await page.getByRole("combobox", { name: "Sort holdings" }).selectOption("name");
-  await page.getByRole("combobox", { name: "Sort holdings" }).selectOption("value");
+  // Search and sort only appear once there are 8 or more holdings.
+  await expect(page.getByRole("searchbox", { name: "Search holdings" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Sort holdings" })).toHaveCount(0);
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );

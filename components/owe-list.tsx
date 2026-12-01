@@ -16,7 +16,7 @@ export function OweList({ loans, today }: { loans: Loan[]; today: string }) {
     <section
       aria-labelledby="owe-h"
       data-guide="owe"
-      className="surface-card space-y-3 rounded-2xl border border-border/70 bg-card p-4"
+      className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="owe-h" className="font-semibold">
@@ -77,10 +77,6 @@ export function OweList({ loans, today }: { loans: Loan[]; today: string }) {
           })}
         </ul>
       )}
-
-      <p className="text-xs text-muted-foreground">
-        Tap a loan to update its balance, mark it closed or remove it.
-      </p>
     </section>
   );
 }

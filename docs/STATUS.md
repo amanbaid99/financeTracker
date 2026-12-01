@@ -1,5 +1,14 @@
 # Status
 
+## Home and Net worth tidy-up, 1 Dec 2026
+
+Owner picked Home 4 and 5 and Net worth 1 to 6.
+- Home: the date sits above a greeting by IST hour ("Good morning/afternoon/evening") as the h1. Optional quarterly review is one row per item (`row` on `UpdatesDue`): title, "Optional · quarterly", an alarm-clock snooze button (aria-label "Remind me next week: ...") and the action button.
+- Net worth: the hero hides its "Net worth" label there (page title says it). What you own comes first, then What you owe, then Not linked to a goal. The overview drops the repeated Total value for one line ("4 holdings · ₹X a month going in"). `CompactAllocation` (also used on Budget's SIP mix) has a thicker bar and a two-column legend of label and %. Holdings show an icon per asset class in a soft tint of its series colour, with kind and SIP on one line and no share %. Search and sort show from 8 holdings; the asset filter chip still shows on short lists. The loan hint under What you owe is removed (the Net worth guide says it).
+- Help, Net worth guide and What's new updated; e2e now expects no search or sort for its short list.
+
+Verification: lint, typecheck, 935 unit tests, 40 Python tests. The e2e passes all Home and Net worth checks and still stops at the old Ask step (line 644).
+
 ## Calmer Home, 1 Dec 2026
 
 Owner picked Home ideas 1 to 3. The status is one slim row (icon, text, "N to do" chip only when there's something to do). The Debt repayment card is removed (`HomeDebt` deleted); the Home net worth card ends with one line from `debtOverview`: "17% of loans repaid · debt-free by Jan 2037 (estimated)". Focus goals rows have the goal icon, % saved on the right (same rounding as Goals) and a thin bar. Help, Home guide and What's new updated.

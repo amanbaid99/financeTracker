@@ -1,6 +1,18 @@
 "use client";
 
-import { Plus, Search, X } from "lucide-react";
+import {
+  Coins,
+  type LucideIcon,
+  Palmtree,
+  PieChart,
+  Plus,
+  ScrollText,
+  Search,
+  Shapes,
+  TrendingUp,
+  Wallet,
+  X,
+} from "lucide-react";
 import { useCallback, useState } from "react";
 import { InvestmentSheet } from "@/components/investment-sheet";
 import { useQuickAction } from "@/components/quick-add";
@@ -14,16 +26,42 @@ import { Button } from "@/components/ui/button";
 import { formatINR } from "@/lib/format";
 import {
   ASSET_CLASSES,
-  swatchFor,
   type PortfolioHolding,
   type AssetClass,
 } from "@/lib/portfolio";
 import type { Investment, Link } from "@/lib/tracker";
-import { cn } from "@/lib/utils";
 
-const pct = (n: number) => `${(n * 100).toFixed(Math.abs(n) < 0.1 ? 1 : 0)}%`;
 const slotOf = (key: string) =>
   ASSET_CLASSES.find((c) => c.key === key)?.slot ?? 7;
+/** Search and sort only help once the list is long. */
+const LONG_LIST = 8;
+const ICONS: Record<AssetClass, LucideIcon> = {
+  equity: TrendingUp,
+  debt: ScrollText,
+  hybrid: PieChart,
+  gold: Coins,
+  cash: Wallet,
+  retirement: Palmtree,
+  other: Shapes,
+};
+
+/** A soft circle in the asset class colour, with an icon for the kind. */
+function HoldingIcon({ assetClass }: { assetClass: AssetClass }) {
+  const Icon = ICONS[assetClass] ?? Shapes;
+  const colour = `var(--series-${slotOf(assetClass)})`;
+  return (
+    <span
+      className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl"
+      style={{
+        background: `color-mix(in srgb, ${colour} 16%, transparent)`,
+        color: colour,
+      }}
+      aria-hidden
+    >
+      <Icon className="size-[18px]" />
+    </span>
+  );
+}
 
 /** Every holding; tap one to edit it, or add one that isn't on a goal yet. */
 export function PortfolioHoldings({
@@ -81,7 +119,7 @@ export function PortfolioHoldings({
               : holdings.length}
           </p>
         </div>
-        {holdings.length > 0 && (
+        {holdings.length >= LONG_LIST && (
           <>
             <div className="relative">
               <Search
@@ -126,6 +164,17 @@ export function PortfolioHoldings({
             </div>
           </>
         )}
+        {holdings.length < LONG_LIST && activeLabel && (
+          <button
+            type="button"
+            onClick={onClearClass}
+            aria-label="Clear asset filter"
+            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-primary-soft px-3 text-xs font-medium text-primary"
+          >
+            {activeLabel}
+            <X className="size-3.5 shrink-0" aria-hidden />
+          </button>
+        )}
       </div>
       {shown.length === 0 && holdings.length > 0 && (
         <div className="space-y-2 px-4 pb-4 text-sm">
@@ -151,34 +200,20 @@ export function PortfolioHoldings({
                 disabled={!inv}
                 onClick={() => inv && setOpen(inv)}
                 aria-label={`Edit ${h.name}`}
-                className="press grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-muted/60"
+                className="press flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/60"
               >
-                <span className="min-w-0">
-                  <span className="flex items-start gap-2">
-                    <span
-                      className={cn(
-                        "mt-1.5 size-2 shrink-0 rounded-full",
-                        swatchFor(slotOf(h.assetClass)),
-                      )}
-                      aria-hidden
-                    />
-                    <span className="line-clamp-2 min-w-0 break-words text-sm font-medium leading-snug">
-                      {h.name}
-                    </span>
+                <HoldingIcon assetClass={h.assetClass} />
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 break-words text-sm font-medium leading-snug">
+                    {h.name}
                   </span>
-                  <span className="ml-4 mt-1 block text-xs text-muted-foreground">
-                    {h.kindLabel} · {pct(h.share)}
+                  <span className="tabular mt-0.5 block text-xs text-muted-foreground">
+                    {h.kindLabel}
+                    {h.monthlySip > 0 && ` · ${formatINR(h.monthlySip)}/mo`}
                   </span>
-                  {h.monthlySip > 0 && (
-                    <span className="tabular ml-4 mt-0.5 block text-xs text-muted-foreground">
-                      {formatINR(h.monthlySip)}/mo
-                    </span>
-                  )}
                 </span>
-                <span className="shrink-0 text-right">
-                  <span className="tabular block text-sm">
-                    {formatINR(h.value)}
-                  </span>
+                <span className="tabular shrink-0 text-sm font-medium">
+                  {formatINR(h.value)}
                 </span>
               </button>
             </li>

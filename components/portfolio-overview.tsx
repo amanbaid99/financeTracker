@@ -38,24 +38,14 @@ export function PortfolioOverview({
   return (
     <>
       <section
-        className="surface-card rounded-2xl border border-border/70 bg-card p-4"
+        className="surface-card rounded-3xl border border-border/60 bg-card p-4"
         aria-label="Portfolio overview"
       >
-        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-          <p>Total value</p>
-          <p className="shrink-0">
-            {p.holdings.length} {p.holdings.length === 1 ? "holding" : "holdings"}
-          </p>
-        </div>
-        <p className="tabular mt-1 text-3xl font-semibold tracking-tight">
-          {formatINR(p.total)}
+        <p className="text-xs text-muted-foreground">
+          {p.holdings.length} {p.holdings.length === 1 ? "holding" : "holdings"}
+          {p.monthlySips > 0 && ` · ${formatINR(p.monthlySips)} a month going in`}
         </p>
-        {p.monthlySips > 0 && (
-          <p className="mt-1 text-xs text-muted-foreground">
-            {formatINR(p.monthlySips)} a month going in
-          </p>
-        )}
-        <div data-guide="allocation" className="mt-4 border-t pt-3">
+        <div data-guide="allocation" className="mt-3">
           <div className="space-y-2">
             <h2 className="text-sm font-semibold">Where your money is</h2>
             <div
@@ -115,7 +105,7 @@ export function PortfolioOverview({
       </section>
       {review}
       <section
-        className="surface-card overflow-hidden rounded-2xl border border-border/70 bg-card"
+        className="surface-card overflow-hidden rounded-3xl border border-border/60 bg-card"
         aria-labelledby="holdings-h"
       >
         <PortfolioHoldings
