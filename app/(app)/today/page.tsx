@@ -4,15 +4,15 @@ import {
   CardBillNudge,
   HomeGoals,
   HomeStatus,
-  MoneySummary,
   HomeDebt,
 } from "@/components/home-sections";
+import { NetWorthHero } from "@/components/net-worth-hero";
 import { UpdatesDue } from "@/components/updates-due";
 import {
   loadCards,
-  loadCurrentNetWorth,
   loadLoans,
   loadMoneyPlan,
+  loadNetWorth,
   loadRunway,
   loadSnapshot,
 } from "@/lib/data";
@@ -44,7 +44,7 @@ export default async function HomePage() {
     loadMoneyPlan(),
     loadCards(),
     loadLoans(),
-    loadCurrentNetWorth(),
+    loadNetWorth(),
     loadSnapshot(),
     loadRunway(),
   ]);
@@ -88,10 +88,7 @@ export default async function HomePage() {
           {DAY.format(new Date(`${today}T00:00:00Z`))}
         </p>
       </header>
-      <MoneySummary
-        assets={worth.assets}
-        liabilities={worth.liabilities}
-      />
+      <NetWorthHero projection={worth} detailsHref="/assets" />
       <HomeStatus
         tone={status.tone}
         text={status.text}

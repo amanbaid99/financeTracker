@@ -21,7 +21,6 @@ import { PRIVACY_VERSION } from "@/lib/legal";
 import type { Database, Tables } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { betweenJobs, runway, type RunwayItem } from "@/lib/runway";
-import type { NetWorthPoint } from "@/components/net-worth-card";
 import {
   freePercent,
   trackGoal,
@@ -31,7 +30,8 @@ import {
   type TrackedGoal,
 } from "@/lib/tracker";
 import { loadSipMinimums } from "./sip-minimums-data";
-import { sipsByGoal } from "@/lib/budget-sips";
+import { sipsByGoal, sipTotal } from "@/lib/budget-sips";
+import { projectNetWorth } from "@/lib/net-worth-projection";
 import { autoAllocate, type AutoAllocation } from "@/lib/auto-allocate";
 
 /**
@@ -670,40 +670,38 @@ export const loadCurrentNetWorth = cache(async () => {
  * Net worth over time: holdings minus loans. Card statements are logged for
  * milestones only, so they don't count. The database keeps a row per day whenever a holding
  * or loan changes; today's point uses the live figures (loan balances follow
- * their EMI schedule even before you update them).
+ * their EMI schedule even before you update them). The future grows what you
+ * own by your monthly SIPs only and pays loans down on their EMIs.
  */
 export const loadNetWorth = cache(async () => {
-  const [{ supabase }, goals, loans] = await Promise.all([
+  const [{ supabase }, goals, loans, worth, sheet] = await Promise.all([
     requireUser(),
     loadGoals(),
     loadLoans(),
+    loadCurrentNetWorth(),
+    loadSavedSheet().catch(() => null),
   ]);
   const { data } = await supabase
     .from("net_worth_history")
     .select("day, assets, liabilities")
-    .order("day", { ascending: true })
+    .order("day", { ascending: false })
     .limit(800);
-  const today = goals.today;
-  const assets = Math.round(goals.investments.reduce((s, i) => s + i.value, 0));
-  const loanTotal = Math.round(
-    loans.reduce(
-      (s, l) => s + Math.max(0, loanView(l, today).state.balance),
-      0,
-    ),
-  );
-  const history: NetWorthPoint[] = (data ?? [])
-    .filter((r) => r.day < today)
-    .map((r) => ({
+  const rows = budgetSheetSchema.safeParse(sheet).data?.sips ?? [];
+  // SIPs set on Budget; holdings' own SIP amounts before any are set.
+  const monthlySip = rows.length
+    ? sipTotal(rows)
+    : goals.investments.reduce((s, i) => s + i.monthlySip, 0);
+  return projectNetWorth({
+    history: (data ?? []).reverse().map((r) => ({
       day: r.day,
-      assets: Number(r.assets),
-      liabilities: Number(r.liabilities),
-    }));
-  history.push({
-    day: today,
-    assets,
-    liabilities: loanTotal,
+      own: Number(r.assets),
+      owe: Number(r.liabilities),
+    })),
+    now: { own: worth.assets, owe: worth.liabilities },
+    loans: loans.map(loanInput),
+    monthlySip,
+    today: goals.today,
   });
-  return { history, assets, liabilities: loanTotal };
 });
 
 /** Between jobs and "Covered till salary", worked out once per request. */

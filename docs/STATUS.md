@@ -5,6 +5,12 @@
 
 
 
+## Fresh look and the own vs owe chart, 1 Dec 2026
+
+Per the owner (style: the dark hero card from one reference with clean lists from another, no stat tiles). Home and Net worth open with `NetWorthHero` (components/net-worth-hero.tsx): a dark card in every theme with the accent's bright shade (`--primary-bright`, `--hero-*` tokens in app/globals.css), net worth, change since the first recorded day, You own / You owe, and one chart of both. Solid lines are `net_worth_history`; dotted lines are `projectNetWorth` (lib/net-worth-projection.ts): own grows only by monthly SIPs (Budget SIP rows, else holdings' SIP amounts), no returns; loans follow their EMIs from today's balance. The crossing month is marked. Window: a year past the crossing when behind, a year past debt-free when ahead, five years when it never crosses. 1Y / 5Y / All chips; tap to read a point. Rose and terracotta accents get a lavender owe line. White theme page is off-white (#f4f4f6) with white cards; tab bar is frosted; + is round; Home's Focus goals and Debt repayment have titles above their cards with a See all link. Removed unused components/net-worth-card.tsx and components/trend-chart.tsx; `loadNetWorth` now returns the projection. No migration.
+
+Verification: lint, typecheck, 868 unit tests (PGlite tests need a longer timeout while Docker runs), 40 Python tests, full e2e pass. Checked at 375px in White, Black and Beige.
+
 ## Not adding new money, and the SIP split as a list, 25 Nov 2026
 
 Holdings can be marked "Not adding new money" (checkbox in components/investment-sheet.tsx, stored as `noNewMoney` in `holdings.planning_details`, no migration). Such holdings are left out of the Budget SIP split and the SIP vehicle candidates in lib/sip-plan.ts, but still count in net worth and goal coverage. The form now always sends planning details, keeping existing availability fields. The split under each goal on Your SIPs is now a small list (name left, amount right).

@@ -1002,7 +1002,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
 
   // Portfolio starts with net worth: holdings minus loans.
   await tab("Net worth").click();
-  await expect(page.getByText("You owe on loans", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Net worth summary" }).getByText("You owe", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: /See progress over time/ })).toHaveCount(0);
   await page.goto("/assets/net-worth");
   await expect(page).toHaveURL(/\/assets$/);

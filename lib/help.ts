@@ -17,7 +17,7 @@ export const HELP: HelpTopic[] = [
     section: "Getting started",
     q: "What is on Home?",
     a: [
-      "Your net worth leads Home, with what you own and owe. See a short status, one reminder to log last month’s card bills, useful monthly actions and three focus goals. Emergency progress is shown in months of costs. Upcoming EMI summaries are not shown.",
+      "Your net worth leads Home, with what you own, what you owe and a chart of both. See a short status, one reminder to log last month’s card bills, useful monthly actions and three focus goals. Emergency progress is shown in months of costs. Upcoming EMI summaries are not shown.",
       "Tap any part to open its tab. Open +, then SIP plan to review monthly contributions.",
     ],
     tags: "overview focus dashboard",
@@ -38,7 +38,7 @@ export const HELP: HelpTopic[] = [
     a: [
       "Monthly card logging remains on Home. Goal-date prompts have been removed. Missing card statements use the statement day in Edit card. Days beyond the end of a month use its last day. Without a statement day, card reminders stay off.",
       "Loan and investment refreshes appear separately as Optional quarterly review, three months after the last known balance or CAS upload. They do not add to Home's task count. Remind me next week postpones an optional review; cards keep Remind me tomorrow. You can update values sooner whenever you choose.",
-      "Home shows a debt progress bar, estimated percentage repaid and payoff timing. Home net worth uses a light red background when negative and shows only assets and liabilities. Recorded balances stay unchanged until you confirm a real update. A saved investment plan does not need review merely because a calendar day passed.",
+      "Home shows a debt progress bar, estimated percentage repaid and payoff timing. Recorded balances stay unchanged until you confirm a real update. A saved investment plan does not need review merely because a calendar day passed.",
       "A missing statement or balance update never means you missed a payment. Card statements count only for milestones; the app does not track card payment confirmations.",
     ],
     tags: "reminder nudge statement monthly CAS loan balance snooze",
@@ -212,7 +212,8 @@ export const HELP: HelpTopic[] = [
     a: [
       "What you own (every investment and saving you track) minus what you owe on loans. Loan balances follow their EMI schedule, so they go down each month even before you update them.",
       "Card statements aren't counted. They're logged only for milestones, and the bank balance that pays them isn't tracked.",
-      "Net worth uses recorded holdings and loan balances. It does not show a performance chart.",
+      "The chart shows what you own and what you owe on one timeline. Solid lines are what was recorded, from the day history started. Dotted lines are a projection: what you own grows only by your monthly SIPs on Budget, with no returns assumed, and loans come down on their EMIs. The marked month is when you'd own more than you owe. Tap the chart to read any point; 1Y, 5Y and All change how far it looks.",
+      "It's an estimate for planning, not a promise or investment advice.",
     ],
     tags: "assets loans owe history chart",
   },

@@ -8,7 +8,6 @@ import {
   CreditCard,
   TriangleAlert,
 } from "lucide-react";
-import { signedINR } from "@/components/net-worth-card";
 import { Progress } from "@/components/ui/progress";
 import { formatINRCompact } from "@/lib/format";
 import { goalStatus } from "@/lib/goal-status";
@@ -29,6 +28,34 @@ const TONE: Record<
   danger: { box: "bg-danger-soft", icon: "text-danger", Icon: CircleAlert },
 };
 
+/** A section title above its card, with a quiet link on the right. */
+export function SectionHeader({
+  id,
+  title,
+  href,
+  link = "See all",
+}: {
+  id: string;
+  title: string;
+  href: string;
+  link?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-1">
+      <h2 id={id} className="text-base font-semibold">
+        {title}
+      </h2>
+      <Link
+        href={href}
+        className="inline-flex min-h-10 items-center gap-0.5 text-sm text-muted-foreground hover:text-foreground"
+      >
+        {link}
+        <ChevronRight className="size-4" aria-hidden />
+      </Link>
+    </div>
+  );
+}
+
 /** Am I okay? One line, plus how much there is to do. */
 export function HomeStatus({
   tone,
@@ -43,7 +70,7 @@ export function HomeStatus({
   return (
     <section
       aria-label="How you're doing"
-      className={cn("flex items-start gap-3 rounded-2xl px-4 py-3", t.box)}
+      className={cn("flex items-start gap-3 rounded-3xl px-4 py-3.5", t.box)}
     >
       <t.Icon className={cn("mt-0.5 size-5 shrink-0", t.icon)} aria-hidden />
       <div className="min-w-0 space-y-0.5">
@@ -73,7 +100,7 @@ export function CardBillNudge({
   return (
     <Link
       href="/cards"
-      className="press flex min-h-12 items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-sm"
+      className="press surface-card flex min-h-12 items-center gap-3 rounded-3xl border border-border/60 bg-card px-4 py-3 text-sm"
     >
       <CreditCard className="size-4 shrink-0 text-primary" aria-hidden />
       <span className="min-w-0 flex-1 font-medium">
@@ -138,18 +165,10 @@ export function HomeGoals({
     <section
       aria-labelledby="home-goals"
       data-guide="home-focus"
-      className="overflow-hidden rounded-2xl border bg-card"
+      className="space-y-2"
     >
-      <Link
-        href="/goals"
-        className="flex min-h-12 items-center justify-between gap-3 px-4"
-      >
-        <h2 id="home-goals" className="text-sm font-semibold">
-          Focus goals
-        </h2>
-        <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-      </Link>
-      <ul className="divide-y px-4">
+      <SectionHeader id="home-goals" title="Focus goals" href="/goals" />
+      <ul className="surface-card divide-y divide-border/70 rounded-3xl border border-border/60 bg-card px-4">
         {focus.map((g) => {
           const s = goalStatus(g, today, between);
           const short = g.cover?.short ?? 0;
@@ -189,7 +208,7 @@ export function HomeGoals({
                 <Progress
                   value={g.progress * 100}
                   label={`${g.name} progress`}
-                  className="h-1"
+                  className="h-1.5"
                 />
                 <p className="tabular text-xs text-muted-foreground">
                   {detail}
@@ -199,50 +218,6 @@ export function HomeGoals({
           );
         })}
       </ul>
-    </section>
-  );
-}
-
-/** Home net worth with only assets and liabilities. */
-export function MoneySummary({
-  assets,
-  liabilities,
-}: {
-  assets: number;
-  liabilities: number;
-}) {
-  const cell = (label: string, value: number) => (
-    <div className="min-w-0 space-y-0.5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="tabular truncate text-sm font-semibold">
-        {formatINRCompact(value)}
-      </dd>
-    </div>
-  );
-  return (
-    <section aria-label="Your money" data-guide="net-worth">
-      <Link
-        href="/assets"
-        aria-label="View net worth and holdings"
-        className={`press relative block overflow-hidden space-y-5 rounded-3xl border bg-gradient-to-br via-card to-card p-5 ${assets < liabilities ? "border-danger/20 from-danger-soft" : "border-primary/15 from-success-soft"}`}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-2">
-            <h2 className="text-sm text-muted-foreground">Net worth</h2>
-            <p className="tabular break-words text-3xl font-semibold tracking-tight sm:text-4xl">
-              {signedINR(assets - liabilities)}
-            </p>
-          </div>
-          <ChevronRight
-            className="mt-1 size-5 shrink-0 text-primary"
-            aria-hidden
-          />
-        </div>
-        <dl className="grid grid-cols-2 gap-3">
-          {cell("You own", assets)}
-          {cell("You owe", liabilities)}
-        </dl>
-      </Link>
     </section>
   );
 }
@@ -258,21 +233,14 @@ export function HomeDebt({
   const d = debtOverview(loans, today);
   if (!d) return null;
   return (
-    <section
-      aria-labelledby="home-debt-h"
-      className="surface-card space-y-3 rounded-2xl border bg-card p-4"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="home-debt-h" className="font-semibold">
-          Debt repayment
-        </h2>
-        <Link
-          href="/assets#owe-h"
-          className="inline-flex min-h-10 items-center text-sm text-primary"
-        >
-          View loans
-        </Link>
-      </div>
+    <section aria-labelledby="home-debt-h" className="space-y-2">
+      <SectionHeader
+        id="home-debt-h"
+        title="Debt repayment"
+        href="/assets#owe-h"
+        link="View loans"
+      />
+      <div className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4">
       {d.progress !== null ? (
         <div className="space-y-2">
           <div className="flex items-baseline justify-between gap-3">
@@ -284,7 +252,7 @@ export function HomeDebt({
           <Progress
             value={d.progress * 100}
             label="Estimated debt repayment progress"
-            tone="neutral"
+            className="h-2.5"
           />
         </div>
       ) : (
@@ -297,6 +265,7 @@ export function HomeDebt({
             ? `Estimated debt-free ${monthYear(d.debtFree)}`
             : "Payoff estimate unavailable"}
       </p>
+      </div>
     </section>
   );
 }

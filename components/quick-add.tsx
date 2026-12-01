@@ -97,7 +97,7 @@ export function QuickAdd() {
         }}
         aria-label="Add or update"
         data-guide="quick-add"
-        className="press inline-flex size-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm hover:brightness-110"
+        className="press inline-flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 ring-4 ring-background hover:brightness-110"
       >
         <Plus className="size-6" aria-hidden />
       </button>

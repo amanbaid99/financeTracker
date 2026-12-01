@@ -229,6 +229,7 @@ Portfolio uses current recorded balances only. Upload CAS for funds and ETFs; ma
 
 SPEC.md was the first build plan (Oct 24, 2026). The app has since moved away from parts of it:
 
+- **Dec 1: Own vs owe chart and refresh** (owner asked): one chart of what you own and what you owe on Home and Net worth, with a projection that adds monthly SIPs only (no assumed returns) and pays loans on their EMIs, marking the month you'd own more than you owe. Dark hero card in all themes, clean lists, no stat tiles. Supersedes "Net worth shows today's figures only, no chart" (Nov 8).
 - **No dashboard, budget, priority ladder or onboarding stepper.** The app now starts on Goals.
   Goals, the investments linked to them and the money plan answer "where should my next rupee go".
   The old routes redirect to `/goals`, and `lib/engine` no longer exists.

@@ -9,9 +9,9 @@ import { PortfolioOverview } from "@/components/portfolio-overview";
 import { PortfolioHoldings } from "@/components/portfolio-holdings";
 import { UpdateButton } from "@/components/update-values";
 import { buttonVariants } from "@/components/ui/button";
-import { loadGoals, loadLoans, loadCurrentNetWorth, loadSnapshot } from "@/lib/data";
+import { loadGoals, loadLoans, loadNetWorth, loadSnapshot } from "@/lib/data";
 import { OweList } from "@/components/owe-list";
-import { NetWorthCard } from "@/components/net-worth-card";
+import { NetWorthHero } from "@/components/net-worth-hero";
 // import { AI_CONSENT_VERSION } from "@/lib/legal";
 import { buildPortfolio } from "@/lib/portfolio";
 import {UnallocatedMoney} from "@/components/unallocated-money";
@@ -33,7 +33,7 @@ export default async function PortfolioPage({
     await Promise.all([
       loadGoals(),
       loadSnapshot(),
-      loadCurrentNetWorth(),
+      loadNetWorth(),
       loadLoans(),
     ]);
   const importHistory = { data: snap.settings, error: null };
@@ -120,7 +120,7 @@ export default async function PortfolioPage({
         />
       )}
 
-      <NetWorthCard history={[{ day: today, ...worth }]} />
+      <NetWorthHero projection={worth} label="Net worth summary" />
       <OweList loans={loans} today={today} />
       <section aria-labelledby="own-h" className="space-y-2">
       <h2 id="own-h" className="px-0.5 text-lg font-semibold">What you own</h2>

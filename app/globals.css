@@ -5,13 +5,14 @@
 
 :root,
 [data-theme="white"] {
-  --background: #ffffff;
+  /* A soft off-white page so white cards stand out without heavy borders. */
+  --background: #f4f4f6;
   --foreground: #18181b;
   --card: #ffffff;
   --card-foreground: #18181b;
   --muted: #f4f4f5;
   --muted-foreground: #6b6b74;
-  --border: #e4e4e7;
+  --border: #e7e7ea;
   --input: #d4d4d8;
   --ring: var(--primary);
   --success: #15803d;
@@ -179,6 +180,55 @@
   --primary-soft: #27272a;
 }
 
+/* The hero card (net worth on Home and Net worth): a dark card with one
+   bright accent in every theme. --primary-bright is each accent's light
+   shade, the one Black uses, so it reads on the dark card. */
+:root,
+[data-theme="white"] {
+  --hero: #121214;
+  --hero-foreground: #fafafa;
+  --hero-muted: #a1a1aa;
+  --hero-chip: #232327;
+  --hero-grid: #2a2a2f;
+  --hero-danger: #f87171;
+}
+[data-theme="beige"] {
+  --hero: #2b2420;
+  --hero-foreground: #fbf8f2;
+  --hero-muted: #c9bba9;
+  --hero-chip: #3a312b;
+  --hero-grid: #40362f;
+  --hero-danger: #f39a87;
+}
+[data-theme="black"] {
+  --hero: #18181b;
+  --hero-foreground: #f4f4f5;
+  --hero-muted: #a1a1aa;
+  --hero-chip: #26262b;
+  --hero-grid: #2c2c31;
+  --hero-danger: #f87171;
+}
+:root,
+[data-accent="green"] { --primary-bright: #4ade80; }
+[data-accent="teal"] { --primary-bright: #2dd4bf; }
+[data-accent="blue"] { --primary-bright: #60a5fa; }
+[data-accent="indigo"] { --primary-bright: #818cf8; }
+[data-accent="violet"] { --primary-bright: #a78bfa; }
+[data-accent="plum"] { --primary-bright: #e879f9; }
+[data-accent="rose"] { --primary-bright: #fb7185; }
+[data-accent="terracotta"] { --primary-bright: #fb923c; }
+[data-accent="gold"] { --primary-bright: #facc15; }
+[data-accent="graphite"] { --primary-bright: #d4d4d8; }
+/* Red-ish accents would look like debt, so the owe line turns lavender. */
+[data-accent="rose"],
+[data-accent="terracotta"] {
+  --hero-danger: #a5b4fc;
+}
+:root {
+  --hero-accent: var(--primary-bright);
+  --hero-on-accent: #0b0b0c;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -205,6 +255,13 @@
   --color-series-5: var(--series-5);
   --color-series-6: var(--series-6);
   --color-series-7: var(--series-7);
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-chip: var(--hero-chip);
+  --color-hero-accent: var(--hero-accent);
+  --color-hero-danger: var(--hero-danger);
+  --color-hero-on-accent: var(--hero-on-accent);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --radius-lg: 0.75rem;
@@ -374,6 +431,22 @@
   ::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+.hero-card {
+  background:
+    radial-gradient(
+      120% 70% at 100% 0%,
+      color-mix(in srgb, var(--hero-accent) 14%, transparent),
+      transparent 60%
+    ),
+    var(--hero);
+  color: var(--hero-foreground);
+  box-shadow: 0 12px 32px -18px
+    color-mix(in srgb, var(--hero) 70%, transparent);
+}
+[data-theme="black"] .hero-card {
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 /* A consistent, quiet surface for summary and goal cards in every theme. */

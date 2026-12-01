@@ -46,7 +46,7 @@ export function AppTabs() {
       )}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t bg-background pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border/60 bg-card/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
       >
         <ul
           className={cn(
@@ -74,7 +74,7 @@ export function AppTabs() {
                   >
                     <span
                       className={cn(
-                        "flex h-7 w-12 items-center justify-center rounded-full transition-colors",
+                        "flex h-7 w-14 items-center justify-center rounded-full transition-colors",
                         active && "bg-primary-soft",
                       )}
                     >
