@@ -1,5 +1,11 @@
 # Status
 
+## End-to-end test green again, 1 Dec 2026
+
+The Playwright happy path was stale after the Ask and Budget redesigns. Ask: AI consent sits under "Enable AI for broader questions" (opened before consent and again after Ask is turned off); once on, the test taps My money and the starter "Where could I withdraw ₹10,000 from?" (the old skin treatment starter is gone). Budget: the SIP card reads "₹X of ₹Y allocated / month", the mix is "Investment mix", and the status is "remaining to allocate", "over budget" or "All saving allocated". Goal cards earlier in the test expect "Required: ₹X/month" and "100% saved". Test-only changes.
+
+Verification: `npm run test:e2e:local` passes in full (1 passed, 1.3m).
+
 ## Home and Net worth tidy-up, 1 Dec 2026
 
 Owner picked Home 4 and 5 and Net worth 1 to 6.

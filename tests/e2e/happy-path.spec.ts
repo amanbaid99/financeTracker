@@ -641,7 +641,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     fullPage: true,
   });
   await page.getByRole("button", { name: "Turn on Ask" }).click();
-  await page.getByRole("button", { name: /skin treatment/ }).click();
+  // Once on, money questions sit under My money (My cards stays local).
+  await page.getByRole("button", { name: "My money", exact: true }).click();
+  await page.getByRole("button", { name: /withdraw ₹10,000 from/ }).click();
   await expect(page.getByText(/Withdrawal preview for/).first()).toBeVisible();
   await page.getByLabel("Your question").fill("Withdraw ₹50,000");
   await page.getByRole("button", { name: "Send" }).click();
@@ -687,6 +689,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Turn Ask off" }).click();
   await expect(page.getByText("Turned off")).toBeVisible();
   await page.getByRole("link", { name: "Ask", exact: true }).click();
+  await page.getByText("Enable AI for broader questions", { exact: true }).click();
   await expect(page.getByRole("button", { name: "Turn on Ask" })).toBeVisible();
 
   // Invites: hidden from normal users; admins can invite and remove people.
@@ -914,14 +917,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(sipEditor).toHaveCount(0);
   await expect(sipCard.getByText("₹12,000",{exact:true}).first()).toBeVisible();
   // The SIP total and a bar of where it goes by asset type.
-  await expect(sipCard.getByText("a month into investments")).toBeVisible();
-  await expect(sipCard.getByRole("group", { name: "Where your SIPs go" })).toBeVisible();
-  await expect(sipCard.getByRole("list", { name: "Where your SIPs go legend" })).toContainText("Equity");
+  await expect(sipCard.getByText(/₹12,000 of ₹[\d,]+ allocated \/ month/)).toBeVisible();
+  await expect(sipCard.getByRole("group", { name: "Investment mix" })).toBeVisible();
+  await expect(sipCard.getByRole("list", { name: "Investment mix legend" })).toContainText("Equity");
   // Each goal's amount is split equally across the funds covering it.
   const houseSplit = sipCard.getByRole("list", { name: "House split" });
   await expect(houseSplit.getByRole("listitem").first()).toContainText("Index SIP");
   await expect(houseSplit.getByRole("listitem").first()).toContainText(/₹[\d,]+/);
-  await expect(sipCard.getByText(/left to assign|assigned|more than your budget/)).toBeVisible();
+  await expect(sipCard.getByText(/remaining to allocate|over budget|All saving allocated/)).toBeVisible();
   await page.screenshot({ path: "test-results/budget-375.png", fullPage: true });
   // Goals shows what the SIPs put into each goal.
   await page.goto("/goals");
