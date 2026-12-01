@@ -96,7 +96,6 @@ export interface GoalLine {
 
 export interface TrackedGoal extends GoalInput {
   confirmedMapping?:boolean;
-  funding?:import("./hybrid-engine").HybridGoal;
   lines: GoalLine[];
   current: number;
   monthlySip: number;

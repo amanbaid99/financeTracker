@@ -1,5 +1,29 @@
 # Architecture
 
+## Current shape, 1 Dec 2026
+
+Read this first. The dated sections below it are history: they describe planners, routes and
+screens that have since been removed (the hybrid engine, `allocate`, `sip-plan`, the SIP worksheet,
+Your plan, Covered till salary, guides and Help). Where they disagree with this section, this
+section wins.
+
+- **Tabs:** Home (monthly check-in), Goals, Net worth, Budget (with Your SIPs), Cards. Ask is
+  hidden and opened from Settings.
+- **One planner.** Every goal number comes from `trackGoal` in `lib/tracker.ts`.
+  - `goalRequiredSip` (`lib/goal-required-sip.ts`) is Required a month: rounded up to ₹500, minus
+    what employer-paid holdings put in.
+  - `lib/goal-split.ts` is the rest:
+    - `goalShort`: the shortfall at the deadline at today's pace. It feeds Home's status line, each
+      goal's `cover.short` and withdrawal impacts.
+    - `goalNeed`: what a goal still needs, monthly or once.
+    - `splitAmount`: fills goals in the Goals order up to their need. Ask's "where should ₹X go?"
+      uses it.
+- **Coverage** (which holding covers which goal) is the saved `goal_allocations` when any exist,
+  otherwise `autoAllocate` (`lib/auto-allocate.ts`). It only decides links, never monthly amounts.
+- **SIP planning** is Budget's Your SIPs: amounts per goal saved in the budget sheet JSON
+  (`plannedMonthly` on each goal), split across that goal's holdings in ₹500 steps from the top
+  (`lib/sip-vehicle-split.ts`).
+
 ## Goal and vehicle SIP worksheet, 23 Nov 2026
 
 The standalone SIP screen now leads with a large editable monthly total. Each priority-ordered goal has its own total, projected coverage colour/bar and every linked monthly vehicle, including zero suggestions. Existing suitability sorting is extracted as goalFirstCandidates and reused. Goal edits resplit that goal's vehicles; vehicle edits adjust the parent goal total and redistribute the remaining capacity across unfixed goals. Dotted restore links release individual choices, while Reset amounts clears all choices. Invalid/over-budget edits remain visible and cannot be saved; their projections are neutral until corrected.
@@ -205,20 +229,16 @@ The signed-in entry is `/today` (Home). It reads cached owner-scoped goals, card
 | --------------------------- | ---------------------------------------------------------------------- |
 | `/login`, `/auth/callback`  | Sign in (invite list checked by a database trigger), privacy consent   |
 | `/consent`                  | Re-accept the privacy policy after `PRIVACY_VERSION` changes           |
-| `/goals` | Start page: goal progress, next step and planning; updates and imports via + |
-| `/goals/plan` | Your plan: where the money goes and why, and this month's SIP steps, with Edit order |
-| `/goals/salary` | Covered till salary: salary dates, money you can reach, EMIs, living costs and bills till salary |
-| `/goals/order` | Your order for the plan (`goals.plan_rank`), from Edit order on Your plan |
-| `/goals/budget` | Budget tab (own tab, though under /goals): Manual amount/percentage budget sheet, active EMIs as fixed expenses and a link to recorded income/cost tools |
-| `/goals/new`, `/goals/[id]` | New goal; one goal with its plan, investments and suggestions          |
+| `/today` | Home: the monthly check-in (status, this month, goals, SIPs, card milestones) |
+| `/goals` | Goals: each goal's progress and the holdings that cover it |
+| `/goals/budget` | Budget tab (own tab, though under /goals): income, costs, EMIs and Your SIPs |
+| `/goals/new` | New goal |
 | `/assets`                   | Net worth tab: net worth today, what you owe (loans), what you own (total, allocation, holdings) |
 | `/assets/net-worth`         | Net worth, what you own and what you owe over time, by asset class and by loan |
 | `/cards` | Cards: statements for milestones only, milestones, which card to use |
-| `/ask`                      | Private Q&A about your own numbers (AI, opt-in)                        |
-| `/help`                     | Searchable answers from `lib/help.ts`                                  |
-| `/whats-new`                | Every past release note from `RELEASES` in `lib/guides.ts`             |
+| `/ask`                      | Private Q&A about your own numbers (AI, opt-in), linked from Settings  |
 | `/import`                   | CAS statement import with a review step                                |
-| `/settings`                 | Theme and accent, guides, AI opt-in, invites (admins), delete account  |
+| `/settings`                 | Theme and accent, Ask, invites (admins), delete account                |
 | `/privacy`                  | Public privacy policy                                                  |
 
 ## Data model
@@ -234,7 +254,7 @@ All tables have `user_id` and RLS. Types are generated into `lib/supabase/databa
 | `loans`, `loan_payments` | Loans and each EMI marked paid (with the figures before, for Undo) | `lib/loans.ts` |
 | `credit_cards`, `card_milestones`, `card_bills` | Cards, spend milestones, monthly bills                                                  | `lib/cards.ts` |
 | `profiles`                                      | Theme, accent, money plan amounts, AI opt-in                                            |                |
-| `settings`                                      | Guides seen, "What's new" seen                                                          |                |
+| `settings`                                      | Last CAS import, snoozed reminders (guide columns are unused)                           |                |
 | `consents`                                      | Every privacy, disclaimer and AI consent, with version                                  |                |
 | `ai_requests`                                   | Time, feature, model and tier of each AI call (never content), for limits               |                |
 | `allowed_emails`, `app_admins`                  | The invite list and who can manage it                                                   |                |
@@ -257,39 +277,18 @@ unit tests in `tests/unit/`.
   runs short (binary search), never below the steady average for repeating bills. It also gives
   `needsToday`, `topUpNow` and the first date it would run short.
 - **`lib/goal-summary.ts`**: the one-line headline and colour for each goal, and goal sort order.
-- **`lib/allocate.ts`**: `planMoney` splits "savings now" and "monthly to invest" across goals,
-  in this order: bills funds; emergency savings up to 3 months of essentials within a year
-  (`essentialsMonthly` = budget costs + EMIs, else half the fund's target; skipped when a dated
-  emergency fund has its own plan); a fifth of the monthly money kept for dated goals 5+ years away
-  (only what they need); nearer dated goals by time group, must-haves before nice-to-haves, then
-  soonest (just enough to be on time); goals 5+ years away (the fifth plus anything left); then
-  goals with no date by how much each still needs. Suggestions come out in that order. `categoryForHorizon` picks the kind of fund for each goal by
-  time left: under 1 year liquid, 1 to 3 years short debt, 3 to 5 years balanced advantage, 5+
-  years equity index; emergency and bills funds always liquid.
-- **`lib/sip-plan.ts`**: turns the plan into SIPs in the user's own funds. `splitForGoal` spreads a
-  goal's amount across up to 3 suitable holdings linked to it: one per kind, weighted 3:2:1 by how
-  well each kind fits (`STAND_INS`), funds only this goal uses before shared ones, savings
-  accounts only if nothing else fits. Funds take at least ₹500 a month (₹1,000 lump), ETFs at
-  least ₹100 (detected by "ETF" or "BeES" in the name; what they track comes from the name). Gold
-  gets at most 20% and is never used for liquid needs. With nothing suitable it falls back to an
-  unused holding, then to "New <category>".
-- **`planSteps`** (also in `lib/sip-plan.ts`) turns the plan into the "This month" checklist:
-  one step per holding with its monthly raise and one-time amount. `applyPlanStep` and
-  `undoPlanStep` in `lib/actions.ts` record a ticked step and put it back.
+- **`lib/goal-required-sip.ts`** and **`lib/goal-split.ts`**: the one planner (see Current shape).
 - **`lib/budget.ts`**: free to invest = income − costs − EMIs − SIPs, and the savings rate.
 - **Net worth**: `net_worth_history` (one row per day) is filled by database triggers on
   `holdings` and `loans`. The retained archive loader `loadNetWorth` reads it and adds a point for today; active Home and Portfolio use `loadCurrentNetWorth` without reading history;
   `components/net-worth-card.tsx` draws it as a small SVG chart (no chart library).
 - **`lib/ask/amount.ts`**: finds "where should ₹X go?" questions, splits the amount with
-  `planMoney`/`planSteps` (codes only), and checks the reply's figures against the facts.
+  `splitAmount` (codes only), and checks the reply's figures against the facts.
 - **`lib/goal-status.ts`**: a goal's status label, its time group (`horizonGroup`: next month,
   this quarter, 6 months, a year, 1 to 5 years, 5+ years, no fixed date; bills funds by their next
-  payment; also used by the plan's order), the line under its name, the hint on its card, and
-  `gapOptions` (extra a month) for a goal the plan can't cover.
+  payment), the line under its name, and `gapOptions` (extra a month) for a goal that's behind.
 - **Must have / Nice to have** is `goals.priority` (3 / 4), read as `niceToHave`. Emergency funds,
   loans and bills funds are always must-haves.
-- **`lib/fund-goal.ts`**: for a goal with nothing linked, which holdings could be linked and what
-  new kind of fund would suit it.
 - **`lib/portfolio.ts`**: totals by asset class, holdings with gains where `invested` is known.
 - **`lib/cards.ts`**: the current milestone period, spend in it (logged bills in the period, excluding card-loan EMIs), and pace needed. Legacy unbilled entries are not counted.
   **`lib/card-advisor.ts`** says which card to use next from milestones and deadlines.

@@ -1,7 +1,7 @@
 // A real goal list (names changed) run through the tracker and money plan,
 // to catch numbers that look wrong on screen.
 import { describe, expect, it } from "vitest";
-import { planMoney } from "@/lib/allocate";
+import { splitAmount } from "@/lib/goal-split";
 import { goalHeadline } from "@/lib/goal-summary";
 import {
   trackGoal,
@@ -213,248 +213,20 @@ describe("real goal list", () => {
     expect(goalHeadline(sink).text).toBe("Needs ₹10,000 more a month");
   });
 
-  it("the money plan doesn't pour everything into the bills fund", () => {
-    const plan = planMoney({
-      goals: tracked,
-      investments,
-      links,
-      lump: 0,
-      monthlyTotal: 65000,
-      todayISO: TODAY,
-    });
-    const job = plan.suggestions.find((s) => s.goalId === "job")!;
-    expect(job.monthly).toBe(3500);
-    // The rest reaches the dated goals, soonest first.
-    expect(
-      plan.suggestions.find((s) => s.goalId === "trv")?.monthly,
-    ).toBeGreaterThan(0);
-    expect(
-      plan.suggestions.find((s) => s.goalId === "ef1")?.monthly,
-    ).toBeGreaterThan(0);
-    expect(goalHeadline(job.after).text).toMatch(/^Next: .* covered$/);
+  it("the split doesn't pour everything into the bills fund", () => {
+    const plan = splitAmount(tracked, 65000, "monthly", TODAY);
+    const job = plan.parts.find((p) => p.goal.id === "job")!;
+    // Its ₹3,151 a month, rounded up to ₹500.
+    expect(job.amount).toBe(3500);
+    // The rest reaches other goals in the Goals order.
+    expect(plan.parts.find((p) => p.goal.id === "ef1")?.amount).toBeGreaterThan(0);
+    expect(plan.parts.find((p) => p.goal.id === "trv")?.amount).toBeGreaterThan(0);
+    expect(plan.parts.reduce((t, p) => t + p.amount, 0) + plan.left).toBe(65000);
   });
 
   it("loans whose EMIs close them first ask for nothing", () => {
     expect(goalHeadline(byId("idfc")).text).toBe("EMIs close it in Oct 2027");
     expect(byId("hdfc1").extraSipNeeded).toBe(0);
-  });
-});
-
-describe("SIP plan", () => {
-  it("puts each goal's SIP into a fund you already hold where one suits it", async () => {
-    const { sipPlan } = await import("@/lib/sip-plan");
-    const plan = planMoney({
-      goals: tracked,
-      investments,
-      links,
-      lump: 0,
-      monthlyTotal: 65000,
-      todayISO: TODAY,
-    });
-    const sips = sipPlan(plan.suggestions, investments, links);
-    expect(sips.reduce((s, l) => s + l.monthly, 0)).toBe(65000);
-    const where = Object.fromEntries(
-      sips.flatMap((l) =>
-        l.parts.map((p) => [p.goalName, [l.label, l.similar]]),
-      ),
-    );
-    expect(where).toEqual({
-      "JOB transition": ["dsp2", false], // the liquid fund already saving for it
-      "Sinking fund": ["dsp1", false],
-      Travel: ["au", true], // its savings account
-      "Emergency fund": ["axis", false],
-      Marriage: ["Gold etf", true], // arb (liquid, in place of short debt) plus up to a fifth in gold
-      // A fifth of the monthly money is kept for goals 5+ years away.
-      "House down payment": ["mid", true],
-      Retirement: ["n50", false],
-    });
-    expect(sips.every((l) => l.investment !== null)).toBe(true);
-  });
-
-  it("names a kind of fund only when you hold nothing suitable", async () => {
-    const { sipPlan } = await import("@/lib/sip-plan");
-    const plan = planMoney({
-      goals: tracked,
-      investments,
-      links,
-      lump: 0,
-      monthlyTotal: 65000,
-      todayISO: TODAY,
-    });
-    const sips = sipPlan(plan.suggestions, [], []);
-    expect(sips.map((l) => l.label)).toContain("New liquid fund");
-    expect(sips.every((l) => l.investment === null)).toBe(true);
-  });
-
-  it("uses a fund no goal uses yet before suggesting a new one", async () => {
-    const { pickFund } = await import("@/lib/sip-plan");
-    const spare = {
-      ...investments[0],
-      id: "spare",
-      kind: "mutual_fund",
-      category: "liquid_fund",
-      name: "Spare liquid",
-    };
-    expect(
-      pickFund("house", "liquid_fund", [...investments, spare], links)
-        ?.investment.id,
-    ).toBe("spare");
-    // Funds already used by another goal aren't borrowed.
-    expect(pickFund("house", "liquid_fund", investments, links)).toBeNull();
-  });
-});
-
-describe("smart split", () => {
-  const f = (id: string, category: string, value = 10000, sip = 0, kind = "mutual_fund"): Investment => ({
-    id,
-    kind,
-    name: id,
-    category,
-    value,
-    monthlySip: sip,
-    returnPct: null,
-  });
-  const linkAll = (goalId: string, ids: string[], percent = 100): Link[] =>
-    ids.map((investmentId) => ({ goalId, investmentId, percent }));
-
-  it("spreads a long-term goal across different kinds of equity fund, weighted by fit", async () => {
-    const { splitForGoal } = await import("@/lib/sip-plan");
-    const funds = [f("index", "equity_index"), f("flexi", "flexi_cap"), f("mid", "mid_small_cap")];
-    const out = splitForGoal("g", "equity_index", 12000, 0, funds, linkAll("g", ["index", "flexi", "mid"]));
-    // 3 : 2 : 1 parts of ₹12,000.
-    expect(out.map((s) => [s.investment.id, s.monthly])).toEqual([
-      ["index", 6000],
-      ["flexi", 4000],
-      ["mid", 2000],
-    ]);
-  });
-
-  it("keeps one fund per kind, so two index funds aren't counted as spreading", async () => {
-    const { splitForGoal } = await import("@/lib/sip-plan");
-    const funds = [f("idx1", "equity_index", 5000), f("idx2", "equity_index", 50000), f("flexi", "flexi_cap")];
-    const out = splitForGoal("g", "equity_index", 10000, 0, funds, linkAll("g", ["idx1", "idx2", "flexi"]));
-    expect(out.map((s) => s.investment.id)).toEqual(["idx2", "flexi"]);
-    expect(out.reduce((a, s) => a + s.monthly, 0)).toBe(10000);
-  });
-
-  it("skips funds that don't suit the timeline and savings accounts when a fund will do", async () => {
-    const { splitForGoal } = await import("@/lib/sip-plan");
-    const funds = [f("liq", "liquid_fund"), f("arb", "arbitrage"), f("elss", "elss"), f("bank", "savings_account", 50000, 0, "savings")];
-    const out = splitForGoal("g", "liquid_fund", 9000, 0, funds, linkAll("g", ["liq", "arb", "elss", "bank"]));
-    expect(out.map((s) => [s.investment.id, s.monthly])).toEqual([
-      ["liq", 6500],
-      ["arb", 2500],
-    ]);
-  });
-
-  it("prefers funds only this goal uses over shared ones", async () => {
-    const { splitForGoal } = await import("@/lib/sip-plan");
-    const funds = [f("own", "liquid_fund"), f("shared", "overnight_fund")];
-    const links = [...linkAll("g", ["own"]), ...linkAll("g", ["shared"], 60), ...linkAll("other", ["shared"], 40)];
-    expect(splitForGoal("g", "liquid_fund", 6000, 0, funds, links).map((s) => s.investment.id)).toEqual(["own"]);
-  });
-
-  it("small amounts stay in one fund; lump sums split in ₹1,000 steps", async () => {
-    const { splitForGoal } = await import("@/lib/sip-plan");
-    const funds = [f("index", "equity_index"), f("flexi", "flexi_cap")];
-    const links = linkAll("g", ["index", "flexi"]);
-    expect(splitForGoal("g", "equity_index", 800, 0, funds, links)).toHaveLength(1);
-    const lump = splitForGoal("g", "equity_index", 0, 50000, funds, links);
-    expect(lump.map((s) => s.lump)).toEqual([30000, 20000]);
-  });
-
-  it("counts a gold ETF, held to a fifth of the goal", async () => {
-    const { splitForGoal } = await import("@/lib/sip-plan");
-    // Marriage: an arbitrage-like liquid fund plus your gold ETF.
-    const out = splitForGoal("mar", "short_debt_fund", 10000, 0, investments, links);
-    expect(out.map((s) => [s.investment.name, s.monthly])).toEqual([
-      ["arb", 8000],
-      ["Gold etf", 2000],
-    ]);
-    expect(out[1].note).toMatch(/^gold/);
-  });
-
-  it("an ETF takes small amounts, from ₹100", async () => {
-    const { splitForGoal } = await import("@/lib/sip-plan");
-    const etf = { ...f("nifty", "direct_equity", 5000, 0, "stock"), name: "Nifty 50 ETF" };
-    const funds = [f("flexi", "flexi_cap"), etf];
-    const out = splitForGoal("g", "equity_index", 700, 0, funds, linkAll("g", ["flexi", "nifty"]));
-    // The fund needs its ₹500 minimum; the ETF takes the rest.
-    expect(out.map((s) => [s.investment.id, s.monthly])).toEqual([
-      ["nifty", 200],
-      ["flexi", 500],
-    ]);
-  });
-
-  it("leaves gold out of money needed any day", async () => {
-    const { splitForGoal } = await import("@/lib/sip-plan");
-    const gold = { ...f("g1", "direct_equity", 5000, 0, "stock"), name: "Gold ETF" };
-    const out = splitForGoal("g", "liquid_fund", 6000, 0, [f("liq", "liquid_fund"), gold], linkAll("g", ["liq", "g1"]));
-    expect(out.map((s) => s.investment.id)).toEqual(["liq"]);
-  });
-
-  it("the SIP plan lists each fund's share under its goal", async () => {
-    const { sipPlan } = await import("@/lib/sip-plan");
-    const plan = planMoney({ goals: tracked, investments, links, lump: 0, monthlyTotal: 65000, todayISO: TODAY });
-    const sips = sipPlan(plan.suggestions, investments, links);
-    expect(sips.reduce((s, l) => s + l.monthly, 0)).toBe(65000);
-  });
-});
-
-describe("simple SIP preview", () => {
-  it("uses the same single holding and amounts for the goal confirmation, including a lump sum", async () => {
-    const { splitForGoal } = await import("@/lib/sip-plan");
-    const funds = investments.filter((i) => ["n50", "flexi", "mid"].includes(i.id));
-    const goalLinks = funds.map((i) => ({ goalId: "g", investmentId: i.id, percent: 100 }));
-    const shares = splitForGoal("g", "equity_index", 12000, 50000, funds, goalLinks, "simple");
-    expect(shares).toHaveLength(1);
-    expect(shares[0].investment.id).toBe("n50");
-    expect(shares[0].monthly).toBe(12000);
-    expect(shares[0].lump).toBe(50000);
-  });
-
-  const makePlan = () => planMoney({ goals: tracked, investments, links, lump: 0, monthlyTotal: 65000, todayISO: TODAY });
-
-  it("preserves every goal's extra monthly budget with one destination per goal", async () => {
-    const { sipPlan } = await import("@/lib/sip-plan");
-    const plan = makePlan();
-    const before = JSON.stringify({ investments, links, suggestions: plan.suggestions });
-    const simple = sipPlan(plan.suggestions, investments, links, "simple");
-    for (const s of plan.suggestions.filter((s) => s.monthly > 0)) {
-      const parts = simple.flatMap((line) => line.parts).filter((part) => part.goalId === s.goalId);
-      expect(parts).toHaveLength(1);
-      expect(parts[0].monthly).toBe(s.monthly);
-    }
-    expect(simple.reduce((sum, line) => sum + line.monthly, 0)).toBe(plan.monthlyFree);
-    expect(simple.length).toBeLessThan(sipPlan(plan.suggestions, investments, links).length);
-    expect(simple.some((line) => /gold/i.test(line.label))).toBe(false);
-    expect(JSON.stringify({ investments, links, suggestions: plan.suggestions })).toBe(before);
-  });
-
-  it("uses a category instead of making gold the sole holding", async () => {
-    const { sipPlan } = await import("@/lib/sip-plan");
-    const s = { ...makePlan().suggestions.find((s) => s.monthly > 0)!, category: "equity_index", monthly: 5000 };
-    const gold = investments.find((i) => i.id === "goldetf")!;
-    const lines = sipPlan([s], [gold], [{ goalId: s.goalId, investmentId: gold.id, percent: 100 }], "simple");
-    expect(lines).toHaveLength(1);
-    expect(lines[0].investment).toBeNull();
-    expect(lines[0].category).toBe("equity_index");
-    expect(lines[0].monthly).toBe(5000);
-  });
-
-  it("combines shared holdings and adds an increase to the current SIP only once", async () => {
-    const { sipPlan, sipAction } = await import("@/lib/sip-plan");
-    const s = { ...makePlan().suggestions.find((s) => s.monthly > 0)!, category: "liquid_fund", monthly: 3000 };
-    const fund = { ...investments.find((i) => i.id === "arb")!, monthlySip: 5000 };
-    const second = { ...s, goalId: "second", monthly: 2000 };
-    const lines = sipPlan([s, second], [fund], [
-      { goalId: s.goalId, investmentId: fund.id, percent: 50 },
-      { goalId: second.goalId, investmentId: fund.id, percent: 50 },
-    ], "simple");
-    expect(lines).toHaveLength(1);
-    expect(lines[0].parts).toHaveLength(2);
-    expect(sipAction(lines[0])).toEqual({ kind: "Increase", current: 5000, extra: 5000, total: 10000 });
-    expect(sipAction({ ...lines[0], investment: null })).toEqual({ kind: "Start", current: 0, extra: 5000, total: 5000 });
   });
 });
 
@@ -477,13 +249,11 @@ describe("Ask: where should an amount go", () => {
     const s = splitFacts({
       q: { amount: 10000, frequency: "once" },
       goals: tracked,
-      investments,
-      links,
       todayISO: TODAY,
       codeOf,
     });
-    // Every rupee goes somewhere exactly once: the steps add up to ₹10,000.
-    const stepTotal = [...s.facts.matchAll(/^- (₹[\d,]+) into/gm)]
+    // Every rupee goes somewhere exactly once: the parts and what's left add up to ₹10,000.
+    const stepTotal = [...s.facts.matchAll(/^- (₹[\d,]+) (?:for|is left over)/gm)]
       .map((m) => Number(m[1].replace(/[₹,]/g, "")))
       .reduce((a, b) => a + b, 0);
     expect(stepTotal).toBe(10000);

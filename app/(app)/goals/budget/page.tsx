@@ -4,7 +4,7 @@ import { loadBudgetSheet } from "@/lib/budget-ratio-data";
 import { loadBudget, loadGoals } from "@/lib/data";
 import { goalRequiredSip } from "@/lib/goal-required-sip";
 import { orderGoals } from "@/lib/goal-order";
-import { holdingLabel } from "@/lib/goal-suggestions";
+import { holdingLabel } from "@/lib/holding-label";
 import { assetClassOf } from "@/lib/portfolio";
 
 export const metadata: Metadata = { title: "Budget" };

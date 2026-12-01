@@ -1,5 +1,20 @@
 # Product decisions
 
+## One planner, 1 Dec 2026
+
+The owner asked for every number to come from one place. The tracker is that place: Required a
+month (`goalRequiredSip`), the shortfall (`goalShort`) and splitting an amount (`splitAmount`, in
+the Goals order, each goal up to what it still needs). The hybrid engine, `allocate`, `sip-plan`,
+`investment-plan`, `sip-minimums`, `goal-sip-policy` and `hybrid-mapping` are removed. Ask's split
+now names goals only, not funds. Holding coverage (`autoAllocate` or saved links) stays as the one
+way to decide which money covers which goal. Emergency and bills funds stay separate goals with
+their own holdings (owner's choice).
+
+## Monthly check-in Home, 1 Dec 2026
+
+Home is what the owner opens once a month: status, what to update (a monthly balance update),
+every unfinished goal, a one-line SIP summary with Edit SIPs, and card milestone progress.
+
 ## A once-a-month app, 1 Dec 2026
 
 The owner opens Tracker about once a month: check status and progress, change SIP planning, check

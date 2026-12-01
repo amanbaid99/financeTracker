@@ -1,9 +1,9 @@
 import { ASSUME_HOLDINGS_WITHDRAWABLE } from "./holding-access";
 // A read-only withdrawal preview. No redemption or assumption about tax lots.
-import { calculateHybrid } from "./hybrid-engine";
+import { goalShort } from "./goal-split";
 import { autoAllocate } from "./auto-allocate";
 import { assetClassOf } from "./portfolio";
-import { trackGoal, type Investment, type TrackedGoal } from "./tracker";
+import { trackGoal, type Investment, type Link, type TrackedGoal } from "./tracker";
 
 export interface WithdrawalLine {
   investmentId: string;
@@ -64,24 +64,20 @@ export function planWithdrawal(opts: {
     })),
   );
   const usePinned = goals.some((g) => g.confirmedMapping);
-  const coverage = (holdings: Investment[]) => {
-    const result = calculateHybrid({
-      today,
-      goals,
-      investments: holdings,
-      links: pinned,
-      monthlySavings: 0,
-    });
-    return {
-      links: result.links,
-      covers: Object.fromEntries(
-        result.goals.map((g) => [g.goalId, { short: g.fundingGap }]),
-      ),
-    };
-  };
-  const before = usePinned
-    ? coverage(investments)
-    : autoAllocate(bare, investments, today);
+  // Shortfalls come from the tracker, the same as on Goals and Home.
+  const coverage = (holdings: Investment[], links: Link[]) => ({
+    links,
+    covers: Object.fromEntries(
+      goals.map((g) => [
+        g.id,
+        { short: goalShort(trackGoal(g, holdings, links, today)) },
+      ]),
+    ),
+  });
+  const before = coverage(
+    investments,
+    usePinned ? pinned : autoAllocate(bare, investments, today).links,
+  );
   type Slice = {
     investment: Investment;
     amount: number;
@@ -216,13 +212,16 @@ export function planWithdrawal(opts: {
     ...i,
     value: Math.max(0, i.value - (taken.get(i.id) ?? 0)),
   }));
-  const after = usePinned
-    ? coverage(afterInvestments)
-    : autoAllocate(
-        goals.map((g) => trackGoal(g, afterInvestments, [], today)),
-        afterInvestments,
-        today,
-      );
+  const after = coverage(
+    afterInvestments,
+    usePinned
+      ? pinned
+      : autoAllocate(
+          goals.map((g) => trackGoal(g, afterInvestments, [], today)),
+          afterInvestments,
+          today,
+        ).links,
+  );
   const impacts = goals
     .map((g) => ({
       goalId: g.id,

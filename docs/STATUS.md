@@ -1,5 +1,16 @@
 # Status
 
+## One planner, 1 Dec 2026
+
+All goal numbers now come from the tracker. New `lib/goal-split.ts`: `goalShort` (shortfall at the deadline at today's pace, bills funds use their own short), `goalNeed` (monthly: Required minus Budget SIPs or holding SIPs; once: today's amount that closes the shortfall; both rounded up to ₹500) and `splitAmount` (Goals order, each up to its need, with left over and still short).
+- `readGoals` no longer runs the hybrid engine for saved links: `cover` is `{taken: current, short: goalShort, why}` for every goal; `allocation` left `GoalsData`. Withdrawal previews use `goalShort` before and after.
+- Ask's "where should ₹X go?" uses `splitAmount` and describes amounts per goal code, no funds.
+- Removed: `hybrid-engine`, `hybrid-plan`, `hybrid-mapping`, `allocate`, `sip-plan`, `investment-plan`, `sip-minimums`, `goal-sip-policy`, `sip-start`, `goal-suggestions` (`holdingLabel` moved to `lib/holding-label.ts`), `goalHint`, the `funding` field, and their tests. `lib/hybrid-data.ts` and `lib/hybrid-settings.ts` stay (they load and parse goal and holding settings).
+- Home's status line ("X is ₹Y short by date") now uses `goalShort`, which counts the SIPs already going in. It can read lower than before.
+- Docs: ARCHITECTURE has a "Current shape" section at the top; older dated sections are history.
+
+Verification: lint, typecheck, 749 unit tests (new `goal-split.test.ts`; `real-plan.test.ts` checks the split for the anonymised real goal list), 40 Python tests, full e2e pass.
+
 ## Monthly check-in Home, 1 Dec 2026
 
 Home is built for a once-a-month visit. Order: date and greeting, net worth card, status line, card bill nudge and This month, Your goals (every unfinished goal in Goals order, with an "At risk"/"Behind" style chip when its status is warning or danger), Your SIPs (one line from Budget's saved SIPs: "₹X a month into N goals" and left to allocate or over budget, with Edit SIPs to `/goals/budget#sips`), Card milestones (one open milestone per card, soonest deadline first: progress, reward, amount to go, days left), then the optional quarterly loan review.

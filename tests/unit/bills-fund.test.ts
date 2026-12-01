@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { planMoney } from "@/lib/allocate";
 import { billsFundState, rollForward, type Bill } from "@/lib/bills-fund";
 import { goalHeadline } from "@/lib/goal-summary";
 import { trackGoal, type GoalInput, type Investment } from "@/lib/tracker";
@@ -108,22 +107,6 @@ describe("bills fund", () => {
     );
   });
 
-  it("comes first in the money plan, in a liquid fund", () => {
-    const g = trackGoal(goal, [], [], TODAY);
-    const p = planMoney({
-      goals: [g],
-      investments: [],
-      links: [],
-      lump: 50_000,
-      monthlyTotal: 10_000,
-      todayISO: TODAY,
-    });
-    const s = p.suggestions[0];
-    expect(s.category).toBe("liquid_fund");
-    expect(s.monthly).toBe(4_500);
-    expect(s.lump).toBeGreaterThan(0);
-    expect(s.after.status).toBe("on_track");
-  });
 });
 
 describe("one-time payments", () => {

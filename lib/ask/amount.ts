@@ -2,11 +2,10 @@
 // not by the AI's arithmetic. The AI only explains the split. This file finds
 // such questions, works out the split, and checks the AI's numbers after.
 
-import {hybridMoneyPlan} from "@/lib/hybrid-plan";
 import { formatINR } from "@/lib/format";
 import { monthYear } from "@/lib/goal-summary";
-import { planSteps } from "@/lib/sip-plan";
-import type { Investment, Link, TrackedGoal } from "@/lib/tracker";
+import { splitAmount } from "@/lib/goal-split";
+import type { TrackedGoal } from "@/lib/tracker";
 
 export type Frequency = "once" | "monthly" | "unknown";
 
@@ -84,69 +83,59 @@ export interface Split {
 }
 
 /**
- * Splits the amount with the same planner as "This month", described with
- * codes (never names) for the AI.
+ * Splits the amount with the app's one planner (lib/goal-split.ts),
+ * described with codes (never names) for the AI.
  */
 export function splitFacts(opts: {
   q: AmountQuestion & { frequency: "once" | "monthly" };
   goals: TrackedGoal[];
-  investments: Investment[];
-  links: Link[];
   todayISO: string;
   codeOf: Record<string, string>;
-  essentialsMonthly?: number;
-  availableMonthlySavings?:number;
+  availableMonthlySavings?: number;
 }): Split {
-  const { q, goals, investments, links, todayISO, codeOf } = opts;
-  const plan=hybridMoneyPlan({today:todayISO,goals,investments,links,oneTime:q.frequency==="once"?q.amount:0,monthlySavings:q.frequency==="monthly"?Math.min(q.amount,opts.availableMonthlySavings??q.amount):0});
-  const steps = planSteps(plan.suggestions, investments, links, "pooled");
-  const what = q.frequency === "once" ? "one-time amount" : "a month";
+  const { q, goals, todayISO, codeOf } = opts;
+  const cap =
+    q.frequency === "monthly" && opts.availableMonthlySavings !== undefined
+      ? Math.min(q.amount, opts.availableMonthlySavings)
+      : q.amount;
+  const plan = splitAmount(goals, cap, q.frequency, todayISO);
+  const what = q.frequency === "once" ? "" : " a month";
   const lines = [
-    `The app's split for ${formatINR(q.amount)} ${q.frequency === "once" ? "as a one-time amount" : "a month"} (worked out by the app; explain it, don't change it):`,
+    `The app's split for ${formatINR(q.amount)} ${q.frequency === "once" ? "as a one-time amount" : "a month"} (worked out by the app; explain it, don't change it). Goals are filled in priority order, each up to what it still needs:`,
   ];
   const numbers = [q.amount];
-  if(q.frequency==="monthly"&&opts.availableMonthlySavings!==undefined&&q.amount>opts.availableMonthlySavings){numbers.push(opts.availableMonthlySavings);lines.push(`Only ${formatINR(opts.availableMonthlySavings)} is available within the current budget. The requested amount is capped; update the budget before planning more.`);}
-  for (const st of steps) {
-    const amount = q.frequency === "once" ? st.addLump : st.addMonthly;
-    if (!amount) continue;
-    numbers.push(amount);
-    const into = st.investment
-      ? `into ${codeOf[st.investment.id]}`
-      : `into a new ${st.category.replace(/_/g, " ")}`;
-    const goalsFor = st.goals.map((g) => codeOf[g.id]).join(", ");
+  if (cap < q.amount) {
+    numbers.push(cap);
     lines.push(
-      `- ${formatINR(amount)} ${what === "a month" ? "a month " : ""}${into}, for ${goalsFor}.`,
+      `Only ${formatINR(cap)} is available within the current budget. The requested amount is capped; update the budget before planning more.`,
     );
   }
-  for (const s of plan.suggestions) {
-    const after = afterLine(s.after);
-    lines.push(`- With it, ${codeOf[s.goalId]} is ${after.text}.`);
+  for (const part of plan.parts) {
+    numbers.push(part.amount);
+    lines.push(`- ${formatINR(part.amount)}${what} for ${codeOf[part.goal.id]}.`);
+  }
+  for (const part of plan.parts) {
+    const after = afterLine(part.goal);
+    lines.push(`- Before this, ${codeOf[part.goal.id]} is ${after.text}.`);
     numbers.push(...after.numbers);
   }
-  const left =
-    q.frequency === "once" ? plan.leftoverLump : plan.leftoverMonthly;
-  if (left > 0) {
-    numbers.push(left);
+  if (plan.left > 0) {
+    numbers.push(plan.left);
     lines.push(
-      `- ${formatINR(left)} is left over: every dated goal already gets what it needs.`,
+      `- ${formatINR(plan.left)} is left over: no goal needs more right now.`,
     );
   }
-  if (plan.stillShortMonthly > 0) {
-    numbers.push(plan.stillShortMonthly);
+  if (plan.stillShort > 0) {
+    numbers.push(plan.stillShort);
     lines.push(
-      `- Even so, goals are still ${formatINR(plan.stillShortMonthly)} a month short in total.`,
+      `- Even so, goals still need ${formatINR(plan.stillShort)}${what} more in total.`,
     );
   }
-  return {
-    facts: lines.join("\n"),
-    numbers,
-    empty: steps.length === 0,
-  };
+  return { facts: lines.join("\n"), numbers, empty: plan.parts.length === 0 };
 }
 
 /** Where a goal stands after the split, without any names the user typed. */
 function afterLine(g: TrackedGoal): { text: string; numbers: number[] } {
-  if(g.funding)return {text:`${g.funding.status.replace(/_/g," ")} in this hypothetical plan; projected ${formatINR(g.funding.projectedCorpus)}, gap ${formatINR(g.funding.projectedShortfall)}`,numbers:[g.funding.projectedCorpus,g.funding.projectedShortfall]};
   if (g.billsFund) {
     const short = g.billsFund.short;
     return short

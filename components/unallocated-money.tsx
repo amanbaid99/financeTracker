@@ -8,7 +8,7 @@ import {Select} from "./ui/input";
 import {Field} from "./forms/field";
 import {MoneyInput} from "./money-input";
 import {unallocatedHoldings,assignmentRows} from "@/lib/unallocated";
-import {holdingLabel} from "@/lib/goal-suggestions";
+import {holdingLabel} from "@/lib/holding-label";
 import {formatINR} from "@/lib/format";
 import {saveGoalMapping} from "@/lib/goal-suggestion-actions";
 import type {Investment,Link as GoalLink,TrackedGoal} from "@/lib/tracker";

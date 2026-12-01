@@ -4,7 +4,7 @@ import { readCardBenefits } from "./card-benefits";
 import { budgetSheetSchema } from "./budget-sheet";
 import { loadHybridContext } from "./hybrid-data";
 import { readGoalPlanning, readHoldingPlanning } from "./hybrid-settings";
-import { calculateHybrid } from "./hybrid-engine";
+import { goalShort } from "./goal-split";
 import {savedBudgetInputs} from "./planner-budget";
 import "server-only";
 import { redirect } from "next/navigation";
@@ -24,7 +24,7 @@ import {
   type TrackedGoal,
 } from "@/lib/tracker";
 import { includedSipRows, sipsByGoal } from "@/lib/budget-sips";
-import { autoAllocate, type AutoAllocation } from "@/lib/auto-allocate";
+import { autoAllocate } from "@/lib/auto-allocate";
 
 /**
  * The signed-in user, or a redirect to /login. Cached per request.
@@ -205,8 +205,6 @@ export interface GoalsData {
   sipsIncluded?: boolean;
   investments: Investment[];
   links: Link[];
-  /** How your money is split across goals, worked out automatically. */
-  allocation: AutoAllocation;
   today: string;
   theme: string;
   accent: string;
@@ -312,51 +310,21 @@ export async function readGoals(): Promise<GoalsData> {
   }));
   for(let index=0;index<inputs.length;index++)inputs[index]=withEmergencyTarget(inputs[index],monthlyFixedCosts);
   const bare = inputs.map((g) => trackGoal(g, investments, [], today));
-  let allocation = autoAllocate(bare, investments, today);
   // Saved mappings (a confirmed plan, or a suggestion you accepted on Goals)
   // decide which money covers which goal; otherwise it's worked out for you.
   const useSaved = hybridContext.plans.length > 0 || check(allocations).length > 0;
-  const links = useSaved
-    ? check(allocations)
+  const auto = useSaved ? null : autoAllocate(bare, investments, today);
+  const links = auto
+    ? auto.links
+        .map((l) => ({ ...l, percent: Math.floor(l.percent * 100) / 100 }))
+        .filter((l) => l.percent > 0)
+    : check(allocations)
         .map((a) => ({
           goalId: a.goal_id,
           investmentId: a.holding_id,
           percent: Number(a.percent),
         }))
-        .filter((l) => inputs.some((g) => g.id === l.goalId && !g.completed))
-    : allocation.links
-        .map((l) => ({ ...l, percent: Math.floor(l.percent * 100) / 100 }))
-        .filter((l) => l.percent > 0);
-  if (useSaved) {
-    const coverage = calculateHybrid({
-      today,
-      goals: inputs,
-      investments,
-      links,
-      monthlySavings: 0,
-    });
-    allocation = {
-      ...allocation,
-      links,
-      covers: Object.fromEntries(
-        coverage.goals.map((g) => [
-          g.goalId,
-          {
-            goalId: g.goalId,
-            taken: g.existingCoverage,
-            short: g.fundingGap,
-            byPool: {},
-            why: "Your confirmed proportional ownership.",
-          },
-        ]),
-      ),
-      spare: {},
-      spareTotal: coverage.unallocatedInvestments.reduce(
-        (sum, i) => sum + i.value,
-        0,
-      ),
-    };
-  }
+        .filter((l) => inputs.some((g) => g.id === l.goalId && !g.completed));
   // Monthly SIPs you set on Budget, per goal.
   const sheetSips = await loadSavedSheet()
     .then(raw => {const sheet=budgetSheetSchema.safeParse(raw).data;return {included:sheet?.sipsIncluded!==false,rows:includedSipRows(sheet)};})
@@ -364,14 +332,17 @@ export async function readGoals(): Promise<GoalsData> {
   const plannedSips=sipsByGoal(sheetSips.rows);
   const hasSipPlan = plannedSips.size > 0;
   const tracked = inputs.map((g) => {
-    const c = allocation.covers[g.id];
     const trackedGoal=trackGoal(g, investments, links, today);
     return {
       ...trackedGoal,
       emergencyProgress: g.type === "emergency_fund" ? emergencyProgress(trackedGoal.current,monthlyFixedCosts) : null,
       plannedMonthly: hasSipPlan ? (plannedSips.get(g.id) ?? 0) : undefined,
       confirmedMapping: useSaved,
-      cover: c && { taken: c.taken, short: c.short, why: c.why },
+      cover: {
+        taken: trackedGoal.current,
+        short: goalShort(trackedGoal),
+        why: auto?.covers[g.id]?.why ?? "Your confirmed links.",
+      },
     };
   });
   return {
@@ -379,7 +350,6 @@ export async function readGoals(): Promise<GoalsData> {
     sipsIncluded: sheetSips.included,
     investments,
     links,
-    allocation,
     today,
     theme: profile.data?.theme ?? "white",
     accent: profile.data?.accent ?? "green",

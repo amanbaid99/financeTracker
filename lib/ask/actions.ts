@@ -194,11 +194,8 @@ export async function askQuestion(history: AskTurn[]): Promise<AskResult> {
     const split = splitFacts({
       q: planned,
       goals,
-      investments,
-      links,
       todayISO: today,
       codeOf: ctx.codeOf,
-      essentialsMonthly: b.costs + b.emis,
       availableMonthlySavings: b.planMonthly,
     });
     facts += `\n\n${split.facts}`;

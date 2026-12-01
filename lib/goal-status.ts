@@ -1,7 +1,6 @@
 // How the Goals list labels and groups each goal. Presentation only: the
 // plan and its calculations never read these.
 
-import type { Suggestion } from "./allocate";
 import { formatINR, formatMonths } from "./format";
 import { monthYear, type Tone } from "./goal-summary";
 import type { TrackedGoal } from "./tracker";
@@ -20,7 +19,6 @@ export function goalStatus(
   today: string,
 ): GoalStatus {
   if(g.loanState&&g.emisCloseFirst)return {label:"EMIs cover it",tone:"success"};
-  if(g.funding){const f=g.funding;if(g.completed)return {label:"Completed",tone:"success"};if(f.needsDate)return {label:"Needs a date",tone:"muted"};return {label:({fully_funded:"Fully funded",on_track:"On track with plan",at_risk:"At risk",underfunded:"Underfunded"})[f.status],tone:f.status==="fully_funded"||f.status==="on_track"?"success":f.status==="at_risk"?"warning":"danger"};}
   if (g.status === "reached") return { label: "Reached", tone: "success" };
   if (g.status === "overdue") return { label: "Date passed", tone: "danger" };
   const bf = g.billsFund;
@@ -112,37 +110,6 @@ export function goalSubline(g: TrackedGoal): string {
 function formatDayMonth(iso: string): string {
   const [, m, d] = iso.split("-").map(Number);
   return `${d} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m - 1]}`;
-}
-
-/** A short note on the right of a goal card: what happens next. */
-export function goalHint(
-  g: TrackedGoal,
-  today: string,
-  suggestion?: Suggestion,
-): string {
-  if(g.funding)return g.funding.needsDate?"Add a date to project this goal":g.funding.monthlyShortfall>0?`${formatINR(g.funding.monthlyShortfall)}/mo short`:`${formatINR(g.funding.recommendedMonthly)}/mo in your plan`;
-  const st = goalStatus(g, today);
-  const bf = g.billsFund;
-  if (bf) {
-    const miss = bf.upcoming.find((e) => !e.covered);
-    if (suggestion)
-      return goalStatus(suggestion.after, today).tone === "success"
-        ? "Covered by your plan"
-        : "Plan still leaves a gap";
-    return miss ? `${miss.name} not covered` : "";
-  }
-  if (st.label === "Not started") return g.lines.length ? "" : "link savings";
-  if (st.tone === "warning" || st.tone === "danger") {
-    if (suggestion) {
-      const after = goalStatus(suggestion.after, today);
-      return after.tone === "success"
-        ? "Covered by your plan"
-        : "Needs a decision";
-    }
-    return g.extraSipNeeded > 0 ? `+${formatINR(g.extraSipNeeded)}/mo` : "";
-  }
-  if (!g.targetDate && g.reachDate) return `around ${monthYear(g.reachDate)}`;
-  return "";
 }
 
 export interface GapOptions {

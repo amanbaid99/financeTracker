@@ -1,0 +1,69 @@
+// The app's one planner. Every goal number comes from the tracker
+// (lib/tracker.ts): Required a month is goalRequiredSip, and the shortfall
+// and the split below are worked out from the same tracked goal. Pure:
+// callers pass today. Suggestions only; nothing here saves anything.
+
+import { goalRequiredSip, roundUpToStep } from "./goal-required-sip";
+import { orderGoals } from "./goal-order";
+import { projectedValue, type TrackedGoal } from "./tracker";
+
+const done = (g: TrackedGoal) =>
+  g.status === "reached" || !!g.completed || !!(g.loanState && g.emisCloseFirst);
+
+/** How much a goal will be short on its date at today's pace, in rupees. */
+export function goalShort(g: TrackedGoal): number {
+  if (done(g)) return 0;
+  if (g.billsFund) return g.billsFund.short?.amount ?? 0;
+  if (g.projected === null) return 0;
+  return Math.max(0, Math.round(g.futureTarget - g.projected));
+}
+
+/**
+ * What a goal still needs from new money, rounded up to ₹500.
+ * Monthly: Required a month minus what already goes in (your Budget SIPs,
+ * or the SIPs on its holdings when there's no Budget plan).
+ * Once: the one-time amount today that closes its shortfall.
+ */
+export function goalNeed(g: TrackedGoal, frequency: "once" | "monthly"): number {
+  if (done(g)) return 0;
+  if (frequency === "monthly") {
+    const required = goalRequiredSip(g);
+    if (required === null) return 0;
+    return roundUpToStep(required - (g.plannedMonthly ?? g.monthlySip));
+  }
+  if (g.billsFund) return roundUpToStep(g.billsFund.topUpNow);
+  const short = goalShort(g);
+  if (!short) return 0;
+  const growth = g.months ? projectedValue(1, 0, g.returnPct, g.months) : 1;
+  return roundUpToStep(short / Math.max(1, growth));
+}
+
+export interface SplitPart {
+  goal: TrackedGoal;
+  amount: number;
+}
+
+/**
+ * Splits an amount across goals in the Goals order: each goal gets what it
+ * still needs before the next one gets anything. What no goal needs is left
+ * over; `stillShort` is what goals need beyond the amount.
+ */
+export function splitAmount(
+  goals: TrackedGoal[],
+  amount: number,
+  frequency: "once" | "monthly",
+  today: string,
+): { parts: SplitPart[]; left: number; stillShort: number } {
+  let left = Math.max(0, Math.floor(amount));
+  let stillShort = 0;
+  const parts: SplitPart[] = [];
+  for (const goal of orderGoals(goals, today)) {
+    const need = goalNeed(goal, frequency);
+    if (!need) continue;
+    const give = Math.min(left, need);
+    if (give > 0) parts.push({ goal, amount: give });
+    left -= give;
+    stillShort += need - give;
+  }
+  return { parts, left, stillShort };
+}
