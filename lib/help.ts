@@ -17,7 +17,7 @@ export const HELP: HelpTopic[] = [
     section: "Getting started",
     q: "What is on Home?",
     a: [
-      "Your net worth leads Home, with what you own, what you owe and a chart of both. See a short status, one reminder to log last month’s card bills, useful monthly actions and three focus goals. Emergency progress is shown in months of costs. Upcoming EMI summaries are not shown.",
+      "Your net worth leads Home, with what you own and what you owe as one bar. See a short status, one reminder to log last month’s card bills, useful monthly actions and three focus goals. Emergency progress is shown in months of costs. Upcoming EMI summaries are not shown.",
       "Tap any part to open its tab. Open +, then SIP plan to review monthly contributions.",
     ],
     tags: "overview focus dashboard",
@@ -80,13 +80,12 @@ export const HELP: HelpTopic[] = [
   {
     id: "goal-simplify",
     section: "Net worth",
-    q: "What is Simplify your portfolio?",
+    q: "What is Not linked to a goal?",
     a: [
-      "Up to three ideas for having fewer things to track: extra bank accounts, several funds of the same type, tiny holdings with no SIP, with a separate Money not assigned to goals card. Bank-account reviews include salary credits, EMIs, UPI, autopay and minimum balances. A small balance alone does not mean an account is unused. It only names funds you already hold.",
-      "Money not assigned to goals names each holding and its free amount. Assign to a goal lets you choose a goal and amount, then confirm. Plan a withdrawal opens a preview for that holding, not an order to sell. All holdings are assumed withdrawable for planning. Update balances only after an actual withdrawal.",
-      "Nothing is sold or moved. Check exit loads and tax before you sell anything. Not investment advice.",
+      "It lists holdings that don't count toward any goal yet, with their value. Holdings already linked to a goal, even in part, aren't listed.",
+      "Tap Link to choose a goal and an amount, then confirm. That only changes which goal the money counts toward. Nothing is sold or moved.",
     ],
-    tags: "simplify merge consolidate liquid funds small holdings spare",
+    tags: "unassigned spare goal link holdings no goal simplify",
   },
   {
     id: "goal-groups",
@@ -213,8 +212,7 @@ export const HELP: HelpTopic[] = [
     a: [
       "What you own (every investment and saving you track) minus what you owe on loans. Loan balances follow their EMI schedule, so they go down each month even before you update them.",
       "Card statements aren't counted. They're logged only for milestones, and the bank balance that pays them isn't tracked.",
-      "The chart shows what you own and what you owe on one timeline. Solid lines are what was recorded, from the day history started. Dotted lines are a projection: what you own grows only by your monthly SIPs on Budget, with no returns assumed, and loans come down on their EMIs. The marked month is when you'd own more than you owe. Tap the chart to read any point; 1Y, 5Y and All change how far it looks.",
-      "It's an estimate for planning, not a promise or investment advice.",
+      "The bar under net worth shows what you own against what you owe, so you can see at a glance which is bigger.",
     ],
     tags: "assets loans owe history chart",
   },

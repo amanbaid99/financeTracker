@@ -1,10 +1,9 @@
 "use client";
-import {ASSUME_HOLDINGS_WITHDRAWABLE} from "@/lib/holding-access";
 import {useState,useTransition} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
 import {Sheet} from "./sheet";
-import {Button,buttonVariants} from "./ui/button";
+import {Button} from "./ui/button";
 import {Select} from "./ui/input";
 import {Field} from "./forms/field";
 import {MoneyInput} from "./money-input";
@@ -12,26 +11,21 @@ import {unallocatedHoldings,assignmentRows} from "@/lib/unallocated";
 import {holdingLabel} from "@/lib/goal-suggestions";
 import {formatINR} from "@/lib/format";
 import {saveGoalMapping} from "@/lib/goal-suggestion-actions";
-import {withdrawalEligible} from "@/lib/withdrawal-plan";
 import type {Investment,Link as GoalLink,TrackedGoal} from "@/lib/tracker";
 
-export function UnallocatedMoney({investments,links,goals,today}:{investments:Investment[];links:GoalLink[];goals:TrackedGoal[];today:string}){
- const rows=unallocatedHoldings(investments,links);
+/** Holdings with no goal at all: just the name and value, and a way to link one. */
+export function UnallocatedMoney({investments,links,goals}:{investments:Investment[];links:GoalLink[];goals:TrackedGoal[]}){
+ const rows=unallocatedHoldings(investments,links).filter(r=>r.freePercent>=100);
  const [selected,setSelected]=useState<string|null>(null);
  if(!rows.length)return null;
  const canAssign=links.length===0||goals.some(g=>g.confirmedMapping);
  const current=rows.find(r=>r.investment.id===selected);
- return <section aria-labelledby="unallocated-h" className="surface-card space-y-3 rounded-2xl border bg-card p-4">
-  <div><h2 id="unallocated-h" className="font-semibold">Money not assigned to goals</h2><p className="tabular mt-1 text-2xl font-semibold">{formatINR(rows.reduce((s,r)=>s+r.value,0))}</p></div>
-  <p className="text-sm text-muted-foreground">These parts of your holdings don&apos;t currently cover a goal. Unassigned doesn&apos;t mean available to withdraw.</p>
-  {!canAssign&&<p className="text-xs text-muted-foreground">Confirm your existing goal coverage in the monthly plan before assigning more money. This keeps other goals covered.</p>}
-  <ul className="divide-y">{rows.map(r=>{const i=r.investment;const accessible=ASSUME_HOLDINGS_WITHDRAWABLE||(!i.availability||i.availability==="available")&&(!i.accessibleOn||i.accessibleOn<=today);const canWithdraw=accessible&&withdrawalEligible(i);return <li key={i.id} className="space-y-2 py-3">
-   <div className="flex items-start justify-between gap-3 text-sm"><span className="min-w-0 break-words font-medium">{holdingLabel(i)}</span><b className="tabular shrink-0">{formatINR(r.value)}</b></div>
-   <p className="text-xs text-muted-foreground">{r.freePercent}% unassigned · Holding total {formatINR(i.value)}{!accessible?" · Access restricted":""}</p>
-   <div className="flex flex-wrap gap-2">{canAssign?<Button variant="outline" size="sm" onClick={()=>setSelected(i.id)}>Assign to a goal</Button>:<Link href="/goals/budget#sips" className={buttonVariants({variant:"outline",size:"sm"})}>Review goal coverage first</Link>}
-    {canWithdraw?<Link className={buttonVariants({variant:"ghost",size:"sm"})} href={`/assets/withdraw?holding=${i.id}&amount=${Math.min(1e9,r.value)}`}>Plan a withdrawal</Link>:<span className="self-center text-xs text-muted-foreground">Withdrawal access needs checking</span>}
-   </div>
-  </li>;})}</ul>
+ return <section aria-labelledby="unallocated-h" className="space-y-2">
+  <div className="flex items-baseline justify-between gap-3 px-1"><h2 id="unallocated-h" className="text-base font-semibold">Not linked to a goal</h2><span className="tabular text-sm text-muted-foreground">{formatINR(rows.reduce((s,r)=>s+r.value,0))}</span></div>
+  <ul className="surface-card divide-y divide-border/70 rounded-3xl border border-border/60 bg-card px-4">{rows.map(r=><li key={r.investment.id} className="flex min-h-14 items-center justify-between gap-3 py-2 text-sm">
+   <span className="min-w-0 break-words font-medium">{holdingLabel(r.investment)}</span>
+   <span className="flex shrink-0 items-center gap-2"><b className="tabular">{formatINR(r.value)}</b>{canAssign&&<Button variant="outline" size="sm" onClick={()=>setSelected(r.investment.id)} aria-label={`Link ${holdingLabel(r.investment)} to a goal`}>Link</Button>}</span>
+  </li>)}</ul>
   {current&&<AssignSheet key={current.investment.id} investment={current.investment} available={current.value} links={links} goals={goals} onClose={()=>setSelected(null)}/>}
  </section>;
 }

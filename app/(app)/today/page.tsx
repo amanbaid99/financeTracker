@@ -11,8 +11,8 @@ import { UpdatesDue } from "@/components/updates-due";
 import {
   loadCards,
   loadLoans,
+  loadCurrentNetWorth,
   loadMoneyPlan,
-  loadNetWorth,
   loadRunway,
   loadSnapshot,
 } from "@/lib/data";
@@ -44,7 +44,7 @@ export default async function HomePage() {
     loadMoneyPlan(),
     loadCards(),
     loadLoans(),
-    loadNetWorth(),
+    loadCurrentNetWorth(),
     loadSnapshot(),
     loadRunway(),
   ]);
@@ -88,7 +88,7 @@ export default async function HomePage() {
           {DAY.format(new Date(`${today}T00:00:00Z`))}
         </p>
       </header>
-      <NetWorthHero projection={worth} detailsHref="/assets" />
+      <NetWorthHero own={worth.assets} owe={worth.liabilities} href="/assets" />
       <HomeStatus
         tone={status.tone}
         text={status.text}

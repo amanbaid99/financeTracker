@@ -1,5 +1,9 @@
 # Product decisions
 
+## Net worth card without a chart, 1 Dec 2026
+
+The owner removed the own vs owe chart and projection the same day: net worth is one dark card with the number and a single own vs owe bar ("less info, more visual"). Simplify your portfolio is removed; Net worth only lists holdings with no goal linked. Supersedes the chart part of the entry below.
+
 ## Own vs owe chart and a fresh look, 1 Dec 2026
 
 The owner asked for one chart of what you own and what you owe on Home and Net worth, with a projection that adds monthly SIPs only (no assumed returns) and pays loans on their EMIs, marking the month you'd own more than you owe. Dark hero card in all themes, clean lists, no stat tiles. Supersedes "Net worth shows today's figures only, no chart" (Nov 8).

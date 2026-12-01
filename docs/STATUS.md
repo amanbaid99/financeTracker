@@ -1,5 +1,11 @@
 # Status
 
+## Simpler net worth card, no Simplify, 1 Dec 2026
+
+Per the owner, the own vs owe chart and its projection are gone (lib/net-worth-projection.ts, its test and `loadNetWorth` removed). `NetWorthHero` (components/net-worth-hero.tsx) is now a server component: the dark accent card with net worth and one bar of own against owe, with the two amounts under it; on Home the whole card links to Net worth. Simplify your portfolio is removed (components/simplify-card.tsx, lib/simplify.ts and its test; `tidySuggestions` keeps only the equity-for-a-near-goal check). Money not assigned to goals became "Not linked to a goal" (components/unallocated-money.tsx): only holdings with no goal at all, name and value, and a Link button when coverage is confirmed. Help, guides and What's new updated.
+
+Verification: lint, typecheck, 935 unit tests, 40 Python tests. The e2e passes Home and Net worth and still stops at the old Ask step (line 646, a starter question that no longer exists after the Ask redesign).
+
 ## Fresh look and the own vs owe chart, 1 Dec 2026
 
 Per the owner (style: the dark hero card from one reference with clean lists from another, no stat tiles). Home and Net worth open with `NetWorthHero` (components/net-worth-hero.tsx): a dark card in every theme with the accent's bright shade (`--primary-bright`, `--hero-*` tokens in app/globals.css), net worth, change since the first recorded day, You own / You owe, and one chart of both. Solid lines are `net_worth_history`; dotted lines are `projectNetWorth` (lib/net-worth-projection.ts): own grows only by monthly SIPs (Budget SIP rows, else holdings' SIP amounts), no returns; loans follow their EMIs from today's balance. The crossing month is marked. Window: a year past the crossing when behind, a year past debt-free when ahead, five years when it never crosses. 1Y / 5Y / All chips; tap to read a point. Rose and terracotta accents get a lavender owe line. White theme page is off-white (#f4f4f6) with white cards; tab bar is frosted; + is round; Home's Focus goals and Debt repayment have titles above their cards with a See all link. Removed unused components/net-worth-card.tsx and components/trend-chart.tsx; `loadNetWorth` now returns the projection. No migration.

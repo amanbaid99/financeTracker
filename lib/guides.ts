@@ -23,7 +23,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     title: "Your money at a glance",
     intro: "Start here: are you okay, and what needs you this month.",
     steps: [
-      "Net worth shows what you own and what you owe, with both on one chart. Dotted lines look ahead using your monthly SIPs and loan EMIs. Details opens your holdings.",
+      "Net worth shows what you own against what you owe as one bar. Tap it for your holdings.",
       "From the 1st of each month, one line reminds you to log last month's card bills until they're all in. This month lists reminders and a card milestone when it's close.",
       "A short status highlights how you are doing and what needs attention.",
       "Focus goals shows your first three goals. The emergency fund shows how many months of costs it covers.",
@@ -64,7 +64,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     intro: "What you own and what you owe, in one place.",
     steps: [
       "What you owe lists each loan with its balance and how much is repaid. Tap one to manage its balance, closure or deletion. Its payoff goal is a separate link inside. Closed loans are hidden.",
-      "Net worth at the top is what you own minus what you owe on loans. The chart shows both, and dotted lines project when what you own passes what you owe, using only your SIPs and EMIs. Tap it to read a point.",
+      "Net worth at the top is what you own minus what you owe on loans, with one bar comparing the two. Not linked to a goal lists holdings that no goal uses yet.",
       "The overview shows your total, monthly investments and asset split. One bar and small chips with each share. Tap a chip to filter the holdings below, and again to clear it. Switch to Instrument to see it by kind of investment, like mutual funds, stocks or EPF.",
       "Search holdings by name or category. Sort by value or name. Upload CAS for funds and ETFs, and update other balances manually.",
       "Total value and the holding count share one line. The latest CAS import date appears when recorded; edit dates are hidden.",
@@ -135,9 +135,10 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
-  { date: "2026-12-01", title: "A fresh look, and when you'll be ahead", items: [
-    { title: "Own and owe on one chart", text: "Net worth now has a chart of what you own and what you owe. Dotted lines look ahead with your monthly SIPs (no returns) and loan EMIs, and mark the month you'd own more than you owe.", show: { path: "/today", target: "net-worth" } },
-    { title: "A cleaner design", text: "A dark net worth card with your accent colour, softer pages, a round + button and tidier sections on Home." },
+  { date: "2026-12-01", title: "A fresh, simpler look", items: [
+    { title: "Net worth at a glance", text: "A dark net worth card with your accent colour and one bar of what you own against what you owe.", show: { path: "/today", target: "net-worth" } },
+    { title: "Holdings with no goal", text: "Simplify your portfolio is gone. Net worth now just lists holdings that aren't linked to a goal, with a Link button." },
+    { title: "A cleaner design", text: "Softer pages, a round + button and tidier sections on Home." },
   ] },
  {date:"2026-11-27",title:"Fill the required SIP in one tap",items:[{title:"Use required",text:"While editing SIPs, tap Use required beside a goal to fill its calculated monthly amount. The remaining balance updates, and you still choose when to save."}]},
  {date:"2026-11-27",title:"Your emergency fund, one milestone at a time",items:[{title:"See the next step",text:"Emergency savings show 1, 3, 6, 12 and 24 months of costs. Linked targets update with Budget expenses, rounded up. Open the goal to see every milestone; 12 and 24 months are stretch milestones."}]},

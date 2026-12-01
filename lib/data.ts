@@ -33,8 +33,7 @@ import {
   type TrackedGoal,
 } from "@/lib/tracker";
 import { loadSipMinimums } from "./sip-minimums-data";
-import { includedSipRows, sipsByGoal, sipTotal } from "@/lib/budget-sips";
-import { projectNetWorth } from "@/lib/net-worth-projection";
+import { includedSipRows, sipsByGoal } from "@/lib/budget-sips";
 import { autoAllocate, type AutoAllocation } from "@/lib/auto-allocate";
 
 /**
@@ -683,44 +682,6 @@ export const loadCurrentNetWorth = cache(async () => {
       ),
     ),
   };
-});
-
-/**
- * Net worth over time: holdings minus loans. Card statements are logged for
- * milestones only, so they don't count. The database keeps a row per day whenever a holding
- * or loan changes; today's point uses the live figures (loan balances follow
- * their EMI schedule even before you update them). The future grows what you
- * own by your monthly SIPs only and pays loans down on their EMIs.
- */
-export const loadNetWorth = cache(async () => {
-  const [{ supabase }, goals, loans, worth, sheet] = await Promise.all([
-    requireUser(),
-    loadGoals(),
-    loadLoans(),
-    loadCurrentNetWorth(),
-    loadSavedSheet().catch(() => null),
-  ]);
-  const { data } = await supabase
-    .from("net_worth_history")
-    .select("day, assets, liabilities")
-    .order("day", { ascending: false })
-    .limit(800);
-  const rows = includedSipRows(budgetSheetSchema.safeParse(sheet).data);
-  // SIPs set on Budget (not drafts); else holdings' own SIP amounts.
-  const monthlySip = rows.length
-    ? sipTotal(rows)
-    : goals.investments.reduce((s, i) => s + i.monthlySip, 0);
-  return projectNetWorth({
-    history: (data ?? []).reverse().map((r) => ({
-      day: r.day,
-      own: Number(r.assets),
-      owe: Number(r.liabilities),
-    })),
-    now: { own: worth.assets, owe: worth.liabilities },
-    loans: loans.map(loanInput),
-    monthlySip,
-    today: goals.today,
-  });
 });
 
 /** Between jobs and "Covered till salary", worked out once per request. */

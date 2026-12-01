@@ -6,8 +6,7 @@ import { formatINR } from "./format";
 import { asKind, KIND_LABELS } from "./instruments";
 import { categoryLabel } from "./categories";
 import { assetClassOf } from "./portfolio";
-import { simplifyHints } from "./simplify";
-import { poolOf, type AutoAllocation, type Pool } from "./auto-allocate";
+import type { AutoAllocation } from "./auto-allocate";
 import type { Investment, Link, TrackedGoal } from "./tracker";
 
 export interface MappingRow {
@@ -90,33 +89,15 @@ export function mappingSuggestions(
   });
 }
 
-/** Ways to keep it simple: merge, small holdings, idle money, unsuited money. */
+/** Money that may not suit its goal, like equity for a goal due within a year. */
 export function tidySuggestions(
   goals: TrackedGoal[],
   investments: Investment[],
   links: Link[],
   allocation: Pick<AutoAllocation, "spare" | "spareTotal">,
 ): TidySuggestion[] {
-  // Spare money from the mapping you actually have, not the automatic split.
   void allocation;
-  const spare: Partial<Record<Pool, number>> = {};
-  for (const i of investments) {
-    const pool = poolOf(i);
-    const used = links
-      .filter((l) => l.investmentId === i.id)
-      .reduce((s, l) => s + l.percent, 0);
-    const free = Math.round((i.value * Math.max(0, 100 - used)) / 100);
-    if (pool && free > 0) spare[pool] = (spare[pool] ?? 0) + free;
-  }
-  const spareTotal = Object.values(spare).reduce((s, v) => s + (v ?? 0), 0);
-  const out: TidySuggestion[] = simplifyHints(investments, {
-    spare,
-    spareTotal,
-  }).map((h) => ({
-    key: `tidy:${h.id}`,
-    title: h.title,
-    text: h.text,
-  }));
+  const out: TidySuggestion[] = [];
   // Equity covering money needed within a year can fall just when you need it.
   const goalById = new Map(goals.map((g) => [g.id, g]));
   for (const i of investments) {

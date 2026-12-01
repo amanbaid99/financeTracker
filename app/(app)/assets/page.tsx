@@ -9,15 +9,13 @@ import { PortfolioOverview } from "@/components/portfolio-overview";
 import { PortfolioHoldings } from "@/components/portfolio-holdings";
 import { UpdateButton } from "@/components/update-values";
 import { buttonVariants } from "@/components/ui/button";
-import { loadGoals, loadLoans, loadNetWorth, loadSnapshot } from "@/lib/data";
+import { loadGoals, loadLoans, loadCurrentNetWorth, loadSnapshot } from "@/lib/data";
 import { OweList } from "@/components/owe-list";
 import { NetWorthHero } from "@/components/net-worth-hero";
 // import { AI_CONSENT_VERSION } from "@/lib/legal";
 import { buildPortfolio } from "@/lib/portfolio";
 import {UnallocatedMoney} from "@/components/unallocated-money";
-import { SimplifyCard } from "@/components/simplify-card";
 import { cueCategory } from "@/lib/home-cues";
-import { simplifyHints } from "@/lib/simplify";
 
 export const metadata: Metadata = { title: "Net worth" };
 
@@ -29,11 +27,11 @@ export default async function PortfolioPage({
   const { do: action,category } = await searchParams;
   const initialCategory=action==="add"?cueCategory(category):null;
   // One snapshot for everything here (shared with the layout).
-  const [{ investments, links, goals, today, allocation }, snap, worth, loans] =
+  const [{ investments, links, goals, today }, snap, worth, loans] =
     await Promise.all([
       loadGoals(),
       loadSnapshot(),
-      loadNetWorth(),
+      loadCurrentNetWorth(),
       loadLoans(),
     ]);
   const importHistory = { data: snap.settings, error: null };
@@ -120,7 +118,7 @@ export default async function PortfolioPage({
         />
       )}
 
-      <NetWorthHero projection={worth} label="Net worth summary" />
+      <NetWorthHero own={worth.assets} owe={worth.liabilities} label="Net worth summary" />
       <OweList loans={loans} today={today} />
       <section aria-labelledby="own-h" className="space-y-2">
       <h2 id="own-h" className="px-0.5 text-lg font-semibold">What you own</h2>
@@ -138,8 +136,7 @@ export default async function PortfolioPage({
           initialCategory={initialCategory}
       />
       </section>
-      <UnallocatedMoney investments={investments} links={links} goals={goals} today={today}/>
-      <SimplifyCard hints={simplifyHints(investments, allocation).filter(h=>h.id!=="spare")} />
+      <UnallocatedMoney investments={investments} links={links} goals={goals}/>
     </main>
   );
 }
