@@ -26,6 +26,8 @@ export interface SimpleBudget {
   save: number;
   lines: SaveLine[];
   fundIds: string[];
+  /** EMIs you changed by hand, by loan id. */
+  emiOverrides: Record<string, number>;
 }
 export interface Emi {
   id: string;
@@ -35,7 +37,15 @@ export interface Emi {
 
 /** The simple budget inside a saved (or new) sheet. */
 export function readSimpleBudget(sheet: BudgetSheet | null): SimpleBudget {
-  if (!sheet) return { salary: 0, fixed: [], save: 0, lines: [], fundIds: [] };
+  if (!sheet)
+    return {
+      salary: 0,
+      fixed: [],
+      save: 0,
+      lines: [],
+      fundIds: [],
+      emiOverrides: {},
+    };
   const own = sheet.rows.filter((r) => !r.loanId && !isRuleRow(r));
   const saving = (c: string) => c === "savings" || c === "investing";
   const save = sheet.rules?.future
@@ -57,6 +67,7 @@ export function readSimpleBudget(sheet: BudgetSheet | null): SimpleBudget {
     save,
     lines: (sheet.saveLines ?? []).map((l) => ({ ...l })),
     fundIds: [...(sheet.mfFundIds ?? [])],
+    emiOverrides: { ...(sheet.emiOverrides ?? {}) },
   };
 }
 
@@ -83,6 +94,7 @@ export function toSheet(b: SimpleBudget): BudgetSheet {
     sipsIncluded: false,
     saveLines: b.lines,
     mfFundIds: b.fundIds,
+    emiOverrides: b.emiOverrides,
   };
 }
 
@@ -95,9 +107,18 @@ export function equalSplit(total: number, n: number): number[] {
   );
 }
 
+/** Each loan's EMI for the budget: yours if you changed it, else the loan's. */
+export function budgetEmis(b: SimpleBudget, emis: Emi[]) {
+  return emis.map((e) => ({
+    ...e,
+    amount: b.emiOverrides[e.id] ?? e.emi,
+    edited: e.id in b.emiOverrides,
+  }));
+}
+
 export function budgetView(b: SimpleBudget, emis: Emi[]) {
   const fixedTotal = b.fixed.reduce((s, f) => s + f.amount, 0);
-  const emiTotal = emis.reduce((s, e) => s + e.emi, 0);
+  const emiTotal = budgetEmis(b, emis).reduce((s, e) => s + e.amount, 0);
   const personal = b.salary - fixedTotal - emiTotal - b.save;
   const linesTotal = b.lines.reduce((s, l) => s + l.amount, 0);
   /** What's left of Save and invest for mutual funds; negative is over. */

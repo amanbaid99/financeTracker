@@ -10,7 +10,7 @@ import {loadBudget,loadGoals} from "@/lib/data";
 import {toSheet} from "@/lib/simple-budget";
 import {todayIST} from "@/lib/dates";
 const today=todayIST(),rev="a".repeat(32),loanId="00000000-0000-4000-8000-000000000001";
-const sheet=toSheet({salary:170000,fixed:[{id:"rent",name:"Rent",amount:58015}],save:61985,lines:[],fundIds:[]});
+const sheet=toSheet({salary:170000,fixed:[{id:"rent",name:"Rent",amount:58015}],save:61985,lines:[],fundIds:[],emiOverrides:{}});
 const rpc=vi.fn();
 beforeEach(()=>{
  vi.clearAllMocks();

@@ -49,6 +49,8 @@ export const budgetSheetSchema = z.object({
     amount: z.number().int().min(0).max(1e9),
     goalId: z.string().uuid().nullable(),
   })).max(30).optional(),
+  /** EMIs you changed by hand, by loan id. Others follow the loan. */
+  emiOverrides: z.record(z.string().uuid(), z.number().int().min(0).max(1e9)).optional(),
   /** Mutual funds that share what's left of Save and invest equally. */
   mfFundIds: z.array(z.string().uuid()).max(50).optional(),
 }).superRefine((plan, ctx) => {
@@ -118,8 +120,9 @@ export function addScheduledEmis(plan: BudgetSheet, loans: SheetLoan[]): BudgetS
   const rows = plan.rows.filter((r) => !r.loanId || active.has(r.loanId));
   const existing = new Set(rows.flatMap((r) => r.loanId ? [r.loanId] : []));
   for (const loan of loans) {
-    if (!loan.id || loan.emi <= 0 || existing.has(loan.id) || plan.excludedLoanIds.includes(loan.id)) continue;
-    rows.push({ id: `emi-${loan.id}`, name: `${loan.name} EMI`.slice(0, 80), category: "fixed", mode: "amount", value: loan.emi, loanId: loan.id });
+    const emi = plan.emiOverrides?.[loan.id ?? ""] ?? loan.emi;
+    if (!loan.id || loan.emi <= 0 || emi <= 0 || existing.has(loan.id) || plan.excludedLoanIds.includes(loan.id)) continue;
+    rows.push({ id: `emi-${loan.id}`, name: `${loan.name} EMI`.slice(0, 80), category: "fixed", mode: "amount", value: emi, loanId: loan.id });
     existing.add(loan.id);
   }
   return applyBudgetRules({ ...plan, rows });

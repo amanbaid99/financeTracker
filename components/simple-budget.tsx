@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useRun } from "@/components/bill-sheet";
 import { Field } from "@/components/forms/field";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { formatINR } from "@/lib/format";
 import { saveSimpleBudget } from "@/lib/simple-budget-actions";
 import {
+  budgetEmis,
   budgetView,
   type Emi,
   type FixedLine,
@@ -33,6 +34,8 @@ type SheetState =
   | { kind: "save" }
   | { kind: "line"; line: SaveLine | null }
   | { kind: "funds" }
+  | { kind: "emi"; emi: Emi }
+  | { kind: "personal" }
   | null;
 
 /**
@@ -130,40 +133,27 @@ export function SimpleBudgetBoard({
                 onEdit={() => setSheet({ kind: "fixed", line: f })}
               />
             ))}
-            {v.emiTotal > 0 && (
-              <li className="flex items-center gap-3 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">EMIs</p>
-                  <p className="text-xs text-muted-foreground">
-                    From your loans: {emis.map((e) => e.name).join(", ")}
-                  </p>
-                </div>
-                <span className="tabular shrink-0 text-sm font-semibold">
-                  {formatINR(v.emiTotal)}
-                </span>
-              </li>
-            )}
+            {budgetEmis(budget, emis).map((e) => (
+              <Row
+                key={e.id}
+                label={`${e.name} EMI`}
+                detail={e.edited ? "Changed by you" : "From your loan"}
+                amount={e.amount}
+                onEdit={() => setSheet({ kind: "emi", emi: e })}
+              />
+            ))}
             <Row
               label="Save and invest"
               amount={budget.save}
               onEdit={() => setSheet({ kind: "save" })}
             />
-            <li className="flex items-center gap-3 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">Personal</p>
-                <p className="text-xs text-muted-foreground">
-                  What&apos;s left
-                </p>
-              </div>
-              <span
-                className={cn(
-                  "tabular shrink-0 text-sm font-semibold",
-                  over && "text-danger",
-                )}
-              >
-                {signed(v.personal)}
-              </span>
-            </li>
+            <Row
+              label="Personal"
+              detail="What's left"
+              amount={v.personal}
+              danger={over}
+              onEdit={() => setSheet({ kind: "personal" })}
+            />
           </ul>
           <AddRow
             text="Add a fixed cost"
@@ -194,30 +184,42 @@ export function SimpleBudgetBoard({
                 onEdit={() => setSheet({ kind: "line", line: l })}
               />
             ))}
-            <li className="py-3">
-              <div className="flex items-center gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">Mutual funds</p>
-                  <p className="text-xs text-muted-foreground">
-                    {v.mutualFunds < 0
-                      ? "Your lines add up to more than Save and invest"
-                      : budget.fundIds.length
-                        ? `What's left, split equally across ${budget.fundIds.length} fund${budget.fundIds.length === 1 ? "" : "s"}`
-                        : "What's left"}
-                  </p>
-                </div>
-                <span
-                  className={cn(
-                    "tabular shrink-0 text-sm font-semibold",
-                    v.mutualFunds < 0 && "text-danger",
-                  )}
-                >
-                  {signed(v.mutualFunds)}
+            <li>
+              <button
+                type="button"
+                aria-label="Edit Mutual funds"
+                disabled={funds.length === 0}
+                onClick={() => setSheet({ kind: "funds" })}
+                className="press block w-full py-3 text-left"
+              >
+                <span className="flex items-center gap-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium">
+                      Mutual funds
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {v.mutualFunds < 0
+                        ? "Your lines add up to more than Save and invest"
+                        : budget.fundIds.length
+                          ? `What's left, split equally across ${budget.fundIds.length} fund${budget.fundIds.length === 1 ? "" : "s"}`
+                          : funds.length
+                            ? "What's left. Tap to choose funds to split it"
+                            : "What's left"}
+                    </span>
+                  </span>
+                  <span
+                    className={cn(
+                      "tabular shrink-0 text-sm font-semibold",
+                      v.mutualFunds < 0 && "text-danger",
+                    )}
+                  >
+                    {signed(v.mutualFunds)}
+                  </span>
                 </span>
-              </div>
+              </button>
               {v.funds.length > 0 && (
                 <ul
-                  className="mt-2 space-y-1.5 rounded-xl bg-muted/50 p-3"
+                  className="mb-3 space-y-1.5 rounded-xl bg-muted/50 p-3"
                   aria-label="Mutual fund split"
                 >
                   {v.funds.map((f) => (
@@ -234,18 +236,6 @@ export function SimpleBudgetBoard({
                     </li>
                   ))}
                 </ul>
-              )}
-              {funds.length > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-2 min-h-11 w-full"
-                  onClick={() => setSheet({ kind: "funds" })}
-                >
-                  {budget.fundIds.length
-                    ? "Change funds"
-                    : "Choose funds to split this"}
-                </Button>
               )}
             </li>
           </ul>
@@ -275,6 +265,52 @@ export function SimpleBudgetBoard({
           label="Save and invest, a month"
           value={budget.save}
           apply={(n) => ({ ...budget, save: n })}
+          onClose={close}
+        />
+      )}
+      {sheet?.kind === "emi" && (
+        <AmountSheet
+          title={`${sheet.emi.name} EMI`}
+          label="EMI for the budget, a month"
+          value={budget.emiOverrides[sheet.emi.id] ?? sheet.emi.emi}
+          apply={(n) => ({
+            ...budget,
+            emiOverrides: { ...budget.emiOverrides, [sheet.emi.id]: n },
+          })}
+          reset={
+            sheet.emi.id in budget.emiOverrides
+              ? {
+                  text: `Use the loan's EMI (${formatINR(sheet.emi.emi)})`,
+                  budget: {
+                    ...budget,
+                    emiOverrides: Object.fromEntries(
+                      Object.entries(budget.emiOverrides).filter(
+                        ([id]) => id !== sheet.emi.id,
+                      ),
+                    ),
+                  },
+                }
+              : undefined
+          }
+          hint="Only changes the budget. Your loan stays as it is."
+          onClose={close}
+        />
+      )}
+      {sheet?.kind === "personal" && (
+        <AmountSheet
+          title="Personal"
+          label="Personal, a month"
+          value={Math.max(0, v.personal)}
+          apply={(n) => ({
+            ...budget,
+            save: budget.salary - v.fixedTotal - v.emiTotal - n,
+          })}
+          check={(n) =>
+            budget.salary - v.fixedTotal - v.emiTotal - n < 0
+              ? "That's more than what's left after fixed costs and EMIs."
+              : null
+          }
+          hint="Save and invest changes to match."
           onClose={close}
         />
       )}
@@ -337,12 +373,14 @@ function Row({
   amount,
   onEdit,
   strong,
+  danger,
 }: {
   label: string;
   detail?: string;
   amount: number;
   onEdit: () => void;
   strong?: boolean;
+  danger?: boolean;
 }) {
   return (
     <li>
@@ -367,13 +405,14 @@ function Row({
             </span>
           )}
         </span>
-        <span className="tabular shrink-0 text-sm font-semibold">
-          {formatINR(amount)}
+        <span
+          className={cn(
+            "tabular shrink-0 text-sm font-semibold",
+            danger && "text-danger",
+          )}
+        >
+          {signed(amount)}
         </span>
-        <Pencil
-          className="size-3.5 shrink-0 text-muted-foreground"
-          aria-hidden
-        />
       </button>
     </li>
   );
@@ -397,15 +436,24 @@ function AmountSheet({
   label,
   value,
   apply,
+  check,
+  reset,
+  hint,
   onClose,
 }: {
   title: string;
   label: string;
   value: number;
   apply: (n: number) => SimpleBudget;
+  /** An error to show instead of saving, or null. */
+  check?: (n: number) => string | null;
+  /** A second button that saves this budget instead. */
+  reset?: { text: string; budget: SimpleBudget };
+  hint?: string;
   onClose: () => void;
 }) {
   const [amount, setAmount] = useState<number | null>(value || null);
+  const [problem, setProblem] = useState<string | null>(null);
   const { pending, run, errorText } = useRun(onClose);
   return (
     <Sheet title={title} onClose={onClose}>
@@ -413,7 +461,9 @@ function AmountSheet({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          run(() => saveSimpleBudget(apply(amount ?? 0)));
+          const p = check?.(amount ?? 0) ?? null;
+          setProblem(p);
+          if (!p) run(() => saveSimpleBudget(apply(amount ?? 0)));
         }}
       >
         <Field label={label} htmlFor="b-amount">
@@ -424,10 +474,31 @@ function AmountSheet({
             required
           />
         </Field>
+        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+        {problem && (
+          <p
+            role="alert"
+            className="rounded-lg bg-danger-soft p-2 text-sm text-danger"
+          >
+            {problem}
+          </p>
+        )}
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
+        {reset && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 w-full"
+            disabled={pending}
+            onClick={() => run(() => saveSimpleBudget(reset.budget))}
+          >
+            {reset.text}
+          </Button>
+        )}
       </form>
     </Sheet>
   );

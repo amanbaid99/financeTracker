@@ -32,6 +32,7 @@ const sheet: SimpleBudget = {
     { id: "l5", name: "NPS", amount: 1000, goalId: null },
   ],
   fundIds: [f1, f2],
+  emiOverrides: {},
 };
 
 describe("simple budget", () => {
@@ -115,6 +116,19 @@ describe("simple budget", () => {
       save: 65000,
       lines: [],
       fundIds: [],
+      emiOverrides: {},
     });
+  });
+
+  it("uses an EMI you changed, in the view and in the saved sheet", () => {
+    const edited = { ...sheet, emiOverrides: { [loans[1].id]: 9913 } };
+    const v = budgetView(edited, loans);
+    expect(v.emiTotal).toBe(15015);
+    expect(v.personal).toBe(25985);
+    const read = readBudgetSheet(toSheet(edited), 0, loans)!;
+    expect(read.rows.filter((r) => r.loanId).map((r) => r.value)).toEqual([
+      5102, 9913,
+    ]);
+    expect(readSimpleBudget(read)).toEqual(edited);
   });
 });

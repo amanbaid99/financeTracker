@@ -29,6 +29,7 @@ const inputSchema = z.object({
     )
     .max(30),
   fundIds: z.array(z.string().uuid()).max(50),
+  emiOverrides: z.record(z.string().uuid(), z.number().int().min(0).max(1e9)),
 });
 
 /** Saves the whole budget. Called from a sheet's Save button. */
@@ -50,7 +51,8 @@ export async function saveSimpleBudget(input: unknown) {
     ...new Set(parsed.data.lines.flatMap((l) => (l.goalId ? [l.goalId] : []))),
   ];
   const fundIds = [...new Set(parsed.data.fundIds)];
-  const [goals, funds] = await Promise.all([
+  const loanIds = Object.keys(parsed.data.emiOverrides);
+  const [goals, funds, loans] = await Promise.all([
     goalIds.length
       ? supabase
           .from("goals")
@@ -65,24 +67,31 @@ export async function saveSimpleBudget(input: unknown) {
           .eq("user_id", user.id)
           .in("id", fundIds)
       : Promise.resolve({ data: [], error: null }),
+    loanIds.length
+      ? supabase
+          .from("loans")
+          .select("id")
+          .eq("user_id", user.id)
+          .in("id", loanIds)
+      : Promise.resolve({ data: [], error: null }),
   ]);
   if (
     goals.error ||
     funds.error ||
+    loans.error ||
     goals.data?.length !== goalIds.length ||
-    funds.data?.length !== fundIds.length
+    funds.data?.length !== fundIds.length ||
+    loans.data?.length !== loanIds.length
   )
     return {
       ok: false as const,
-      error: "A goal or fund has changed. Reload and try again.",
+      error: "A goal, fund or loan has changed. Reload and try again.",
     };
-  const { error } = await supabase
-    .from("budget_ratio_plans")
-    .upsert({
-      user_id: user.id,
-      plan: sheet.data,
-      updated_at: new Date().toISOString(),
-    });
+  const { error } = await supabase.from("budget_ratio_plans").upsert({
+    user_id: user.id,
+    plan: sheet.data,
+    updated_at: new Date().toISOString(),
+  });
   if (error) return { ok: false as const, error: "Could not save. Try again." };
   // Emergency targets and other pages read fixed costs from the budget.
   revalidatePath("/", "layout");

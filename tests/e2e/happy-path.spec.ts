@@ -846,6 +846,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(regalia).toContainText("Overdue, was due 8 Oct");
   const statusCard = page.getByRole("region", { name: "Status" });
   const rupees = (t: string) => Number(t.replace(/[^\d]/g, ""));
+  const formatRupees = (n: number) =>
+    `₹${new Intl.NumberFormat("en-IN").format(n)}`;
   const signedINR = (n: number) =>
     `${n < 0 ? "−" : ""}₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))}`;
   const toPay = rupees(await statusCard.locator("dd").nth(1).innerText());
@@ -1000,11 +1002,25 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Edit Rent" })).toContainText(
     "₹23,000",
   );
-  const emiRow = page
-    .getByRole("listitem")
-    .filter({ hasText: "From your loans" });
-  await expect(emiRow).toContainText("Close my loan");
-  const emis = rupees(await emiRow.locator("span.tabular").innerText());
+  // EMIs come from your loans but can be changed for the budget, and reset.
+  const emiRow = page.getByRole("button", { name: "Edit Close my loan EMI" });
+  await expect(emiRow).toContainText("From your loan");
+  const emis = rupees(await emiRow.innerText());
+  await emiRow.click();
+  await page.getByLabel("EMI for the budget, a month").fill("10000");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(emiRow).toContainText("Changed by you");
+  await expect(emiRow).toContainText("₹10,000");
+  await emiRow.click();
+  await page.getByRole("button", { name: /^Use the loan's EMI/ }).click();
+  await expect(emiRow).toContainText("From your loan");
+  // Personal is editable too: Save and invest changes to match.
+  await page.getByRole("button", { name: "Edit Personal" }).click();
+  await page.getByLabel("Personal, a month").fill("100000");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Edit Save and invest" }),
+  ).toContainText(formatRupees(200000 - 23000 - emis - 100000));
   await page.getByRole("button", { name: "Edit Save and invest" }).click();
   await page.getByLabel("Save and invest, a month").fill("50000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -1026,9 +1042,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toContainText("For House");
   const mf = page.getByRole("listitem").filter({ hasText: /^Mutual funds/ });
   await expect(mf).toContainText("₹20,000");
-  await page
-    .getByRole("button", { name: "Choose funds to split this" })
-    .click();
+  await page.getByRole("button", { name: "Edit Mutual funds" }).click();
   const pick = page.getByRole("dialog", { name: "Mutual funds to split" });
   await pick.getByLabel("Index SIP").check();
   await pick.getByLabel("Planned index fund").check();

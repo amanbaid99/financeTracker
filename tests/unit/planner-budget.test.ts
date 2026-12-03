@@ -14,6 +14,7 @@ it("the saved budget supplies SIP capacity, counting personal costs and EMIs fro
     save: 61985,
     lines: [],
     fundIds: [],
+    emiOverrides: {},
   });
   const inputs = savedBudgetInputs(sheet, [loan])!;
   const result = budget({ ...inputs, sips: 20000 });

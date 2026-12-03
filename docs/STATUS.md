@@ -1,5 +1,14 @@
 # Status
 
+## Budget: tap any line to edit, EMIs editable, 3 Dec 2026
+
+- No pencil icons. Every line opens its editor on tap: Salary, fixed costs, each loan's EMI,
+  Save and invest, Personal and Mutual funds (choose the funds).
+- EMIs show one line per loan, "From your loan" or "Changed by you". A changed EMI only affects the
+  budget (`emiOverrides` in the budget JSON; `addScheduledEmis` uses it) and has a "Use the loan's
+  EMI" reset. The loan itself is untouched.
+- Editing Personal sets Save and invest to match (it can't go below zero).
+
 ## No disclaimer footer, 3 Dec 2026
 
 - The "Not investment advice · Read more" line is gone from every page (owner's call).
