@@ -39,6 +39,21 @@ export interface MoneyStatus {
   credit: number;
   /** Credit minus what's to pay: negative means short. */
   status: number;
+  /** Unpaid card bills: the big number on Status. */
+  bills: {
+    total: number;
+    count: number;
+    nextDue: string | null;
+    late: boolean;
+  };
+  /** Unpaid bills by card id, for the card faces. */
+  byCard: Record<string, { unpaid: number; nextDue: string | null }>;
+  /**
+   * Credit minus everything owed on cards (the outstanding you typed, else
+   * unpaid bills), EMIs and other things to pay. Null until any card has an
+   * outstanding amount.
+   */
+  afterAll: number | null;
 }
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -137,5 +152,44 @@ export function moneyStatus({
   const inBank = bank ?? 0;
   const owed = items.filter((i) => i.kind === "owed_to_me").sort(byDue);
   const credit = inBank + owed.reduce((s, i) => s + i.amount, 0);
-  return { payables, toPay, bank: inBank, owed, credit, status: credit - toPay };
+  const billRows = payables.filter((p) => p.kind === "bill");
+  const byCard: MoneyStatus["byCard"] = {};
+  for (const c of cards) {
+    const mine = billRows.filter((p) => p.cardId === c.id);
+    byCard[c.id] = {
+      unpaid: mine.reduce((s, p) => s + p.amount, 0),
+      nextDue:
+        mine
+          .map((p) => p.due)
+          .filter((d): d is string => !!d)
+          .sort()[0] ?? null,
+    };
+  }
+  const nextDue =
+    billRows
+      .map((p) => p.due)
+      .filter((d): d is string => !!d)
+      .sort()[0] ?? null;
+  const typed = cards.some((c) => c.outstanding != null);
+  const cardOwed = cards.reduce(
+    (s, c) => s + Math.max(c.outstanding ?? 0, byCard[c.id].unpaid),
+    0,
+  );
+  const otherToPay = toPay - billRows.reduce((s, p) => s + p.amount, 0);
+  return {
+    payables,
+    toPay,
+    bank: inBank,
+    owed,
+    credit,
+    status: credit - toPay,
+    bills: {
+      total: billRows.reduce((s, p) => s + p.amount, 0),
+      count: billRows.length,
+      nextDue,
+      late: !!nextDue && nextDue <= today,
+    },
+    byCard,
+    afterAll: typed ? credit - cardOwed - otherToPay : null,
+  };
 }

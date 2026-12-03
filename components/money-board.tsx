@@ -1,6 +1,18 @@
 "use client";
 
-import { ChevronRight, CreditCard, Plus, Target } from "lucide-react";
+import {
+  ArrowUpRight,
+  Banknote,
+  ChevronRight,
+  CreditCard,
+  HandCoins,
+  Landmark,
+  Plus,
+  Receipt,
+  Target,
+  type LucideIcon,
+} from "lucide-react";
+import { CardFace } from "@/components/card-face";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { BillSheet, useRun } from "@/components/bill-sheet";
@@ -27,9 +39,6 @@ import { cn } from "@/lib/utils";
 /** "−₹2,10,733" for a negative amount. */
 const signed = (n: number) => `${n < 0 ? "−" : ""}${formatINR(Math.abs(n))}`;
 const shortDate = (iso: string) => formatDate(iso).replace(/ \d{4}$/, "");
-const nth = (d: number) =>
-  `${d}${d % 10 === 1 && d !== 11 ? "st" : d % 10 === 2 && d !== 12 ? "nd" : d % 10 === 3 && d !== 13 ? "rd" : "th"}`;
-
 function dueText(
   due: string | null,
   today: string,
@@ -54,6 +63,8 @@ export interface MilestoneSummary {
   total: number;
   /** The open milestone with the soonest end, as "HSBC: Fee waiver 64%". */
   next: string | null;
+  /** That milestone's progress, 0 to 1. */
+  progress: number | null;
 }
 
 /**
@@ -135,42 +146,162 @@ export function MoneyBoard({
     if (card && bill) setSheet({ kind: "bill", card, bill });
   };
   const short = status.status < 0;
+  const b = status.bills;
+  const billsLine =
+    b.count === 0
+      ? "No card bills to pay right now"
+      : b.late && b.nextDue
+        ? b.nextDue < today
+          ? `Overdue, was due ${shortDate(b.nextDue)}`
+          : "Due today"
+        : `${b.count} bill${b.count === 1 ? "" : "s"} to pay${b.nextDue ? ` · next due ${shortDate(b.nextDue)}` : ""}`;
 
   return (
     <CreditPaymentProvider>
       <div className="space-y-5">
-        <h1 className="text-2xl font-semibold tracking-tight">Cards</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Status</h1>
 
-        {/* Status: what's left in the bank once everything due is paid. */}
+        {/* Big: this month's card bills. Small: the overall picture. */}
         <section aria-label="Status" className="hero-card rounded-[28px] p-5">
-          <p className="text-sm text-hero-muted">Status</p>
+          <p className="text-sm text-hero-muted">Card bills</p>
+          <p className="tabular mt-1 break-words text-[2.5rem] font-semibold leading-none tracking-tight">
+            {b.total > 0 ? formatINR(b.total) : "All paid"}
+          </p>
           <p
             className={cn(
-              "tabular mt-1 break-words text-[2.5rem] font-semibold leading-none tracking-tight",
-              short ? "text-hero-danger" : "text-hero-accent",
+              "mt-2 text-sm",
+              b.late ? "font-medium text-hero-danger" : "text-hero-muted",
             )}
           >
-            {signed(status.status)}
+            {billsLine}
           </p>
-          <p className="mt-2 text-sm text-hero-muted">
-            {short
-              ? "Short after paying everything below"
-              : "Left after paying everything below"}
-          </p>
-          <dl className="mt-5 flex items-start justify-between gap-3 border-t border-white/10 pt-3">
+          <dl className="mt-5 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-white/10 pt-3">
             <div className="min-w-0">
               <dt className="text-xs text-hero-muted">You have</dt>
-              <dd className="tabular text-lg font-semibold">
+              <dd className="tabular text-base font-semibold">
                 {formatINR(status.credit)}
               </dd>
             </div>
             <div className="min-w-0 text-right">
               <dt className="text-xs text-hero-muted">To pay</dt>
-              <dd className="tabular text-lg font-semibold">
+              <dd className="tabular text-base font-semibold">
                 {formatINR(status.toPay)}
               </dd>
             </div>
+            <div className="min-w-0">
+              <dt className="text-xs text-hero-muted">
+                {short ? "Short after paying" : "Left after paying"}
+              </dt>
+              <dd
+                className={cn(
+                  "tabular text-base font-semibold",
+                  short ? "text-hero-danger" : "text-hero-accent",
+                )}
+              >
+                {signed(status.status)}
+              </dd>
+            </div>
+            {status.afterAll !== null && (
+              <div className="min-w-0 text-right">
+                <dt className="text-xs text-hero-muted">After all card dues</dt>
+                <dd
+                  className={cn(
+                    "tabular text-base font-semibold",
+                    status.afterAll < 0
+                      ? "text-hero-danger"
+                      : "text-hero-accent",
+                  )}
+                >
+                  {signed(status.afterAll)}
+                </dd>
+              </div>
+            )}
           </dl>
+        </section>
+
+        {/* Quick actions, instead of add rows in each list. */}
+        <nav aria-label="Quick actions" className="grid grid-cols-4 gap-2">
+          <QuickButton
+            icon={Receipt}
+            text="Add bill"
+            label="Add a card bill"
+            onClick={pickBill}
+          />
+          <QuickButton
+            icon={Landmark}
+            text="Bank"
+            label="Update bank balance"
+            onClick={() => setSheet({ kind: "bank" })}
+          />
+          <QuickButton
+            icon={HandCoins}
+            text="Owed to me"
+            label="Add money you're owed"
+            onClick={() =>
+              setSheet({ kind: "item", itemKind: "owed_to_me", item: null })
+            }
+          />
+          <QuickButton
+            icon={ArrowUpRight}
+            text="To pay"
+            label="Add something to pay"
+            onClick={() =>
+              setSheet({ kind: "item", itemKind: "to_pay", item: null })
+            }
+          />
+        </nav>
+
+        {/* Your cards: swipe through the faces, tap one to open it. */}
+        <section aria-labelledby="cards-title" className="space-y-2">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <h2 id="cards-title" className="text-lg font-semibold">
+              Your cards
+            </h2>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="min-h-11"
+              onClick={() => setSheet({ kind: "card", card: null })}
+            >
+              <Plus className="size-4" aria-hidden />
+              Add a card
+            </Button>
+          </div>
+          {cards.length === 0 ? (
+            <div className="surface-card space-y-2 rounded-3xl border border-dashed border-border bg-card p-6 text-center">
+              <CreditCard className="mx-auto size-8 text-primary" aria-hidden />
+              <p className="text-sm text-muted-foreground">
+                Add your cards with their bill and due days.
+              </p>
+            </div>
+          ) : (
+            <ul
+              aria-label="Card faces"
+              className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]"
+            >
+              {cards.map((c, i) => {
+                const mine = status.byCard[c.id] ?? {
+                  unpaid: 0,
+                  nextDue: null,
+                };
+                return (
+                  <li
+                    key={c.id}
+                    className="w-[80%] max-w-80 shrink-0 snap-start"
+                  >
+                    <CardFace
+                      card={c}
+                      index={i}
+                      unpaid={mine.unpaid}
+                      due={mine.nextDue}
+                      today={today}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
 
         {/* Debit: everything to pay, soonest first. */}
@@ -194,6 +325,15 @@ export function MoneyBoard({
                   const d = dueText(p.due, today);
                   return (
                     <li key={p.key} className="flex items-center gap-3 py-3">
+                      <RowIcon
+                        icon={
+                          p.kind === "bill"
+                            ? CreditCard
+                            : p.kind === "emi"
+                              ? Banknote
+                              : Receipt
+                        }
+                      />
                       <button
                         type="button"
                         className="press min-w-0 flex-1 text-left disabled:cursor-default"
@@ -244,12 +384,6 @@ export function MoneyBoard({
                 })}
               </ul>
             )}
-            <AddRow
-              text="Add something to pay"
-              onClick={() =>
-                setSheet({ kind: "item", itemKind: "to_pay", item: null })
-              }
-            />
             <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
               <span>Total</span>
               <span>{formatINR(status.toPay)}</span>
@@ -257,7 +391,7 @@ export function MoneyBoard({
           </div>
         </section>
 
-        {/* Credit: money in hand. */}
+        {/* Credit: money in hand and money owed to you. */}
         <section aria-labelledby="credit-title" className="space-y-2">
           <div className="flex items-baseline justify-between gap-2 px-1">
             <h2 id="credit-title" className="text-lg font-semibold">
@@ -267,6 +401,7 @@ export function MoneyBoard({
           </div>
           <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
             <div className="flex items-center gap-3 py-3">
+              <RowIcon icon={Landmark} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">Bank</p>
                 <p className="text-xs text-muted-foreground">
@@ -292,6 +427,7 @@ export function MoneyBoard({
               <ul className="divide-y border-t" aria-label="Owed to you">
                 {status.owed.map((i) => (
                   <li key={i.id} className="flex items-center gap-3 py-3">
+                    <RowIcon icon={HandCoins} />
                     <button
                       type="button"
                       className="press min-w-0 flex-1 text-left"
@@ -328,84 +464,11 @@ export function MoneyBoard({
                 ))}
               </ul>
             )}
-            <AddRow
-              text="Add money you're owed"
-              onClick={() =>
-                setSheet({ kind: "item", itemKind: "owed_to_me", item: null })
-              }
-            />
             <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
               <span>Total</span>
               <span>{formatINR(status.credit)}</span>
             </p>
           </div>
-        </section>
-
-        {/* Each card with its bill and due days. */}
-        <section aria-labelledby="cards-title" className="space-y-2">
-          <div className="flex items-center justify-between gap-2 px-1">
-            <h2 id="cards-title" className="text-lg font-semibold">
-              Your cards
-            </h2>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="min-h-11"
-              onClick={() => setSheet({ kind: "card", card: null })}
-            >
-              <Plus className="size-4" aria-hidden />
-              Add a card
-            </Button>
-          </div>
-          {cards.length === 0 ? (
-            <div className="surface-card space-y-2 rounded-3xl border border-border/60 bg-card p-6 text-center">
-              <CreditCard className="mx-auto size-8 text-primary" aria-hidden />
-              <p className="text-sm text-muted-foreground">
-                Add your cards with their bill and due days.
-              </p>
-            </div>
-          ) : (
-            <ul className="surface-card divide-y rounded-3xl border border-border/60 bg-card px-4">
-              {cards.map((c) => (
-                <li key={c.id} className="flex items-center gap-3 py-3">
-                  <button
-                    type="button"
-                    className="press min-w-0 flex-1 text-left"
-                    aria-label={`Edit ${c.label}`}
-                    onClick={() => setSheet({ kind: "card", card: c })}
-                  >
-                    <span className="block break-words text-sm font-medium">
-                      {c.label}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {c.statementDay || c.dueDay
-                        ? [
-                            c.statementDay && `Bill on ${nth(c.statementDay)}`,
-                            c.dueDay && `Due on ${nth(c.dueDay)}`,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")
-                        : "Tap to add bill and due days"}
-                    </span>
-                  </button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="min-h-11 shrink-0"
-                    aria-label={`Add a ${c.label} bill`}
-                    onClick={() =>
-                      setSheet({ kind: "bill", card: c, bill: null })
-                    }
-                  >
-                    <Plus className="size-4" aria-hidden />
-                    Bill
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
         </section>
 
         {cards.length > 0 && (
@@ -423,6 +486,19 @@ export function MoneyBoard({
                   ? "Track fee waivers and spend rewards"
                   : `${milestones.reached} of ${milestones.total} reached${milestones.next ? ` · ${milestones.next}` : ""}`}
               </span>
+              {milestones.progress !== null && (
+                <span
+                  className="mt-2 block h-1.5 overflow-hidden rounded-full bg-muted"
+                  aria-hidden
+                >
+                  <span
+                    className="block h-full rounded-full bg-primary"
+                    style={{
+                      width: `${Math.round(milestones.progress * 100)}%`,
+                    }}
+                  />
+                </span>
+              )}
             </span>
             <ChevronRight
               className="size-5 shrink-0 text-muted-foreground"
@@ -433,7 +509,12 @@ export function MoneyBoard({
       </div>
 
       {sheet?.kind === "card" && (
-        <SimpleCardSheet card={sheet.card} onClose={close} onSaved={() => {}} />
+        <SimpleCardSheet
+          card={sheet.card}
+          index={cards.length}
+          onClose={close}
+          onSaved={() => {}}
+        />
       )}
       {sheet?.kind === "bill" && (
         <BillSheet
@@ -518,16 +599,37 @@ function BankSheet({
   );
 }
 
-function AddRow({ text, onClick }: { text: string; onClick: () => void }) {
+function QuickButton({
+  icon: Icon,
+  text,
+  label,
+  onClick,
+}: {
+  icon: LucideIcon;
+  text: string;
+  label: string;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="press flex min-h-11 w-full items-center gap-2 border-t py-2 text-sm font-medium text-primary"
+      aria-label={label}
+      className="press flex flex-col items-center gap-1.5 rounded-2xl py-1 text-xs font-medium"
     >
-      <Plus className="size-4" aria-hidden />
+      <span className="surface-card inline-flex size-14 items-center justify-center rounded-full border border-border/60 bg-card text-primary">
+        <Icon className="size-5" aria-hidden />
+      </span>
       {text}
     </button>
+  );
+}
+
+function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+      <Icon className="size-[18px]" aria-hidden />
+    </span>
   );
 }
 

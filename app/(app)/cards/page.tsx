@@ -6,7 +6,7 @@ import { cardEmis } from "@/lib/loans";
 import { milestoneLabel } from "@/lib/milestone-label";
 import { moneyStatus, type MoneyItem } from "@/lib/money-status";
 
-export const metadata: Metadata = { title: "Cards" };
+export const metadata: Metadata = { title: "Status" };
 
 /** Reached milestones, and the open one ending soonest across all cards. */
 function summary(cards: Card[], today: string): MilestoneSummary {
@@ -22,6 +22,7 @@ function summary(cards: Card[], today: string): MilestoneSummary {
       next && owner && next.status !== "achieved"
         ? `${owner.label}: ${milestoneLabel(next)} ${Math.round(next.progress * 100)}%`
         : null,
+    progress: next && owner && next.status !== "achieved" ? Math.min(1, next.progress) : null,
   };
 }
 

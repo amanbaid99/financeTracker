@@ -9,6 +9,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { SPEND_CATEGORY_KEYS } from "@/lib/card-advisor";
 import { createClient } from "@/lib/supabase/server";
+import { CARD_COLOR_KEYS, type CardColor } from "@/lib/card-colors";
+import { QUARTER_RULE } from "@/lib/card-lounges";
 
 type Result = { ok: true; id?: string } | { ok: false; error: string };
 
@@ -34,7 +36,8 @@ function fail(e: unknown): Result {
 }
 
 function done(id?: string): Result {
-  revalidatePath("/cards");
+  // The card pages under /cards too.
+  revalidatePath("/cards", "layout");
   revalidatePath("/goals");
   return { ok: true, id };
 }
@@ -55,6 +58,8 @@ const cardSchema = z.object({
   reviewedBenefits: benefitDraftSchema.optional(),
   humanConfirmed: z.literal(true).optional(),
   bestFor: z.array(z.enum(SPEND_CATEGORY_KEYS)).max(20).optional(),
+  color: z.enum(CARD_COLOR_KEYS as [CardColor, ...CardColor[]]).nullable().optional(),
+  loungesPerQuarter: z.number().int().min(0).max(99).nullable().optional(),
 });
 
 export async function saveCard(
@@ -85,6 +90,10 @@ export async function saveCard(
       rewards: v.rewards || null,
       benefits: v.benefits,
       ...(v.bestFor ? { best_for: [...new Set(v.bestFor)] } : {}),
+      ...(v.color !== undefined ? { color: v.color } : {}),
+      ...(v.loungesPerQuarter !== undefined
+        ? { lounges_per_quarter: v.loungesPerQuarter }
+        : {}),
     };
     const res = v.id
       ? await supabase
@@ -352,4 +361,62 @@ export async function saveCardStrategy(input: { cardId: string; strategy: { useF
     if(res.error)throw new Error("The card changed while saving. Refresh and try again.");
     return done(v.cardId);
   }catch(e){return fail(e);}
+}
+
+/** Total outstanding you typed from the card app; null clears it. */
+export async function saveOutstanding(input: {
+  cardId: string;
+  amount: number | null;
+}): Promise<Result> {
+  try {
+    const v = z
+      .object({ cardId: z.string().uuid(), amount: money.nullable() })
+      .parse(input);
+    const { supabase, userId } = await session();
+    const res = await supabase
+      .from("credit_cards")
+      .update(
+        v.amount === null
+          ? { outstanding: 0, outstanding_on: null }
+          : { outstanding: v.amount, outstanding_on: todayIST() },
+      )
+      .eq("id", v.cardId)
+      .eq("user_id", userId)
+      .select("id")
+      .single();
+    if (res.error) throw new Error("Couldn't save. Try again.");
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** One lounge visit (or more) against the card's quarterly allowance. */
+export async function logQuarterVisit(input: {
+  cardId: string;
+  date: string;
+  visits: number;
+}): Promise<Result> {
+  try {
+    const v = z
+      .object({
+        cardId: z.string().uuid(),
+        date: z.string().date(),
+        visits: z.number().int().min(1).max(99),
+      })
+      .parse(input);
+    if (v.date > todayIST()) throw new Error("Use today or a past visit date.");
+    const { supabase, userId } = await session();
+    const res = await supabase.from("card_lounge_visits").insert({
+      user_id: userId,
+      card_id: v.cardId,
+      rule_id: QUARTER_RULE,
+      visited_on: v.date,
+      visits: v.visits,
+    });
+    if (res.error) throw new Error("Couldn't save the visit. Try again.");
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
 }

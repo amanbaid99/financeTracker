@@ -1,5 +1,16 @@
 # Product decisions
 
+## Status page: bills big, the overall picture small, 3 Dec 2026
+
+- The first tab is called Status. Its big number is this month's unpaid card bills; Status (what's
+  left after paying everything due) and After all card dues sit underneath in small type.
+- Total outstanding per card is optional and typed by hand from the card app. After all card dues
+  counts each card's outstanding (or its unpaid bills if higher, or if none typed), plus EMIs and
+  other things to pay. Still not debt: net worth doesn't change.
+- Lounges: only the quarterly allowance the owner types counts (calendar quarters). The app never
+  fills in lounge benefits on its own.
+- Full card numbers, expiry and CVV are not stored (owner skipped card details for now).
+
 ## Budget is the owner's sheet, 3 Dec 2026
 
 - Salary, then fixed costs you type, then EMIs (always from your loans, never typed), then Save and

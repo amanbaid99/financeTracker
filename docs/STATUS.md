@@ -1,5 +1,23 @@
 # Status
 
+## Status page redesign and card pages, 3 Dec 2026
+
+- The first tab is now **Status** (route still `/cards`). The dark card shows this month's card
+  bills big, with "N bills to pay · next due" or "Overdue", and small lines for You have, To pay,
+  Left/Short after paying and, once any card has an outstanding amount, After all card dues.
+- Quick actions under it: Add bill, Bank, Owed to me, To pay. The "+ Add" rows in Debit and Credit
+  are gone. Rows have icons (card, loan, other, bank, owed).
+- Your cards are a swipeable row of card faces in a colour you pick (Edit card, Card colour). Each
+  face shows its unpaid bill and due date, bill and due days, and the outstanding you typed. Tap a
+  face to open `/cards/[id]`: Edit card, + Bill, Outstanding, bill history, lounge visits left this
+  quarter (from "Free lounge visits a quarter" on the card; nothing is filled in for you) with Log a
+  visit, and that card's milestones.
+- Card milestones link shows a bar for the closest open milestone.
+- Migration `20261203010000_card_face.sql`: `credit_cards.color`, `outstanding_on`,
+  `lounges_per_quarter` (`outstanding` already existed). `loadCards` tolerates the columns missing.
+  Lounge rules the app filled from brochures (`feature_details.lounges`) are no longer shown;
+  quarterly visits use `rule_id = 'quarter'`. `lib/card-face.ts` (label-based colours) removed.
+
 ## Budget: tap any line to edit, EMIs editable, 3 Dec 2026
 
 - No pencil icons. Every line opens its editor on tap: Salary, fixed costs, each loan's EMI,

@@ -14,6 +14,10 @@ section wins.
   are the owner's links (`linkedBy: "you"`), and goals without any are filled from what's left
   (`linkedBy: "auto"`). `autoAllocate` is now only used by withdrawal previews (`lib/withdrawal-plan.ts`). `components/goal-list.tsx`
   shows Goals and Loans to close; Choose investments calls `setGoalHoldings`.
+- **Status page** (`/cards`): `components/money-board.tsx` with `components/card-face.tsx` (faces
+  coloured by `lib/card-colors.ts`); `/cards/[id]` is `components/card-detail.tsx` (outstanding via
+  `saveOutstanding`, quarterly lounges via `lib/card-lounges.ts` and `logQuarterVisit`, milestones
+  via `CardMilestones single`). `moneyStatus` also returns `bills`, `byCard` and `afterAll`.
 - **Cards:** `lib/money-status.ts` (`moneyStatus`, `billDueDate`) builds Debit from unpaid card
   bills and this month's EMIs; Credit is `settings.bank_balance` (`loadBank`, `saveBankBalance` in
   `lib/bank-actions.ts`) plus open `owed_to_me` items. Typed items live in `runway_items`

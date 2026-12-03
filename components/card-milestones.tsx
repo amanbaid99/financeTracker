@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { useDayRefresh } from "@/components/use-day-refresh";
-import { cardFace } from "@/lib/card-face";
+import { cardColor, cardFaceStyle } from "@/lib/card-colors";
 import {
   cardsForMilestones,
   headlineMilestone,
@@ -307,7 +307,6 @@ function MilestoneSheet({
   );
 }
 
-
 type SheetState =
   | { kind: "card"; card: Card }
   | { kind: "milestone"; cardId: string; milestone: MilestoneState | null }
@@ -315,15 +314,27 @@ type SheetState =
   | null;
 
 /** Past statements, newest first, to fix a typo. */
-function Statements({ card, onEdit }: { card: Card; onEdit: (b: Bill) => void }) {
-  const ordered = [...card.bills].sort((x, y) => y.month.localeCompare(x.month));
+function Statements({
+  card,
+  onEdit,
+}: {
+  card: Card;
+  onEdit: (b: Bill) => void;
+}) {
+  const ordered = [...card.bills].sort((x, y) =>
+    y.month.localeCompare(x.month),
+  );
   if (!ordered.length) return null;
   return (
     <details className="group border-t py-1">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-medium text-primary">
         Bills counted ({ordered.length})
-        <span className="text-xs text-muted-foreground group-open:hidden">Show</span>
-        <span className="hidden text-xs text-muted-foreground group-open:inline">Hide</span>
+        <span className="text-xs text-muted-foreground group-open:hidden">
+          Show
+        </span>
+        <span className="hidden text-xs text-muted-foreground group-open:inline">
+          Hide
+        </span>
       </summary>
       <ul className="divide-y pb-2">
         {ordered.map((b) => (
@@ -336,7 +347,9 @@ function Statements({ card, onEdit }: { card: Card; onEdit: (b: Bill) => void })
             >
               <span>
                 {monthLabel(b.month)}
-                {!b.paid && <span className="ml-2 text-xs text-warning">Unpaid</span>}
+                {!b.paid && (
+                  <span className="ml-2 text-xs text-warning">Unpaid</span>
+                )}
               </span>
               <span className="tabular font-medium">{formatINR(b.amount)}</span>
             </button>
@@ -352,31 +365,108 @@ function Statements({ card, onEdit }: { card: Card; onEdit: (b: Bill) => void })
  * milestone with what's left, the pace and a bar. Spend comes from the bills
  * logged on the Cards page.
  */
-export function CardMilestones({ cards, today }: { cards: Card[]; today: string }) {
+export function CardMilestones({
+  cards,
+  today,
+  single = false,
+}: {
+  cards: Card[];
+  today: string;
+  /** On a card's own page: just its milestone list, no page header or face. */
+  single?: boolean;
+}) {
   useDayRefresh(today);
   const [sheet, setSheet] = useState<SheetState>(null);
   const close = useCallback(() => setSheet(null), []);
   const ordered = cardsForMilestones(cards, today);
-  const all = ordered.flatMap((c) => c.milestones.map((m) => milestoneState(m, today, c)));
+  const all = ordered.flatMap((c) =>
+    c.milestones.map((m) => milestoneState(m, today, c)),
+  );
   const reached = all.filter((s) => s.status === "achieved").length;
+
+  const colorIndex = (c: Card) => cards.findIndex((x) => x.id === c.id);
+  if (single) {
+    const c = cards[0];
+    const states = c.milestones
+      .map((m) => milestoneState(m, today, c))
+      .sort(
+        (a, b) =>
+          Number(a.status === "achieved") - Number(b.status === "achieved"),
+      );
+    return (
+      <section aria-labelledby="ms-title" className="space-y-2">
+        <h2 id="ms-title" className="px-1 text-lg font-semibold">
+          Milestones
+        </h2>
+        <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
+          {states.length > 0 && (
+            <ul className="divide-y">
+              {states.map((st) => (
+                <MilestoneRow
+                  key={st.id}
+                  s={st}
+                  noCardYear={!c.yearStart}
+                  emi={c.emiPerBill}
+                  showDetails
+                  onEdit={() =>
+                    setSheet({ kind: "milestone", cardId: c.id, milestone: st })
+                  }
+                />
+              ))}
+            </ul>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={cn("min-h-11 w-full", states.length > 0 && "border-t")}
+            aria-label={`Add a ${c.label} milestone`}
+            onClick={() =>
+              setSheet({ kind: "milestone", cardId: c.id, milestone: null })
+            }
+          >
+            <Plus className="size-4" aria-hidden />
+            Add a milestone
+          </Button>
+        </div>
+        {sheet?.kind === "milestone" && (
+          <MilestoneSheet
+            cardId={sheet.cardId}
+            milestone={sheet.milestone}
+            onClose={close}
+          />
+        )}
+      </section>
+    );
+  }
 
   return (
     <div className="space-y-5">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Card milestones</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Card milestones
+        </h1>
         <p className="text-sm text-muted-foreground">
-          Counted from the bills you add on Cards.
+          Counted from the bills you add on Status.
         </p>
       </header>
 
       {all.length > 0 && (
-        <section aria-label="Milestones reached" className="hero-card rounded-[28px] p-5">
+        <section
+          aria-label="Milestones reached"
+          className="hero-card rounded-[28px] p-5"
+        >
           <p className="text-sm text-hero-muted">Reached</p>
           <p className="tabular mt-1 text-[2.5rem] font-semibold leading-none tracking-tight">
             {reached}
-            <span className="ml-2 text-lg font-medium text-hero-muted">of {all.length}</span>
+            <span className="ml-2 text-lg font-medium text-hero-muted">
+              of {all.length}
+            </span>
           </p>
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-hero-chip" aria-hidden>
+          <div
+            className="mt-4 h-2 overflow-hidden rounded-full bg-hero-chip"
+            aria-hidden
+          >
             <div
               className="h-full rounded-full bg-hero-accent"
               style={{ width: `${Math.max(2, (reached / all.length) * 100)}%` }}
@@ -387,25 +477,34 @@ export function CardMilestones({ cards, today }: { cards: Card[]; today: string 
 
       {ordered.length === 0 && (
         <p className="rounded-3xl border bg-card p-6 text-center text-sm text-muted-foreground">
-          Add a card on the Cards page first.
+          Add a card on Status first.
         </p>
       )}
 
       {ordered.map((c) => {
         const states = c.milestones
           .map((m) => milestoneState(m, today, c))
-          .sort((a, b) => Number(a.status === "achieved") - Number(b.status === "achieved"));
+          .sort(
+            (a, b) =>
+              Number(a.status === "achieved") - Number(b.status === "achieved"),
+          );
         const next = headlineMilestone(states);
-        const done = states.length > 0 && states.every((s) => s.status === "achieved");
+        const done =
+          states.length > 0 && states.every((s) => s.status === "achieved");
         return (
           <article
             key={c.id}
             aria-label={`${c.label} milestones`}
             className="surface-card overflow-hidden rounded-3xl border border-border/60 bg-card"
           >
-            <div className={cn("space-y-3 p-4", cardFace(c.label))}>
+            <div
+              className="space-y-3 p-4 text-white"
+              style={cardFaceStyle(cardColor(c.color, colorIndex(c)))}
+            >
               <div className="flex items-start justify-between gap-2">
-                <h2 className="min-w-0 break-words text-lg font-semibold leading-snug">{c.label}</h2>
+                <h2 className="min-w-0 break-words text-lg font-semibold leading-snug">
+                  {c.label}
+                </h2>
                 <button
                   type="button"
                   aria-label={`Edit ${c.label}`}
@@ -418,13 +517,19 @@ export function CardMilestones({ cards, today }: { cards: Card[]; today: string 
               {done ? (
                 <p className="flex items-center gap-1.5 text-sm font-medium">
                   <Check className="size-4" strokeWidth={2.5} aria-hidden />
-                  {states.length === 1 ? "Milestone reached" : `All ${states.length} reached`}
+                  {states.length === 1
+                    ? "Milestone reached"
+                    : `All ${states.length} reached`}
                 </p>
               ) : next ? (
                 <div className="space-y-1.5">
                   <p className="flex items-baseline justify-between gap-2 text-sm">
-                    <span className="min-w-0 truncate opacity-80">Next: {milestoneLabel(next)}</span>
-                    <span className="tabular font-semibold">{Math.round(next.progress * 100)}%</span>
+                    <span className="min-w-0 truncate opacity-80">
+                      Next: {milestoneLabel(next)}
+                    </span>
+                    <span className="tabular font-semibold">
+                      {Math.round(next.progress * 100)}%
+                    </span>
                   </p>
                   <span className="block h-1.5 overflow-hidden rounded-full bg-current/20">
                     <span
@@ -447,7 +552,13 @@ export function CardMilestones({ cards, today }: { cards: Card[]; today: string 
                       noCardYear={!c.yearStart}
                       emi={c.emiPerBill}
                       showDetails
-                      onEdit={() => setSheet({ kind: "milestone", cardId: c.id, milestone: st })}
+                      onEdit={() =>
+                        setSheet({
+                          kind: "milestone",
+                          cardId: c.id,
+                          milestone: st,
+                        })
+                      }
                     />
                   ))}
                 </ul>
@@ -456,27 +567,49 @@ export function CardMilestones({ cards, today }: { cards: Card[]; today: string 
                 type="button"
                 variant="ghost"
                 size="sm"
-                className={cn("min-h-11 w-full", states.length > 0 && "border-t")}
+                className={cn(
+                  "min-h-11 w-full",
+                  states.length > 0 && "border-t",
+                )}
                 aria-label={`Add a ${c.label} milestone`}
-                onClick={() => setSheet({ kind: "milestone", cardId: c.id, milestone: null })}
+                onClick={() =>
+                  setSheet({ kind: "milestone", cardId: c.id, milestone: null })
+                }
               >
                 <Plus className="size-4" aria-hidden />
                 Add a milestone
               </Button>
-              <Statements card={c} onEdit={(b) => setSheet({ kind: "bill", card: c, bill: b })} />
+              <Statements
+                card={c}
+                onEdit={(b) => setSheet({ kind: "bill", card: c, bill: b })}
+              />
             </div>
           </article>
         );
       })}
 
       {sheet?.kind === "card" && (
-        <SimpleCardSheet card={sheet.card} onClose={close} onSaved={() => {}} />
+        <SimpleCardSheet
+          card={sheet.card}
+          index={colorIndex(sheet.card)}
+          onClose={close}
+          onSaved={() => {}}
+        />
       )}
       {sheet?.kind === "milestone" && (
-        <MilestoneSheet cardId={sheet.cardId} milestone={sheet.milestone} onClose={close} />
+        <MilestoneSheet
+          cardId={sheet.cardId}
+          milestone={sheet.milestone}
+          onClose={close}
+        />
       )}
       {sheet?.kind === "bill" && (
-        <BillSheet card={sheet.card} bill={sheet.bill} today={today} onClose={close} />
+        <BillSheet
+          card={sheet.card}
+          bill={sheet.bill}
+          today={today}
+          onClose={close}
+        />
       )}
     </div>
   );

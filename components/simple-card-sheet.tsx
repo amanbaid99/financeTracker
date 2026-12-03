@@ -8,13 +8,23 @@ import { Button } from "@/components/ui/button";
 import { MoneyInput } from "@/components/money-input";
 import { saveCard, deleteCard } from "@/lib/cards-actions";
 import type { Card } from "@/lib/cards";
+import {
+  CARD_COLOR_KEYS,
+  cardColor,
+  cardFaceStyle,
+  type CardColor,
+} from "@/lib/card-colors";
+import { cn } from "@/lib/utils";
 
 export function SimpleCardSheet({
   card,
+  index = 0,
   onClose,
   onSaved,
 }: {
   card: Card | null;
+  /** The card's place in your list, for its colour until you pick one. */
+  index?: number;
   onClose: () => void;
   onSaved: (id?: string) => void;
 }) {
@@ -24,6 +34,10 @@ export function SimpleCardSheet({
   const [year, setYear] = useState(card?.yearStart ?? "");
   const [day, setDay] = useState(card?.statementDay?.toString() ?? "");
   const [due, setDue] = useState(card?.dueDay?.toString() ?? "");
+  const [color, setColor] = useState<CardColor>(cardColor(card?.color, index));
+  const [lounges, setLounges] = useState(
+    card?.loungesPerQuarter?.toString() ?? "",
+  );
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   function save() {
@@ -37,6 +51,8 @@ export function SimpleCardSheet({
           yearStart: year || null,
           statementDay: day ? Number(day) : null,
           dueDay: due ? Number(due) : null,
+          color,
+          loungesPerQuarter: lounges ? Number(lounges) : null,
           rewards: card?.rewards ?? null,
           benefits: card?.benefits ?? [],
         });
@@ -64,7 +80,11 @@ export function SimpleCardSheet({
           />
         </Field>
         <Field label="Annual fee">
-          <MoneyInput aria-label="Annual fee" value={fee} onChange={(v) => setFee(v ?? 0)} />
+          <MoneyInput
+            aria-label="Annual fee"
+            value={fee}
+            onChange={(v) => setFee(v ?? 0)}
+          />
         </Field>
         <Field
           label="Card year starts"
@@ -103,6 +123,45 @@ export function SimpleCardSheet({
             />
           </Field>
         </div>
+        <Field
+          label="Free lounge visits a quarter"
+          hint="Leave blank if the card has none. Only what you type here counts."
+        >
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={99}
+            aria-label="Free lounge visits a quarter"
+            placeholder="e.g. 2"
+            value={lounges}
+            onChange={(e) => setLounges(e.target.value)}
+          />
+        </Field>
+        <div className="space-y-2">
+          <p className="text-sm font-medium">Card colour</p>
+          <div
+            className="flex flex-wrap gap-2"
+            role="radiogroup"
+            aria-label="Card colour"
+          >
+            {CARD_COLOR_KEYS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={color === c}
+                aria-label={c}
+                onClick={() => setColor(c)}
+                style={cardFaceStyle(c)}
+                className={cn(
+                  "size-11 rounded-full ring-offset-2 ring-offset-background",
+                  color === c && "ring-2 ring-primary",
+                )}
+              />
+            ))}
+          </div>
+        </div>
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}
@@ -122,11 +181,7 @@ export function SimpleCardSheet({
             variant="ghost"
             className="w-full text-danger"
             onClick={() => {
-              if (
-                !confirm(
-                  "Delete this card with its bills and milestones?",
-                )
-              )
+              if (!confirm("Delete this card with its bills and milestones?"))
                 return;
               start(async () => {
                 try {
@@ -135,8 +190,9 @@ export function SimpleCardSheet({
                     setError(r.error ?? "Couldn't delete card.");
                     return;
                   }
-                  router.refresh();
                   onClose();
+                  router.replace("/cards");
+                  router.refresh();
                 } catch {
                   setError("Couldn't delete. Try again.");
                 }

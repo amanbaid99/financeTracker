@@ -43,6 +43,13 @@ export interface Bill {
 export interface Card {
   featureDetails?: CardBenefits | null;
   loungeVisits?: LoungeVisit[];
+  /** Face colour you picked (CARD_COLORS key). */
+  color?: string | null;
+  /** Total outstanding you typed, and when; null when not added. */
+  outstanding?: number | null;
+  outstandingOn?: string | null;
+  /** Free lounge visits a quarter, as you typed it. */
+  loungesPerQuarter?: number | null;
   id: string;
   label: string;
   annualFee: number | null;

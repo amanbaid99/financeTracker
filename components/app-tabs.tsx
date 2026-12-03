@@ -15,7 +15,7 @@ const clientSnapshot = () => true;
 const serverSnapshot = () => false;
 
 const TABS = [
-  { href: "/cards", label: "Cards", icon: CreditCard, match: ["/cards"] },
+  { href: "/cards", label: "Status", icon: CreditCard, match: ["/cards"] },
   {
     href: "/goals",
     label: "Goals",

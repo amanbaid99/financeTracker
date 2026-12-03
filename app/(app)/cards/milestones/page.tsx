@@ -11,7 +11,7 @@ export default async function MilestonesPage() {
   const withEmis = cards.map((c) => ({ ...c, emiPerBill: cardEmis(loans, c.id, today) }));
   return (
     <main className="space-y-4">
-      <BackLink fallback="/cards" label="Cards" />
+      <BackLink fallback="/cards" label="Status" />
       <CardMilestones cards={withEmis} today={today} />
     </main>
   );

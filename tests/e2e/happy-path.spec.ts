@@ -803,27 +803,25 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await service.from("allowed_emails").delete().eq("email", friend);
   }
 
-  // Cards, the first page: Status, Debit, Credit and your cards.
-  await tab("Cards").click();
+  // Status, the first page: card bills, Debit, Credit and your cards.
+  await tab("Status").click();
   await expect(
-    page.getByRole("heading", { name: "Cards", exact: true }),
+    page.getByRole("heading", { name: "Status", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("Add your cards with their bill and due days."),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Add a card" }).click();
+  await page.getByRole("button", { name: "Add a card", exact: true }).click();
   await page.getByLabel("Card name").fill("Regalia Gold");
   await page.getByLabel("Annual fee").fill("2500");
   await page.getByLabel("Card year starts").fill("2026-04-10");
   await page.getByLabel("Bill day").fill("20");
   await page.getByLabel("Due day").fill("8");
-  await expect(
-    page.getByRole("button", { name: "Add lounge allowance" }),
-  ).toHaveCount(0);
+  await page.getByRole("radio", { name: "teal" }).click();
   await page.getByRole("button", { name: "Save card", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Edit Regalia Gold" }),
-  ).toContainText("Bill on 20th · Due on 8th");
+  const face = page.getByRole("link", { name: "Open Regalia Gold" });
+  await expect(face).toContainText("Bill on 20th · Due on 8th");
+  await expect(face).toContainText("No bill to pay");
   // The bank balance is the Credit side, outside net worth.
   const credit = page.getByRole("region", { name: "Credit" });
   await expect(credit).toContainText("Not added yet");
@@ -833,7 +831,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(credit).toContainText("₹72,810");
   // A new bill is unpaid: it shows under Debit with its due date worked out
   // from the card's days, and Status is the bank minus everything to pay.
-  await page.getByRole("button", { name: "Add a Regalia Gold bill" }).click();
+  await page.getByRole("button", { name: "Add a card bill" }).click();
   await page.getByLabel("Statement month").fill("2026-09");
   await expect(page.getByLabel("Due date")).toHaveValue("2026-10-08");
   await page.getByLabel("Bill amount").fill("100000");
@@ -853,7 +851,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const toPay = rupees(await statusCard.locator("dd").nth(1).innerText());
   expect(toPay).toBeGreaterThanOrEqual(100000);
   await expect(statusCard).toContainText(signedINR(72810 - toPay));
-  await expect(statusCard).toContainText("Short after paying everything below");
+  await expect(statusCard).toContainText("Short after paying");
+  // The big number is the card bills; the face shows its own bill.
+  await expect(statusCard).toContainText("Overdue, was due 8 Oct");
+  await expect(face).toContainText("₹1,00,000");
   // Marking it paid takes it off Debit; the bank stays as typed.
   await regalia
     .getByRole("button", { name: "Mark Regalia Gold bill paid" })
@@ -862,8 +863,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(regalia).toHaveCount(0);
   await expect(statusCard).toContainText(signedINR(72810 - (toPay - 100000)));
   await expect(credit).toContainText("₹72,810");
+  await expect(statusCard).toContainText("All paid");
   // Logging the same month again doesn't overwrite it.
-  await page.getByRole("button", { name: "Add a Regalia Gold bill" }).click();
+  await page.getByRole("button", { name: "Add a card bill" }).click();
   await page.getByLabel("Statement month").fill("2026-09");
   await page.getByLabel("Bill amount").fill("1");
   await page.getByRole("button", { name: "Add bill", exact: true }).click();
@@ -874,7 +876,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // Money a friend owes you adds to Credit; something else to pay adds to
   // Debit. Received or Paid only removes the line.
   const left = 72810 - (toPay - 100000);
-  await credit.getByRole("button", { name: "Add money you're owed" }).click();
+  await page.getByRole("button", { name: "Add money you're owed" }).click();
   await page.getByLabel("Who or what").fill("Friend");
   await page.getByLabel("Amount").fill("5000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -883,7 +885,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   );
   await expect(credit).toContainText("₹77,810");
   await expect(statusCard).toContainText(signedINR(left + 5000));
-  await debit.getByRole("button", { name: "Add something to pay" }).click();
+  await page.getByRole("button", { name: "Add something to pay" }).click();
   await page.getByLabel("What for").fill("Rent share");
   await page.getByLabel("Amount").fill("2000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -919,10 +921,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(feeBar).toHaveAttribute("aria-valuenow", "25");
   await expect(page.getByText("Counted from 1 bill")).toBeVisible();
   await expect(page.getByText("Bills counted (1)")).toBeVisible();
-  // No cheat sheet or lounges any more.
+  // No cheat sheet.
   await expect(page.getByText(/Which card to use|Visit log/)).toHaveCount(0);
-  await page.getByRole("link", { name: "Cards" }).first().click();
-  await page.getByRole("button", { name: "Add a Regalia Gold bill" }).click();
+  await page.getByRole("link", { name: "Status" }).first().click();
+  await page.getByRole("button", { name: "Add a card bill" }).click();
   await page.getByLabel("Statement month").fill("2026-10");
   await page.getByLabel("Bill amount").fill("300000");
   await page.getByRole("button", { name: "Add bill", exact: true }).click();
@@ -941,6 +943,51 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   expect(o, "/cards/milestones overflows at 375px").toBeLessThanOrEqual(0);
   await page.screenshot({
     path: "test-results/milestones-375.png",
+    fullPage: true,
+  });
+
+  // Each card has its own page: bills, outstanding, lounges, milestones.
+  await page.getByRole("link", { name: "Status" }).first().click();
+  await page.getByRole("link", { name: "Open Regalia Gold" }).click();
+  await expect(
+    page.getByRole("list", { name: "Bill history" }).getByRole("listitem"),
+  ).toHaveCount(2);
+  await expect(
+    page.getByText("Add how many free visits you get a quarter"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Edit card", exact: true }).click();
+  await page.getByLabel("Free lounge visits a quarter").fill("2");
+  await page.getByRole("button", { name: "Save card", exact: true }).click();
+  await expect(page.getByText("2 of 2 left")).toBeVisible();
+  await page.getByRole("button", { name: "Log a visit" }).click();
+  await page.getByRole("button", { name: "Save visit" }).click();
+  await expect(page.getByText("1 of 2 left")).toBeVisible();
+  await page.getByRole("button", { name: "Outstanding", exact: true }).click();
+  await page
+    .getByLabel("Outstanding today, billed and unbilled")
+    .fill("350000");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Edit total outstanding" }),
+  ).toContainText("₹3,50,000");
+  await expect(
+    page.getByRole("button", { name: "Add a Regalia Gold milestone" }),
+  ).toBeVisible();
+  o = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(o, "card page overflows at 375px").toBeLessThanOrEqual(0);
+  await page.screenshot({ path: "test-results/card-375.png", fullPage: true });
+  // Status counts the outstanding in "After all card dues".
+  await page.getByRole("link", { name: "Status" }).first().click();
+  await expect(page.getByRole("region", { name: "Status" })).toContainText(
+    "After all card dues",
+  );
+  await expect(
+    page.getByRole("link", { name: "Open Regalia Gold" }),
+  ).toContainText("Outstanding ₹3,50,000");
+  await page.screenshot({
+    path: "test-results/status-375.png",
     fullPage: true,
   });
 

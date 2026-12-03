@@ -88,3 +88,50 @@ describe("money status", () => {
     expect(s.status).toBe(79810 - 15000);
   });
 });
+
+describe("card bills and outstanding", () => {
+  const card = (id: string, extra: Partial<Card>): Card => ({
+    id,
+    label: id,
+    annualFee: null,
+    yearStart: null,
+    rewards: null,
+    benefits: [],
+    bestFor: [],
+    milestones: [],
+    bills: [],
+    statementDay: 20,
+    dueDay: 8,
+    ...extra,
+  });
+  const bill = (id: string, month: string, amount: number, paid = false) => ({
+    id,
+    month,
+    amount,
+    dueDate: null,
+    paid,
+    note: null,
+  });
+  it("totals unpaid bills for the big number, and uses outstanding for After all card dues", () => {
+    const s = moneyStatus({
+      cards: [
+        card("a", { bills: [bill("b1", "2026-11-01", 40000)], outstanding: 55000, outstandingOn: "2026-12-03" }),
+        card("b", { bills: [bill("b2", "2026-11-01", 10000), bill("b3", "2026-10-01", 5000, true)] }),
+      ],
+      loans: [],
+      bank: 100000,
+      items: [{ id: "i", kind: "to_pay", label: "Rent", amount: 2000, due: null }],
+      today: "2026-12-03",
+    });
+    expect(s.bills).toEqual({ total: 50000, count: 2, nextDue: "2026-12-08", late: false });
+    expect(s.byCard.a).toEqual({ unpaid: 40000, nextDue: "2026-12-08" });
+    expect(s.status).toBe(100000 - 52000);
+    // Card a counts its outstanding (55000), card b its unpaid bill.
+    expect(s.afterAll).toBe(100000 - 55000 - 10000 - 2000);
+  });
+  it("leaves After all card dues out until an outstanding is typed", () => {
+    const s = moneyStatus({ cards: [card("a", {})], loans: [], bank: 1000, today: "2026-12-03" });
+    expect(s.afterAll).toBeNull();
+    expect(s.bills.total).toBe(0);
+  });
+});

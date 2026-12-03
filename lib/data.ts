@@ -368,12 +368,20 @@ export const loadCards = cache(
   async (): Promise<{ cards: Card[]; today: string }> => {
     const [snap, {supabase, user}] = await Promise.all([loadSnapshot(), requireUser()]);
     const [features, visits] = await Promise.all([
-      supabase.from("credit_cards").select("id,feature_details,due_day").eq("user_id",user.id),
+      supabase.from("credit_cards").select("id,feature_details,due_day,color,outstanding,outstanding_on,lounges_per_quarter").eq("user_id",user.id)
+        // Before the card face migration reaches the hosted database.
+        .then(async (r) => r.error?.code === "42703"
+          ? await supabase.from("credit_cards").select("id,feature_details,due_day").eq("user_id",user.id)
+          : r),
       supabase.from("card_lounge_visits").select("id,card_id,rule_id,visited_on,visits").eq("user_id",user.id).order("visited_on",{ascending:false}),
     ]);
     const featureRows = check(features);
     const details = new Map(featureRows.map(c=>[c.id, readCardBenefits(c.feature_details)]));
     const dueDays = new Map(featureRows.map(c=>[c.id, c.due_day]));
+    const extra = new Map(featureRows.map(c=>{
+      const r = c as typeof c & { color?: string|null; outstanding?: number; outstanding_on?: string|null; lounges_per_quarter?: number|null };
+      return [c.id, { color: r.color ?? null, outstanding: r.outstanding_on ? r.outstanding ?? 0 : null, outstandingOn: r.outstanding_on ?? null, loungesPerQuarter: r.lounges_per_quarter ?? null }];
+    }));
     const logs = check(visits);
     const cards = { data: snap.cards, error: null };
     const milestones = { data: snap.card_milestones, error: null };
@@ -390,6 +398,7 @@ export const loadCards = cache(
         annualFee: c.annual_fee,
         statementDay: c.statement_day,
         dueDay: dueDays.get(c.id) ?? null,
+        ...(extra.get(c.id) ?? {}),
         yearStart: c.year_start,
         rewards: c.rewards,
         benefits: c.benefits ?? [],

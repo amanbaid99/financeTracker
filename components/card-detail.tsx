@@ -1,0 +1,404 @@
+"use client";
+
+import { Armchair, Plus, Receipt, Wallet } from "lucide-react";
+import { useState } from "react";
+import { BillSheet, monthLabel, useRun } from "@/components/bill-sheet";
+import { CardFace, cardDays } from "@/components/card-face";
+import { CardMilestones } from "@/components/card-milestones";
+import { Field } from "@/components/forms/field";
+import { MoneyInput } from "@/components/money-input";
+import { Sheet } from "@/components/sheet";
+import { SimpleCardSheet } from "@/components/simple-card-sheet";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useDayRefresh } from "@/components/use-day-refresh";
+import { loungesLeft } from "@/lib/card-lounges";
+import type { Bill, Card } from "@/lib/cards";
+import {
+  deleteLoungeVisit,
+  logQuarterVisit,
+  saveOutstanding,
+} from "@/lib/cards-actions";
+import { formatDate, formatINR } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+type SheetState =
+  | { kind: "card" }
+  | { kind: "bill"; bill: Bill | null }
+  | { kind: "outstanding" }
+  | { kind: "lounge" }
+  | null;
+
+/** A card's own page: face, outstanding, lounge visits, bills, milestones. */
+export function CardDetail({
+  card,
+  index,
+  unpaid,
+  due,
+  today,
+}: {
+  card: Card;
+  index: number;
+  unpaid: number;
+  due: string | null;
+  today: string;
+}) {
+  useDayRefresh(today);
+  const [sheet, setSheet] = useState<SheetState>(null);
+  const close = () => setSheet(null);
+  const lounge = loungesLeft(card, today);
+  const bills = [...card.bills].sort((a, b) => b.month.localeCompare(a.month));
+  const { run, pending } = useRun();
+
+  return (
+    <div className="space-y-5">
+      <h1 className="sr-only">{card.label}</h1>
+      <CardFace
+        card={card}
+        index={index}
+        unpaid={unpaid}
+        due={due}
+        today={today}
+        link={false}
+      />
+
+      <div className="grid grid-cols-3 gap-2">
+        <Button
+          variant="outline"
+          className="min-h-11"
+          onClick={() => setSheet({ kind: "card" })}
+        >
+          Edit card
+        </Button>
+        <Button
+          variant="outline"
+          className="min-h-11"
+          aria-label={`Add a ${card.label} bill`}
+          onClick={() => setSheet({ kind: "bill", bill: null })}
+        >
+          <Plus className="size-4" aria-hidden />
+          Bill
+        </Button>
+        <Button
+          variant="outline"
+          className="min-h-11"
+          onClick={() => setSheet({ kind: "outstanding" })}
+        >
+          Outstanding
+        </Button>
+      </div>
+
+      <section
+        aria-label="Card summary"
+        className="surface-card divide-y rounded-3xl border border-border/60 bg-card px-4"
+      >
+        <Line icon={Receipt} title="Bill and due days" value={cardDays(card)} />
+        <Line
+          icon={Wallet}
+          title="Total outstanding"
+          value={
+            card.outstanding != null
+              ? `${formatINR(card.outstanding)} · Updated ${formatDate(card.outstandingOn!)}`
+              : "Not added. Copy it from your card app when you want."
+          }
+          onClick={() => setSheet({ kind: "outstanding" })}
+        />
+        {card.annualFee ? (
+          <Line
+            icon={Receipt}
+            title="Annual fee"
+            value={formatINR(card.annualFee)}
+          />
+        ) : null}
+      </section>
+
+      <section aria-labelledby="lounge-title" className="space-y-2">
+        <h2 id="lounge-title" className="px-1 text-lg font-semibold">
+          Lounge visits
+        </h2>
+        <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
+          {lounge.allowance === null ? (
+            <button
+              type="button"
+              onClick={() => setSheet({ kind: "card" })}
+              className="press flex min-h-11 w-full items-center gap-3 py-3 text-left text-sm text-muted-foreground"
+            >
+              <Armchair className="size-5 shrink-0" aria-hidden />
+              Add how many free visits you get a quarter, in Edit card.
+            </button>
+          ) : (
+            <>
+              <div className="flex items-center gap-3 py-3">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+                  <Armchair className="size-5" aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">
+                    {lounge.left} of {lounge.allowance} left
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    This quarter, {lounge.quarter.label}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => setSheet({ kind: "lounge" })}
+                >
+                  Log a visit
+                </Button>
+              </div>
+              {lounge.visits.length > 0 && (
+                <ul
+                  className="divide-y border-t"
+                  aria-label="Visits this quarter"
+                >
+                  {lounge.visits.map((v) => (
+                    <li
+                      key={v.id}
+                      className="flex items-center justify-between gap-3 py-2 text-sm"
+                    >
+                      <span>
+                        {formatDate(v.date)}
+                        {v.visits > 1 ? ` · ${v.visits} visits` : ""}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="min-h-11"
+                        disabled={pending}
+                        aria-label={`Remove visit on ${formatDate(v.date)}`}
+                        onClick={() => run(() => deleteLoungeVisit(v.id))}
+                      >
+                        Remove
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </div>
+      </section>
+
+      <section aria-labelledby="bills-title" className="space-y-2">
+        <h2 id="bills-title" className="px-1 text-lg font-semibold">
+          Bills
+        </h2>
+        <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
+          {bills.length === 0 ? (
+            <p className="py-4 text-sm text-muted-foreground">No bills yet.</p>
+          ) : (
+            <ul className="divide-y" aria-label="Bill history">
+              {bills.map((b) => (
+                <li key={b.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSheet({ kind: "bill", bill: b })}
+                    aria-label={`Edit ${monthLabel(b.month)} bill`}
+                    className="press flex min-h-11 w-full items-center justify-between gap-3 py-3 text-left"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium">
+                        {monthLabel(b.month)}
+                      </span>
+                      <span
+                        className={cn(
+                          "block text-xs",
+                          b.paid
+                            ? "text-muted-foreground"
+                            : "font-medium text-warning",
+                        )}
+                      >
+                        {b.paid ? "Paid" : "Unpaid"}
+                      </span>
+                    </span>
+                    <span className="tabular shrink-0 text-sm font-semibold">
+                      {formatINR(b.amount)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      <CardMilestones cards={[card]} today={today} single />
+
+      {sheet?.kind === "card" && (
+        <SimpleCardSheet
+          card={card}
+          index={index}
+          onClose={close}
+          onSaved={() => {}}
+        />
+      )}
+      {sheet?.kind === "bill" && (
+        <BillSheet
+          card={card}
+          bill={sheet.bill}
+          today={today}
+          onClose={close}
+        />
+      )}
+      {sheet?.kind === "outstanding" && (
+        <OutstandingSheet card={card} onClose={close} />
+      )}
+      {sheet?.kind === "lounge" && (
+        <LoungeSheet card={card} today={today} onClose={close} />
+      )}
+    </div>
+  );
+}
+
+function Line({
+  icon: Icon,
+  title,
+  value,
+  onClick,
+}: {
+  icon: typeof Receipt;
+  title: string;
+  value: string;
+  onClick?: () => void;
+}) {
+  const inner = (
+    <>
+      <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs text-muted-foreground">{title}</span>
+        <span className="block break-words text-sm font-medium">{value}</span>
+      </span>
+    </>
+  );
+  return onClick ? (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`Edit ${title.toLowerCase()}`}
+      className="press flex min-h-11 w-full items-center gap-3 py-3 text-left"
+    >
+      {inner}
+    </button>
+  ) : (
+    <div className="flex min-h-11 items-center gap-3 py-3">{inner}</div>
+  );
+}
+
+function OutstandingSheet({
+  card,
+  onClose,
+}: {
+  card: Card;
+  onClose: () => void;
+}) {
+  const [amount, setAmount] = useState<number | null>(card.outstanding ?? null);
+  const { pending, run, errorText } = useRun(onClose);
+  return (
+    <Sheet title="Total outstanding" onClose={onClose}>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(() => saveOutstanding({ cardId: card.id, amount: amount ?? 0 }));
+        }}
+      >
+        <Field
+          label="Outstanding today, billed and unbilled"
+          htmlFor="o-amount"
+        >
+          <MoneyInput
+            id="o-amount"
+            value={amount}
+            onChange={setAmount}
+            required
+          />
+        </Field>
+        <p className="text-xs text-muted-foreground">
+          Copy it from your card app. Status uses it for &quot;After all card
+          dues&quot;. Not debt, so net worth doesn&apos;t change.
+        </p>
+        {errorText}
+        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+        {card.outstanding != null && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 w-full"
+            disabled={pending}
+            onClick={() =>
+              run(() => saveOutstanding({ cardId: card.id, amount: null }))
+            }
+          >
+            Clear outstanding
+          </Button>
+        )}
+      </form>
+    </Sheet>
+  );
+}
+
+function LoungeSheet({
+  card,
+  today,
+  onClose,
+}: {
+  card: Card;
+  today: string;
+  onClose: () => void;
+}) {
+  const [date, setDate] = useState(today);
+  const [visits, setVisits] = useState("1");
+  const { pending, run, errorText } = useRun(onClose);
+  return (
+    <Sheet title="Log a lounge visit" onClose={onClose}>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(() =>
+            logQuarterVisit({
+              cardId: card.id,
+              date,
+              visits: Number(visits) || 1,
+            }),
+          );
+        }}
+      >
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Date" htmlFor="v-date">
+            <Input
+              id="v-date"
+              type="date"
+              max={today}
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              required
+            />
+          </Field>
+          <Field label="Visits" htmlFor="v-count">
+            <Input
+              id="v-count"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={99}
+              value={visits}
+              onChange={(e) => setVisits(e.target.value)}
+              required
+            />
+          </Field>
+        </div>
+        {errorText}
+        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
+          {pending ? "Saving…" : "Save visit"}
+        </Button>
+      </form>
+    </Sheet>
+  );
+}
