@@ -214,8 +214,8 @@ export function MoneyBoard({
           />
           <QuickButton
             icon={HandCoins}
-            text="Owed to me"
-            label="Add money you're owed"
+            text="Credit"
+            label="Add to credit"
             onClick={() =>
               setSheet({ kind: "item", itemKind: "owed_to_me", item: null })
             }
@@ -340,7 +340,6 @@ export function MoneyBoard({
                         {formatINR(p.amount)}
                       </span>
                       <CreditPaymentButton
-                        text="Paid"
                         payment={
                           p.kind === "bill"
                             ? {
@@ -370,7 +369,8 @@ export function MoneyBoard({
           </div>
         </section>
 
-        {/* Credit: money in hand and money owed to you. */}
+        {/* Credit: the bank, plus anything else you count as yours (money
+            owed to you, a fund balance). Tap a row to update it. */}
         <section aria-labelledby="credit-title" className="space-y-2">
           <div className="flex items-baseline justify-between gap-2 px-1">
             <h2 id="credit-title" className="text-lg font-semibold">
@@ -379,38 +379,37 @@ export function MoneyBoard({
             <span className="text-xs text-muted-foreground">What you have</span>
           </div>
           <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
-            <div className="flex items-center gap-3 py-3">
+            <button
+              type="button"
+              className="press flex w-full items-center gap-3 py-3 text-left"
+              aria-label="Update bank balance"
+              onClick={() => setSheet({ kind: "bank" })}
+            >
               <RowIcon icon={Landmark} />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">Bank</p>
-                <p className="text-xs text-muted-foreground">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">Bank</span>
+                <span className="block text-xs text-muted-foreground">
                   {hasBank && bankOn
                     ? `Updated ${formatDate(bankOn)}`
                     : "Not added yet"}
-                </p>
-              </div>
+                </span>
+              </span>
               <span className="tabular shrink-0 text-sm font-semibold">
                 {formatINR(status.bank)}
               </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="min-h-11 shrink-0"
-                onClick={() => setSheet({ kind: "bank" })}
-              >
-                Update
-              </Button>
-            </div>
+              <ChevronRight
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-hidden
+              />
+            </button>
             {status.owed.length > 0 && (
-              <ul className="divide-y border-t" aria-label="Owed to you">
+              <ul className="divide-y border-t" aria-label="Other credit">
                 {status.owed.map((i) => (
-                  <li key={i.id} className="flex items-center gap-3 py-3">
-                    <RowIcon icon={HandCoins} />
+                  <li key={i.id}>
                     <button
                       type="button"
-                      className="press min-w-0 flex-1 text-left"
-                      aria-label={`Edit ${i.label}`}
+                      className="press flex w-full items-center gap-3 py-3 text-left"
+                      aria-label={`Update ${i.label}`}
                       onClick={() =>
                         setSheet({
                           kind: "item",
@@ -419,26 +418,25 @@ export function MoneyBoard({
                         })
                       }
                     >
-                      <span className="block break-words text-sm font-medium">
-                        {i.label}
+                      <RowIcon icon={HandCoins} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words text-sm font-medium">
+                          {i.label}
+                        </span>
+                        {i.due && (
+                          <span className="block text-xs text-muted-foreground">
+                            Expected {shortDate(i.due)}
+                          </span>
+                        )}
                       </span>
-                      <span className="block text-xs text-muted-foreground">
-                        Owed to you
-                        {i.due ? ` · Expected ${shortDate(i.due)}` : ""}
+                      <span className="tabular shrink-0 text-sm font-semibold">
+                        {formatINR(i.amount)}
                       </span>
+                      <ChevronRight
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden
+                      />
                     </button>
-                    <span className="tabular shrink-0 text-sm font-semibold">
-                      {formatINR(i.amount)}
-                    </span>
-                    <CreditPaymentButton
-                      text="Got it"
-                      payment={{
-                        kind: "item",
-                        id: i.id,
-                        label: i.label,
-                        received: true,
-                      }}
-                    />
                   </li>
                 ))}
               </ul>
@@ -632,9 +630,9 @@ function ItemSheet({
     <Sheet
       title={
         item
-          ? `Edit ${item.label}`
+          ? `Update ${item.label}`
           : owed
-            ? "Money you're owed"
+            ? "Add to credit"
             : "Something to pay"
       }
       onClose={onClose}
@@ -654,13 +652,15 @@ function ItemSheet({
           );
         }}
       >
-        <Field label={owed ? "Who or what" : "What for"} htmlFor="i-label">
+        <Field label={owed ? "What is it" : "What for"} htmlFor="i-label">
           <Input
             id="i-label"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             maxLength={60}
-            placeholder={owed ? "e.g. Friend, refund" : "e.g. Rent share"}
+            placeholder={
+              owed ? "e.g. Liquid fund, friend owes me" : "e.g. Rent share"
+            }
             required
           />
         </Field>
@@ -687,7 +687,7 @@ function ItemSheet({
         </div>
         <p className="text-xs text-muted-foreground">
           {owed
-            ? "Counts under Credit until you tap Got it. Your bank balance isn't changed."
+            ? "Counts under Credit. Tap it to change the amount, or remove it when it's gone. Your bank balance isn't changed."
             : "Counts under Debit until you mark it paid. Your bank balance isn't changed."}
         </p>
         {errorText}
@@ -707,7 +707,7 @@ function ItemSheet({
                 : setConfirmDelete(true)
             }
           >
-            {confirmDelete ? "Tap again to delete" : "Delete"}
+            {confirmDelete ? "Tap again to remove" : owed ? "Remove" : "Delete"}
           </Button>
         )}
       </form>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { setBillPaid } from "@/lib/cards-actions";
 import { markEmiPaid, undoEmiPaid } from "@/lib/loans-actions";
 import { setMoneyItemDone } from "@/lib/money-item-actions";
-import { Button } from "@/components/ui/button";
+import { Check } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { todayIST } from "@/lib/dates";
 import { monthYear } from "@/lib/goal-summary";
@@ -83,13 +83,8 @@ export function CreditPaymentProvider({
   );
 }
 
-export function CreditPaymentButton({
-  payment,
-  text = "Mark paid",
-}: {
-  payment: Payment;
-  text?: string;
-}) {
+/** A small round tick: tap to mark a bill, EMI or item paid. */
+export function CreditPaymentButton({ payment }: { payment: Payment }) {
   const ctx = useContext(PaymentContext);
   if (!ctx) throw new Error("Credit payments need their provider");
   // An EMI can be marked paid from the 1st of the month it's due.
@@ -100,16 +95,17 @@ export function CreditPaymentButton({
       </span>
     );
   return (
-    <Button
+    <button
       type="button"
-      size="sm"
-      variant="outline"
-      className="relative z-10 min-h-11 shrink-0"
+      className="press group relative z-10 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-50"
       disabled={ctx.pending}
       aria-label={`Mark ${payment.label} ${payment.kind === "item" && payment.received ? "received" : "paid"}`}
+      title="Mark paid"
       onClick={() => ctx.pay(payment)}
     >
-      {ctx.pending ? "Saving…" : text}
-    </Button>
+      <span className="inline-flex size-7 items-center justify-center rounded-full border-2 border-border text-muted-foreground/50 transition-colors group-hover:border-primary group-hover:text-primary group-active:border-primary group-active:bg-primary group-active:text-primary-foreground">
+        <Check className="size-4" strokeWidth={3} aria-hidden />
+      </span>
+    </button>
   );
 }

@@ -41,8 +41,9 @@ to `/cards`).
   hand. Status is bank minus Debit.
 - Marking a bill or EMI paid only takes it off Debit. The bank balance is never changed for you.
 - Card bills are not debt and the bank balance is not an asset: neither touches net worth.
-- Credit also holds money owed to you (a friend, a refund) and Debit anything else to pay, typed by
-  hand. Received or Paid only removes the line, like bills; the bank balance stays as typed.
+- Credit also holds anything else you count as yours (money a friend owes you, a fund balance) and
+  Debit anything else to pay, typed by hand. Credit lines have no "received" step: tap one to
+  update its amount or remove it. Paid only removes a Debit line. The bank balance stays as typed.
 - Bills are unpaid when added and carry a due date (worked out from the card's bill and due days).
   This supersedes "statements are logged for milestones only". Every bill, paid or not, counts
   toward milestones.

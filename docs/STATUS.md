@@ -1,5 +1,14 @@
 # Status
 
+## Credit and Debit rows: lighter controls, 3 Dec 2026
+
+- "Owed to me" is now a generic **Credit** entry (quick action "Credit", sheet "Add to credit",
+  field "What is it"), so it can hold a fund balance as well as money owed to you.
+- Credit rows (Bank and the rest) are tappable with a small chevron instead of an Update button.
+  The "Got it" button is gone: tap a line to change its amount, or Remove it in the sheet.
+- Debit's Paid button is now a small round tick (`CreditPaymentButton`), same labels for screen
+  readers and the same Undo toast.
+
 ## Status card: clearer bottom half, 3 Dec 2026
 
 - Under the big card bills number, three rows instead of a 2x2 grid: You have, then After current

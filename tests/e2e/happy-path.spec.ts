@@ -825,7 +825,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // The bank balance is the Credit side, outside net worth.
   const credit = page.getByRole("region", { name: "Credit" });
   await expect(credit).toContainText("Not added yet");
-  await credit.getByRole("button", { name: "Update", exact: true }).click();
+  await credit.getByRole("button", { name: "Update bank balance" }).click();
   await page.getByLabel("Amount in the bank").fill("72810");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(credit).toContainText("₹72,810");
@@ -878,16 +878,17 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByText("That month already has a bill. Edit it instead."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  // Money a friend owes you adds to Credit; something else to pay adds to
-  // Debit. Received or Paid only removes the line.
+  // Anything you count as yours (a friend owes you, a fund balance) adds to
+  // Credit and is updated or removed by tapping it; something else to pay
+  // adds to Debit and the tick removes the line.
   const left = 72810 - (toPay - 100000);
-  await page.getByRole("button", { name: "Add money you're owed" }).click();
-  await page.getByLabel("Who or what").fill("Friend");
+  await page.getByRole("button", { name: "Add to credit" }).click();
+  await page.getByLabel("What is it").fill("Friend");
   await page.getByLabel("Amount").fill("5000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(credit.getByRole("list", { name: "Owed to you" })).toContainText(
-    "₹5,000",
-  );
+  await expect(
+    credit.getByRole("list", { name: "Other credit" }),
+  ).toContainText("₹5,000");
   await expect(credit).toContainText("₹77,810");
   await expect(statusCard).toContainText(signedINR(left + 5000));
   await page.getByRole("button", { name: "Add something to pay" }).click();
@@ -899,9 +900,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(statusCard).toContainText(signedINR(left + 3000));
   await rent.getByRole("button", { name: "Mark Rent share paid" }).click();
   await expect(rent).toHaveCount(0);
-  await credit.getByRole("button", { name: "Mark Friend received" }).click();
-  await expect(page.getByText("Friend marked received.")).toBeVisible();
-  await expect(credit.getByRole("list", { name: "Owed to you" })).toHaveCount(
+  await credit.getByRole("button", { name: "Update Friend" }).click();
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Tap again to remove", exact: true })
+    .click();
+  await expect(credit.getByRole("list", { name: "Other credit" })).toHaveCount(
     0,
   );
   await expect(statusCard).toContainText(signedINR(left));
