@@ -9,11 +9,9 @@ import {
   Landmark,
   Plus,
   Receipt,
-  Target,
   type LucideIcon,
 } from "lucide-react";
 import { CardFace } from "@/components/card-face";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { BillSheet, useRun } from "@/components/bill-sheet";
 import {
@@ -58,19 +56,10 @@ type SheetState =
   | { kind: "item"; itemKind: MoneyItem["kind"]; item: MoneyItem | null }
   | null;
 
-export interface MilestoneSummary {
-  reached: number;
-  total: number;
-  /** The open milestone with the soonest end, as "HSBC: Fee waiver 64%". */
-  next: string | null;
-  /** That milestone's progress, 0 to 1. */
-  progress: number | null;
-}
-
 /**
  * The first page, like the owner's sheet: Status (bank minus what's to pay),
  * Debit (unpaid card bills and this month's EMIs), Credit (the bank), the
- * cards with their bill and due days, and a way into milestones. Card bills
+ * cards with their bill and due days. Milestones are on each card's page. Card bills
  * aren't debt and the bank isn't an asset: neither touches net worth.
  */
 export function MoneyBoard({
@@ -78,7 +67,6 @@ export function MoneyBoard({
   status,
   bankOn,
   hasBank,
-  milestones,
   today,
   action,
 }: {
@@ -86,7 +74,6 @@ export function MoneyBoard({
   status: MoneyStatus;
   bankOn: string | null;
   hasBank: boolean;
-  milestones: MilestoneSummary;
   today: string;
   action: string | null;
 }) {
@@ -447,42 +434,6 @@ export function MoneyBoard({
             </p>
           </div>
         </section>
-
-        {cards.length > 0 && (
-          <Link
-            href="/cards/milestones"
-            className="press surface-card flex items-center gap-3 rounded-3xl border border-border/60 bg-card p-4"
-          >
-            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
-              <Target className="size-5" aria-hidden />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">Card milestones</span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {milestones.total === 0
-                  ? "Track fee waivers and spend rewards"
-                  : `${milestones.reached} of ${milestones.total} reached${milestones.next ? ` · ${milestones.next}` : ""}`}
-              </span>
-              {milestones.progress !== null && (
-                <span
-                  className="mt-2 block h-1.5 overflow-hidden rounded-full bg-muted"
-                  aria-hidden
-                >
-                  <span
-                    className="block h-full rounded-full bg-primary"
-                    style={{
-                      width: `${Math.round(milestones.progress * 100)}%`,
-                    }}
-                  />
-                </span>
-              )}
-            </span>
-            <ChevronRight
-              className="size-5 shrink-0 text-muted-foreground"
-              aria-hidden
-            />
-          </Link>
-        )}
       </div>
 
       {sheet?.kind === "card" && (

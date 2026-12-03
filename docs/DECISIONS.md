@@ -47,7 +47,9 @@ to `/cards`).
 - Bills are unpaid when added and carry a due date (worked out from the card's bill and due days).
   This supersedes "statements are logged for milestones only". Every bill, paid or not, counts
   toward milestones.
-- Milestones moved to their own page, `/cards/milestones`. The cheat sheet (which card to use),
+- Milestones live on each card's own page (`/cards/[id]`). The all-cards `/cards/milestones` page
+  and its link on Status were removed on 3 Dec 2026 (the route redirects to `/cards`). The cheat
+  sheet (which card to use),
   lounge allowances and visit logs are removed from the app.
 
 ## One number for the emergency fund, 1 Dec 2026

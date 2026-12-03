@@ -1,5 +1,11 @@
 # Status
 
+## Status: no Card milestones link, 3 Dec 2026
+
+- The Card milestones link at the bottom of Status is gone: milestones are on each card's page.
+  The all-cards `/cards/milestones` page is removed and redirects to `/cards` (installed PWAs).
+  `MilestoneSummary` and its loader in `app/(app)/cards/page.tsx` went with it.
+
 ## Credit and Debit rows: lighter controls, 3 Dec 2026
 
 - "Owed to me" is now a generic **Credit** entry (quick action "Credit", sheet "Add to credit",

@@ -911,11 +911,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(statusCard).toContainText(signedINR(left));
   await page.screenshot({ path: "test-results/cards-375.png", fullPage: true });
 
-  // Milestones have their own page; paid and unpaid bills both count.
-  await page.getByRole("link", { name: /^Card milestones/ }).click();
+  // Milestones are on the card's own page; paid and unpaid bills both count.
+  // Status has no separate milestones link.
   await expect(
-    page.getByRole("heading", { name: "Card milestones", exact: true }),
-  ).toBeVisible();
+    page.getByRole("link", { name: /^Card milestones/ }),
+  ).toHaveCount(0);
+  await page.getByRole("link", { name: "Open Regalia Gold" }).click();
   await page
     .getByRole("button", { name: "Add a Regalia Gold milestone" })
     .click();
@@ -929,7 +930,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   });
   await expect(feeBar).toHaveAttribute("aria-valuenow", "25");
   await expect(page.getByText("Counted from 1 bill")).toBeVisible();
-  await expect(page.getByText("Bills counted (1)")).toBeVisible();
   // No cheat sheet.
   await expect(page.getByText(/Which card to use|Visit log/)).toHaveCount(0);
   await page.getByRole("link", { name: "Status" }).first().click();
@@ -937,19 +937,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByLabel("Statement month").fill("2026-10");
   await page.getByLabel("Bill amount").fill("300000");
   await page.getByRole("button", { name: "Add bill", exact: true }).click();
-  await expect(
-    page.getByRole("link", { name: /^Card milestones/ }),
-  ).toContainText("1 of 1 reached");
-  await page.getByRole("link", { name: /^Card milestones/ }).click();
+  await page.getByRole("link", { name: "Open Regalia Gold" }).click();
   await expect(feeBar).toHaveAttribute("aria-valuenow", "100");
   await expect(page.getByText(/^✓ Target of ₹[\d,]+ reached$/)).toBeVisible();
-  await expect(
-    page.getByText("Milestone reached", { exact: true }),
-  ).toBeVisible();
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
-  expect(o, "/cards/milestones overflows at 375px").toBeLessThanOrEqual(0);
+  expect(o, "milestones overflow at 375px").toBeLessThanOrEqual(0);
   await page.screenshot({
     path: "test-results/milestones-375.png",
     fullPage: true,

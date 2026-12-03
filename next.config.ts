@@ -19,7 +19,11 @@ const nextConfig: NextConfig = {
     ];
     return [
       { source: "/radar/:path*", destination: "/assets", permanent: false },
-      { source: "/assets/net-worth/:path*", destination: "/assets", permanent: false },
+      {
+        source: "/assets/net-worth/:path*",
+        destination: "/assets",
+        permanent: false,
+      },
       // 16 Nov 2026: Portfolio became Assets and Roadmap joined Your plan.
       // 17 Nov 2026: Liabilities was removed; loans live in goals, cards
       // are back at /cards and Covered till salary is under Goals.
@@ -35,16 +39,44 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       // 1 Dec 2026: Covered till salary, Help and What's new were removed.
-      ...["/liabilities/salary", "/goals/runway", "/goals/salary"].map(source=>({source,destination:"/goals/budget",permanent:false})),
-      ...["/help", "/whats-new"].map(source=>({source,destination:"/cards",permanent:false})),
+      ...["/liabilities/salary", "/goals/runway", "/goals/salary"].map(
+        (source) => ({
+          source,
+          destination: "/goals/budget",
+          permanent: false,
+        }),
+      ),
+      ...["/help", "/whats-new"].map((source) => ({
+        source,
+        destination: "/cards",
+        permanent: false,
+      })),
       // 3 Dec 2026: Home is off; Cards is the first page.
       { source: "/today", destination: "/cards", permanent: false },
+      // Milestones live on each card's own page now.
+      { source: "/cards/milestones", destination: "/cards", permanent: false },
       { source: "/liabilities", destination: "/goals", permanent: false },
-      ...["/goals/plan", "/goals/order", "/goals/roadmap"].map(source=>({source,destination:"/goals",permanent:false})),
+      ...["/goals/plan", "/goals/order", "/goals/roadmap"].map((source) => ({
+        source,
+        destination: "/goals",
+        permanent: false,
+      })),
       // Home returned on 18 Nov 2026 at /today.
       ...[...old, "/home", "/overview"].flatMap((p) => [
-        { source: p, destination: ["/home", "/overview", "/dashboard"].includes(p) ? "/cards" : "/goals", permanent: false },
-        { source: `${p}/:rest*`, destination: ["/home", "/overview", "/dashboard"].includes(p) ? "/cards" : "/goals", permanent: false },
+        {
+          source: p,
+          destination: ["/home", "/overview", "/dashboard"].includes(p)
+            ? "/cards"
+            : "/goals",
+          permanent: false,
+        },
+        {
+          source: `${p}/:rest*`,
+          destination: ["/home", "/overview", "/dashboard"].includes(p)
+            ? "/cards"
+            : "/goals",
+          permanent: false,
+        },
       ]),
     ];
   },

@@ -22,7 +22,7 @@ section wins.
   bills and this month's EMIs; Credit is `settings.bank_balance` (`loadBank`, `saveBankBalance` in
   `lib/bank-actions.ts`) plus open `owed_to_me` items. Typed items live in `runway_items`
   (`lib/money-item-actions.ts`); `to_pay` items join Debit. `components/money-board.tsx` is the page; `components/card-milestones.tsx`
-  is `/cards/milestones`; `components/bill-sheet.tsx` adds and edits bills for both.
+  shows each card's milestones on `/cards/[id]` (`/cards/milestones` redirects to `/cards`); `components/bill-sheet.tsx` adds and edits bills for both.
 - **One planner.** Every goal number comes from `trackGoal` in `lib/tracker.ts`.
   - `goalRequiredSip` (`lib/goal-required-sip.ts`) is Required a month: rounded up to ₹500, minus
     what employer-paid holdings put in.
@@ -254,7 +254,6 @@ The signed-in entry is `/today` (Home). It reads cached owner-scoped goals, card
 | `/assets`                   | Net worth tab: net worth today, what you owe (loans), what you own (total, allocation, holdings) |
 | `/assets/net-worth`         | Net worth, what you own and what you owe over time, by asset class and by loan |
 | `/cards` | The first page: Status, Debit (unpaid bills, EMIs this month), Credit (bank), your cards |
-| `/cards/milestones` | Card milestones, from every bill logged |
 | `/ask`                      | Private Q&A about your own numbers (AI, opt-in), linked from Settings  |
 | `/import`                   | CAS statement import with a review step                                |
 | `/settings`                 | Theme and accent, Ask, invites (admins), delete account                |
