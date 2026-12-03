@@ -1,5 +1,17 @@
 # Status
 
+## Card page: previous and next card, 3 Dec 2026
+
+Owner asked.
+
+- With two or more cards, each card page has round previous and next buttons beside Back, with
+  "2 of 3" between them (`components/card-switcher.tsx`). They wrap round at the ends.
+- Switching replaces the history entry, and `NavHistory` treats card to card as one screen, so
+  Back still goes to Status, not to the card before.
+
+Verification: lint, typecheck, unit and Python tests, full e2e pass, and a browser check with
+three cards (next, wrap both ways, no sideways scroll at 375px, Back returns to Status).
+
 ## Card spends from alert emails, 3 Dec 2026
 
 Owner asked.

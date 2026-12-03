@@ -39,6 +39,13 @@ const LABELS: [RegExp, string][] = [
 const labelFor = (path: string) =>
   LABELS.find(([re]) => re.test(path))?.[1] ?? "Back";
 
+const CARD_PAGE = /^\/cards\/[0-9a-f-]{36}$/;
+
+/** Same screen, or switching between cards (one step, not a new screen). */
+function sameScreen(a: string | undefined, b: string) {
+  return a === b || (!!a && CARD_PAGE.test(a) && CARD_PAGE.test(b));
+}
+
 /** Records each screen you visit. Mounted once in the app layout. */
 export function NavHistory() {
   const path = usePathname();
@@ -50,7 +57,7 @@ export function NavHistory() {
       const prev = stack.at(-2);
       // Going back pops the screen we left, instead of adding a loop.
       if (prev === here) stack.pop();
-      else if (stack.at(-1)?.split("?")[0] === path)
+      else if (sameScreen(stack.at(-1)?.split("?")[0], path))
         stack[stack.length - 1] = here;
       else stack.push(here);
       sessionStorage.setItem(KEY, JSON.stringify(stack.slice(-30)));
