@@ -96,6 +96,8 @@ export interface GoalLine {
 
 export interface TrackedGoal extends GoalInput {
   confirmedMapping?:boolean;
+  /** Who chose this goal's money: you (saved links), the app, or nobody yet. */
+  linkedBy?: "you" | "auto" | null;
   lines: GoalLine[];
   current: number;
   monthlySip: number;

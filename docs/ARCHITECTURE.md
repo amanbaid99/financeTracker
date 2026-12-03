@@ -10,6 +10,10 @@ section wins.
 - **Tabs:** Cards (the first page: Status, Debit, Credit, your cards), Goals, Net worth, Budget
   (with Your SIPs). Home is off: its page sits in the private `app/(app)/_home` folder and `/today`
   redirects to `/cards`. Ask is hidden and opened from Settings.
+- **Goals mapping:** `lib/goal-map.ts` (`mapGoals`) runs in `readGoals`: saved `goal_allocations`
+  are the owner's links (`linkedBy: "you"`), and goals without any are filled from what's left
+  (`linkedBy: "auto"`). `autoAllocate` is now only used by withdrawal previews (`lib/withdrawal-plan.ts`). `components/goal-list.tsx`
+  shows Goals and Loans to close; Choose investments calls `setGoalHoldings`.
 - **Cards:** `lib/money-status.ts` (`moneyStatus`, `billDueDate`) builds Debit from unpaid card
   bills and this month's EMIs; Credit is `settings.bank_balance` (`loadBank`, `saveBankBalance` in
   `lib/bank-actions.ts`). `components/money-board.tsx` is the page; `components/card-milestones.tsx`

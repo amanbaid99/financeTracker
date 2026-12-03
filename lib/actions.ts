@@ -751,3 +751,55 @@ export async function undoPlanStep(
     return fail(e);
   }
 }
+
+/**
+ * The goal's money, chosen by you: each holding goes wholly to this goal and
+ * leaves any other goal it was on. An empty list hands the goal back to the
+ * automatic split.
+ */
+export async function setGoalHoldings(input: {
+  goalId: string;
+  holdingIds: string[];
+}): Promise<ActionResult> {
+  try {
+    const v = z
+      .object({ goalId: uuid, holdingIds: z.array(uuid).max(200) })
+      .parse(input);
+    const ids = [...new Set(v.holdingIds)];
+    const { supabase, userId } = await session();
+    const { data: goal, error: goalErr } = await supabase
+      .from("goals")
+      .select("id")
+      .eq("id", v.goalId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (goalErr) throw new Error(goalErr.message);
+    if (!goal) throw new Error("That goal no longer exists.");
+    const mine = await supabase
+      .from("goal_allocations")
+      .delete()
+      .eq("goal_id", v.goalId)
+      .eq("user_id", userId);
+    if (mine.error) throw new Error(mine.error.message);
+    if (ids.length) {
+      const moved = await supabase
+        .from("goal_allocations")
+        .delete()
+        .in("holding_id", ids)
+        .eq("user_id", userId);
+      if (moved.error) throw new Error(moved.error.message);
+      const { error } = await supabase.from("goal_allocations").insert(
+        ids.map((holding_id) => ({
+          user_id: userId,
+          goal_id: v.goalId,
+          holding_id,
+          percent: 100,
+        })),
+      );
+      if (error) throw new Error(error.message);
+    }
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}

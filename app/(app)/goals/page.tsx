@@ -3,7 +3,6 @@ import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GoalsOverview } from "@/components/goals-overview";
-import { GoalsSummary } from "@/components/goals-summary";
 import { UpdateButton } from "@/components/update-values";
 import { buttonVariants } from "@/components/ui/button";
 import { loadGoals } from "@/lib/data";
@@ -64,7 +63,6 @@ export default async function GoalsPage({
         </div>
       ) : (
         <>
-          <GoalsSummary goals={goals} />
           <GoalsOverview
             goals={sortGoals(goals)}
             investments={investments}

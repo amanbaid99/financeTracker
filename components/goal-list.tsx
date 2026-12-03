@@ -1,77 +1,203 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
-import { useState } from "react";
-import NextLink from "next/link";
-import {
-  DeleteGoalButton,
-  EditGoalButton,
-  GoalInvestments,
-} from "@/components/goal-actions";
+import { Check, ChevronDown } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useState, useTransition } from "react";
+import { DeleteGoalButton, EditGoalButton } from "@/components/goal-actions";
 import { GoalIcon } from "@/components/goal-icon";
+import { investmentSub, investmentTitle } from "@/components/investment-sheet";
+import { Sheet } from "@/components/sheet";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { setGoalHoldings } from "@/lib/actions";
 import { formatDate, formatINR, formatINRCompact, pct } from "@/lib/format";
 import { orderGoals } from "@/lib/goal-order";
 import { monthYear } from "@/lib/goal-summary";
-import { goalStatus, goalSubline, type GoalStatus } from "@/lib/goal-status";
 import type { Investment, Link, TrackedGoal } from "@/lib/tracker";
 import { cn } from "@/lib/utils";
 
-/** A loan's repayment: what's repaid of what you withdrew, or what's left. */
+/** What a goal is aiming for, in today's money (a bills fund: what it should hold now). */
+export function goalAim(g: TrackedGoal): number {
+  return g.billsFund ? Math.max(0, Math.round(g.billsFund.needsToday)) : g.target;
+}
+
+const isReached = (g: TrackedGoal) => {
+  const aim = goalAim(g);
+  return !!g.completed || (aim > 0 && g.current >= aim);
+};
+
+function when(g: TrackedGoal): string {
+  if (g.billsFund) {
+    const next = g.billsFund.upcoming[0];
+    return next ? `Next: ${next.name}, ${formatDate(next.date).replace(/ \d{4}$/, "")}` : "";
+  }
+  return g.targetDate ? `By ${monthYear(g.targetDate)}` : "No fixed date";
+}
+
+const percentText = (p: number) =>
+  p > 0 && p < 0.0001 ? "<0.01%" : pct(p, p > 0 && p < 0.01 ? 2 : 0);
+
+/** A loan: what's repaid so far and what's left. */
 function LoanRepaid({ g }: { g: TrackedGoal }) {
   const st = g.loanState!;
   const principal = g.loan?.principal ?? null;
   const repaid =
-    principal && principal > 0
-      ? Math.max(0, Math.min(principal, principal - st.balance))
-      : null;
-  const end = st.endDate ? monthYear(st.endDate) : null;
+    principal && principal > 0 ? Math.max(0, Math.min(principal, principal - st.balance)) : null;
   return (
     <>
       {repaid !== null && principal ? (
-        <Progress
-          className="h-1.5"
-          value={(repaid / principal) * 100}
-          tone="neutral"
-          label={`${g.name} repaid`}
-        />
+        <Progress className="h-1.5" value={(repaid / principal) * 100} tone="neutral" label={`${g.name} repaid`} />
       ) : null}
       <p className="tabular flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+        {repaid !== null && (
+          <span>
+            {formatINRCompact(repaid)}
+            <span className="text-muted-foreground"> paid off</span>
+          </span>
+        )}
         <span>
-          {repaid !== null && principal ? (
-            <>
-              {formatINRCompact(repaid)}
-              <span className="text-muted-foreground">
-                {` repaid of ${formatINRCompact(principal)}`}
-              </span>
-            </>
-          ) : (
-            <>
-              {formatINRCompact(st.balance)}
-              <span className="text-muted-foreground"> left to repay</span>
-            </>
-          )}
-        </span>
-        <span className="text-xs text-muted-foreground">
-          {repaid !== null ? `${formatINRCompact(st.balance)} left` : ""}
-          {repaid !== null && end ? " · " : ""}
-          {end ? `ends ${end}` : ""}
+          {formatINRCompact(Math.max(0, st.balance))}
+          <span className="text-muted-foreground">{repaid !== null ? " left" : " left to repay"}</span>
         </span>
       </p>
     </>
   );
 }
 
-/** Goals as rows that expand in place to show the plan and investments. */
+/** Saved of target, a bar and the %. */
+function Saved({ g }: { g: TrackedGoal }) {
+  const aim = goalAim(g);
+  const progress = aim > 0 ? Math.min(1, g.current / aim) : 1;
+  return (
+    <>
+      <Progress className="h-1.5" value={progress * 100} tone={isReached(g) ? "success" : "neutral"} label={`${g.name} progress`} />
+      <p className="tabular flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+        <span>
+          {formatINRCompact(g.current)}
+          <span className="text-muted-foreground"> of {formatINRCompact(aim)}</span>
+        </span>
+        <span className="text-xs text-muted-foreground">{percentText(progress)}</span>
+      </p>
+    </>
+  );
+}
+
+/** Pick the holdings that pay for a goal. Each goes wholly to it. */
+function ChooseSheet({
+  goal,
+  goals,
+  investments,
+  links,
+  onClose,
+}: {
+  goal: TrackedGoal;
+  goals: TrackedGoal[];
+  investments: Investment[];
+  links: Link[];
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const yours = new Set(goals.filter((g) => g.linkedBy === "you").map((g) => g.id));
+  // Holdings you've already given to a goal, and which one.
+  const owner = new Map(
+    links.filter((l) => yours.has(l.goalId)).map((l) => [l.investmentId, l.goalId]),
+  );
+  const names = new Map(goals.map((g) => [g.id, g.name]));
+  const [picked, setPicked] = useState<Set<string>>(
+    () => new Set([...owner].filter(([, gid]) => gid === goal.id).map(([iid]) => iid)),
+  );
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const save = (ids: string[]) =>
+    start(async () => {
+      setError("");
+      try {
+        const res = await setGoalHoldings({ goalId: goal.id, holdingIds: ids });
+        if (!res.ok) return setError(res.error ?? "Could not save. Try again.");
+        router.refresh();
+        onClose();
+      } catch {
+        setError("Could not save. Check your connection and try again.");
+      }
+    });
+  const sorted = [...investments].sort((a, b) => b.value - a.value);
+  return (
+    <Sheet title={`Money for ${goal.name}`} onClose={onClose}>
+      <div className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Tick what pays for this goal. Each one goes wholly to it, and the app
+          won&apos;t move it.
+        </p>
+        <ul className="divide-y rounded-2xl border px-3">
+          {sorted.map((i) => {
+            const on = picked.has(i.id);
+            const other = owner.get(i.id);
+            return (
+              <li key={i.id}>
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2.5">
+                  <input
+                    type="checkbox"
+                    className="size-5 shrink-0 accent-[var(--primary)]"
+                    checked={on}
+                    onChange={() =>
+                      setPicked((s) => {
+                        const n = new Set(s);
+                        if (n.has(i.id)) n.delete(i.id);
+                        else n.add(i.id);
+                        return n;
+                      })
+                    }
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{investmentTitle(i)}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {investmentSub(i)}
+                      {other && other !== goal.id
+                        ? on
+                          ? ` · moves from ${names.get(other)}`
+                          : ` · on ${names.get(other)}`
+                        : ""}
+                    </span>
+                  </span>
+                  <span className="tabular shrink-0 text-sm">{formatINR(i.value)}</span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+        {error && (
+          <p role="alert" className="rounded-lg bg-danger-soft p-2 text-sm text-danger">
+            {error}
+          </p>
+        )}
+        <Button type="button" className="min-h-11 w-full" disabled={pending} onClick={() => save([...picked])}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+        {goal.linkedBy === "you" && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 w-full"
+            disabled={pending}
+            onClick={() => save([])}
+          >
+            Let the app pick instead
+          </Button>
+        )}
+      </div>
+    </Sheet>
+  );
+}
+
+/** Goals and loans as rows that open in place. */
 export function GoalList({
   goals,
   investments,
   links,
   today,
   initialOpen,
-  filter = null,
 }: {
-  filter?: GoalStatus["tone"] | null;
   goals: TrackedGoal[];
   investments: Investment[];
   links: Link[];
@@ -79,213 +205,152 @@ export function GoalList({
   initialOpen: string | null;
 }) {
   const [open, setOpen] = useState<string | null>(initialOpen);
+  const [choosing, setChoosing] = useState<TrackedGoal | null>(null);
+  const closeChoose = useCallback(() => setChoosing(null), []);
+  const ordered = orderGoals(goals, today);
+  const saving = [
+    ...ordered.filter((g) => !g.loanState && !isReached(g)),
+    ...ordered.filter((g) => !g.loanState && isReached(g)),
+  ];
+  const loans = ordered.filter((g) => g.loanState);
 
-  const filtered = filter
-    ? goals.filter((g) => goalStatus(g, today).tone === filter)
-    : goals;
-  // Essentials first, then flexible goals by deadline. The first three are the
-  // ones to focus on; nothing is folded away.
-  const ordered = orderGoals(filtered, today);
-  const active = ordered.filter((g) => g.status !== "reached");
-  const covered = ordered.filter((g) => g.status === "reached");
-  const top = active.slice(0, 3);
-  const rest = active.slice(3);
-  const renderGoals = (items: TrackedGoal[]) => (
-    <ul className="space-y-3">
-      {items.map((g) => {
-        const sub = g.loanState
-          ? g.targetDate
-            ? `Close by ${monthYear(g.targetDate)}`
-            : ""
-          : goalSubline(g);
-        const isOpen = open === g.id;
-        const panelId = `goal-${g.id}`;
-        return (
-          <li
-            key={g.id}
-            className={cn(
-              "overflow-hidden rounded-2xl border border-border/70 bg-card transition-colors hover:border-primary/40",
-              isOpen && "border-primary",
+  const row = (g: TrackedGoal) => {
+    const isOpen = open === g.id;
+    const panelId = `goal-${g.id}`;
+    const reached = !g.loanState && isReached(g);
+    const sub = g.loanState
+      ? [g.loanState.endDate && `Ends ${monthYear(g.loanState.endDate)}`, g.targetDate && `close by ${monthYear(g.targetDate)}`]
+          .filter(Boolean)
+          .join(" · ")
+      : when(g);
+    return (
+      <li key={g.id} className={cn("overflow-hidden rounded-2xl border border-border/70 bg-card", isOpen && "border-primary")}>
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={panelId}
+          onClick={() => setOpen(isOpen ? null : g.id)}
+          className="press flex w-full items-start gap-3 p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <GoalIcon type={g.type} className="size-8 rounded-xl" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex items-start justify-between gap-2">
+              <span className="min-w-0 break-words text-base font-semibold leading-snug">{g.name}</span>
+              {reached && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-xs font-medium text-success">
+                  <Check className="size-3" strokeWidth={3} aria-hidden />
+                  Reached
+                </span>
+              )}
+            </div>
+            {sub && <span className="block text-xs text-muted-foreground">{sub}</span>}
+            {g.loanState ? <LoanRepaid g={g} /> : <Saved g={g} />}
+            {g.loanState && g.current > 0 && (
+              <p className="tabular text-xs text-muted-foreground">
+                {formatINRCompact(g.current)} saved to close it early
+              </p>
             )}
-          >
-            <button
-              type="button"
-              aria-expanded={isOpen}
-              aria-controls={panelId}
-              onClick={() => {
-                setOpen(isOpen ? null : g.id);
-              }}
-              className="press flex w-full items-start gap-3 p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <GoalIcon type={g.type} className="size-8 rounded-xl" />
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="min-w-0 break-words text-base font-semibold leading-snug">
-                    {g.name}
-                  </span>
-                </div>
-                {(sub || g.niceToHave) && (
-                  <span className="block text-xs text-muted-foreground">
-                    {[sub, g.niceToHave && "Nice to have"]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                )}
-                {g.loanState && <LoanRepaid g={g} />}
-                {!(g.loanState && g.emisCloseFirst) && (
-                  <>
-                    {g.loanState && (
-                      <p className="pt-1 text-xs font-medium text-muted-foreground">
-                        Saved to close it early
-                      </p>
-                    )}
-                    <Progress
-                      className="h-1.5"
-                      value={g.progress * 100}
-                      tone="neutral"
-                      label={`${g.name} progress`}
-                    />
-                    <p className="tabular flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
-                      <span>
-                        {formatINRCompact(g.current)}
-                        <span className="text-muted-foreground">
-                          {/* A bills fund can hold more than it needs today. */}
-                          {g.billsFund && g.current > g.futureTarget
-                            ? ` · ${formatINRCompact(g.current - g.futureTarget)} extra`
-                            : ` of ${formatINRCompact(g.futureTarget)}`}
+          </div>
+          <ChevronDown
+            className={cn("mt-1 size-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")}
+            aria-hidden
+          />
+        </button>
+
+        {isOpen && (
+          <div id={panelId} className="expand-in space-y-3 border-t px-4 pb-3 pt-3">
+            {g.type === "retirement" && g.retirementSpending && (
+              <p className="text-xs text-muted-foreground">
+                Plans for {formatINR(g.retirementSpending.monthlyToday)}/month in today&apos;s buying power for {g.retirementSpending.years} years.
+              </p>
+            )}
+            <section className="space-y-1" aria-label={`${g.name} money`}>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-semibold">
+                  {g.loanState
+                    ? g.lines.length
+                      ? "Saved to close it early"
+                      : "Nothing saved to close it early"
+                    : g.linkedBy === "you"
+                      ? "Picked by you"
+                      : g.lines.length
+                        ? "Picked by the app"
+                        : "No money linked"}
+                </h3>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="-mr-2 min-h-11 text-primary"
+                  onClick={() => setChoosing(g)}
+                >
+                  Choose investments
+                </Button>
+              </div>
+              {g.lines.length > 0 && (
+                <ul className="divide-y">
+                  {g.lines.map((l) => (
+                    <li key={l.investment.id} className="flex items-center gap-3 py-2">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{investmentTitle(l.investment)}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {investmentSub(l.investment)}
+                          {l.percent < 99.5 ? ` · ${Math.max(1, Math.round(l.percent))}% of it` : ""}
                         </span>
                       </span>
-                      <span className="text-xs text-muted-foreground">
-                        {g.progress > 0 && g.progress < 0.0001 ? "<0.01%" : pct(g.progress, g.progress > 0 && g.progress < 0.01 ? 2 : 0)} saved
-                      </span>
-                    </p>
-                    
-                  </>
-                )}
-              </div>
-              <ChevronDown
-                className={cn(
-                  "mt-1 size-4 shrink-0 text-muted-foreground transition-transform",
-                  isOpen && "rotate-180",
-                )}
-                aria-hidden
-              />
-            </button>
-
-            {isOpen && (
-              <div
-                id={panelId}
-                className="expand-in space-y-3 border-t px-4 pb-3 pt-3"
-              >
-                {g.type === "retirement" && g.retirementSpending && <p className="text-xs text-muted-foreground">Plans for {formatINR(g.retirementSpending.monthlyToday)}/month in today’s buying power for {g.retirementSpending.years} years. Assumes {g.retirementSpending.inflationPct}% inflation and {g.retirementSpending.afterTaxReturnPct}% annual return after tax during retirement. Estimates, not guaranteed income.</p>}
-                <PlannedSip goal={g} />
-                <GoalInvestments
-                  goal={g}
-                  investments={investments}
-                  links={links}
-                />
-                {g.billsFund && g.billsFund.upcoming.length > 0 && (
-                  <section className="space-y-2">
-                    <h3 className="text-sm font-semibold">Upcoming payments</h3>
-                    <ul className="divide-y">
-                      {g.billsFund.upcoming.slice(0, 3).map((bill, index) => (
-                        <li
-                          key={`${bill.date}-${index}`}
-                          className="flex justify-between gap-3 py-2 text-sm"
-                        >
-                          <div className="min-w-0">
-                            <p className="break-words">{bill.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {formatDate(bill.date)}
-                            </p>
-                          </div>
-                          <span className="tabular shrink-0">
-                            {formatINR(bill.amount)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-                <div className="flex items-start justify-between gap-3 border-t pt-3">
-                  <DeleteGoalButton id={g.id} loanId={g.loanId} />
-                  <EditGoalButton goal={g} today={today} />
-                </div>
-              </div>
+                      <span className="tabular shrink-0 text-sm">{formatINR(l.value)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            {g.billsFund && g.billsFund.upcoming.length > 0 && (
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">Upcoming payments</h3>
+                <ul className="divide-y">
+                  {g.billsFund.upcoming.slice(0, 3).map((bill, index) => (
+                    <li key={`${bill.date}-${index}`} className="flex justify-between gap-3 py-2 text-sm">
+                      <div className="min-w-0">
+                        <p className="break-words">{bill.name}</p>
+                        <p className="text-xs text-muted-foreground">{formatDate(bill.date)}</p>
+                      </div>
+                      <span className="tabular shrink-0">{formatINR(bill.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
-          </li>
-        );
-      })}
-    </ul>
-  );
+            <div className="flex items-start justify-between gap-3 border-t pt-3">
+              <DeleteGoalButton id={g.id} loanId={g.loanId} />
+              <EditGoalButton goal={g} today={today} />
+            </div>
+          </div>
+        )}
+      </li>
+    );
+  };
 
   return (
     <div className="space-y-6">
-      {top.length > 0 && (
-        <section aria-labelledby="goals-top-h" className="space-y-3">
-          <div className="flex items-baseline justify-between gap-2 px-0.5">
-            <h2 id="goals-top-h" className="font-semibold">
-              Focus goals
-            </h2>
-          </div>
-          {renderGoals(top)}
+      {saving.length > 0 && (
+        <section aria-labelledby="goals-saving-h" className="space-y-3">
+          <h2 id="goals-saving-h" className="px-0.5 font-semibold">
+            Goals <span className="text-sm font-normal text-muted-foreground">{saving.length}</span>
+          </h2>
+          <ul className="space-y-3">{saving.map(row)}</ul>
         </section>
       )}
-      {rest.length > 0 && (
-        <section aria-labelledby="goals-rest-h" className="space-y-3">
-          <h2 id="goals-rest-h" className="px-0.5 font-semibold">
-            Other goals{" "}
-            <span className="text-sm font-normal text-muted-foreground">
-              {rest.length}
-            </span>
+      {loans.length > 0 && (
+        <section aria-labelledby="goals-loans-h" className="space-y-3">
+          <h2 id="goals-loans-h" className="px-0.5 font-semibold">
+            Loans to close <span className="text-sm font-normal text-muted-foreground">{loans.length}</span>
           </h2>
-          {renderGoals(rest)}
+          <ul className="space-y-3">{loans.map(row)}</ul>
         </section>
       )}
-      {covered.length > 0 && (
-        <section aria-labelledby="goals-covered-h" className="space-y-3">
-          <h2 id="goals-covered-h" className="px-0.5 font-semibold">
-            Covered{" "}
-            <span className="text-sm font-normal text-muted-foreground">
-              {covered.length}
-            </span>
-          </h2>
-          {renderGoals(covered)}
-        </section>
+      {choosing && (
+        <ChooseSheet goal={choosing} goals={goals} investments={investments} links={links} onClose={closeChoose} />
       )}
     </div>
-  );
-}
-
-/** What your SIPs on Budget put into this goal each month, against its need. */
-function PlannedSip({ goal: g }: { goal: TrackedGoal }) {
-  if (g.plannedMonthly === undefined) return null;
-  const need = g.billsFund
-    ? Math.ceil(g.billsFund.monthlyNeed)
-    : Math.ceil(g.monthlySip + g.extraSipNeeded);
-  const planned = g.plannedMonthly;
-  const short = Math.max(0, need - planned);
-  return (
-    <NextLink
-      href="/goals/budget#sips"
-      className="flex items-center justify-between gap-3 rounded-xl bg-muted/50 px-3 py-2 text-sm"
-    >
-      <span>
-        <span className="tabular font-medium">{formatINR(planned)}</span> a
-        month from your SIPs
-      </span>
-      <span
-        className={cn(
-          "shrink-0 text-xs",
-          need === 0 || short === 0 ? "text-success" : "text-warning",
-        )}
-      >
-        {need === 0
-          ? "Nothing more needed"
-          : short === 0
-            ? "Enough to be on time"
-            : `${formatINR(short)} more needed`}
-      </span>
-    </NextLink>
   );
 }

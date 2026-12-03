@@ -1,5 +1,26 @@
 # Status
 
+## Goals: your links, auto for the rest, status only, 3 Dec 2026
+
+Owner asked for simpler, smarter Goals.
+- Mapping (`lib/goal-map.ts`, `mapGoals`): goals with saved links (`goal_allocations`) are yours and
+  never change. Every other goal is filled from what's left: soonest date first (no date last), each
+  up to its target in today's money (a bills fund: what it should hold today), with money that suits
+  its time (`poolsFor`: safe money under a year, low risk to 3 years, equity after; EPF, NPS and PPF
+  only for retirement). Loans and finished goals get nothing automatically. Worked out on every load,
+  never saved. Replaces the all-or-nothing switch between saved links and `autoAllocate`.
+- Goal panel: "Picked by you" or "Picked by the app" with the holdings, and Choose investments
+  (`setGoalHoldings` in lib/actions.ts): tick holdings, each goes wholly to the goal and moves off any
+  other; "Let the app pick instead" clears them. New investments are added on Net worth.
+- List: two groups, Goals and Loans to close, one row each. Goals show saved of target in today's
+  money, a bar, the % and a Reached chip. Loans show paid off and what's left (or just what's left
+  when the amount borrowed isn't known), plus anything saved to close early.
+- Removed from Goals: Focus goals and Other goals, the dark summary card (`goals-summary.tsx`), the
+  SIP line, Behind/On track, Add investment and investment editing inside goals (`GoalInvestments`,
+  `InvestmentRow` and their test). Budget is unchanged, though its numbers now see the auto links too.
+
+Verification: lint, typecheck, unit tests (new `goal-map.test.ts`), Python tests, full e2e pass.
+
 ## Cards is the first page: Status, Debit and Credit, 3 Dec 2026
 
 Owner asked for a first page like their Google Sheet, and to switch Home off.

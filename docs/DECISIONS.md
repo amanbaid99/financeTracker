@@ -1,5 +1,14 @@
 # Product decisions
 
+## Goals: your links first, status only, 3 Dec 2026
+
+The owner links some goals by hand (emergency, travel, bills fund, retirement) and wants the app to
+cover the rest itself, with no SIP maths on Goals. Each holding goes wholly to one goal when linked by
+hand (simpler than percentages). Auto goals go soonest date first and take money that suits their
+time. Targets show in today's money. Loans show what's paid off and what's left; saving to close one
+early stays possible by choosing investments for it. No Behind/On track, just saved of target and
+Reached. Budget stays as it is for now.
+
 ## Cards is the first page, like the owner's sheet, 3 Dec 2026
 
 The owner wants a simple, mostly manual app to check now and then, matching the Google Sheet they

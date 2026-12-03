@@ -24,7 +24,7 @@ import {
   type TrackedGoal,
 } from "@/lib/tracker";
 import { includedSipRows, sipsByGoal } from "@/lib/budget-sips";
-import { autoAllocate } from "@/lib/auto-allocate";
+import { mapGoals } from "@/lib/goal-map";
 
 /**
  * The signed-in user, or a redirect to /login. Cached per request.
@@ -310,21 +310,17 @@ export async function readGoals(): Promise<GoalsData> {
   }));
   for(let index=0;index<inputs.length;index++)inputs[index]=withEmergencyTarget(inputs[index],monthlyFixedCosts);
   const bare = inputs.map((g) => trackGoal(g, investments, [], today));
-  // Saved mappings (a confirmed plan, or a suggestion you accepted on Goals)
-  // decide which money covers which goal; otherwise it's worked out for you.
-  const useSaved = hybridContext.plans.length > 0 || check(allocations).length > 0;
-  const auto = useSaved ? null : autoAllocate(bare, investments, today);
-  const links = auto
-    ? auto.links
-        .map((l) => ({ ...l, percent: Math.floor(l.percent * 100) / 100 }))
-        .filter((l) => l.percent > 0)
-    : check(allocations)
-        .map((a) => ({
-          goalId: a.goal_id,
-          investmentId: a.holding_id,
-          percent: Number(a.percent),
-        }))
-        .filter((l) => inputs.some((g) => g.id === l.goalId && !g.completed));
+  // Links you saved (goal_allocations) are yours; every other goal is
+  // filled from what's left (lib/goal-map.ts).
+  const saved = check(allocations)
+    .map((a) => ({
+      goalId: a.goal_id,
+      investmentId: a.holding_id,
+      percent: Number(a.percent),
+    }))
+    .filter((l) => inputs.some((g) => g.id === l.goalId && !g.completed));
+  const map = mapGoals(bare, investments, saved);
+  const links = map.links;
   // Monthly SIPs you set on Budget, per goal.
   const sheetSips = await loadSavedSheet()
     .then(raw => {const sheet=budgetSheetSchema.safeParse(raw).data;return {included:sheet?.sipsIncluded!==false,rows:includedSipRows(sheet)};})
@@ -336,11 +332,12 @@ export async function readGoals(): Promise<GoalsData> {
     return {
       ...trackedGoal,
       plannedMonthly: hasSipPlan ? (plannedSips.get(g.id) ?? 0) : undefined,
-      confirmedMapping: useSaved,
+      confirmedMapping: true,
+      linkedBy: map.linkedBy[g.id] ?? null,
       cover: {
         taken: trackedGoal.current,
         short: goalShort(trackedGoal),
-        why: auto?.covers[g.id]?.why ?? "Your confirmed links.",
+        why: map.linkedBy[g.id] === "you" ? "Linked by you." : "Picked automatically.",
       },
     };
   });
