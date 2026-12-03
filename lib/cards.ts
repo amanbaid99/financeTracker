@@ -2,8 +2,9 @@ import type { CardBenefits, LoungeVisit } from "./card-benefits";
 // Credit card milestones: which period counts now, how much is spent in it,
 // and the pace needed to hit the target. Pure functions; "today" is passed in.
 //
-// Spend toward a milestone comes only from logged bills in its period.
-// Loan EMIs included in a bill are excluded from eligible milestone spend.
+// Spend toward a milestone comes from logged bills in its period (EMIs on
+// the card included), plus unbilled spend worked out from the outstanding
+// you typed: outstanding minus unpaid bills.
 
 export type Period =
   | "card_year"
@@ -68,17 +69,12 @@ export interface Card {
   /** @deprecated Retained for old records only. Not used in milestone calculations. */
   unbilled?: number;
   unbilledAsOf?: string | null;
-  /**
-   * EMIs of loans on this card, included in each bill. Banks usually leave
-   * them out of milestone spend, so they're taken off each bill here.
-   */
-  emiPerBill?: number;
 }
 
 /** What a milestone needs from its card to count spend. */
 export type CardSpend = Pick<
   Card,
-  "yearStart" | "bills" | "unbilled" | "unbilledAsOf" | "emiPerBill"
+  "yearStart" | "bills" | "outstanding" | "outstandingOn" | "statementDay"
 >;
 
 export type MilestoneStatus =
@@ -92,10 +88,12 @@ export interface MilestoneState extends Milestone {
   /** The period counting now; null end means no deadline. */
   start: string | null;
   end: string | null;
-  /** Eligible spend from logged bills in this period, excluding loan EMIs. */
+  /** Bills in this period plus unbilled spend. */
   spentNow: number;
   /** From logged bills in this period. */
   billed: number;
+  /** Unbilled spend counted in this period, 0 when none. */
+  unbilled: number;
   /** How many bills were counted. */
   billCount: number;
   progress: number;
@@ -171,6 +169,38 @@ export function billsInPeriod(
   return bills.filter((b) => b.month >= from && (!end || b.month <= end));
 }
 
+/** The day a bill was generated: its statement day, else the 1st. */
+function billDate(b: Bill, statementDay: number | null | undefined): string {
+  const { y, m } = parse(b.month);
+  return statementDay ? onDay(y, m, statementDay) : b.month;
+}
+
+/**
+ * Spend since the last bill: the outstanding you typed minus unpaid bills.
+ * Null when there's no outstanding, or it's older than the latest bill
+ * (it would be out of date). Never below 0.
+ */
+export function unbilledSpend(
+  card: Pick<
+    CardSpend,
+    "bills" | "outstanding" | "outstandingOn" | "statementDay"
+  >,
+): { amount: number; asOf: string } | null {
+  if (card.outstanding == null || !card.outstandingOn) return null;
+  const latest = card.bills
+    .map((b) => billDate(b, card.statementDay))
+    .sort()
+    .at(-1);
+  if (latest && card.outstandingOn < latest) return null;
+  const unpaid = card.bills
+    .filter((b) => !b.paid)
+    .reduce((a, b) => a + b.amount, 0);
+  return {
+    amount: Math.max(0, card.outstanding - unpaid),
+    asOf: card.outstandingOn,
+  };
+}
+
 export function milestoneState(
   m: Milestone,
   todayISO: string,
@@ -188,9 +218,12 @@ export function milestoneState(
   // A one-off milestone counts from when it was added.
   const from = start ?? m.createdAt.slice(0, 10);
   const counted = billsInPeriod(card.bills, from, end);
-  const emi = card.emiPerBill ?? 0;
-  const billed = counted.reduce((a, b) => a + Math.max(0, b.amount - emi), 0);
-  const spentNow = billed;
+  const billed = counted.reduce((a, b) => a + Math.max(0, b.amount), 0);
+  // Unbilled spend counts when the outstanding was typed inside this period.
+  const ub = unbilledSpend(card);
+  const unbilled =
+    ub && ub.asOf >= from && (!end || ub.asOf <= end) ? ub.amount : 0;
+  const spentNow = billed + unbilled;
   const remaining = Math.max(0, m.target - spentNow);
   const progress = Math.min(1, spentNow / m.target);
   const daysLeft = end ? Math.max(0, days(todayISO, end) + 1) : null;
@@ -213,6 +246,7 @@ export function milestoneState(
     end,
     spentNow,
     billed,
+    unbilled,
     billCount: counted.length,
     progress,
     remaining,
@@ -315,7 +349,8 @@ export function cardsForMilestones(cards: Card[], today: string): Card[] {
         ),
     }))
     .sort((a, b) => {
-      const rank = (row: typeof a) => !row.card.milestones.length ? 2 : row.reached ? 1 : 0;
+      const rank = (row: typeof a) =>
+        !row.card.milestones.length ? 2 : row.reached ? 1 : 0;
       return rank(a) - rank(b) || a.index - b.index;
     })
     .map((row) => row.card);

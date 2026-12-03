@@ -101,7 +101,7 @@ export default async function HomePage() {
   });
   const payments = upcomingPayments(loans, today);
   const todo = thisMonth(due);
-  const milestones = cardMilestones(c.cards, loans, today);
+  const milestones = cardMilestones(c.cards, today);
   // Your SIPs, as Budget shows them.
   const sheet = await loadBudgetSheet(
     b.budget.income || b.recordIncome,

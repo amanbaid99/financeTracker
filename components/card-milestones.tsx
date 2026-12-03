@@ -43,15 +43,12 @@ const STATUS: Partial<
 function MilestoneRow({
   s,
   noCardYear,
-  emi = 0,
   onEdit,
   showDetails = false,
 }: {
   s: MilestoneState;
   showDetails?: boolean;
   noCardYear: boolean;
-  /** Loan EMIs on the card, left out of each bill. */
-  emi?: number;
   onEdit: () => void;
 }) {
   const tone =
@@ -138,9 +135,7 @@ function MilestoneRow({
           {s.billCount > 0
             ? `Counted from ${s.billCount === 1 ? "1 bill" : `${s.billCount} bills`}`
             : "No bills logged in this period yet"}
-          {emi > 0 && s.billCount > 0
-            ? `, leaving out ${formatINR(emi)} of loan EMI a bill`
-            : ""}
+          {s.unbilled > 0 ? ` and ${formatINR(s.unbilled)} unbilled` : ""}
           {s.period === "card_year" && noCardYear
             ? ". Using Jan to Dec; set the card year in Edit card."
             : "."}
@@ -406,7 +401,6 @@ export function CardMilestones({
                   key={st.id}
                   s={st}
                   noCardYear={!c.yearStart}
-                  emi={c.emiPerBill}
                   showDetails
                   onEdit={() =>
                     setSheet({ kind: "milestone", cardId: c.id, milestone: st })
@@ -550,8 +544,7 @@ export function CardMilestones({
                       key={st.id}
                       s={st}
                       noCardYear={!c.yearStart}
-                      emi={c.emiPerBill}
-                      showDetails
+                          showDetails
                       onEdit={() =>
                         setSheet({
                           kind: "milestone",

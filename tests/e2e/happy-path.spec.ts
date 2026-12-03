@@ -978,6 +978,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Edit total outstanding" }),
   ).toContainText("₹3,50,000");
+  // Unbilled spend (outstanding less unpaid bills) is a line in the bills.
+  await expect(
+    page.getByRole("button", { name: "Unbilled, update outstanding" }),
+  ).toContainText("Since your last bill");
   await expect(
     page.getByRole("button", { name: "Add a Regalia Gold milestone" }),
   ).toBeVisible();

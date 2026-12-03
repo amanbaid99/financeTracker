@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { MoneyBoard } from "@/components/money-board";
 import { loadBank, loadCards, loadLoans, loadSnapshot } from "@/lib/data";
-import { cardEmis } from "@/lib/loans";
 import { moneyStatus, type MoneyItem } from "@/lib/money-status";
 
 export const metadata: Metadata = { title: "Status" };
@@ -30,17 +29,12 @@ export default async function CardsPage({
       amount: i.amount,
       due: i.due,
     }));
-  // EMIs of loans on a card are part of its bills but not milestone spend.
-  const withEmis = cards.map((c) => ({
-    ...c,
-    emiPerBill: cardEmis(loans, c.id, today),
-  }));
   return (
     <main>
       <MoneyBoard
-        cards={withEmis}
+        cards={cards}
         status={moneyStatus({
-          cards: withEmis,
+          cards,
           loans,
           bank: bank.balance,
           items,

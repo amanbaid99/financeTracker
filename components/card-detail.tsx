@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDayRefresh } from "@/components/use-day-refresh";
 import { loungesLeft } from "@/lib/card-lounges";
-import type { Bill, Card } from "@/lib/cards";
+import { unbilledSpend, type Bill, type Card } from "@/lib/cards";
 import {
   deleteLoungeVisit,
   logQuarterVisit,
@@ -48,6 +48,7 @@ export function CardDetail({
   const close = () => setSheet(null);
   const lounge = loungesLeft(card, today);
   const bills = [...card.bills].sort((a, b) => b.month.localeCompare(a.month));
+  const unbilled = unbilledSpend(card);
   const { run, pending } = useRun();
 
   return (
@@ -192,6 +193,28 @@ export function CardDetail({
           Bills
         </h2>
         <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
+          {card.outstanding != null && (
+            <button
+              type="button"
+              onClick={() => setSheet({ kind: "outstanding" })}
+              aria-label="Unbilled, update outstanding"
+              className="press flex min-h-11 w-full items-center justify-between gap-3 border-b py-3 text-left"
+            >
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">Unbilled</span>
+                <span className="block text-xs text-muted-foreground">
+                  {unbilled
+                    ? `Since your last bill · ${formatDate(unbilled.asOf)}`
+                    : "Update your outstanding to count it"}
+                </span>
+              </span>
+              {unbilled && (
+                <span className="tabular shrink-0 text-sm font-semibold">
+                  {formatINR(unbilled.amount)}
+                </span>
+              )}
+            </button>
+          )}
           {bills.length === 0 ? (
             <p className="py-4 text-sm text-muted-foreground">No bills yet.</p>
           ) : (
@@ -323,7 +346,8 @@ function OutstandingSheet({
         </Field>
         <p className="text-xs text-muted-foreground">
           Copy it from your card app. Status uses it for &quot;After all card
-          dues&quot;. Not debt, so net worth doesn&apos;t change.
+          dues&quot;, and milestones count the unbilled part. Not debt, so net
+          worth doesn&apos;t change.
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>

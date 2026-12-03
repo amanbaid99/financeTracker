@@ -1,5 +1,14 @@
 # Product decisions
 
+## Milestones: unbilled spend and card EMIs count, 3 Dec 2026
+
+- Milestone spend is logged bills plus unbilled spend: Outstanding minus unpaid bills, never below
+  0. Supersedes "remove manual unbilled spending" (31 Oct): there's still no separate field.
+- Unbilled counts only when Outstanding was updated after the latest bill and inside the period.
+  Partial payments make it smaller, never bigger, which is acceptable.
+- EMIs on the card count toward milestones (the owner's banks count them). Supersedes "card-loan
+  EMIs are left out of milestone spend". Personal loans from a loan account aren't on a card.
+
 ## Status page: bills big, the overall picture small, 3 Dec 2026
 
 - The first tab is called Status. Its big number is this month's unpaid card bills; Status (what's

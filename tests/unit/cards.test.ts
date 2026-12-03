@@ -86,8 +86,6 @@ describe("milestone progress", () => {
     const card: CardSpend = {
       yearStart: "2023-03-12",
       bills: [bill("2026-09-01", 50_000), bill("2026-03-01", 30_000), bill("2026-02-01", 99_000)],
-      unbilled: 0,
-      unbilledAsOf: null,
     };
     expect(milestoneState(m({}), TODAY, card)).toMatchObject({
       billed: 80_000,
@@ -98,7 +96,7 @@ describe("milestone progress", () => {
 
   it("ignores legacy unbilled amounts and changes progress only when another bill is logged", () => {
     const bills = [bill("2026-09-01", 50_000)];
-    const card: CardSpend = { yearStart: null, bills, unbilled: 20_000, unbilledAsOf: "2026-10-20" };
+    const card: CardSpend = { yearStart: null, bills };
     expect(milestoneState(m({}), TODAY, card)).toMatchObject({ billed: 50_000, spentNow: 50_000 });
     expect(milestoneState(m({}), TODAY, { ...card, bills: [] }).spentNow).toBe(0);
     // A new statement increases eligible spend exactly once.
@@ -110,8 +108,6 @@ describe("milestone progress", () => {
     const card: CardSpend = {
       yearStart: null,
       bills: [bill("2026-09-01", 80_000)],
-      unbilled: 5_000,
-      unbilledAsOf: "2026-09-28",
     };
     expect(milestoneState(m({ period: "quarter", target: 100_000 }), TODAY, card)).toMatchObject({
       spentNow: 0,
@@ -215,16 +211,40 @@ describe("due label", () => {
   });
 });
 
-describe("loan EMIs on a card", () => {
-  it("are left out of milestone spend", async () => {
+describe("unbilled spend toward milestones", () => {
+  const m = { id: "m", name: "Fee waiver", target: 100000, period: "calendar_year" as const, deadline: null, reward: null, createdAt: "2026-01-01T00:00:00Z" };
+  const bills = [
+    { id: "b1", month: "2026-09-01", amount: 30000, dueDate: null, paid: true, note: null },
+    { id: "b2", month: "2026-10-01", amount: 25000, dueDate: null, paid: false, note: null },
+  ];
+  const card = { yearStart: null, bills, statementDay: 15 };
+  it("counts whole bills, EMIs included, with no outstanding typed", async () => {
     const { milestoneState } = await import("@/lib/cards");
-    const m = { id: "m", name: "Fee waiver", target: 100000, period: "calendar_year" as const, deadline: null, reward: null, createdAt: "2026-01-01T00:00:00Z" };
-    const bills = [
-      { id: "b1", month: "2026-09-01", amount: 30000, dueDate: null, paid: true, note: null },
-      { id: "b2", month: "2026-10-01", amount: 25000, dueDate: null, paid: true, note: null },
-    ];
-    const card = { yearStart: null, bills, unbilled: 0, unbilledAsOf: null };
-    expect(milestoneState(m, "2026-10-31", card).spentNow).toBe(55000);
-    expect(milestoneState(m, "2026-10-31", { ...card, emiPerBill: 5000, unbilled: 999999, unbilledAsOf: "2026-10-31" }).spentNow).toBe(45000);
+    const s = milestoneState(m, "2026-10-31", card);
+    expect(s.spentNow).toBe(55000);
+    expect(s.unbilled).toBe(0);
+  });
+  it("adds outstanding minus unpaid bills", async () => {
+    const { milestoneState, unbilledSpend } = await import("@/lib/cards");
+    const c = { ...card, outstanding: 37000, outstandingOn: "2026-10-31" };
+    expect(unbilledSpend(c)).toEqual({ amount: 12000, asOf: "2026-10-31" });
+    const s = milestoneState(m, "2026-10-31", c);
+    expect(s.unbilled).toBe(12000);
+    expect(s.spentNow).toBe(67000);
+  });
+  it("ignores an outstanding older than the latest bill", async () => {
+    const { milestoneState, unbilledSpend } = await import("@/lib/cards");
+    const c = { ...card, outstanding: 90000, outstandingOn: "2026-10-10" };
+    expect(unbilledSpend(c)).toBeNull();
+    expect(milestoneState(m, "2026-10-31", c).spentNow).toBe(55000);
+  });
+  it("never goes below zero", async () => {
+    const { unbilledSpend } = await import("@/lib/cards");
+    expect(unbilledSpend({ ...card, outstanding: 10000, outstandingOn: "2026-10-20" })?.amount).toBe(0);
+  });
+  it("counts only when typed inside the milestone period", async () => {
+    const { milestoneState } = await import("@/lib/cards");
+    const c = { ...card, outstanding: 37000, outstandingOn: "2026-10-31" };
+    expect(milestoneState(m, "2027-01-05", c).unbilled).toBe(0);
   });
 });

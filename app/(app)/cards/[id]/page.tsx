@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { CardDetail } from "@/components/card-detail";
-import { loadCards, loadLoans } from "@/lib/data";
-import { cardEmis } from "@/lib/loans";
+import { loadCards } from "@/lib/data";
 import { moneyStatus } from "@/lib/money-status";
 
 export const metadata: Metadata = { title: "Card" };
@@ -14,14 +13,13 @@ export default async function CardPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const [{ id }, { cards, today }, loans] = await Promise.all([
+  const [{ id }, { cards, today }] = await Promise.all([
     params,
     loadCards(),
-    loadLoans(),
   ]);
   const index = cards.findIndex((c) => c.id === id);
   if (index < 0) notFound();
-  const card = { ...cards[index], emiPerBill: cardEmis(loans, id, today) };
+  const card = cards[index];
   const mine = moneyStatus({ cards: [card], loans: [], bank: 0, today }).byCard[
     id
   ];

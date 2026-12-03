@@ -1,7 +1,7 @@
 import { orderGoals } from "./goal-order";
 import type { TrackedGoal } from "./tracker";
 import { headlineMilestone, milestoneState, type Card } from "./cards";
-import { cardEmis, loanView, type Loan } from "./loans";
+import { loanView, type Loan } from "./loans";
 import { addMonths } from "./dates";
 import { formatDate, formatINR } from "./format";
 import { goalStatus } from "./goal-status";
@@ -16,17 +16,12 @@ export function focusGoals(goals: TrackedGoal[], today: string) {
  * One open milestone per card (the one ending soonest), soonest first.
  * Reached and missed milestones are left out.
  */
-export function cardMilestones(cards: Card[], loans: Loan[], today: string) {
+export function cardMilestones(cards: Card[], today: string) {
   return cards
     .flatMap((card) => {
       const states = card.milestones
         .filter((m) => m.target > 0)
-        .map((m) =>
-          milestoneState(m, today, {
-            ...card,
-            emiPerBill: cardEmis(loans, card.id, today),
-          }),
-        )
+        .map((m) => milestoneState(m, today, card))
         .filter((st) => st.status !== "achieved" && st.status !== "missed");
       const state = headlineMilestone(states);
       return state ? [{ card, state }] : [];
@@ -155,7 +150,9 @@ export function netWorthChange(
   rows: { day: string; assets: number; liabilities: number }[],
   today: string,
 ): NetWorthChange | null {
-  const sorted = [...rows].filter((r) => r.day <= today).sort((a, b) => a.day.localeCompare(b.day));
+  const sorted = [...rows]
+    .filter((r) => r.day <= today)
+    .sort((a, b) => a.day.localeCompare(b.day));
   if (sorted.length < 2) return null;
   const latest = sorted.at(-1)!;
   const cutoff = addMonths(today, -1);
@@ -163,7 +160,8 @@ export function netWorthChange(
     [...sorted].reverse().find((r) => r.day <= cutoff) ??
     (daysUntil(sorted[0].day, today) >= 7 ? sorted[0] : null);
   if (!base || base === latest) return null;
-  const net = (r: { assets: number; liabilities: number }) => r.assets - r.liabilities;
+  const net = (r: { assets: number; liabilities: number }) =>
+    r.assets - r.liabilities;
   const amount = Math.round(net(latest) - net(base));
   return amount ? { amount, since: base.day } : null;
 }

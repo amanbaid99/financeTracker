@@ -1,5 +1,21 @@
 # Status
 
+## Card milestones count unbilled spend and card EMIs, 3 Dec 2026
+
+Owner asked.
+- Unbilled = the Outstanding you typed minus unpaid bills, never below 0 (`unbilledSpend` in
+  `lib/cards.ts`). It counts toward a milestone only when Outstanding was updated on or after the
+  latest bill's statement date and inside the milestone's period, otherwise it would be stale.
+- On the card page, Bills starts with an "Unbilled" line (amount, "Since your last bill · date").
+  When Outstanding is older than the latest bill it says "Update your outstanding to count it".
+  Tapping it opens Outstanding. Milestone details say "Counted from N bills and ₹X unbilled".
+- EMIs on the card (purchases turned into EMI) now count toward milestones; they're no longer
+  taken off each bill. `emiPerBill` and `cardEmis` are gone; `cardMilestones` no longer takes
+  loans. Separate personal loans aren't on a card and never counted.
+
+Verification: lint, typecheck, unit tests (new unbilled cases in `cards.test.ts`), Python tests,
+full e2e pass (checks the Unbilled line).
+
 ## Goals looks like Status and Net worth, 3 Dec 2026
 
 Owner asked for all six Goals layout ideas.

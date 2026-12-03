@@ -236,15 +236,6 @@ export function loanTotals(views: LoanView[]): LoanTotals {
   };
 }
 
-/** EMIs on a card each month, from its active loans (left out of milestone spend). */
-export function cardEmis(loans: Loan[], cardId: string, today: string): number {
-  return loans
-    .filter((l) => l.type === "card" && l.cardId === cardId)
-    .map((l) => loanState(loanInput(l), today))
-    .filter((s) => s.balance > 0)
-    .reduce((s, st) => s + st.emi, 0);
-}
-
 /** Schedule-only Home view. Never updates confirmed balances or records payments. */
 export function debtOverview(loans:Loan[],today:string){
  const active=loans.filter(l=>l.outstanding>0);
