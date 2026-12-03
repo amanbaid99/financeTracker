@@ -583,6 +583,9 @@ export const loadBank = cache(
       .select("bank_balance,bank_balance_on")
       .eq("user_id", user.id)
       .maybeSingle();
+    // Until the bank_balance migration reaches the hosted database, show the
+    // page with no balance rather than failing.
+    if (error?.code === "42703") return { balance: null, on: null };
     if (error) throw new Error(error.message);
     return { balance: data?.bank_balance ?? null, on: data?.bank_balance_on ?? null };
   },
