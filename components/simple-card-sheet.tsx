@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Sheet } from "@/components/sheet";
 import { Field } from "@/components/forms/field";
-import { Input } from "@/components/ui/input";
+import { Checkbox, Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { MoneyInput } from "@/components/money-input";
 import { saveCard, deleteCard } from "@/lib/cards-actions";
@@ -35,8 +35,9 @@ export function SimpleCardSheet({
   const [day, setDay] = useState(card?.statementDay?.toString() ?? "");
   const [due, setDue] = useState(card?.dueDay?.toString() ?? "");
   const [color, setColor] = useState<CardColor>(cardColor(card?.color, index));
+  const [noLounge, setNoLounge] = useState(card?.loungesPerQuarter === 0);
   const [lounges, setLounges] = useState(
-    card?.loungesPerQuarter?.toString() ?? "",
+    card?.loungesPerQuarter ? card.loungesPerQuarter.toString() : "",
   );
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -52,7 +53,7 @@ export function SimpleCardSheet({
           statementDay: day ? Number(day) : null,
           dueDay: due ? Number(due) : null,
           color,
-          loungesPerQuarter: lounges ? Number(lounges) : null,
+          loungesPerQuarter: noLounge ? 0 : lounges ? Number(lounges) : null,
           rewards: card?.rewards ?? null,
           benefits: card?.benefits ?? [],
         });
@@ -123,21 +124,30 @@ export function SimpleCardSheet({
             />
           </Field>
         </div>
-        <Field
-          label="Free lounge visits a quarter"
-          hint="Leave blank if the card has none. Only what you type here counts."
-        >
-          <Input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={99}
-            aria-label="Free lounge visits a quarter"
-            placeholder="e.g. 2"
-            value={lounges}
-            onChange={(e) => setLounges(e.target.value)}
+        <label className="flex items-start gap-2 text-sm">
+          <Checkbox
+            checked={noLounge}
+            onChange={(e) => setNoLounge(e.target.checked)}
           />
-        </Field>
+          <span>No lounge access on this card</span>
+        </label>
+        {!noLounge && (
+          <Field
+            label="Free lounge visits a quarter"
+            hint="Only what you type here counts."
+          >
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={99}
+              aria-label="Free lounge visits a quarter"
+              placeholder="e.g. 2"
+              value={lounges}
+              onChange={(e) => setLounges(e.target.value)}
+            />
+          </Field>
+        )}
         <div className="space-y-2">
           <p className="text-sm font-medium">Card colour</p>
           <div

@@ -1,5 +1,11 @@
 # Status
 
+## Cards: no lounge access, 3 Dec 2026
+
+- Edit card has a "No lounge access on this card" tick box. It saves `lounges_per_quarter = 0`
+  (no migration) and hides the visits field. The card page then says "No lounge access on this
+  card." with no Log a visit button. Blank still means "not set yet".
+
 ## New app icon: a wallet, 3 Dec 2026
 
 - Home screen and browser icons are a black leather wallet with a green card and a white card

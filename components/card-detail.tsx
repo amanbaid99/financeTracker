@@ -126,6 +126,11 @@ export function CardDetail({
               <Armchair className="size-5 shrink-0" aria-hidden />
               Add how many free visits you get a quarter, in Edit card.
             </button>
+          ) : lounge.allowance === 0 ? (
+            <p className="flex min-h-11 items-center gap-3 py-3 text-sm text-muted-foreground">
+              <Armchair className="size-5 shrink-0" aria-hidden />
+              No lounge access on this card.
+            </p>
           ) : (
             <>
               <div className="flex items-center gap-3 py-3">
