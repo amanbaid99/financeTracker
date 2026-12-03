@@ -1,5 +1,15 @@
 # Product decisions
 
+## Budget is the owner's sheet, 3 Dec 2026
+
+- Salary, then fixed costs you type, then EMIs (always from your loans, never typed), then Save and
+  invest (one amount you set). Personal is what's left, shown in red when it goes below zero.
+- Save and invest is a list of fixed amounts (Emergency, Travel, US stocks and so on), each can be
+  for a goal. What's left goes to mutual funds, split equally across the funds you pick from the
+  ones you hold, in whole rupees with the last fund taking the remainder.
+- One template, no monthly history. The old guided setup, ratios, SIPs per goal, Due this month and
+  Budget options are gone.
+
 ## Goals: your links first, status only, 3 Dec 2026
 
 The owner links some goals by hand (emergency, travel, bills fund, retirement) and wants the app to

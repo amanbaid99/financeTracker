@@ -239,7 +239,7 @@ export function HomeSips({
       <SectionHeader
         id="home-sips"
         title="Your SIPs"
-        href="/goals/budget#sips"
+        href="/goals/budget"
         link="Edit SIPs"
       />
       <div className="surface-card space-y-1 rounded-3xl border border-border/60 bg-card px-4 py-3">

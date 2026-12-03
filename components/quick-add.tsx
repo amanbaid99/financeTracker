@@ -23,7 +23,7 @@ export function useQuickAction(action: string, fn: () => void) {
 const ACTIONS = [
   { href: "/cards?do=bank", label: "Update bank balance", hint: "What's in the bank today", icon: Landmark },
   {href:"/assets/withdraw",label:"Plan a withdrawal",hint:"See which holdings you could use and the effect on goals",icon:Wallet},
-  { href:"/goals/budget#sips", label:"SIPs", hint:"Set your monthly SIPs and the goal each is for", icon:CalendarDays },
+  { href:"/goals/budget", label:"Budget", hint:"Salary, fixed costs and Save and invest", icon:CalendarDays },
   { href:"/goals?do=extra", label:"I have extra money", hint:"See which goal needs it next", icon:Coins },
   {
     href: "/goals/new",

@@ -1,5 +1,19 @@
 # Status
 
+## Budget is now the owner's sheet, 3 Dec 2026
+
+- Budget shows a Personal hero (what's left), then Each month: Salary, your fixed costs, EMIs from
+  your loans, Save and invest and Personal. Tap any line to edit it; "+ Add a fixed cost".
+- Save and invest lists your fixed lines ("+ Add a line", name, amount, optional goal). Mutual
+  funds take what's left, split equally across the funds you choose ("Choose funds to split this").
+- Your saved salary, fixed costs and Save and invest carry over. The old SIP rows are not shown and
+  are dropped on the next save. No migration.
+- Removed: the old Budget page (`budget-experience`, `budget-guide`, `budget-hero`, `budget-sips`,
+  `sip-split-sheet`), its dead libs (`budget-guide`, `budget-assist`, `budget-rebalance`,
+  `budget-insights`, `budget-edit-preview`, `budget-ratio-actions`, `personal-budget`,
+  `due-this-month`) and the card setup libs left over from the Cards change, with their tests.
+  The + menu's SIPs item is now Budget.
+
 ## Cards: money you're owed and other things to pay, 3 Dec 2026
 
 - Credit has "+ Add money you're owed" (a name, an amount and an optional expected date). Each line

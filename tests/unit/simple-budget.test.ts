@@ -1,0 +1,120 @@
+import { describe, expect, it } from "vitest";
+import { readBudgetSheet } from "@/lib/budget-sheet";
+import {
+  budgetView,
+  equalSplit,
+  readSimpleBudget,
+  toSheet,
+  type SimpleBudget,
+} from "@/lib/simple-budget";
+
+const f1 = "00000000-0000-4000-8000-0000000000f1";
+const f2 = "00000000-0000-4000-8000-0000000000f2";
+const g1 = "00000000-0000-4000-8000-0000000000a1";
+const loans = [
+  { id: "00000000-0000-4000-8000-000000000001", name: "Loan 1", emi: 5102 },
+  { id: "00000000-0000-4000-8000-000000000002", name: "Loan 2", emi: 14913 },
+];
+// The owner's sheet, anonymised: salary, fixed costs, Save and invest lines.
+const sheet: SimpleBudget = {
+  salary: 160000,
+  fixed: [
+    { id: "home", name: "Home", amount: 25000 },
+    { id: "rent", name: "Rent", amount: 23000 },
+    { id: "util", name: "Utilities", amount: 5000 },
+  ],
+  save: 66000,
+  lines: [
+    { id: "l1", name: "Emergency", amount: 30000, goalId: g1 },
+    { id: "l2", name: "Travel", amount: 10000, goalId: null },
+    { id: "l3", name: "US stocks", amount: 5000, goalId: null },
+    { id: "l4", name: "Gold", amount: 5000, goalId: null },
+    { id: "l5", name: "NPS", amount: 1000, goalId: null },
+  ],
+  fundIds: [f1, f2],
+};
+
+describe("simple budget", () => {
+  it("works like the sheet: Personal is the rest, mutual funds the rest of Save and invest", () => {
+    const v = budgetView(sheet, loans);
+    expect(v.emiTotal).toBe(20015);
+    expect(v.personal).toBe(20985);
+    expect(v.mutualFunds).toBe(15000);
+    expect(v.funds).toEqual([
+      { id: f1, amount: 7500 },
+      { id: f2, amount: 7500 },
+    ]);
+  });
+
+  it("shows over-budget amounts as negative", () => {
+    const v = budgetView(
+      {
+        ...sheet,
+        save: 100000,
+        lines: [{ id: "x", name: "X", amount: 120000, goalId: null }],
+      },
+      loans,
+    );
+    expect(v.personal).toBeLessThan(0);
+    expect(v.mutualFunds).toBe(-20000);
+    expect(v.funds.every((f) => f.amount === 0)).toBe(true);
+  });
+
+  it("splits equally in whole rupees, the last fund taking the rest", () => {
+    expect(equalSplit(10000, 3)).toEqual([3333, 3333, 3334]);
+    expect(equalSplit(0, 2)).toEqual([0, 0]);
+    expect(equalSplit(500, 0)).toEqual([]);
+  });
+
+  it("round-trips through the saved sheet, with EMIs added from loans", () => {
+    const read = readBudgetSheet(toSheet(sheet), 0, loans)!;
+    expect(read.rows.filter((r) => r.loanId).map((r) => r.value)).toEqual([
+      5102, 14913,
+    ]);
+    expect(read.rows.find((r) => r.id === "rule-personal")?.value).toBe(20985);
+    expect(readSimpleBudget(read)).toEqual(sheet);
+  });
+
+  it("reads an older saved budget: its fixed rows and Save and invest carry over", () => {
+    const old = readBudgetSheet(
+      {
+        version: 2,
+        salary: 160000,
+        standalone: true,
+        excludedLoanIds: [],
+        rules: {
+          future: { mode: "amount", value: 65000 },
+          savings: { mode: "amount", value: 0 },
+          investing: { mode: "amount", value: 0 },
+        },
+        rows: [
+          {
+            id: "rent",
+            name: "Rent",
+            category: "fixed",
+            mode: "amount",
+            value: 23000,
+            loanId: null,
+          },
+          {
+            id: "rule-savings",
+            name: "Save & invest",
+            category: "savings",
+            mode: "amount",
+            value: 65000,
+            loanId: null,
+          },
+        ],
+      },
+      0,
+      loans,
+    );
+    expect(readSimpleBudget(old)).toEqual({
+      salary: 160000,
+      fixed: [{ id: "rent", name: "Rent", amount: 23000 }],
+      save: 65000,
+      lines: [],
+      fundIds: [],
+    });
+  });
+});

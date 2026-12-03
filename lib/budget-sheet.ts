@@ -42,6 +42,15 @@ export const budgetSheetSchema = z.object({
   sips: z.array(sipRowSchema).max(50).optional(),
   /** False keeps monthly SIPs as a draft, outside goal projections. */
   sipsIncluded: z.boolean().optional(),
+  /** Save and invest lines, each a fixed amount, optionally for a goal. */
+  saveLines: z.array(z.object({
+    id: z.string().min(1).max(100),
+    name: z.string().trim().min(1, "Name each line.").max(60),
+    amount: z.number().int().min(0).max(1e9),
+    goalId: z.string().uuid().nullable(),
+  })).max(30).optional(),
+  /** Mutual funds that share what's left of Save and invest equally. */
+  mfFundIds: z.array(z.string().uuid()).max(50).optional(),
 }).superRefine((plan, ctx) => {
   if (plan.salary <= 0 && !plan.noSalary) ctx.addIssue({ code: "custom", message: "Enter your monthly take-home income." });
   if (new TextEncoder().encode(JSON.stringify(plan)).byteLength > 50000) ctx.addIssue({ code: "custom", message: "This budget is too large. Shorten item names or remove some rows." });

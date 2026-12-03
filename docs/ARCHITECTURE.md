@@ -30,9 +30,13 @@ section wins.
       uses it.
 - **Coverage** (which holding covers which goal) is the saved `goal_allocations` when any exist,
   otherwise `autoAllocate` (`lib/auto-allocate.ts`). It only decides links, never monthly amounts.
-- **SIP planning** is Budget's Your SIPs: amounts per goal saved in the budget sheet JSON
-  (`plannedMonthly` on each goal), split across that goal's holdings in ₹500 steps from the top
-  (`lib/sip-vehicle-split.ts`).
+- **Budget** (`/goals/budget`, `components/simple-budget.tsx`) is the owner's sheet: salary, fixed
+  costs, EMIs (from loans), Save and invest, Personal = the rest. Save and invest lines (each
+  optionally for a goal) and an equal mutual fund split of what's left. `lib/simple-budget.ts`
+  reads and writes it inside the existing budget sheet JSON (version 2, `saveLines` and
+  `mfFundIds`), so `savedBudgetInputs` and the emergency target still read fixed costs and EMIs
+  from it. Saved by `saveSimpleBudget` (`lib/simple-budget-actions.ts`). Old SIP rows in the JSON
+  are dropped on the next save.
 
 ## Goal and vehicle SIP worksheet, 23 Nov 2026
 

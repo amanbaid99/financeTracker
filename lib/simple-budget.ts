@@ -1,0 +1,114 @@
+// The Budget page, like the owner's sheet:
+//   Salary, minus fixed costs, minus loan EMIs (from your loans), minus Save
+//   and invest; what's left is Personal.
+//   Save and invest is a list of fixed lines (each can be for a goal); what's
+//   left of it goes to mutual funds, split equally across the funds you pick.
+// Stored in the existing budget sheet (version 2), so everything that reads
+// fixed costs and EMIs from it keeps working. Pure.
+
+import { isRuleRow, rowAmount, type BudgetSheet } from "./budget-sheet";
+
+export interface FixedLine {
+  id: string;
+  name: string;
+  amount: number;
+}
+export interface SaveLine {
+  id: string;
+  name: string;
+  amount: number;
+  goalId: string | null;
+}
+export interface SimpleBudget {
+  salary: number;
+  fixed: FixedLine[];
+  /** Save and invest, a month. */
+  save: number;
+  lines: SaveLine[];
+  fundIds: string[];
+}
+export interface Emi {
+  id: string;
+  name: string;
+  emi: number;
+}
+
+/** The simple budget inside a saved (or new) sheet. */
+export function readSimpleBudget(sheet: BudgetSheet | null): SimpleBudget {
+  if (!sheet) return { salary: 0, fixed: [], save: 0, lines: [], fundIds: [] };
+  const own = sheet.rows.filter((r) => !r.loanId && !isRuleRow(r));
+  const saving = (c: string) => c === "savings" || c === "investing";
+  const save = sheet.rules?.future
+    ? sheet.rules.future.mode === "amount"
+      ? sheet.rules.future.value
+      : Math.round((sheet.salary * sheet.rules.future.value) / 100)
+    : sheet.rows
+        .filter((r) => saving(r.category))
+        .reduce((s, r) => s + rowAmount(r, sheet.salary), 0);
+  return {
+    salary: sheet.noSalary ? 0 : sheet.salary,
+    fixed: own
+      .filter((r) => !saving(r.category))
+      .map((r) => ({
+        id: r.id,
+        name: r.name,
+        amount: rowAmount(r, sheet.salary),
+      })),
+    save,
+    lines: (sheet.saveLines ?? []).map((l) => ({ ...l })),
+    fundIds: [...(sheet.mfFundIds ?? [])],
+  };
+}
+
+/** What gets saved: fixed rows only; EMIs are added from your loans on read. */
+export function toSheet(b: SimpleBudget): BudgetSheet {
+  return {
+    version: 2,
+    salary: b.salary,
+    rows: b.fixed.map((f) => ({
+      id: f.id,
+      name: f.name,
+      category: "fixed" as const,
+      mode: "amount" as const,
+      value: f.amount,
+      loanId: null,
+    })),
+    excludedLoanIds: [],
+    rules: {
+      savings: { mode: "amount", value: 0 },
+      investing: { mode: "amount", value: 0 },
+      future: { mode: "amount", value: b.save },
+    },
+    standalone: false,
+    sipsIncluded: false,
+    saveLines: b.lines,
+    mfFundIds: b.fundIds,
+  };
+}
+
+/** `total` in whole rupees across `n` funds; the last takes the remainder. */
+export function equalSplit(total: number, n: number): number[] {
+  if (n <= 0 || total <= 0) return Array(Math.max(0, n)).fill(0);
+  const each = Math.floor(total / n);
+  return Array.from({ length: n }, (_, i) =>
+    i === n - 1 ? total - each * (n - 1) : each,
+  );
+}
+
+export function budgetView(b: SimpleBudget, emis: Emi[]) {
+  const fixedTotal = b.fixed.reduce((s, f) => s + f.amount, 0);
+  const emiTotal = emis.reduce((s, e) => s + e.emi, 0);
+  const personal = b.salary - fixedTotal - emiTotal - b.save;
+  const linesTotal = b.lines.reduce((s, l) => s + l.amount, 0);
+  /** What's left of Save and invest for mutual funds; negative is over. */
+  const mutualFunds = b.save - linesTotal;
+  const split = equalSplit(Math.max(0, mutualFunds), b.fundIds.length);
+  return {
+    fixedTotal,
+    emiTotal,
+    personal,
+    linesTotal,
+    mutualFunds,
+    funds: b.fundIds.map((id, i) => ({ id, amount: split[i] })),
+  };
+}

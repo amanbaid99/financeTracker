@@ -7,10 +7,10 @@ vi.mock("@/lib/hybrid-data",()=>({loadHybridContext:vi.fn()}));
 import {createClient} from "@/lib/supabase/server";
 import {loadHybridContext} from "@/lib/hybrid-data";
 import {loadBudget,loadGoals} from "@/lib/data";
-import {composeGuidedBudget} from "@/lib/budget-guide";
+import {toSheet} from "@/lib/simple-budget";
 import {todayIST} from "@/lib/dates";
 const today=todayIST(),rev="a".repeat(32),loanId="00000000-0000-4000-8000-000000000001";
-const sheet=composeGuidedBudget(170000,[{id:"rent",name:"Rent",category:"fixed",mode:"amount",value:58015,loanId:null},{id:"emi",name:"EMI",category:"fixed",mode:"amount",value:10000,loanId}], [{id:loanId,name:"Loan",emi:10000}],61985);
+const sheet=toSheet({salary:170000,fixed:[{id:"rent",name:"Rent",amount:58015}],save:61985,lines:[],fundIds:[]});
 const rpc=vi.fn();
 beforeEach(()=>{
  vi.clearAllMocks();
@@ -31,8 +31,9 @@ it("derives a linked emergency target from changed fixed expenses",async()=>{
  let savedSheet=structuredClone(sheet);
  vi.mocked(createClient).mockResolvedValue({auth:{getClaims:async()=>({data:{claims:{sub:"owner"}}})},rpc:async()=>({data:snapshot,error:null}),from:(table:string)=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:table==="budget_ratio_plans"?{plan:savedSheet}:{plan_sip_minimums:{}},error:null})})})})} as never);
  vi.mocked(loadHybridContext).mockResolvedValue({plans:[],goalSettings:[{id,planning_settings:{emergencyTargetMonths:6,targetType:"future"}}],holdingDetails:[],revision:rev,sourceRevision:rev,riskTolerance:null} as never);
- const first=await loadGoals();expect(first.goals[0].futureTarget).toBe(420000);
- savedSheet={...savedSheet,rows:savedSheet.rows.map(r=>r.id==="rent"?{...r,value:68015}:r)};
- const changed=await loadGoals();expect(changed.goals[0].futureTarget).toBe(480000);
+ // This snapshot has no loans, so only fixed costs count (EMIs come from loans).
+ const first=await loadGoals();expect(first.goals[0].futureTarget).toBe(360000);
+ savedSheet={...savedSheet,rows:savedSheet.rows.map((r)=>r.id==="rent"?{...r,value:68015}:r)};
+ const changed=await loadGoals();expect(changed.goals[0].futureTarget).toBe(420000);
  expect(snapshot.goals[0].target_today).toBe(450000);
 });

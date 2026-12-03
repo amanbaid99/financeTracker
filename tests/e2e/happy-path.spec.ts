@@ -984,87 +984,63 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // Back is named after the screen you came from, not always "Your goals".
   await page.getByRole("main").getByRole("link").first().click();
 
-  // Budget: income, one prefilled list of costs, then a rounded split that
-  // counts existing SIPs. Saved rows open on tap.
+  // Budget, like the owner's sheet: salary, fixed costs, EMIs from loans,
+  // Save and invest, and Personal is what's left.
   await tab("Budget").click();
   await expect(
     page.getByRole("heading", { name: "Budget", exact: true }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Add your salary" }).click();
+  await page.getByLabel("Salary in hand, a month").fill("200000");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Add a fixed cost" }).click();
+  await page.getByLabel("Name").fill("Rent");
+  await page.getByLabel("Amount a month").fill("23000");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Edit Rent" })).toContainText(
+    "₹23,000",
+  );
+  const emiRow = page
+    .getByRole("listitem")
+    .filter({ hasText: "From your loans" });
+  await expect(emiRow).toContainText("Close my loan");
+  const emis = rupees(await emiRow.locator("span.tabular").innerText());
+  await page.getByRole("button", { name: "Edit Save and invest" }).click();
+  await page.getByLabel("Save and invest, a month").fill("50000");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const personal = page.getByRole("region", { name: "Personal" });
+  await expect(personal).toContainText(
+    signedINR(200000 - 23000 - emis - 50000),
+  );
+  // Save and invest lines are fixed amounts, each can be for a goal; mutual
+  // funds take what's left, split equally across the funds you pick.
+  await page.getByRole("button", { name: "Add a line" }).click();
+  await page.getByLabel("Name").fill("Emergency");
+  await page.getByLabel("Amount a month").fill("30000");
   await page
-    .getByRole("button", { name: "Create budget", exact: true })
-    .click();
-  await page
-    .getByLabel("Monthly take-home income", { exact: true })
-    .fill("200000");
-  await expect(
-    page.getByRole("heading", { name: "Your monthly numbers" }),
-  ).toBeVisible();
-  await page.getByText("Add another expense", { exact: true }).click();
-  await page.getByLabel("Expense name", { exact: true }).fill("Groceries");
-  await page.getByLabel("A month", { exact: true }).fill("12000");
-  await page.getByRole("button", { name: "Add it", exact: true }).click();
-  await page
-    .getByLabel("Personal spending a month", { exact: true })
-    .fill("40000");
-  await page
-    .getByRole("button", { name: "Review allocation", exact: true })
-    .click();
-  await expect(
-    page.getByRole("heading", { name: "Your budget allocation" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText(/^Includes your recorded ₹[\d,]+\/mo SIPs\./),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Save this budget", exact: true })
-    .click();
-  await expect(page.getByText("Budget saved.", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Edit Groceries" }).click();
-  await page.getByLabel("Monthly amount").fill("15000");
+    .getByLabel("For a goal (optional)")
+    .selectOption({ label: "House" });
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Edit Groceries" }),
-  ).toContainText("₹15,000");
-  await expect(
-    page.getByRole("link", { name: /^Use ₹[\d,]+ for Your plan$/ }),
-  ).toHaveCount(0);
-  // SIPs on Budget: one amount box per goal, empty until you type.
-  const sipCard = page.getByRole("region", { name: "Your SIPs" });
-  await expect(sipCard).toBeVisible();
-  await expect(
-    sipCard.getByRole("button", { name: /Suggest|Reset to suggested/ }),
-  ).toHaveCount(0);
-  await sipCard.getByRole("button", { name: "Edit SIPs", exact: true }).click();
-  const sipEditor = page.getByRole("dialog", { name: "Edit SIPs" });
-  await expect(sipEditor.getByLabel("House SIP a month")).toHaveValue("");
-  await sipEditor.getByLabel("House SIP a month").fill("12000");
-  await sipEditor.getByRole("button", { name: "Save SIPs" }).click();
-  await expect(page.getByText("SIPs saved.")).toBeVisible();
-  await expect(sipEditor).toHaveCount(0);
-  await expect(
-    sipCard.getByText("₹12,000", { exact: true }).first(),
-  ).toBeVisible();
-  // The SIP total and a bar of where it goes by asset type.
-  await expect(
-    sipCard.getByText(/₹12,000 of ₹[\d,]+ allocated \/ month/),
-  ).toBeVisible();
-  await expect(
-    sipCard.getByRole("group", { name: "Investment mix" }),
-  ).toBeVisible();
-  await expect(
-    sipCard.getByRole("list", { name: "Investment mix legend" }),
-  ).toContainText("Equity");
-  // Each goal's amount is split equally across the funds covering it.
-  const houseSplit = sipCard.getByRole("list", { name: "House split" });
-  await expect(houseSplit.getByRole("listitem").first()).toContainText(
-    "Index SIP",
+    page.getByRole("button", { name: "Edit Emergency" }),
+  ).toContainText("For House");
+  const mf = page.getByRole("listitem").filter({ hasText: /^Mutual funds/ });
+  await expect(mf).toContainText("₹20,000");
+  await page
+    .getByRole("button", { name: "Choose funds to split this" })
+    .click();
+  const pick = page.getByRole("dialog", { name: "Mutual funds to split" });
+  await pick.getByLabel("Index SIP").check();
+  await pick.getByLabel("Planned index fund").check();
+  await pick.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(pick).toHaveCount(0);
+  const mfSplit = page.getByRole("list", { name: "Mutual fund split" });
+  await expect(mfSplit.getByRole("listitem")).toHaveCount(2);
+  await expect(mfSplit.getByText("₹10,000", { exact: true })).toHaveCount(2);
+  o = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
   );
-  await expect(houseSplit.getByRole("listitem").first()).toContainText(
-    /₹[\d,]+/,
-  );
-  await expect(
-    sipCard.getByText(/remaining to allocate|over budget|All saving allocated/),
-  ).toBeVisible();
+  expect(o, "/goals/budget overflows at 375px").toBeLessThanOrEqual(0);
   await page.screenshot({
     path: "test-results/budget-375.png",
     fullPage: true,
@@ -1077,10 +1053,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toHaveCount(0);
 
   await page.goto("/goals/budget");
-  // Income is always a salary: no "No salary right now" option.
-  await page.getByRole("button", { name: "Edit income" }).click();
-  await expect(page.getByText("No salary right now")).toHaveCount(0);
-  await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("link", { name: "Goals", exact: true }).first().click();
 
   // Removed pages and old bookmarks return to Goals.
