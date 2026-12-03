@@ -1,6 +1,6 @@
 "use client";
 
-import { CreditCard, House, PieChart, Target, Wallet } from "lucide-react";
+import { CreditCard, PieChart, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useSyncExternalStore } from "react";
@@ -15,7 +15,7 @@ const clientSnapshot = () => true;
 const serverSnapshot = () => false;
 
 const TABS = [
-  { href: "/today", label: "Home", icon: House, match: ["/today"] },
+  { href: "/cards", label: "Cards", icon: CreditCard, match: ["/cards"] },
   {
     href: "/goals",
     label: "Goals",
@@ -26,7 +26,6 @@ const TABS = [
   },
   { href: "/assets", label: "Net worth", icon: PieChart, match: ["/assets"] },
   { href: "/goals/budget", label: "Budget", icon: Wallet, match: BUDGET },
-  { href: "/cards", label: "Cards", icon: CreditCard, match: ["/cards"] },
 ];
 
 /** The main sections, as a tab bar fixed to the bottom of the screen. */
@@ -51,7 +50,7 @@ export function AppTabs() {
         <ul
           className={cn(
             "mx-auto grid max-w-3xl",
-            "grid-cols-5",
+            "grid-cols-4",
           )}
         >
           {TABS.map((t) => {

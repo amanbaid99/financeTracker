@@ -1,5 +1,22 @@
 # Product decisions
 
+## Cards is the first page, like the owner's sheet, 3 Dec 2026
+
+The owner wants a simple, mostly manual app to check now and then, matching the Google Sheet they
+already use: Status at the top, Debit (what has to be paid) against Credit (what's in the bank).
+Cards is now the first page and Home is switched off (kept in `app/(app)/_home`, `/today` redirects
+to `/cards`).
+- Debit is every unpaid card bill (generated bills only, not unbilled spend) and each loan's EMI due
+  this month. A loan on a card is paid with that card's bill. Credit is the bank balance, typed by
+  hand. Status is bank minus Debit.
+- Marking a bill or EMI paid only takes it off Debit. The bank balance is never changed for you.
+- Card bills are not debt and the bank balance is not an asset: neither touches net worth.
+- Bills are unpaid when added and carry a due date (worked out from the card's bill and due days).
+  This supersedes "statements are logged for milestones only". Every bill, paid or not, counts
+  toward milestones.
+- Milestones moved to their own page, `/cards/milestones`. The cheat sheet (which card to use),
+  lounge allowances and visit logs are removed from the app.
+
 ## One number for the emergency fund, 1 Dec 2026
 
 The owner found the 1/3/6/12/24 month stages too much. The emergency fund is a goal with a number of months of fixed costs (or a typed amount) and one total; its Required a month is the recommended saving. Supersedes "Emergency milestones and goal review" (27 Nov). I have extra money returns, using the one planner's priority order.

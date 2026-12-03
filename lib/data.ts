@@ -371,10 +371,12 @@ export const loadCards = cache(
   async (): Promise<{ cards: Card[]; today: string }> => {
     const [snap, {supabase, user}] = await Promise.all([loadSnapshot(), requireUser()]);
     const [features, visits] = await Promise.all([
-      supabase.from("credit_cards").select("id,feature_details").eq("user_id",user.id),
+      supabase.from("credit_cards").select("id,feature_details,due_day").eq("user_id",user.id),
       supabase.from("card_lounge_visits").select("id,card_id,rule_id,visited_on,visits").eq("user_id",user.id).order("visited_on",{ascending:false}),
     ]);
-    const details = new Map(check(features).map(c=>[c.id, readCardBenefits(c.feature_details)]));
+    const featureRows = check(features);
+    const details = new Map(featureRows.map(c=>[c.id, readCardBenefits(c.feature_details)]));
+    const dueDays = new Map(featureRows.map(c=>[c.id, c.due_day]));
     const logs = check(visits);
     const cards = { data: snap.cards, error: null };
     const milestones = { data: snap.card_milestones, error: null };
@@ -390,6 +392,7 @@ export const loadCards = cache(
         loungeVisits: logs.filter(v=>v.card_id===c.id).map(v=>({id:v.id,ruleId:v.rule_id,date:v.visited_on,visits:v.visits})),
         annualFee: c.annual_fee,
         statementDay: c.statement_day,
+        dueDay: dueDays.get(c.id) ?? null,
         yearStart: c.year_start,
         rewards: c.rewards,
         benefits: c.benefits ?? [],
@@ -570,3 +573,17 @@ export const loadCurrentNetWorth = cache(async () => {
   };
 });
 
+
+/** The bank balance typed on the Cards page, and the day it was set. */
+export const loadBank = cache(
+  async (): Promise<{ balance: number | null; on: string | null }> => {
+    const { supabase, user } = await requireUser();
+    const { data, error } = await supabase
+      .from("settings")
+      .select("bank_balance,bank_balance_on")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return { balance: data?.bank_balance ?? null, on: data?.bank_balance_on ?? null };
+  },
+);

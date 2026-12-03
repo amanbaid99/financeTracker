@@ -7,8 +7,13 @@ screens that have since been removed (the hybrid engine, `allocate`, `sip-plan`,
 Your plan, Covered till salary, guides and Help). Where they disagree with this section, this
 section wins.
 
-- **Tabs:** Home (monthly check-in), Goals, Net worth, Budget (with Your SIPs), Cards. Ask is
-  hidden and opened from Settings.
+- **Tabs:** Cards (the first page: Status, Debit, Credit, your cards), Goals, Net worth, Budget
+  (with Your SIPs). Home is off: its page sits in the private `app/(app)/_home` folder and `/today`
+  redirects to `/cards`. Ask is hidden and opened from Settings.
+- **Cards:** `lib/money-status.ts` (`moneyStatus`, `billDueDate`) builds Debit from unpaid card
+  bills and this month's EMIs; Credit is `settings.bank_balance` (`loadBank`, `saveBankBalance` in
+  `lib/bank-actions.ts`). `components/money-board.tsx` is the page; `components/card-milestones.tsx`
+  is `/cards/milestones`; `components/bill-sheet.tsx` adds and edits bills for both.
 - **One planner.** Every goal number comes from `trackGoal` in `lib/tracker.ts`.
   - `goalRequiredSip` (`lib/goal-required-sip.ts`) is Required a month: rounded up to ₹500, minus
     what employer-paid holdings put in.
@@ -229,13 +234,14 @@ The signed-in entry is `/today` (Home). It reads cached owner-scoped goals, card
 | --------------------------- | ---------------------------------------------------------------------- |
 | `/login`, `/auth/callback`  | Sign in (invite list checked by a database trigger), privacy consent   |
 | `/consent`                  | Re-accept the privacy policy after `PRIVACY_VERSION` changes           |
-| `/today` | Home: the monthly check-in (status, this month, goals, SIPs, card milestones) |
+| `/today` | Redirects to `/cards` (Home is off; its page is in `app/(app)/_home`) |
 | `/goals` | Goals: each goal's progress and the holdings that cover it |
 | `/goals/budget` | Budget tab (own tab, though under /goals): income, costs, EMIs and Your SIPs |
 | `/goals/new` | New goal |
 | `/assets`                   | Net worth tab: net worth today, what you owe (loans), what you own (total, allocation, holdings) |
 | `/assets/net-worth`         | Net worth, what you own and what you owe over time, by asset class and by loan |
-| `/cards` | Cards: statements for milestones only, milestones, which card to use |
+| `/cards` | The first page: Status, Debit (unpaid bills, EMIs this month), Credit (bank), your cards |
+| `/cards/milestones` | Card milestones, from every bill logged |
 | `/ask`                      | Private Q&A about your own numbers (AI, opt-in), linked from Settings  |
 | `/import`                   | CAS statement import with a review step                                |
 | `/settings`                 | Theme and accent, Ask, invites (admins), delete account                |

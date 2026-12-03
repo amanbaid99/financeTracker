@@ -3,12 +3,11 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Sheet } from "@/components/sheet";
 import { Field } from "@/components/forms/field";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { MoneyInput } from "@/components/money-input";
 import { saveCard, deleteCard } from "@/lib/cards-actions";
-import { emptyBenefits, type LoungeRule } from "@/lib/card-benefits";
-import { PERIOD_LABELS, type Card } from "@/lib/cards";
+import type { Card } from "@/lib/cards";
 
 export function SimpleCardSheet({
   card,
@@ -24,39 +23,22 @@ export function SimpleCardSheet({
   const [fee, setFee] = useState(card?.annualFee ?? 0);
   const [year, setYear] = useState(card?.yearStart ?? "");
   const [day, setDay] = useState(card?.statementDay?.toString() ?? "");
-  const [lounges, setLounges] = useState<LoungeRule[]>(
-    card?.featureDetails?.lounges ?? [],
-  );
+  const [due, setDue] = useState(card?.dueDay?.toString() ?? "");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
-  function update(id: string, change: Partial<LoungeRule>) {
-    setLounges((ls) => ls.map((l) => (l.id === id ? { ...l, ...change } : l)));
-  }
   function save() {
     start(async () => {
       setError("");
       try {
-        const changed =
-          JSON.stringify(lounges) !==
-          JSON.stringify(card?.featureDetails?.lounges ?? []);
         const res = await saveCard({
           id: card?.id ?? null,
           label: name,
           annualFee: fee,
           yearStart: year || null,
           statementDay: day ? Number(day) : null,
+          dueDay: due ? Number(due) : null,
           rewards: card?.rewards ?? null,
           benefits: card?.benefits ?? [],
-          ...(changed
-            ? {
-                reviewedBenefits: {
-                  ...(card?.featureDetails ?? emptyBenefits()),
-                  source: card?.featureDetails?.source ?? "Entered by you",
-                  lounges,
-                },
-                humanConfirmed: true as const,
-              }
-            : {}),
         });
         if (!res.ok) {
           setError(res.error ?? "Couldn't save card.");
@@ -95,148 +77,32 @@ export function SimpleCardSheet({
             onChange={(e) => setYear(e.target.value)}
           />
         </Field>
-        <Field label="Statement day (optional)">
-          <Input
-            type="number"
-            min={1}
-            max={31}
-            aria-label="Statement day (optional)"
-            value={day}
-            onChange={(e) => setDay(e.target.value)}
-          />
-        </Field>
-        <section className="space-y-3 border-t pt-3">
-          <h3 className="font-semibold">Lounge allowances</h3>
-          {lounges.map((l) => (
-            <div key={l.id} className="space-y-3 rounded-xl border p-3">
-              <Field label="Allowance name">
-                <Input
-                  aria-label="Allowance name" value={l.name}
-                  onChange={(e) => update(l.id, { name: e.target.value })}
-                />
-              </Field>
-              <div className="grid grid-cols-2 gap-2">
-                <Field label="Visits">
-                  <Input
-                    type="number"
-                    min={1}
-                    max={999}
-                    aria-label="Visits" value={l.visits || ""}
-                    onChange={(e) =>
-                      update(l.id, { visits: Number(e.target.value) })
-                    }
-                  />
-                </Field>
-                <Field label="Resets">
-                  <Select
-                    aria-label="Resets" value={l.period}
-                    onChange={(e) =>
-                      update(l.id, {
-                        period: e.target.value as LoungeRule["period"],
-                      })
-                    }
-                  >
-                    {(
-                      [
-                        "month",
-                        "quarter",
-                        "calendar_year",
-                        "card_year",
-                      ] as const
-                    ).map((p) => (
-                      <option key={p} value={p}>
-                        {PERIOD_LABELS[p]}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-              </div>
-              <Field label="Annual visit limit (optional)">
-                <Input
-                  type="number"
-                  min={1}
-                  max={999}
-                  aria-label="Annual visit limit (optional)" value={l.annualLimit?.visits ?? ""}
-                  onChange={(e) =>
-                    update(l.id, {
-                      annualLimit: e.target.value
-                        ? {
-                            visits: Number(e.target.value),
-                            period: l.annualLimit?.period ?? "unknown",
-                          }
-                        : undefined,
-                    })
-                  }
-                />
-              </Field>
-              {l.annualLimit && (
-                <Field label="Annual limit resets">
-                  <Select
-                    aria-label="Annual limit resets" value={l.annualLimit.period}
-                    onChange={(e) =>
-                      update(l.id, {
-                        annualLimit: {
-                          visits: l.annualLimit!.visits,
-                          period: e.target.value as
-                            "calendar_year" | "card_year" | "unknown",
-                        },
-                      })
-                    }
-                  >
-                    <option value="unknown">Not confirmed</option>
-                    <option value="calendar_year">Calendar year</option>
-                    <option value="card_year">Card year</option>
-                  </Select>
-                </Field>
-              )}
-              <Field label="Access conditions">
-                <Input
-                  aria-label="Access conditions" value={l.conditions}
-                  onChange={(e) => update(l.id, { conditions: e.target.value })}
-                />
-              </Field>
-              <label className="flex min-h-11 items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={l.conditional ?? false}
-                  onChange={(e) =>
-                    update(l.id, { conditional: e.target.checked })
-                  }
-                />
-                Choice of lounge access or another reward
-              </label>
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={() =>
-                  setLounges((ls) => ls.filter((x) => x.id !== l.id))
-                }
-              >
-                Remove allowance
-              </Button>
-            </div>
-          ))}
-          <Button
-            variant="outline"
-            type="button"
-            disabled={lounges.length >= 8}
-            onClick={() =>
-              setLounges((ls) => [
-                ...ls,
-                {
-                  id: crypto.randomUUID(),
-                  name: "Domestic lounge",
-                  visits: 1,
-                  period: "quarter",
-                  conditions: "",
-                  evidence: "Entered and confirmed by you",
-                },
-              ])
-            }
-          >
-            Add lounge allowance
-          </Button>
-        </section>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Bill day">
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={31}
+              aria-label="Bill day"
+              placeholder="e.g. 20"
+              value={day}
+              onChange={(e) => setDay(e.target.value)}
+            />
+          </Field>
+          <Field label="Due day">
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={31}
+              aria-label="Due day"
+              placeholder="e.g. 8"
+              value={due}
+              onChange={(e) => setDue(e.target.value)}
+            />
+          </Field>
+        </div>
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}
@@ -258,7 +124,7 @@ export function SimpleCardSheet({
             onClick={() => {
               if (
                 !confirm(
-                  "Delete this card and its bills, milestones and lounge logs?",
+                  "Delete this card with its bills and milestones?",
                 )
               )
                 return;

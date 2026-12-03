@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Coins, FileUp, Plus, Receipt, RefreshCw, Target, Wallet } from "lucide-react";
+import { CalendarDays, Landmark, Coins, FileUp, Plus, Receipt, RefreshCw, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -21,6 +21,7 @@ export function useQuickAction(action: string, fn: () => void) {
 }
 
 const ACTIONS = [
+  { href: "/cards?do=bank", label: "Update bank balance", hint: "What's in the bank today", icon: Landmark },
   {href:"/assets/withdraw",label:"Plan a withdrawal",hint:"See which holdings you could use and the effect on goals",icon:Wallet},
   { href:"/goals/budget#sips", label:"SIPs", hint:"Set your monthly SIPs and the goal each is for", icon:CalendarDays },
   { href:"/goals?do=extra", label:"I have extra money", hint:"See which goal needs it next", icon:Coins },
@@ -44,15 +45,15 @@ const ACTIONS = [
   },
   {
     href: "/cards?do=bill",
-    label: "Log card spend",
-    hint: "Counts toward milestones",
+    label: "Add a card bill",
+    hint: "Shows under Debit until paid",
     icon: Receipt,
   },
 ];
 
 /** Where an action goes from this page: updates stay on Portfolio, and Import comes back to it. */
 function hrefFor(href: string, path: string): string {
-  if (path !== "/assets" && path !== "/today") return href;
+  if (path !== "/assets" && path !== "/cards") return href;
   if (href === "/goals?do=update") return "/assets?do=update";
   if (href === "/import") return "/import?from=portfolio";
   return href;

@@ -1,3 +1,7 @@
+// Home is switched off for now (3 Dec 2026): Cards is the first page.
+// The "_home" folder is private, so Next.js doesn't route it; /today
+// redirects to /cards (next.config.ts). To bring Home back, move this folder
+// back to app/(app)/today, remove that redirect and restore the Home tab.
 import type { Metadata } from "next";
 import {
   CardBillNudge,

@@ -29,6 +29,7 @@ const LABELS: [RegExp, string][] = [
   [/^\/goals/, "Goals"],
   [/^\/assets\/net-worth/, "Over time"],
   [/^\/assets/, "Net worth"],
+  [/^\/cards\/milestones/, "Milestones"],
   [/^\/cards/, "Cards"],
   [/^\/ask/, "Ask"],
   [/^\/import/, "Import"],

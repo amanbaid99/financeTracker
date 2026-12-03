@@ -1,5 +1,26 @@
 # Status
 
+## Cards is the first page: Status, Debit and Credit, 3 Dec 2026
+
+Owner asked for a first page like their Google Sheet, and to switch Home off.
+- `/cards` (components/money-board.tsx): Status (bank minus what's to pay, red when short), Debit
+  (unpaid card bills with due dates, and each loan's EMI due this month, soonest first, each with a
+  Paid button), Credit (Bank, with Update), Your cards (bill day, due day, + Bill, tap to edit) and a
+  Card milestones button. `lib/money-status.ts` has the logic. Card bills aren't debt and the bank
+  isn't an asset.
+- Bills are now added unpaid with a due date (`billDueDate` from the card's bill and due days) and
+  leave Debit when marked paid; the bank balance isn't touched. The card form has Bill day and Due
+  day; lounge allowances are gone from it.
+- `/cards/milestones` (components/card-milestones.tsx): reached count, then each card as a card face
+  with its next milestone, every milestone with its bar, Add a milestone, and Bills counted.
+- Removed: the cheat sheet, lounges and the card faces row (`card-list`, `credit-overview`,
+  `card-strategy`, `card-lounges`, and the unused `card-advisor`, `card-benefits`, `card-setup`,
+  `card-features`, `card-reading-progress` components). Their lib files stay (Ask still reads them).
+- Home is off: moved to `app/(app)/_home` (private, not routed). `/today`, `/help`, `/whats-new`,
+  `/home`, `/overview` and `/dashboard` go to `/cards`; start URL, sign-in and the logo go there too.
+  Tabs: Cards, Goals, Net worth, Budget. The + menu has Update bank balance and Add a card bill.
+- Migration `20261203000000_bank_balance.sql`: `settings.bank_balance` and `bank_balance_on`.
+
 ## Simple emergency fund and I have extra money, 1 Dec 2026
 
 - Emergency fund: one goal with one total. The 1/3/6/12/24 milestone stages, the "Next: 1 month" line and Home's "Covers N months" line are gone (`emergencyProgress` removed; `lib/emergency-progress.ts` keeps `emergencyMonthlyCost` and `withEmergencyTarget`). The goal form has "Months of fixed costs" (any whole number 1 to 36, schema widened from 1/3/6/12/24); the target is months × Budget fixed costs and EMIs a month, still rounded up to ₹10,000 a month, and follows the Budget on every load. Leave months blank to type an amount. Its Required a month in Your SIPs is the recommended saving.

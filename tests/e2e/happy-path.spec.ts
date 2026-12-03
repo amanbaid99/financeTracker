@@ -55,7 +55,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   expect(manifest.ok()).toBe(true);
   const manifestData = await manifest.json();
   expect(manifestData.icons.length).toBeGreaterThan(0);
-  expect(manifestData.start_url).toBe("/today");
+  expect(manifestData.start_url).toBe("/cards");
   expect((await page.request.get("/icon-192.png")).ok()).toBe(true);
 
   // Not invited: friendly error.
@@ -82,10 +82,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByText("wrong or has expired")).toBeVisible();
   await page.getByLabel("Code from the email", { exact: true }).fill(code);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/today$/);
+  await expect(page).toHaveURL(/\/cards$/);
   // No first-visit guides or tour: it's a personal app.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Goals", exact: true }).click();
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(5);
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(4);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Guide:/ })).toHaveCount(0);
   // Ask is hidden from the header; it lives in Settings.
@@ -96,7 +96,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(shortcuts.getByRole("link", { name: /^I have extra money/ })).toBeVisible();
   await shortcuts.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByText("What are you saving for?")).toBeVisible();
-  // Old Home aliases open Home; other legacy pages still open Goals.
+  // Old Home aliases open Cards; other legacy pages still open Goals.
   for (const old of [
     "/dashboard",
     "/month",
@@ -106,7 +106,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     "/overview",
   ]) {
     await page.goto(old);
-    await expect(page).toHaveURL(["/dashboard", "/overview"].includes(old) ? /\/today$/ : /\/goals$/);
+    await expect(page).toHaveURL(["/dashboard", "/overview"].includes(old) ? /\/cards$/ : /\/goals$/);
   }
   // The session is stored in long-lived, server-set cookies (not capped at 7 days).
   const authCookies = (await page.context().cookies()).filter((c) =>
@@ -409,22 +409,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     fullPage: true,
   });
 
-  // Home: net worth first, status, monthly actions and goals.
+  // Home is off: /today opens Cards.
   await page.goto("/today");
-  await expect(page.getByRole("region", { name: "How you're doing" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Your money" })).toContainText("You owe");
-  await expect(page.getByRole("heading", { name: "Your goals" })).toBeVisible();
-  // The monthly check-in: SIPs in one line with a way to change them. Amounts
-  // were just updated, so no balance update is due yet.
-  await expect(page.getByRole("heading", { name: "Your SIPs" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Edit SIPs" })).toHaveAttribute("href", "/goals/budget#sips");
-  await expect(page.getByText("Update your balances")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "EMIs in the next 30 days" })).toHaveCount(0);
-  o = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(o, "/today overflows at 375px").toBeLessThanOrEqual(0);
-  await page.screenshot({ path: "test-results/home-375.png", fullPage: true });
+  await expect(page).toHaveURL(/\/cards$/);
   await page.goto("/goals");
 
   // Import a CAS statement: bad files are refused with a plain reason.
@@ -711,113 +698,107 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await service.from("allowed_emails").delete().eq("email", friend);
   }
 
-  // Cards: milestones only. Loans are goals.
+  // Cards, the first page: Status, Debit, Credit and your cards.
   await tab("Cards").click();
   await expect(page.getByRole("heading", { name: "Cards", exact: true })).toBeVisible();
-  await expect(
-    page.getByText("Track milestones, fee waivers and lounge visits"),
-  ).toBeVisible();
+  await expect(page.getByText("Add your cards with their bill and due days.")).toBeVisible();
   await page.getByRole("button", { name: "Add a card" }).click();
   await page.getByLabel("Card name").fill("Regalia Gold");
   await page.getByLabel("Annual fee").fill("2500");
   await page.getByLabel("Card year starts").fill("2026-04-10");
-  await page.getByRole("button",{name:"Add lounge allowance",exact:true}).click();
-  await page.getByLabel("Visits",{exact:true}).fill("4");
-  await page.getByLabel("Resets",{exact:true}).selectOption("quarter");
-  await page.getByRole("button", { name: "Save card",exact:true }).click();
-  // Cards are drawn as cards; the selected one's details show below.
-  const cardRow = page.getByRole("button", { name: "Regalia Gold", exact: true });
-  await expect(cardRow).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("group", { name: "Card actions" })).toBeVisible();
-  // A fee waiver milestone: progress comes from the bills you log.
-  await page.getByRole("button", { name: "Add milestone" }).click();
-  await page.getByRole("button", { name: "+ Annual fee waiver" }).click();
-  await page.getByLabel("Spend target").fill("400000");
-  await page
-    .getByRole("button", { name: "Add milestone", exact: true })
-    .last()
-    .click();
-  const feeBar = page.getByRole("progressbar", {
-    name: "Annual fee waiver progress",
-  });
-  await expect(feeBar).toHaveAttribute("aria-valuenow", "0");
-  await cardRow.click();
-  await expect(cardRow).toHaveAttribute("aria-pressed", "true");
-  await expect(feeBar).toBeVisible();
-  await expect(
-    page.getByText("No bills logged in this period yet"),
-  ).toBeVisible();
-  // Log a bill: it counts toward the milestone.
-  await page.getByRole("button", { name: /^Log a .* bill$/ }).click();
+  await page.getByLabel("Bill day").fill("20");
+  await page.getByLabel("Due day").fill("8");
+  await expect(page.getByRole("button", { name: "Add lounge allowance" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Save card", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Edit Regalia Gold" })).toContainText(
+    "Bill on 20th · Due on 8th",
+  );
+  // The bank balance is the Credit side, outside net worth.
+  const credit = page.getByRole("region", { name: "Credit" });
+  await expect(credit).toContainText("Not added yet");
+  await credit.getByRole("button", { name: "Update", exact: true }).click();
+  await page.getByLabel("Bank balance").fill("72810");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(credit).toContainText("₹72,810");
+  // A new bill is unpaid: it shows under Debit with its due date worked out
+  // from the card's days, and Status is the bank minus everything to pay.
+  await page.getByRole("button", { name: "Add a Regalia Gold bill" }).click();
   await page.getByLabel("Statement month").fill("2026-09");
+  await expect(page.getByLabel("Due date")).toHaveValue("2026-10-08");
   await page.getByLabel("Bill amount").fill("100000");
-  // Statements are logged for milestones only: no due date or paid state.
-  await expect(page.getByRole("checkbox", { name: "I have paid this bill" })).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Log bill", exact: true })
-    .last()
-    .click();
-  await expect(feeBar).toHaveAttribute("aria-valuenow", "25");
-  await expect(page.getByText("Counted from 1 bill")).toBeVisible();
-  const bills = page.getByRole("region", { name: "Regalia Gold bills" });
-  await expect(bills).toContainText("Sep 2026");
-  await expect(bills).toContainText("₹1,00,000");
-  await expect(page.getByRole("region", { name: "Regalia Gold bills" })).toContainText("Sep 2026");
-  await expect(page.getByRole("button", { name: /Mark .* bill paid/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Add bill", exact: true }).click();
+  const debit = page.getByRole("region", { name: "Debit" });
+  const regalia = debit.getByRole("listitem").filter({ hasText: "Regalia Gold" });
+  await expect(regalia).toContainText("₹1,00,000");
+  await expect(regalia).toContainText("Overdue, was due 8 Oct");
+  const statusCard = page.getByRole("region", { name: "Status" });
+  const rupees = (t: string) => Number(t.replace(/[^\d]/g, ""));
+  const signedINR = (n: number) =>
+    `${n < 0 ? "−" : ""}₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))}`;
+  const toPay = rupees(await statusCard.locator("dd").nth(1).innerText());
+  expect(toPay).toBeGreaterThanOrEqual(100000);
+  await expect(statusCard).toContainText(signedINR(72810 - toPay));
+  await expect(statusCard).toContainText("Short after paying everything below");
+  // Marking it paid takes it off Debit; the bank stays as typed.
+  await regalia.getByRole("button", { name: "Mark Regalia Gold bill paid" }).click();
+  await expect(page.getByText("Regalia Gold bill marked paid.")).toBeVisible();
+  await expect(regalia).toHaveCount(0);
+  await expect(statusCard).toContainText(signedINR(72810 - (toPay - 100000)));
+  await expect(credit).toContainText("₹72,810");
   // Logging the same month again doesn't overwrite it.
-  await page.getByRole("button", { name: /^Log a .* bill$/ }).click();
+  await page.getByRole("button", { name: "Add a Regalia Gold bill" }).click();
   await page.getByLabel("Statement month").fill("2026-09");
   await page.getByLabel("Bill amount").fill("1");
-  await page
-    .getByRole("button", { name: "Log bill", exact: true })
-    .last()
-    .click();
-  await expect(
-    page.getByText("That month already has a bill. Edit it instead."),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "Add bill", exact: true }).click();
+  await expect(page.getByText("That month already has a bill. Edit it instead.")).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(bills).toContainText("₹1,00,000");
-  // Milestones change only when another statement is logged, with no
-  // separate "spent since your bill" entry.
-  await expect(page.getByText(/Spent since your .* bill/)).toHaveCount(0);
-  await page.getByRole("button", { name: /^Log a .* bill$/ }).click();
-  await page.getByLabel("Statement month").fill("2026-10");
-  await page.getByLabel("Bill amount").fill("300000");
-  await page.getByRole("button", { name: "Log bill", exact: true }).last().click();
-  await expect(feeBar).toHaveAttribute("aria-valuenow", "100");
-  await expect(page.getByText(/^✓ Target of ₹[\d,]+ reached$/)).toBeVisible();
-  await expect(page.getByText("Counted from 2 bills")).toBeVisible();
-  // Every milestone reached: the card gets a tick and says so.
-  await expect(page.getByText("Milestone reached", { exact: true })).toBeVisible();
-  await expect(page.getByLabel("Payment method",{exact:true})).toHaveCount(0);
-  await expect(page.getByRole("button",{name:"Read features",exact:true})).toHaveCount(0);
-  await page.getByRole("button",{name:"Visit log",exact:true}).click();
-  await page.getByRole("button",{name:"Log visit",exact:true}).click();
-  await expect(page.getByText("3 of 4 left",{exact:true})).toBeVisible();
   await page.screenshot({ path: "test-results/cards-375.png", fullPage: true });
 
-  // The + menu: log a card bill from anywhere.
+  // Milestones have their own page; paid and unpaid bills both count.
+  await page.getByRole("link", { name: /^Card milestones/ }).click();
+  await expect(page.getByRole("heading", { name: "Card milestones", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Add a Regalia Gold milestone" }).click();
+  await page.getByRole("button", { name: "+ Annual fee waiver" }).click();
+  await page.getByLabel("Spend target").fill("400000");
+  await page.getByRole("button", { name: "Add milestone", exact: true }).click();
+  const feeBar = page.getByRole("progressbar", { name: "Annual fee waiver progress" });
+  await expect(feeBar).toHaveAttribute("aria-valuenow", "25");
+  await expect(page.getByText("Counted from 1 bill")).toBeVisible();
+  await expect(page.getByText("Bills counted (1)")).toBeVisible();
+  // No cheat sheet or lounges any more.
+  await expect(page.getByText(/Which card to use|Visit log/)).toHaveCount(0);
+  await page.getByRole("link", { name: "Cards" }).first().click();
+  await page.getByRole("button", { name: "Add a Regalia Gold bill" }).click();
+  await page.getByLabel("Statement month").fill("2026-10");
+  await page.getByLabel("Bill amount").fill("300000");
+  await page.getByRole("button", { name: "Add bill", exact: true }).click();
+  await expect(page.getByRole("link", { name: /^Card milestones/ })).toContainText("1 of 1 reached");
+  await page.getByRole("link", { name: /^Card milestones/ }).click();
+  await expect(feeBar).toHaveAttribute("aria-valuenow", "100");
+  await expect(page.getByText(/^✓ Target of ₹[\d,]+ reached$/)).toBeVisible();
+  await expect(page.getByText("Milestone reached", { exact: true })).toBeVisible();
+  o = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(o, "/cards/milestones overflows at 375px").toBeLessThanOrEqual(0);
+  await page.screenshot({ path: "test-results/milestones-375.png", fullPage: true });
+
+  // The + menu: add a card bill from anywhere.
   await tab("Goals").click();
   await expect(page.getByRole("heading", { name: "Goals", exact: true })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0)); // + hides while scrolling down
   await page.getByRole("button", { name: "Add or update" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "What would you like to do?" }),
-  ).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "What would you like to do?" })).toBeVisible();
   await page.screenshot({ path: "test-results/quick-add-375.png" });
-  await page.getByRole("link", { name: "Log card spend" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Log a Regalia Gold bill" }),
-  ).toBeVisible();
+  await page.getByRole("link", { name: /^Add a card bill/ }).click();
+  await expect(page.getByRole("dialog", { name: "Add a Regalia Gold bill" })).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL(/\/cards$/);
 
-  // Help, What's new and the tour are gone; old links go Home.
+  // Help, What's new and the tour are gone; old links go to Cards.
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByText(/What's new|Help and common questions|Take the tour/)).toHaveCount(0);
   for (const old of ["/help", "/whats-new"]) {
     await page.goto(old);
-    await expect(page).toHaveURL(/\/today$/);
+    await expect(page).toHaveURL(/\/cards$/);
   }
 
   // Not sure how much? The calculator works it out and fills the goal in.
@@ -876,12 +857,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(houseSplit.getByRole("listitem").first()).toContainText(/₹[\d,]+/);
   await expect(sipCard.getByText(/remaining to allocate|over budget|All saving allocated/)).toBeVisible();
   await page.screenshot({ path: "test-results/budget-375.png", fullPage: true });
-  // Home shows the SIP total in one line.
-  await page.goto("/today");
-  const homeSips = page.getByRole("region", { name: "Your SIPs" });
-  await expect(homeSips).toContainText("₹12,000 a month into 1 goal");
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await page.screenshot({ path: "test-results/home-sips-375.png" });
   // Goals shows what the SIPs put into each goal.
   await page.goto("/goals");
   await page.getByRole("button", { name: /^House/ }).click();

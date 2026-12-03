@@ -19,7 +19,7 @@ export async function snoozeUpdate(key: string, days: 1 | 7 = 1) {
   if (error)
     return { ok: false, error: "Couldn't postpone this update. Try again." };
   revalidatePath("/goals");
-  revalidatePath("/today");
+  revalidatePath("/cards");
   return { ok: true };
 }
 

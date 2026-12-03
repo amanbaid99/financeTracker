@@ -1266,6 +1266,8 @@ export type Database = {
       };
       settings: {
         Row: {
+          bank_balance: number | null;
+          bank_balance_on: string | null;
           config_overrides: Json;
           last_cas_import_at: string | null;
           seen_guides: string[];
@@ -1275,6 +1277,8 @@ export type Database = {
           whats_new_seen: string | null;
         };
         Insert: {
+          bank_balance?: number | null;
+          bank_balance_on?: string | null;
           config_overrides?: Json;
           last_cas_import_at?: string | null;
           seen_guides?: string[];
@@ -1284,6 +1288,8 @@ export type Database = {
           whats_new_seen?: string | null;
         };
         Update: {
+          bank_balance?: number | null;
+          bank_balance_on?: string | null;
           config_overrides?: Json;
           last_cas_import_at?: string | null;
           seen_guides?: string[];

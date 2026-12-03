@@ -47,6 +47,8 @@ export interface Card {
   label: string;
   annualFee: number | null;
   statementDay?: number | null;
+  /** The day of the month bills are due. */
+  dueDay?: number | null;
   /** The day the card year starts (any year; only month and day are used). */
   yearStart: string | null;
   rewards: string | null;

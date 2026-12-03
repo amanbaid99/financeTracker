@@ -48,6 +48,7 @@ const cardSchema = z.object({
   label: z.string().trim().min(1, "name the card").max(40),
   annualFee: money.nullable(),
   statementDay: z.number().int().min(1).max(31).nullable().optional(),
+  dueDay: z.number().int().min(1).max(31).nullable().optional(),
   yearStart: isoDate.nullable(),
   rewards: z.string().trim().max(200).nullable(),
   benefits: z.array(z.string().trim().min(1).max(120)).max(30),
@@ -79,6 +80,7 @@ export async function saveCard(
       ...(v.statementDay !== undefined
         ? { statement_day: v.statementDay }
         : {}),
+      ...(v.dueDay !== undefined ? { due_day: v.dueDay } : {}),
       year_start: v.yearStart,
       rewards: v.rewards || null,
       benefits: v.benefits,

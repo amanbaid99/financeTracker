@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { billDueDate, moneyStatus } from "@/lib/money-status";
+import type { Card } from "@/lib/cards";
+import type { Loan } from "@/lib/loans";
+
+const today = "2026-12-03";
+const card = (id: string, bills: Card["bills"], over: Partial<Card> = {}): Card => ({
+  id, label: `Card ${id}`, annualFee: null, yearStart: null, rewards: null,
+  benefits: [], bestFor: [], milestones: [], bills, ...over,
+});
+const bill = (id: string, amount: number, paid = false, dueDate: string | null = null) => ({
+  id, month: "2026-11-01", amount, dueDate, paid, note: null,
+});
+const loan = (over: Partial<Loan> = {}): Loan => ({
+  id: "l1", name: "Personal loan", type: "personal", cardId: null, principal: 300000,
+  takenOn: "2025-08-01", ratePct: 12, emi: 15015, monthsLeft: null, totalEmis: 36,
+  emiDay: 5, billDay: null, firstEmi: null, outstanding: 200000, asOf: "2026-11-05",
+  foreclosurePct: null, foreclosureGst: true, payments: [], goal: null, ...over,
+});
+
+describe("bill due date", () => {
+  it("is the first due day after the statement date", () => {
+    expect(billDueDate("2026-11", 20, 8)).toBe("2026-12-08");
+    expect(billDueDate("2026-11", 2, 22)).toBe("2026-11-22");
+    expect(billDueDate("2026-12", 25, 12)).toBe("2027-01-12");
+  });
+  it("keeps to short months and needs a due day", () => {
+    expect(billDueDate("2027-01", 10, 31)).toBe("2027-01-31");
+    expect(billDueDate("2027-01", 31, 30)).toBe("2027-02-28");
+    expect(billDueDate("2026-11", 20, null)).toBeNull();
+  });
+});
+
+describe("money status", () => {
+  it("matches the sheet: unpaid bills and this month's EMI against the bank", () => {
+    const s = moneyStatus({
+      cards: [
+        card("a", [bill("a1", 68186), bill("a0", 50000, true)], { statementDay: 20, dueDay: 8 }),
+        card("b", [bill("b1", 48642, false, "2026-12-20")]),
+      ],
+      loans: [loan()],
+      bank: 72810,
+      today,
+    });
+    expect(s.payables.map((p) => [p.name, p.amount, p.due])).toEqual([
+      ["Personal loan", 15015, "2026-12-05"],
+      ["Card a", 68186, "2026-12-08"],
+      ["Card b", 48642, "2026-12-20"],
+    ]);
+    expect(s.toPay).toBe(131843);
+    expect(s.status).toBe(72810 - 131843);
+  });
+
+  it("drops a paid EMI until next month and leaves out loans on a card", () => {
+    const paid = loan({ payments: [{ dueDate: "2026-12-05", amount: 15015, paidOn: "2026-12-02" }] });
+    const onCard = loan({ id: "l2", cardId: "a" });
+    const s = moneyStatus({ cards: [], loans: [paid, onCard], bank: null, today });
+    expect(s.payables).toEqual([]);
+    expect(s.status).toBe(0);
+  });
+
+  it("puts bills without a due date last and counts a missing bank as zero", () => {
+    const s = moneyStatus({
+      cards: [card("a", [bill("a1", 1000)]), card("b", [bill("b1", 2000, false, "2026-12-10")])],
+      loans: [],
+      bank: null,
+      today,
+    });
+    expect(s.payables.map((p) => p.id)).toEqual(["b1", "a1"]);
+    expect(s.status).toBe(-3000);
+  });
+});

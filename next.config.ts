@@ -36,13 +36,15 @@ const nextConfig: NextConfig = {
       },
       // 1 Dec 2026: Covered till salary, Help and What's new were removed.
       ...["/liabilities/salary", "/goals/runway", "/goals/salary"].map(source=>({source,destination:"/goals/budget",permanent:false})),
-      ...["/help", "/whats-new"].map(source=>({source,destination:"/today",permanent:false})),
+      ...["/help", "/whats-new"].map(source=>({source,destination:"/cards",permanent:false})),
+      // 3 Dec 2026: Home is off; Cards is the first page.
+      { source: "/today", destination: "/cards", permanent: false },
       { source: "/liabilities", destination: "/goals", permanent: false },
       ...["/goals/plan", "/goals/order", "/goals/roadmap"].map(source=>({source,destination:"/goals",permanent:false})),
       // Home returned on 18 Nov 2026 at /today.
       ...[...old, "/home", "/overview"].flatMap((p) => [
-        { source: p, destination: ["/home", "/overview", "/dashboard"].includes(p) ? "/today" : "/goals", permanent: false },
-        { source: `${p}/:rest*`, destination: ["/home", "/overview", "/dashboard"].includes(p) ? "/today" : "/goals", permanent: false },
+        { source: p, destination: ["/home", "/overview", "/dashboard"].includes(p) ? "/cards" : "/goals", permanent: false },
+        { source: `${p}/:rest*`, destination: ["/home", "/overview", "/dashboard"].includes(p) ? "/cards" : "/goals", permanent: false },
       ]),
     ];
   },
