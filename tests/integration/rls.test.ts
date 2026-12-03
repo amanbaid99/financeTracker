@@ -498,6 +498,34 @@ describe("row level security", () => {
     expect((await a.from("card_lounge_visits").update({user_id:idB}).eq("id",own.data!.id)).error).toBeTruthy();
   });
 
+  it("card alert emails only reach the card of whoever owns the key", async () => {
+    const { createHash } = await import("node:crypto");
+    const keyA = `key-a-${run}-0123456789abcdef0123456789`;
+    const hash = (k: string) => createHash("sha256").update(k).digest("hex");
+    await a.from("credit_cards").update({ last4: "4242" }).eq("id", cardA);
+    expect((await a.from("card_alert_keys").insert({ user_id: idA, key_hash: hash(keyA) })).error).toBeNull();
+    // B can't add a key for A, or see A's key.
+    expect((await b.from("card_alert_keys").insert({ user_id: idA, key_hash: hash("x".repeat(40)) })).error).toBeTruthy();
+    expect((await b.from("card_alert_keys").select("user_id")).data).toEqual([]);
+    // Nobody writes spends directly.
+    expect((await b.from("card_transactions").insert({ user_id: idB, card_id: cardA, amount: 1, happened_at: "2026-12-03T00:00:00Z", source_id: "x" })).error).toBeTruthy();
+
+    const alert = { source_id: `m-${run}`, last4: "4242", amount: 500, kind: "spend", merchant: "Shop", happened_at: "2026-12-03T05:00:00Z" };
+    const anon = createClient<Database>(url, anonKey, { auth: { persistSession: false } });
+    // A wrong key saves nothing.
+    expect((await anon.rpc("ingest_card_alerts", { p_key: "wrong-key-that-is-long-enough-000000", p_alerts: [alert] })).error).toBeTruthy();
+    const first = await anon.rpc("ingest_card_alerts", { p_key: keyA, p_alerts: [alert, { ...alert, source_id: `n-${run}`, last4: "9999" }] });
+    expect(first.data).toEqual({ added: 1, repeats: 0, unmatched: ["9999"] });
+    const again = await anon.rpc("ingest_card_alerts", { p_key: keyA, p_alerts: [alert] });
+    expect(again.data).toEqual({ added: 0, repeats: 1, unmatched: [] });
+
+    const own = await a.from("card_transactions").select("id,card_id,amount").single();
+    expect(own.data).toMatchObject({ card_id: cardA, amount: 500 });
+    expect((await b.from("card_transactions").select("id")).data).toEqual([]);
+    expect((await b.from("card_transactions").delete().eq("id", own.data!.id).select("id")).data).toEqual([]);
+    expect((await a.from("card_transactions").delete().eq("id", own.data!.id).select("id")).data).toHaveLength(1);
+  });
+
   it("user B cannot log a bill on user A's card", async () => {
     const { error } = await b.from("card_bills").insert({
       user_id: idB,

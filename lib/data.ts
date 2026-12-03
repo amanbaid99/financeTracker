@@ -1,6 +1,7 @@
 import { withEmergencyTarget } from "./emergency-progress";
 import { budgetEssentials } from "./budget-sip-amount";
 import { readCardBenefits } from "./card-benefits";
+import { liveOutstanding, type EmailSpend } from "./card-alerts";
 import { budgetSheetSchema } from "./budget-sheet";
 import { loadHybridContext } from "./hybrid-data";
 import { readGoalPlanning, readHoldingPlanning } from "./hybrid-settings";
@@ -367,20 +368,45 @@ export const loadGoals = cache(readGoals);
 export const loadCards = cache(
   async (): Promise<{ cards: Card[]; today: string }> => {
     const [snap, {supabase, user}] = await Promise.all([loadSnapshot(), requireUser()]);
-    const [features, visits] = await Promise.all([
-      supabase.from("credit_cards").select("id,feature_details,due_day,color,outstanding,outstanding_on,lounges_per_quarter").eq("user_id",user.id)
-        // Before the card face migration reaches the hosted database.
+    const [features, visits, txns] = await Promise.all([
+      supabase.from("credit_cards").select("id,feature_details,due_day,color,outstanding,outstanding_on,outstanding_at,last4,lounges_per_quarter").eq("user_id",user.id)
+        // Before the card migrations reach the hosted database.
+        .then(async (r) => r.error?.code === "42703"
+          ? await supabase.from("credit_cards").select("id,feature_details,due_day,color,outstanding,outstanding_on,lounges_per_quarter").eq("user_id",user.id)
+          : r)
         .then(async (r) => r.error?.code === "42703"
           ? await supabase.from("credit_cards").select("id,feature_details,due_day").eq("user_id",user.id)
           : r),
       supabase.from("card_lounge_visits").select("id,card_id,rule_id,visited_on,visits").eq("user_id",user.id).order("visited_on",{ascending:false}),
+      // Spends from alert emails in the last 120 days (none until the table exists).
+      supabase.from("card_transactions").select("id,card_id,amount,kind,merchant,happened_at").eq("user_id",user.id)
+        .gte("happened_at", new Date(Date.now() - 120 * 86_400_000).toISOString())
+        .then((r) => (r.error ? [] : r.data)),
     ]);
+    const spendsByCard = new Map<string, EmailSpend[]>();
+    for (const t of txns) {
+      const list = spendsByCard.get(t.card_id) ?? [];
+      list.push({ id: t.id, amount: t.amount, kind: t.kind === "credit" ? "credit" : "spend", merchant: t.merchant, at: t.happened_at });
+      spendsByCard.set(t.card_id, list);
+    }
     const featureRows = check(features);
     const details = new Map(featureRows.map(c=>[c.id, readCardBenefits(c.feature_details)]));
     const dueDays = new Map(featureRows.map(c=>[c.id, c.due_day]));
-    const extra = new Map(featureRows.map(c=>{
-      const r = c as typeof c & { color?: string|null; outstanding?: number; outstanding_on?: string|null; lounges_per_quarter?: number|null };
-      return [c.id, { color: r.color ?? null, outstanding: r.outstanding_on ? r.outstanding ?? 0 : null, outstandingOn: r.outstanding_on ?? null, loungesPerQuarter: r.lounges_per_quarter ?? null }];
+    const extra = new Map(featureRows.map((c): [string, Partial<Card>] => {
+      const r = c as typeof c & { color?: string|null; outstanding?: number; outstanding_on?: string|null; outstanding_at?: string|null; last4?: string|null; lounges_per_quarter?: number|null };
+      const base = { color: r.color ?? null, last4: r.last4 ?? null, loungesPerQuarter: r.lounges_per_quarter ?? null };
+      if (!r.outstanding_on) return [c.id, { ...base, outstanding: null, outstandingOn: null, typedOutstanding: null, emailSpends: [] }];
+      const typed = r.outstanding ?? 0;
+      const live = liveOutstanding(typed, r.outstanding_at ?? null, spendsByCard.get(c.id) ?? []);
+      // The total is current as of the newest spend counted, so unbilled stays fresh.
+      const newest = live.since[0] ? todayIST(new Date(live.since[0].at)) : null;
+      return [c.id, {
+        ...base,
+        outstanding: live.amount,
+        outstandingOn: newest && newest > r.outstanding_on ? newest : r.outstanding_on,
+        typedOutstanding: { amount: typed, on: r.outstanding_on, at: r.outstanding_at ?? null },
+        emailSpends: live.since,
+      }];
     }));
     const logs = check(visits);
     const cards = { data: snap.cards, error: null };

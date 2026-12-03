@@ -1,4 +1,5 @@
 import type { CardBenefits, LoungeVisit } from "./card-benefits";
+import type { EmailSpend } from "./card-alerts";
 // Credit card milestones: which period counts now, how much is spent in it,
 // and the pace needed to hit the target. Pure functions; "today" is passed in.
 //
@@ -46,9 +47,18 @@ export interface Card {
   loungeVisits?: LoungeVisit[];
   /** Face colour you picked (CARD_COLORS key). */
   color?: string | null;
-  /** Total outstanding you typed, and when; null when not added. */
+  /**
+   * Total outstanding now: what you typed plus spends from alert emails since
+   * then. Null when not added. outstandingOn is the day it's current as of.
+   */
   outstanding?: number | null;
   outstandingOn?: string | null;
+  /** The amount you typed and when (`at` is null for amounts typed before email spends). */
+  typedOutstanding?: { amount: number; on: string; at: string | null } | null;
+  /** Spends from alert emails added on top of what you typed, newest first. */
+  emailSpends?: EmailSpend[];
+  /** Last 4 digits, to match alert emails to this card. */
+  last4?: string | null;
   /** Free lounge visits a quarter, as you typed it. */
   loungesPerQuarter?: number | null;
   id: string;

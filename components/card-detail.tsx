@@ -1,6 +1,6 @@
 "use client";
 
-import { Armchair, Plus, Receipt, Wallet } from "lucide-react";
+import { Armchair, Mail, Plus, Receipt, Wallet } from "lucide-react";
 import { useState } from "react";
 import { BillSheet, monthLabel, useRun } from "@/components/bill-sheet";
 import { CardFace, cardDays } from "@/components/card-face";
@@ -15,10 +15,12 @@ import { useDayRefresh } from "@/components/use-day-refresh";
 import { loungesLeft } from "@/lib/card-lounges";
 import { unbilledSpend, type Bill, type Card } from "@/lib/cards";
 import {
+  deleteCardTransaction,
   deleteLoungeVisit,
   logQuarterVisit,
   saveOutstanding,
 } from "@/lib/cards-actions";
+import { todayIST } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +51,11 @@ export function CardDetail({
   const lounge = loungesLeft(card, today);
   const bills = [...card.bills].sort((a, b) => b.month.localeCompare(a.month));
   const unbilled = unbilledSpend(card);
+  const spends = card.emailSpends ?? [];
+  const emailTotal = spends.reduce(
+    (t, s) => t + (s.kind === "credit" ? -s.amount : s.amount),
+    0,
+  );
   const { run, pending } = useRun();
 
   return (
@@ -104,6 +111,13 @@ export function CardDetail({
           }
           onClick={() => setSheet({ kind: "outstanding" })}
         />
+        {spends.length > 0 && card.typedOutstanding && (
+          <Line
+            icon={Mail}
+            title="From alert emails"
+            value={`${formatINR(card.typedOutstanding.amount)} you typed on ${formatDate(card.typedOutstanding.on)}, plus ${formatINR(emailTotal)} from ${spends.length} ${spends.length === 1 ? "email" : "emails"}`}
+          />
+        )}
         {card.annualFee ? (
           <Line
             icon={Receipt}
@@ -112,6 +126,48 @@ export function CardDetail({
           />
         ) : null}
       </section>
+
+      {spends.length > 0 && (
+        <section aria-labelledby="spends-title" className="space-y-2">
+          <h2 id="spends-title" className="px-1 text-lg font-semibold">
+            Spends since your update
+          </h2>
+          <ul
+            className="surface-card divide-y rounded-3xl border border-border/60 bg-card px-4"
+            aria-label="Spends from alert emails"
+          >
+            {spends.map((s) => (
+              <li
+                key={s.id}
+                className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">
+                    {s.merchant ?? "Card spend"}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {formatDate(todayIST(new Date(s.at)))}
+                  </span>
+                </span>
+                <span className="tabular shrink-0 font-semibold">
+                  {s.kind === "credit" ? "−" : ""}
+                  {formatINR(s.amount)}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="min-h-11 shrink-0"
+                  disabled={pending}
+                  aria-label={`Remove ${formatINR(s.amount)} spend`}
+                  onClick={() => run(() => deleteCardTransaction(s.id))}
+                >
+                  Remove
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="lounge-title" className="space-y-2">
         <h2 id="lounge-title" className="px-1 text-lg font-semibold">
@@ -323,6 +379,7 @@ function OutstandingSheet({
   onClose: () => void;
 }) {
   const [amount, setAmount] = useState<number | null>(card.outstanding ?? null);
+  const fromEmail = (card.emailSpends ?? []).length > 0;
   const { pending, run, errorText } = useRun(onClose);
   return (
     <Sheet title="Total outstanding" onClose={onClose}>
@@ -347,7 +404,10 @@ function OutstandingSheet({
         <p className="text-xs text-muted-foreground">
           Copy it from your card app. Status uses it for &quot;After all card
           dues&quot;, and milestones count the unbilled part. Not debt, so net
-          worth doesn&apos;t change.
+          worth doesn&apos;t change. Spends from alert emails after you save
+          are added on top.
+          {fromEmail &&
+            " Saving starts the count fresh, so spends already listed drop off."}
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>

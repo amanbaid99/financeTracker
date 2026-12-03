@@ -152,6 +152,71 @@ export type Database = {
         };
         Relationships: [];
       };
+      card_transactions: {
+        Row: {
+          id: string;
+          user_id: string;
+          card_id: string;
+          amount: number;
+          kind: string;
+          merchant: string | null;
+          happened_at: string;
+          source_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          card_id: string;
+          amount: number;
+          kind?: string;
+          merchant?: string | null;
+          happened_at: string;
+          source_id: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          card_id?: string;
+          amount?: number;
+          kind?: string;
+          merchant?: string | null;
+          happened_at?: string;
+          source_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "card_transactions_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: false;
+            referencedRelation: "credit_cards";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      card_alert_keys: {
+        Row: {
+          user_id: string;
+          key_hash: string;
+          created_at: string;
+          last_used_at: string | null;
+        };
+        Insert: {
+          user_id?: string;
+          key_hash: string;
+          created_at?: string;
+          last_used_at?: string | null;
+        };
+        Update: {
+          user_id?: string;
+          key_hash?: string;
+          created_at?: string;
+          last_used_at?: string | null;
+        };
+        Relationships: [];
+      };
       card_lounge_visits: {
         Row: {
           id: string;
@@ -319,6 +384,8 @@ export type Database = {
           lounges_per_quarter: number | null;
           outstanding: number;
           outstanding_on: string | null;
+          outstanding_at: string | null;
+          last4: string | null;
           rewards: string | null;
           statement_day: number | null;
           unbilled: number;
@@ -339,6 +406,8 @@ export type Database = {
           lounges_per_quarter?: number | null;
           outstanding?: number;
           outstanding_on?: string | null;
+          outstanding_at?: string | null;
+          last4?: string | null;
           rewards?: string | null;
           statement_day?: number | null;
           unbilled?: number;
@@ -359,6 +428,8 @@ export type Database = {
           lounges_per_quarter?: number | null;
           outstanding?: number;
           outstanding_on?: string | null;
+          outstanding_at?: string | null;
+          last4?: string | null;
           rewards?: string | null;
           statement_day?: number | null;
           unbilled?: number;
@@ -1322,6 +1393,10 @@ export type Database = {
         Args: { p_goal: string; p_rows: Json };
         Returns: undefined;
       };
+      ingest_card_alerts: {
+        Args: { p_key: string; p_alerts: Json };
+        Returns: Json;
+      };
       add_invite: {
         Args: { p_email: string; p_note?: string };
         Returns: undefined;
@@ -1469,12 +1544,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -1496,12 +1571,13 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -1520,12 +1596,13 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -1544,12 +1621,13 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -1562,11 +1640,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }

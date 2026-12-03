@@ -1,0 +1,151 @@
+// Reads card spend alert emails from the banks the owner uses. Fixed
+// patterns per bank, no AI: the amount and card ending come straight from the
+// email text. Anything we can't read is skipped, never guessed.
+
+export interface AlertEmail {
+  /** Gmail message id, used to skip repeats. */
+  id: string;
+  from: string;
+  subject: string;
+  /** When the email arrived (ISO 8601). */
+  date: string;
+  body: string;
+}
+
+export interface CardAlert {
+  source_id: string;
+  last4: string;
+  /** Integer rupees, rounded. */
+  amount: number;
+  kind: "spend" | "credit";
+  merchant: string | null;
+  happened_at: string;
+}
+
+interface Pattern {
+  bank: string;
+  /** The sender's address must end with one of these. */
+  senders: string[];
+  re: RegExp;
+  /** Group numbers for amount, card ending and merchant. */
+  amount: number;
+  last4: number;
+  merchant: number;
+}
+
+const AMOUNT = "([\\d,]+(?:\\.\\d{1,2})?)";
+
+const PATTERNS: Pattern[] = [
+  {
+    // "Rs.270.00 spent on your SBI Credit Card ending 6348 at SWIGGY on 03/12/26"
+    bank: "SBI Card",
+    senders: ["@sbicard.com"],
+    re: new RegExp(
+      `Rs\\.?\\s*${AMOUNT}\\s+spent on your SBI Credit Card ending (\\d{4}) at (.+?) on \\d{2}/\\d{2}/\\d{2}`,
+      "i",
+    ),
+    amount: 1,
+    last4: 2,
+    merchant: 3,
+  },
+  {
+    // "Rs. 6034.00 has been debited from your HDFC Bank Credit Card ending 2763
+    // towards SwiggyLimited on 02 Dec, 2026 at 22:49:11"
+    bank: "HDFC Bank",
+    senders: ["@hdfcbank.bank.in", "@hdfcbank.net", "@hdfcbank.com"],
+    re: new RegExp(
+      `Rs\\.?\\s*${AMOUNT}\\s+has been debited from your HDFC Bank Credit Card ending (\\d{4}) towards (.+?) on \\d{1,2} \\w{3},? \\d{4}`,
+      "i",
+    ),
+    amount: 1,
+    last4: 2,
+    merchant: 3,
+  },
+  {
+    // "your HSBC Credit Card xx6468 was used for a transaction of INR 2000.00
+    // at AMAZON PAY INDIA PRIVA on 02/12/26"
+    bank: "HSBC",
+    senders: ["@hsbc.bank.in", "@hsbc.co.in"],
+    re: new RegExp(
+      `HSBC Credit Card xx(\\d{4}) was used for a transaction of INR\\s*${AMOUNT} at (.+?) on \\d{2}/\\d{2}/\\d{2}`,
+      "i",
+    ),
+    amount: 2,
+    last4: 1,
+    merchant: 3,
+  },
+];
+
+/** Email text as one line: markdown stars, table bars and extra spaces gone. */
+function flatten(body: string): string {
+  return body.replace(/[*|]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/** The address inside "Name <a@b.c>", lowercased. */
+function address(from: string): string {
+  const m = from.match(/<([^>]+)>/);
+  return (m ? m[1] : from).trim().toLowerCase();
+}
+
+/** One alert email, or null when it isn't a spend alert we know. */
+export function parseCardAlert(email: AlertEmail): CardAlert | null {
+  const from = address(email.from);
+  const text = flatten(email.body);
+  const at = new Date(email.date);
+  if (Number.isNaN(at.getTime())) return null;
+  for (const p of PATTERNS) {
+    if (!p.senders.some((s) => from.endsWith(s))) continue;
+    const m = text.match(p.re);
+    if (!m) continue;
+    const amount = Math.round(Number(m[p.amount].replace(/,/g, "")));
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+    const merchant = m[p.merchant].trim().slice(0, 80) || null;
+    return {
+      source_id: email.id,
+      last4: m[p.last4],
+      amount,
+      kind: "spend",
+      merchant,
+      happened_at: at.toISOString(),
+    };
+  }
+  return null;
+}
+
+/** Senders the Gmail script searches for. Keep in step with PATTERNS. */
+export const ALERT_SENDERS = [
+  "onlinesbicard@sbicard.com",
+  "alerts@hdfcbank.bank.in",
+  "alerts@hdfcbank.net",
+  "hsbc@hsbc.bank.in",
+];
+
+export interface EmailSpend {
+  id: string;
+  amount: number;
+  kind: "spend" | "credit";
+  merchant: string | null;
+  at: string;
+}
+
+/**
+ * The outstanding to show: what you typed plus spends (minus credits) that
+ * came in by email after you typed it. Spends before that are already in the
+ * typed amount. Never below 0.
+ */
+export function liveOutstanding(
+  typed: number,
+  typedAt: string | null,
+  spends: EmailSpend[],
+): { amount: number; since: EmailSpend[] } {
+  const since = typedAt
+    ? spends
+        .filter((s) => Date.parse(s.at) > Date.parse(typedAt))
+        .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    : [];
+  const change = since.reduce(
+    (t, s) => t + (s.kind === "credit" ? -s.amount : s.amount),
+    0,
+  );
+  return { amount: Math.max(0, typed + change), since };
+}

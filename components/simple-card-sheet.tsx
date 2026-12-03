@@ -39,6 +39,7 @@ export function SimpleCardSheet({
   const [lounges, setLounges] = useState(
     card?.loungesPerQuarter ? card.loungesPerQuarter.toString() : "",
   );
+  const [last4, setLast4] = useState(card?.last4 ?? "");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   function save() {
@@ -54,6 +55,7 @@ export function SimpleCardSheet({
           dueDay: due ? Number(due) : null,
           color,
           loungesPerQuarter: noLounge ? 0 : lounges ? Number(lounges) : null,
+          last4: last4 || null,
           rewards: card?.rewards ?? null,
           benefits: card?.benefits ?? [],
         });
@@ -124,6 +126,19 @@ export function SimpleCardSheet({
             />
           </Field>
         </div>
+        <Field
+          label="Last 4 digits"
+          hint="Matches bank alert emails to this card."
+        >
+          <Input
+            inputMode="numeric"
+            aria-label="Last 4 digits"
+            placeholder="e.g. 1234"
+            maxLength={4}
+            value={last4}
+            onChange={(e) => setLast4(e.target.value.replace(/\D/g, ""))}
+          />
+        </Field>
         <label className="flex items-start gap-2 text-sm">
           <Checkbox
             checked={noLounge}

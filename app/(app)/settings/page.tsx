@@ -7,6 +7,9 @@ import {
   ThemeSettings,
 } from "@/components/settings-forms";
 import { InviteSettings } from "@/components/invite-settings";
+import { CardEmailSettings } from "@/components/card-email-settings";
+import { headers } from "next/headers";
+import { todayIST } from "@/lib/dates";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { loadSnapshot, requireUser } from "@/lib/data";
 import { asAccent, asTheme } from "@/lib/theme";
@@ -22,6 +25,22 @@ export default async function SettingsPage() {
   const accent = snap.profile?.accent ?? "green";
   const profile = snap.profile;
   const isAdmin = snap.is_admin;
+  const [keyRow, cardRows, h] = await Promise.all([
+    supabase
+      .from("card_alert_keys")
+      .select("last_used_at")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("credit_cards")
+      .select("label,last4")
+      .eq("user_id", user.id)
+      .order("created_at"),
+    headers(),
+  ]);
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto =
+    h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   const invites = isAdmin
     ? ((await supabase.rpc("list_invites")).data ?? [])
     : [];
@@ -59,6 +78,25 @@ export default async function SettingsPage() {
           </CardContent>
         </Card>
       )}
+      <Card>
+        <CardHeader>
+          <CardTitle>Card spends from email</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <CardEmailSettings
+            on={Boolean(keyRow.data)}
+            lastUsed={
+              keyRow.data?.last_used_at
+                ? todayIST(new Date(keyRow.data.last_used_at))
+                : null
+            }
+            syncUrl={`${proto}://${host}/sync/card-alerts`}
+            missingLast4={(cardRows.error ? [] : cardRows.data)
+              .filter((c) => !c.last4)
+              .map((c) => c.label)}
+          />
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader>
           <CardTitle>Ask</CardTitle>

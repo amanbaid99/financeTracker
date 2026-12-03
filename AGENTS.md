@@ -28,7 +28,8 @@ These come from the owner. Breaking one is a bug even if the tests pass.
    public scheme names). AI never calculates; it explains or extracts, and its output is checked.
 3. **Nothing is saved without the user confirming it.** Suggestions open a prefilled form; the
    user presses Save. Imports show a review step first. Don't write to the user's hosted data
-   without asking them.
+   without asking them. One owner-approved exception: card spends from bank alert emails save on
+   their own (see DECISIONS, 3 Dec 2026).
 4. **No "not investment advice" footer.** The owner removed it from every page (3 Dec 2026). The
    full disclaimer stays on `/privacy`, linked from Settings.
 5. **UI copy:** plain, friendly English, short sentences, no jargon, and **no em dashes** (use a

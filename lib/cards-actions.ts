@@ -60,6 +60,11 @@ const cardSchema = z.object({
   bestFor: z.array(z.enum(SPEND_CATEGORY_KEYS)).max(20).optional(),
   color: z.enum(CARD_COLOR_KEYS as [CardColor, ...CardColor[]]).nullable().optional(),
   loungesPerQuarter: z.number().int().min(0).max(99).nullable().optional(),
+  last4: z
+    .string()
+    .regex(/^\d{4}$/, "use the last 4 digits")
+    .nullable()
+    .optional(),
 });
 
 export async function saveCard(
@@ -94,6 +99,7 @@ export async function saveCard(
       ...(v.loungesPerQuarter !== undefined
         ? { lounges_per_quarter: v.loungesPerQuarter }
         : {}),
+      ...(v.last4 !== undefined ? { last4: v.last4 } : {}),
     };
     const res = v.id
       ? await supabase
@@ -373,17 +379,31 @@ export async function saveOutstanding(input: {
       .object({ cardId: z.string().uuid(), amount: money.nullable() })
       .parse(input);
     const { supabase, userId } = await session();
-    const res = await supabase
-      .from("credit_cards")
-      .update(
-        v.amount === null
-          ? { outstanding: 0, outstanding_on: null }
-          : { outstanding: v.amount, outstanding_on: todayIST() },
-      )
-      .eq("id", v.cardId)
-      .eq("user_id", userId)
-      .select("id")
-      .single();
+    // Spends from alert emails after this moment are added on top.
+    const row =
+      v.amount === null
+        ? { outstanding: 0, outstanding_on: null, outstanding_at: null }
+        : {
+            outstanding: v.amount,
+            outstanding_on: todayIST(),
+            outstanding_at: new Date().toISOString(),
+          };
+    const save = (r: typeof row | Omit<typeof row, "outstanding_at">) =>
+      supabase
+        .from("credit_cards")
+        .update(r)
+        .eq("id", v.cardId)
+        .eq("user_id", userId)
+        .select("id")
+        .single();
+    let res = await save(row);
+    // Before the email spends migration reaches the hosted database.
+    if (res.error?.code === "42703") {
+      res = await save({
+        outstanding: row.outstanding,
+        outstanding_on: row.outstanding_on,
+      });
+    }
     if (res.error) throw new Error("Couldn't save. Try again.");
     return done();
   } catch (e) {
@@ -415,6 +435,25 @@ export async function logQuarterVisit(input: {
       visits: v.visits,
     });
     if (res.error) throw new Error("Couldn't save the visit. Try again.");
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Takes a spend that came from an alert email off the card. */
+export async function deleteCardTransaction(id: string): Promise<Result> {
+  try {
+    const v = z.string().uuid().parse(id);
+    const { supabase, userId } = await session();
+    const res = await supabase
+      .from("card_transactions")
+      .delete()
+      .eq("id", v)
+      .eq("user_id", userId)
+      .select("id")
+      .single();
+    if (res.error) throw new Error("Couldn't remove it. Try again.");
     return done();
   } catch (e) {
     return fail(e);

@@ -1,5 +1,15 @@
 # Product decisions
 
+## Card spends from email save without a review step, 3 Dec 2026
+
+The owner chose auto add over a review inbox: the point is to stop typing. This is the one
+exception to "nothing is saved without confirming". It's limited to spends read with fixed
+patterns from known bank senders, each one can be removed on the card page, and typing the
+outstanding again resets the count. The typed outstanding is the checkpoint: email spends only
+add on top of it, never replace it. Alerts are read in code, never by AI, so card endings and
+merchants stay out of AI. Gmail access is a script in the owner's own Google account (no Google
+app review, no login that expires) rather than the server reading Gmail.
+
 ## Milestones: unbilled spend and card EMIs count, 3 Dec 2026
 
 - Milestone spend is logged bills plus unbilled spend: Outstanding minus unpaid bills, never below

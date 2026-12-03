@@ -1,5 +1,30 @@
 # Status
 
+## Card spends from alert emails, 3 Dec 2026
+
+Owner asked.
+
+- A Google Apps Script in the owner's Google account (Settings, "Card spends from email", Turn
+  on, copy the script) runs every hour. It sends card alert emails from the last 3 days, Trash
+  included, to `POST /sync/card-alerts` with a private key, and labels the ones read with
+  `Tracker/Card alerts`.
+- `lib/card-alerts.ts` reads them with fixed patterns, no AI: SBI Card
+  (`onlinesbicard@sbicard.com`), HDFC (`alerts@hdfcbank.bank.in`) and HSBC (`hsbc@hsbc.bank.in`).
+  The sender must match the bank. Anything else is skipped. ICICI isn't read yet (no sample alert).
+- `ingest_card_alerts` (security definer, takes the key, keeps only its SHA-256 in
+  `card_alert_keys`) matches cards by the new `credit_cards.last4` and saves to
+  `card_transactions`, skipping repeats by Gmail message id. Unknown endings are reported back.
+- Outstanding shown = what you typed + spends after `outstanding_at` (new, saved with the
+  outstanding). Typing it again starts fresh. The card page lists "Spends since your update" with
+  Remove, and a "From alert emails" line. Payments and refunds aren't read: update the
+  outstanding after paying.
+- Edit card has "Last 4 digits". `/sync` is a public path; the route checks the key.
+- Migration `20261203020000_card_alert_emails.sql` must be applied to the hosted database.
+
+Verification: lint, typecheck, unit tests (`card-alerts.test.ts` from real alert texts), Python
+tests, RLS test for keys, spends and the function, full e2e pass, and a live POST of real alert
+texts to a local build.
+
 ## Card milestones count unbilled spend and card EMIs, 3 Dec 2026
 
 Owner asked.

@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 import { supabaseEnv } from "./env";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/privacy"];
+// /sync is called by the Gmail script and checks its own key.
+const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/sync"];
 
 /** Refreshes the auth session cookie and sends signed-out visitors to /login. */
 export async function updateSession(request: NextRequest) {
