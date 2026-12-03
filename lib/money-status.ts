@@ -6,13 +6,22 @@
 import type { Card } from "./cards";
 import { loanView, type Loan } from "./loans";
 
+/** Something you typed in: money owed to you, or something else to pay. */
+export interface MoneyItem {
+  id: string;
+  kind: "owed_to_me" | "to_pay";
+  label: string;
+  amount: number;
+  due: string | null;
+}
+
 export interface Payable {
   key: string;
-  kind: "bill" | "emi";
+  kind: "bill" | "emi" | "item";
   /** Bill or loan id, for marking it paid. */
   id: string;
   name: string;
-  /** "Nov 2026 bill" or "EMI". */
+  /** "Nov 2026 bill", "EMI" or "To pay". */
   detail: string;
   amount: number;
   /** Due date, when known. */
@@ -24,7 +33,11 @@ export interface MoneyStatus {
   payables: Payable[];
   toPay: number;
   bank: number;
-  /** Bank minus what's to pay: negative means short. */
+  /** Money owed to you, soonest first. */
+  owed: MoneyItem[];
+  /** Bank plus what you're owed. */
+  credit: number;
+  /** Credit minus what's to pay: negative means short. */
   status: number;
 }
 
@@ -59,15 +72,21 @@ export function billDueDate(
   return m === 12 ? onDay(y + 1, 1, dueDay) : onDay(y, m + 1, dueDay);
 }
 
+const byDue = (a: { due: string | null }, b: { due: string | null }) =>
+  (a.due ?? "9999").localeCompare(b.due ?? "9999");
+
 export function moneyStatus({
   cards,
   loans,
   bank,
+  items = [],
   today,
 }: {
   cards: Card[];
   loans: Loan[];
   bank: number | null;
+  /** Open items you typed in (not yet paid or received). */
+  items?: MoneyItem[];
   today: string;
 }): MoneyStatus {
   const payables: Payable[] = [];
@@ -102,11 +121,21 @@ export function moneyStatus({
         due: next.date,
       });
   }
-  payables.sort(
-    (a, b) =>
-      (a.due ?? "9999").localeCompare(b.due ?? "9999") || b.amount - a.amount,
-  );
+  for (const i of items)
+    if (i.kind === "to_pay")
+      payables.push({
+        key: `item-${i.id}`,
+        kind: "item",
+        id: i.id,
+        name: i.label,
+        detail: "To pay",
+        amount: i.amount,
+        due: i.due,
+      });
+  payables.sort((a, b) => byDue(a, b) || b.amount - a.amount);
   const toPay = payables.reduce((s, p) => s + p.amount, 0);
   const inBank = bank ?? 0;
-  return { payables, toPay, bank: inBank, status: inBank - toPay };
+  const owed = items.filter((i) => i.kind === "owed_to_me").sort(byDue);
+  const credit = inBank + owed.reduce((s, i) => s + i.amount, 0);
+  return { payables, toPay, bank: inBank, owed, credit, status: credit - toPay };
 }

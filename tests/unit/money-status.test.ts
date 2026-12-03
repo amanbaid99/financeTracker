@@ -69,4 +69,22 @@ describe("money status", () => {
     expect(s.payables.map((p) => p.id)).toEqual(["b1", "a1"]);
     expect(s.status).toBe(-3000);
   });
+
+  it("adds money owed to you to Credit and other things to pay to Debit", () => {
+    const s = moneyStatus({
+      cards: [],
+      loans: [],
+      bank: 72810,
+      items: [
+        { id: "f", kind: "owed_to_me", label: "Friend", amount: 5000, due: null },
+        { id: "r", kind: "owed_to_me", label: "Refund", amount: 2000, due: "2026-12-10" },
+        { id: "p", kind: "to_pay", label: "Rent share", amount: 15000, due: "2026-12-05" },
+      ],
+      today,
+    });
+    expect(s.owed.map((i) => i.id)).toEqual(["r", "f"]);
+    expect(s.credit).toBe(79810);
+    expect(s.payables.map((p) => [p.kind, p.name, p.detail])).toEqual([["item", "Rent share", "To pay"]]);
+    expect(s.status).toBe(79810 - 15000);
+  });
 });

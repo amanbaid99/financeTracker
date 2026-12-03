@@ -1,5 +1,14 @@
 # Status
 
+## Cards: money you're owed and other things to pay, 3 Dec 2026
+
+- Credit has "+ Add money you're owed" (a name, an amount and an optional expected date). Each line
+  counts toward Status until you tap "Got it", which only removes the line.
+- Debit has "+ Add something to pay" with the same form, marked Paid like a bill. Tap a line to edit
+  or delete it.
+- The hero shows "You have" (bank plus money owed to you) against "To pay".
+- Stored in the existing `runway_items` table (kinds `owed_to_me` and `to_pay`), so no migration.
+
 ## Goals: your links, auto for the rest, status only, 3 Dec 2026
 
 Owner asked for simpler, smarter Goals.

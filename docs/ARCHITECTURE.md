@@ -16,7 +16,8 @@ section wins.
   shows Goals and Loans to close; Choose investments calls `setGoalHoldings`.
 - **Cards:** `lib/money-status.ts` (`moneyStatus`, `billDueDate`) builds Debit from unpaid card
   bills and this month's EMIs; Credit is `settings.bank_balance` (`loadBank`, `saveBankBalance` in
-  `lib/bank-actions.ts`). `components/money-board.tsx` is the page; `components/card-milestones.tsx`
+  `lib/bank-actions.ts`) plus open `owed_to_me` items. Typed items live in `runway_items`
+  (`lib/money-item-actions.ts`); `to_pay` items join Debit. `components/money-board.tsx` is the page; `components/card-milestones.tsx`
   is `/cards/milestones`; `components/bill-sheet.tsx` adds and edits bills for both.
 - **One planner.** Every goal number comes from `trackGoal` in `lib/tracker.ts`.
   - `goalRequiredSip` (`lib/goal-required-sip.ts`) is Required a month: rounded up to ₹500, minus

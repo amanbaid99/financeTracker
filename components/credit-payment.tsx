@@ -4,6 +4,7 @@ import { createContext, useContext, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setBillPaid } from "@/lib/cards-actions";
 import { markEmiPaid, undoEmiPaid } from "@/lib/loans-actions";
+import { setMoneyItemDone } from "@/lib/money-item-actions";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { todayIST } from "@/lib/dates";
@@ -11,7 +12,8 @@ import { monthYear } from "@/lib/goal-summary";
 
 type Payment =
   | { kind: "bill"; id: string; label: string }
-  | { kind: "emi"; id: string; date: string; label: string };
+  | { kind: "emi"; id: string; date: string; label: string }
+  | { kind: "item"; id: string; label: string; received?: boolean };
 type Result = { ok: boolean; error?: string };
 const PaymentContext = createContext<{
   pending: boolean;
@@ -52,10 +54,12 @@ export function CreditPaymentProvider({
       () =>
         p.kind === "bill"
           ? setBillPaid({ id: p.id, paid: true })
-          : markEmiPaid({ loanId: p.id, dueDate: p.date }),
+          : p.kind === "item"
+            ? setMoneyItemDone({ id: p.id, done: true })
+            : markEmiPaid({ loanId: p.id, dueDate: p.date }),
       () =>
         toast({
-          text: `${p.label} marked paid.`,
+          text: `${p.label} marked ${p.kind === "item" && p.received ? "received" : "paid"}.`,
           tone: "success",
           action: {
             label: "Undo",
@@ -64,7 +68,9 @@ export function CreditPaymentProvider({
                 () =>
                   p.kind === "bill"
                     ? setBillPaid({ id: p.id, paid: false })
-                    : undoEmiPaid({ loanId: p.id, dueDate: p.date }),
+                    : p.kind === "item"
+                      ? setMoneyItemDone({ id: p.id, done: false })
+                      : undoEmiPaid({ loanId: p.id, dueDate: p.date }),
                 () => toast({ text: "Undone." }),
               ),
           },
@@ -100,7 +106,7 @@ export function CreditPaymentButton({
       variant="outline"
       className="relative z-10 min-h-11 shrink-0"
       disabled={ctx.pending}
-      aria-label={`Mark ${payment.label} paid`}
+      aria-label={`Mark ${payment.label} ${payment.kind === "item" && payment.received ? "received" : "paid"}`}
       onClick={() => ctx.pay(payment)}
     >
       {ctx.pending ? "Saving…" : text}
