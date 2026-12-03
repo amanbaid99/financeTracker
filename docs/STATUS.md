@@ -1,5 +1,13 @@
 # Status
 
+## New app icon: a wallet, 3 Dec 2026
+
+- Home screen and browser icons are a black leather wallet with a green card and a white card
+  peeking out, on a warm off-white tile. No numbers or text. Files: `app/icon.svg`,
+  `app/apple-icon.png` (180), `public/icon-192.png`, `public/icon-512.png` and
+  `public/icon-maskable-512.png` (art scaled to the safe zone). The header `LogoMark` is a
+  simplified wallet whose card follows the accent colour. Service worker cache bumped to v2.
+
 ## Status page redesign and card pages, 3 Dec 2026
 
 - The first tab is now **Status** (route still `/cards`). The dark card shows this month's card

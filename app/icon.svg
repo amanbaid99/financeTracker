@@ -1,1 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#15803d"/><path d="M10 9h12M10 14h12M10 9h4.5a5 5 0 0 1 0 10H11l8 7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbfaf6"/><stop offset="1" stop-color="#ebe7df"/></linearGradient>
+  <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22a454"/><stop offset="1" stop-color="#0f6b33"/></linearGradient>
+  <linearGradient id="white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9ecef"/></linearGradient>
+  <linearGradient id="leather" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2c"/><stop offset="1" stop-color="#0a0a0b"/></linearGradient>
+  <linearGradient id="pocket" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1c1e"/><stop offset="1" stop-color="#050505"/></linearGradient>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity="0.28"/></filter>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g transform="translate(0.0 0.0) scale(1.0)">
+  <g filter="url(#shadow)">
+    <rect x="92" y="128" width="328" height="272" rx="58" fill="url(#leather)"/>
+  </g>
+  <rect x="94" y="130" width="324" height="268" rx="56" fill="none" stroke="#3a3a3c" stroke-width="2"/>
+  <!-- cards peeking out -->
+  <rect x="120" y="150" width="272" height="150" rx="22" fill="url(#green)"/>
+  <rect x="120" y="150" width="272" height="150" rx="22" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="2"/>
+  <rect x="338" y="168" width="34" height="10" rx="5" fill="#ffffff" fill-opacity="0.7"/>
+  <rect x="120" y="196" width="272" height="150" rx="22" fill="url(#white)"/>
+  <rect x="140" y="212" width="40" height="28" rx="7" fill="#d9b45a"/>
+  <path d="M140 226 H180 M160 212 V240" stroke="#b8923c" stroke-width="2"/>
+  <!-- front pocket with a curved notch -->
+  <path d="M92 252 H168 C190 252 196 236 214 236 H298 C316 236 322 252 344 252 H420 V342 A58 58 0 0 1 362 400 H150 A58 58 0 0 1 92 342 Z" fill="url(#pocket)"/>
+  <path d="M106 266 H168 C192 266 198 250 214 250 H298 C314 250 320 266 344 266 H406" fill="none" stroke="#4a4a4d" stroke-width="2.5" stroke-dasharray="7 7" stroke-linecap="round"/>
+  <rect x="128" y="352" width="70" height="10" rx="5" fill="#2f9e5a"/>
+</g>
+</svg>

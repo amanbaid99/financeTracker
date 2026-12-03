@@ -3,7 +3,7 @@
 // - Pages always come from the network, so numbers are never stale. Only
 //   when there's no connection does a page fall back to /offline.html.
 // - Nothing personal is cached: no pages, no API or Supabase responses.
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `tracker-static-${VERSION}`;
 const PRECACHE = ["/offline.html", "/icon-192.png", "/icon-512.png"];
 
