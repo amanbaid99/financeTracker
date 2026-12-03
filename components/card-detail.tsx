@@ -4,6 +4,7 @@ import { Armchair, Mail, Plus, Receipt, Wallet } from "lucide-react";
 import { useState } from "react";
 import { BillSheet, monthLabel, useRun } from "@/components/bill-sheet";
 import { CardFace, cardDays } from "@/components/card-face";
+import { CardSwipe } from "@/components/card-swipe";
 import { CardMilestones } from "@/components/card-milestones";
 import { Field } from "@/components/forms/field";
 import { MoneyInput } from "@/components/money-input";
@@ -38,12 +39,17 @@ export function CardDetail({
   unpaid,
   due,
   today,
+  prevId = null,
+  nextId = null,
 }: {
   card: Card;
   index: number;
   unpaid: number;
   due: string | null;
   today: string;
+  /** Neighbouring cards for swiping; null with one card. */
+  prevId?: string | null;
+  nextId?: string | null;
 }) {
   useDayRefresh(today);
   const [sheet, setSheet] = useState<SheetState>(null);
@@ -61,14 +67,16 @@ export function CardDetail({
   return (
     <div className="space-y-5">
       <h1 className="sr-only">{card.label}</h1>
-      <CardFace
-        card={card}
-        index={index}
-        unpaid={unpaid}
-        due={due}
-        today={today}
-        link={false}
-      />
+      <CardSwipe prevId={prevId} nextId={nextId}>
+        <CardFace
+          card={card}
+          index={index}
+          unpaid={unpaid}
+          due={due}
+          today={today}
+          link={false}
+        />
+      </CardSwipe>
 
       <div className="grid grid-cols-3 gap-2">
         <Button
@@ -404,8 +412,8 @@ function OutstandingSheet({
         <p className="text-xs text-muted-foreground">
           Copy it from your card app. Status uses it for &quot;After all card
           dues&quot;, and milestones count the unbilled part. Not debt, so net
-          worth doesn&apos;t change. Spends from alert emails after you save
-          are added on top.
+          worth doesn&apos;t change. Spends from alert emails after you save are
+          added on top.
           {fromEmail &&
             " Saving starts the count fresh, so spends already listed drop off."}
         </p>

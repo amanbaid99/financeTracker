@@ -1,5 +1,21 @@
 # Status
 
+## Cards: busiest first, and swipe between cards, 3 Dec 2026
+
+Owner asked.
+
+- Cards are sorted by recent use everywhere (`recentUse` in `lib/cards.ts`, applied in
+  `loadCards`): bills from this month and the two before, plus alert email spends after the
+  latest bill (earlier ones are inside a bill). Ties keep the order you added them. No manual
+  order.
+- A card without a picked colour keeps the colour from the order you added it, so colours don't
+  jump when the order changes.
+- On a card's page, swipe the card left for the next card and right for the previous one
+  (`components/card-swipe.tsx`). Short or mostly up-down drags are ignored, so the page scrolls.
+
+Verification: lint, typecheck, unit tests (`card-order.test.ts`), Python tests, full e2e pass,
+and a touch browser check at 375px (order, colours, swipe both ways, short drag, Back).
+
 ## Card page: previous and next card, 3 Dec 2026
 
 Owner asked.

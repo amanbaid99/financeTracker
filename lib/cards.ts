@@ -1,5 +1,6 @@
 import type { CardBenefits, LoungeVisit } from "./card-benefits";
 import type { EmailSpend } from "./card-alerts";
+import { addMonths } from "./dates";
 // Credit card milestones: which period counts now, how much is spent in it,
 // and the pace needed to hit the target. Pure functions; "today" is passed in.
 //
@@ -392,4 +393,29 @@ export function dueLabel(
     text: `due ${d} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m - 1]}`,
     tone: "normal",
   };
+}
+
+/**
+ * How much a card is used lately, to put the busiest card first: bills from
+ * the last 3 months, plus spends from alert emails after the latest bill
+ * (earlier ones are already inside a bill). `spends` dates are IST days.
+ */
+export function recentUse(
+  card: Pick<CardSpend, "bills" | "statementDay">,
+  spends: { amount: number; kind: "spend" | "credit"; day: string }[],
+  todayISO: string,
+): number {
+  // This month and the two before it.
+  const from = addMonths(`${todayISO.slice(0, 7)}-01`, -2);
+  const billed = card.bills
+    .filter((b) => b.month >= from)
+    .reduce((s, b) => s + b.amount, 0);
+  const latest = card.bills
+    .map((b) => billDate(b, card.statementDay))
+    .sort()
+    .at(-1);
+  const since = spends
+    .filter((s) => s.kind === "spend" && (!latest || s.day > latest))
+    .reduce((s, x) => s + x.amount, 0);
+  return billed + since;
 }

@@ -10,7 +10,8 @@ import {savedBudgetInputs} from "./planner-budget";
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import type { Card, Period } from "@/lib/cards";
+import { recentUse, type Card, type Period } from "@/lib/cards";
+import { cardColor } from "@/lib/card-colors";
 import { budget, type Cost, type Income } from "@/lib/budget";
 import { loanInput, loanView, type Loan, type LoanType } from "@/lib/loans";
 import { addMonths, todayIST } from "@/lib/dates";
@@ -414,9 +415,8 @@ export const loadCards = cache(
     const bills = { data: snap.card_bills, error: null };
     const ms = check(milestones);
     const bs = check(bills);
-    return {
-      today: todayIST(),
-      cards: check(cards).map((c) => ({
+    const today = todayIST();
+    const list: Card[] = check(cards).map((c) => ({
         id: c.id,
         label: c.label,
         featureDetails: details.get(c.id) ?? null,
@@ -450,7 +450,28 @@ export const loadCards = cache(
             paid: b.paid,
             note: b.note,
           })),
-      })),
+      }));
+    // Busiest card first. Colours stay with the card: a card without a picked
+    // colour keeps the one from its place in the order you added them.
+    const use = new Map(
+      list.map((c) => [
+        c.id,
+        recentUse(
+          c,
+          (spendsByCard.get(c.id) ?? []).map((x) => ({
+            amount: x.amount,
+            kind: x.kind,
+            day: todayIST(new Date(x.at)),
+          })),
+          today,
+        ),
+      ]),
+    );
+    return {
+      today,
+      cards: list
+        .map((c, i) => ({ ...c, color: cardColor(c.color, i) }))
+        .sort((a, b) => use.get(b.id)! - use.get(a.id)!),
     };
   },
 );

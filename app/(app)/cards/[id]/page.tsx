@@ -21,14 +21,17 @@ export default async function CardPage({
   const mine = moneyStatus({ cards: [card], loans: [], bank: 0, today }).byCard[
     id
   ];
+  const many = cards.length > 1;
+  const prev = many ? cards[(index - 1 + cards.length) % cards.length] : null;
+  const next = many ? cards[(index + 1) % cards.length] : null;
   return (
     <main className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <BackLink fallback="/cards" label="Status" />
-        {cards.length > 1 && (
+        {prev && next && (
           <CardSwitcher
-            prev={cards[(index - 1 + cards.length) % cards.length]}
-            next={cards[(index + 1) % cards.length]}
+            prev={prev}
+            next={next}
             position={index + 1}
             total={cards.length}
           />
@@ -40,6 +43,8 @@ export default async function CardPage({
         unpaid={mine.unpaid}
         due={mine.nextDue}
         today={today}
+        prevId={prev?.id ?? null}
+        nextId={next?.id ?? null}
       />
     </main>
   );

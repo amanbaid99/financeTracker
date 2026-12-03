@@ -1,5 +1,10 @@
 # Product decisions
 
+## Cards sort themselves by use, 3 Dec 2026
+
+The owner wanted the most used cards first. One automatic rule (recent bills plus newer email
+spends) instead of a drag-to-order setting: it stays right without upkeep.
+
 ## Card spends from email save without a review step, 3 Dec 2026
 
 The owner chose auto add over a review inbox: the point is to stop typing. This is the one
