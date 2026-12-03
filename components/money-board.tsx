@@ -20,6 +20,7 @@ import {
 } from "@/components/credit-payment";
 import { MoneyInput } from "@/components/money-input";
 import { useQuickAction } from "@/components/quick-add";
+import { QuickButton } from "@/components/quick-button";
 import { Sheet } from "@/components/sheet";
 import { SimpleCardSheet } from "@/components/simple-card-sheet";
 import { Button } from "@/components/ui/button";
@@ -524,32 +525,6 @@ function BankSheet({
         </Button>
       </form>
     </Sheet>
-  );
-}
-
-function QuickButton({
-  icon: Icon,
-  text,
-  label,
-  onClick,
-}: {
-  icon: LucideIcon;
-  text: string;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className="press flex flex-col items-center gap-1.5 rounded-2xl py-1 text-xs font-medium"
-    >
-      <span className="surface-card inline-flex size-14 items-center justify-center rounded-full border border-border/60 bg-card text-primary">
-        <Icon className="size-5" aria-hidden />
-      </span>
-      {text}
-    </button>
   );
 }
 

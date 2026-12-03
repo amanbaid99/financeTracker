@@ -450,9 +450,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await page.getByLabel("Monthly SIP").fill("5000");
   });
   await go("/goals");
+  // Reached goals move to their own group, closed until you open it.
+  await page.getByRole("button", { name: /^Reached/ }).click();
   await billsCard.click();
   await expect(billsCard).toContainText("100%");
-  await expect(billsCard).toContainText("Reached");
+  await expect(
+    page.getByRole("list").filter({ has: billsCard }),
+  ).toHaveAttribute("id", "goals-reached-list");
   await expect(billsCard).toContainText(/Next: Gym, \d+ \w{3}/);
   await expect(
     page.getByRole("region", { name: "Bills fund money" }),
@@ -588,6 +592,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   });
   await page.getByRole("button", { name: "Back to your goals" }).click();
   // The bills fund keeps its liquid fund, now at the statement's value.
+  await page.getByRole("button", { name: /^Reached/ }).click();
   await page.getByRole("button", { name: /^Bills fund/ }).click();
   await expect(
     page.getByRole("region", { name: "Bills fund money" }),

@@ -1,7 +1,9 @@
-import {redirect} from "next/navigation";
+import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GoalsActions } from "@/components/goals-actions";
+import { GoalsHero } from "@/components/goals-hero";
 import { GoalsOverview } from "@/components/goals-overview";
 import { UpdateButton } from "@/components/update-values";
 import { buttonVariants } from "@/components/ui/button";
@@ -17,7 +19,7 @@ export default async function GoalsPage({
 }) {
   const { open, do: action } = await searchParams;
   // Planning lives in Budget's Your SIPs now.
-  if(action==="plan")redirect("/goals/budget");
+  if (action === "plan") redirect("/goals/budget");
   const { goals, investments, links, today } = await loadGoals();
   // Every investment remains updatable from the + menu.
   const goalNames = new Map(goals.map((g) => [g.id, g.name]));
@@ -29,17 +31,8 @@ export default async function GoalsPage({
   }));
 
   return (
-    <main className="space-y-4">
-      <div className="space-y-4">
-        <div className="min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1">
-              <h1 className="text-2xl font-semibold tracking-tight">Goals</h1>
-            </div>
-          </div>
-
-        </div>
-      </div>
+    <main className="space-y-5">
+      <h1 className="text-2xl font-semibold tracking-tight">Goals</h1>
 
       {updatable.length > 0 && (
         <UpdateButton
@@ -53,16 +46,17 @@ export default async function GoalsPage({
         <div className="space-y-3 rounded-2xl border bg-card p-6 text-center">
           <p className="text-lg font-semibold">What are you saving for?</p>
           <p className="text-sm text-muted-foreground">
-            Add a goal and your investments, and the app shows if
-            you&apos;ll get there on time.
+            Add a goal and your investments, and the app shows if you&apos;ll
+            get there on time.
           </p>
           <Link href="/goals/new" className={buttonVariants()}>
             <Plus /> Add your first goal
           </Link>
-
         </div>
       ) : (
         <>
+          <GoalsHero goals={goals} />
+          <GoalsActions canUpdate={updatable.length > 0} />
           <GoalsOverview
             goals={sortGoals(goals)}
             investments={investments}

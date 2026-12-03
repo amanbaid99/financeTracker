@@ -26,14 +26,49 @@ const ICONS: Record<string, LucideIcon> = {
   custom: Target,
 };
 
+/** A chart colour per goal type, for the tinted icon. */
+const SLOTS: Record<string, number> = {
+  house_down_payment: 1,
+  vehicle: 2,
+  education: 7,
+  wedding: 5,
+  travel: 1,
+  retirement: 3,
+  emergency_fund: 6,
+  loan_payoff: 2,
+  bills_fund: 4,
+  custom: 7,
+};
+
 export function GoalIcon({
   type,
   className,
+  tinted = false,
 }: {
   type: string;
   className?: string;
+  /** A soft square in the type's chart colour, like Net worth's holdings. */
+  tinted?: boolean;
 }) {
   const Icon = ICONS[type] ?? Target;
+  if (tinted) {
+    const colour = `var(--series-${SLOTS[type] ?? 7})`;
+    return (
+      <span
+        className={cn(
+          "inline-flex size-10 shrink-0 items-center justify-center rounded-2xl",
+          className,
+        )}
+        style={{
+          background: `color-mix(in srgb, ${colour} 16%, transparent)`,
+          color: colour,
+        }}
+        aria-hidden
+      >
+        <Icon className="size-[18px]" />
+      </span>
+    );
+  }
   return (
     <span
       className={cn(

@@ -1,5 +1,27 @@
 # Status
 
+## Goals looks like Status and Net worth, 3 Dec 2026
+
+Owner asked for all six Goals layout ideas.
+- Hero card (`components/goals-hero.tsx`): saved across open goals in big type, "of ₹Y · N%", a
+  bar, then "N goals · M reached" and what's left on loans. Totals come from `goalsTotals` in
+  the new `lib/goal-aim.ts` (with `goalAim` and `isReached`, moved out of goal-list). Finished
+  goals are left out of the money. No SIP line or status chips.
+- Quick actions (`components/goals-actions.tsx`): New goal, Extra money, Update (only with
+  holdings) and Budget. Extra money and Update fire the existing `tracker:quick-action` events.
+  `QuickButton` moved from money-board to `components/quick-button.tsx` and takes a link too.
+  There's no Reorder button: there's no goal order screen to open.
+- List: Goals and Loans to close each sit in one rounded card with dividers, a heading and a
+  short note on the right ("What you're saving for", "What's left to repay").
+- Rows: tinted square icon per goal type (`GoalIcon tinted`), name with % on the right, a bar,
+  then one line: "₹X of ₹Y · By Mar 2028" or, for loans, "₹X paid off · ₹Y left · ends Nov 2036".
+  The loan's close-by date moved into its open panel.
+- Reached goals move to a "Reached N" group at the end, closed until tapped (opens by itself
+  when `?open=` points at one). The Reached chip is gone.
+
+Verification: lint, typecheck, unit tests (new `goal-aim.test.ts`), Python tests, full e2e pass
+(e2e opens the Reached group before the bills fund).
+
 ## Status: no Card milestones link, 3 Dec 2026
 
 - The Card milestones link at the bottom of Status is gone: milestones are on each card's page.
