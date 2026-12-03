@@ -340,7 +340,7 @@ export function AskChat({
           </Button>
         </div>
         <p className="mx-auto mt-1 max-w-3xl text-[11px] text-muted-foreground">
-          Not investment advice. Don&apos;t type personal details like your PAN.
+          Don&apos;t type personal details like your PAN.
         </p>
       </form>
     </div>

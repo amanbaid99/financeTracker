@@ -294,9 +294,6 @@ export function PortfolioReview({
               {error}
             </p>
           )}
-          <p className="text-xs text-muted-foreground">
-            Not investment advice.
-          </p>
         </div>
       </details>
     </section>

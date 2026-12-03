@@ -29,8 +29,8 @@ These come from the owner. Breaking one is a bug even if the tests pass.
 3. **Nothing is saved without the user confirming it.** Suggestions open a prefilled form; the
    user presses Save. Imports show a review step first. Don't write to the user's hosted data
    without asking them.
-4. **Every suggestion is "not investment advice".** The footer disclaimer (`components/disclaimer.tsx`)
-   stays on every page that suggests something.
+4. **No "not investment advice" footer.** The owner removed it from every page (3 Dec 2026). The
+   full disclaimer stays on `/privacy`, linked from Settings.
 5. **UI copy:** plain, friendly English, short sentences, no jargon, and **no em dashes** (use a
    comma, colon or full stop). Same for commit messages and docs.
 6. **Money is integer rupees.** Format with `formatINR` / `formatINRCompact` from `lib/format.ts`

@@ -4,7 +4,6 @@ import { Suspense, ViewTransition } from "react";
 import { AppTabs } from "@/components/app-tabs";
 import { NavHistory } from "@/components/back-link";
 import { ToastProvider } from "@/components/ui/toast";
-import { DisclaimerFooter } from "@/components/disclaimer";
 import { Logo } from "@/components/logo";
 import { SettingsLink } from "@/components/nav-pending";
 import { needsPrivacyConsent } from "@/lib/data";
@@ -37,7 +36,6 @@ export default async function AppLayout({
             >
               {children}
             </ViewTransition>
-            <DisclaimerFooter />
           </div>
           <AppTabs />
           <Suspense fallback={null}>

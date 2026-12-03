@@ -1,5 +1,10 @@
 # Status
 
+## No disclaimer footer, 3 Dec 2026
+
+- The "Not investment advice · Read more" line is gone from every page (owner's call).
+  `components/disclaimer.tsx` is removed; the disclaimer text stays on `/privacy` (Settings links it).
+
 ## Budget is now the owner's sheet, 3 Dec 2026
 
 - Budget shows a Personal hero (what's left), then Each month: Salary, your fixed costs, EMIs from
