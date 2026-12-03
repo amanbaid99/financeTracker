@@ -19,7 +19,7 @@ Owner asked.
   Remove, and a "From alert emails" line. Payments and refunds aren't read: update the
   outstanding after paying.
 - Edit card has "Last 4 digits". `/sync` is a public path; the route checks the key.
-- Migration `20261203020000_card_alert_emails.sql` must be applied to the hosted database.
+- Migration `20261203020000_card_alert_emails.sql` is applied to the hosted database (3 Dec 2026).
 
 Verification: lint, typecheck, unit tests (`card-alerts.test.ts` from real alert texts), Python
 tests, RLS test for keys, spends and the function, full e2e pass, and a live POST of real alert
