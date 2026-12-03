@@ -848,10 +848,15 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     `₹${new Intl.NumberFormat("en-IN").format(n)}`;
   const signedINR = (n: number) =>
     `${n < 0 ? "−" : ""}₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))}`;
-  const toPay = rupees(await statusCard.locator("dd").nth(1).innerText());
+  const toPay = rupees(
+    await statusCard
+      .getByText(/due now$/)
+      .first()
+      .innerText(),
+  );
   expect(toPay).toBeGreaterThanOrEqual(100000);
   await expect(statusCard).toContainText(signedINR(72810 - toPay));
-  await expect(statusCard).toContainText("Short after paying");
+  await expect(statusCard).toContainText("After current dues");
   // The big number is the card bills; the face shows its own bill.
   await expect(statusCard).toContainText("Overdue, was due 8 Oct");
   await expect(face).toContainText("₹1,00,000");
@@ -978,10 +983,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   );
   expect(o, "card page overflows at 375px").toBeLessThanOrEqual(0);
   await page.screenshot({ path: "test-results/card-375.png", fullPage: true });
-  // Status counts the outstanding in "After all card dues".
+  // Status counts the outstanding in "After total outstanding".
   await page.getByRole("link", { name: "Status" }).first().click();
   await expect(page.getByRole("region", { name: "Status" })).toContainText(
-    "After all card dues",
+    "After total outstanding",
   );
   await expect(
     page.getByRole("link", { name: "Open Regalia Gold" }),

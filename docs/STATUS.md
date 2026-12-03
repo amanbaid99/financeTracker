@@ -1,5 +1,12 @@
 # Status
 
+## Status card: clearer bottom half, 3 Dec 2026
+
+- Under the big card bills number, three rows instead of a 2x2 grid: You have, then After current
+  dues (You have minus everything due now, shown under it as "₹X due now") and After total
+  outstanding (You have minus all card outstanding and other dues, "₹X outstanding"). Red below
+  zero, green otherwise. The last row only shows once a card has an outstanding typed.
+
 ## Cards: no lounge access, 3 Dec 2026
 
 - Edit card has a "No lounge access on this card" tick box. It saves `lounges_per_quarter = 0`

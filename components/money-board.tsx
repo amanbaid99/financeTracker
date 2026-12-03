@@ -145,7 +145,6 @@ export function MoneyBoard({
     const bill = card?.bills.find((b) => b.id === p.id);
     if (card && bill) setSheet({ kind: "bill", card, bill });
   };
-  const short = status.status < 0;
   const b = status.bills;
   const billsLine =
     b.count === 0
@@ -175,46 +174,26 @@ export function MoneyBoard({
           >
             {billsLine}
           </p>
-          <dl className="mt-5 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-white/10 pt-3">
-            <div className="min-w-0">
-              <dt className="text-xs text-hero-muted">You have</dt>
+          {/* You have, then what is left after current dues and after the
+              total outstanding. Red when it goes below zero. */}
+          <dl className="mt-5 space-y-3 border-t border-white/10 pt-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-sm text-hero-muted">You have</dt>
               <dd className="tabular text-base font-semibold">
                 {formatINR(status.credit)}
               </dd>
             </div>
-            <div className="min-w-0 text-right">
-              <dt className="text-xs text-hero-muted">To pay</dt>
-              <dd className="tabular text-base font-semibold">
-                {formatINR(status.toPay)}
-              </dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-xs text-hero-muted">
-                {short ? "Short after paying" : "Left after paying"}
-              </dt>
-              <dd
-                className={cn(
-                  "tabular text-base font-semibold",
-                  short ? "text-hero-danger" : "text-hero-accent",
-                )}
-              >
-                {signed(status.status)}
-              </dd>
-            </div>
+            <Remaining
+              label="After current dues"
+              detail={`${formatINR(status.toPay)} due now`}
+              value={status.status}
+            />
             {status.afterAll !== null && (
-              <div className="min-w-0 text-right">
-                <dt className="text-xs text-hero-muted">After all card dues</dt>
-                <dd
-                  className={cn(
-                    "tabular text-base font-semibold",
-                    status.afterAll < 0
-                      ? "text-hero-danger"
-                      : "text-hero-accent",
-                  )}
-                >
-                  {signed(status.afterAll)}
-                </dd>
-              </div>
+              <Remaining
+                label="After total outstanding"
+                detail={`${formatINR(status.credit - status.afterAll)} outstanding`}
+                value={status.afterAll}
+              />
             )}
           </dl>
         </section>
@@ -733,5 +712,35 @@ function ItemSheet({
         )}
       </form>
     </Sheet>
+  );
+}
+
+/** You have, minus a total. Red below zero. */
+function Remaining({
+  label,
+  detail,
+  value,
+}: {
+  label: string;
+  detail: string;
+  value: number;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="min-w-0">
+        <span className="block text-sm text-hero-muted">{label}</span>
+        <span className="tabular block text-xs text-hero-muted/80">
+          {detail}
+        </span>
+      </dt>
+      <dd
+        className={cn(
+          "tabular shrink-0 text-base font-semibold",
+          value < 0 ? "text-hero-danger" : "text-hero-accent",
+        )}
+      >
+        {signed(value)}
+      </dd>
+    </div>
   );
 }
