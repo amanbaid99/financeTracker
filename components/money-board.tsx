@@ -342,7 +342,7 @@ function BankSheet({ balance, onClose }: { balance: number | null; onClose: () =
       >
         <label className="block space-y-1.5">
           <span className="text-sm font-medium">What&apos;s in the bank today</span>
-          <MoneyInput aria-label="Bank balance" value={amount} onChange={setAmount} required />
+          <MoneyInput aria-label="Amount in the bank" value={amount} onChange={setAmount} required />
         </label>
         <p className="text-xs text-muted-foreground">
           Not counted in net worth, because it goes in and out every month.

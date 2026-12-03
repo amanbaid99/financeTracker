@@ -717,7 +717,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const credit = page.getByRole("region", { name: "Credit" });
   await expect(credit).toContainText("Not added yet");
   await credit.getByRole("button", { name: "Update", exact: true }).click();
-  await page.getByLabel("Bank balance").fill("72810");
+  await page.getByLabel("Amount in the bank").fill("72810");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(credit).toContainText("₹72,810");
   // A new bill is unpaid: it shows under Debit with its due date worked out
