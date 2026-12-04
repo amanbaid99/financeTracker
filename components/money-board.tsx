@@ -24,6 +24,7 @@ import { useQuickAction } from "@/components/quick-add";
 import { QuickButton } from "@/components/quick-button";
 import { Sheet } from "@/components/sheet";
 import { SimpleCardSheet } from "@/components/simple-card-sheet";
+import { SyncNowButton } from "@/components/sync-now-button";
 import { Button } from "@/components/ui/button";
 import { useDayRefresh } from "@/components/use-day-refresh";
 import { saveBankBalance } from "@/lib/bank-actions";
@@ -72,6 +73,7 @@ export function MoneyBoard({
   today,
   action,
   syncWarning = null,
+  canSyncNow = false,
 }: {
   cards: Card[];
   status: MoneyStatus;
@@ -81,6 +83,8 @@ export function MoneyBoard({
   action: string | null;
   /** Card spends from email need attention (script stopped, unknown card). */
   syncWarning?: string | null;
+  /** The Gmail script's web app link is saved: show Sync now. */
+  canSyncNow?: boolean;
 }) {
   useDayRefresh(today);
   const [sheet, setSheet] = useState<SheetState>(() => {
@@ -234,10 +238,11 @@ export function MoneyBoard({
 
         {/* Your cards: swipe through the faces, tap one to open it. */}
         <section aria-labelledby="cards-title" className="space-y-2">
-          <div className="flex items-center justify-between gap-2 px-1">
-            <h2 id="cards-title" className="text-lg font-semibold">
+          <div className="flex flex-wrap items-center gap-x-1 px-1">
+            <h2 id="cards-title" className="mr-auto text-lg font-semibold">
               Your cards
             </h2>
+            {canSyncNow && <SyncNowButton />}
             <Button
               type="button"
               size="sm"

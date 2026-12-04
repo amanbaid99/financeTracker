@@ -5,6 +5,14 @@
 The owner wanted the most used cards first. One automatic rule (recent bills plus newer email
 spends) instead of a drag-to-order setting: it stays right without upkeep.
 
+## Sync now calls the owner's Gmail script, 4 Dec 2026
+
+The owner wanted to pull new card spends from the app. The server still never reads Gmail: the
+app asks the script in the owner's own Google account to run, published as a web app. The link
+is open to anyone by Google's design, so the script runs only when sent the SHA-256 of its key,
+which Tracker's database holds and nobody else has. Running it is harmless anyway: it only sends
+alert emails to Tracker.
+
 ## Card spends from email save without a review step, 3 Dec 2026
 
 The owner chose auto add over a review inbox: the point is to stop typing. This is the one

@@ -2,12 +2,15 @@ import { ALERT_SENDERS } from "./card-alerts";
 
 /**
  * The Google Apps Script the owner pastes into script.google.com. It runs in
- * their own Google account every hour, sends recent card alert emails (Trash
- * included, so a filter that deletes them is fine) to Tracker, and labels the
- * ones Tracker read.
+ * their own Google account every 4 hours, sends recent card alert emails
+ * (Trash included, so a filter that deletes them is fine) to Tracker, and
+ * labels the ones Tracker read. Published as a web app, it also runs when the
+ * app's Sync now button asks it to (doPost). The app proves it's Tracker by
+ * sending the SHA-256 of the key, which only Tracker's database holds.
  */
 export function gmailScript(url: string, key: string): string {
-  return `// Tracker: adds card spends from bank alert emails. Runs every hour.
+  return `// Tracker: adds card spends from bank alert emails. Runs every 4 hours,
+// and when you press Sync now in Tracker.
 const TRACKER_URL = ${JSON.stringify(url)};
 const TRACKER_KEY = ${JSON.stringify(key)};
 const SENDERS = ${JSON.stringify(ALERT_SENDERS)};
@@ -33,7 +36,7 @@ function syncCardAlerts() {
       threadOf[m.getId()] = t;
     });
   });
-  if (emails.length === 0) return;
+  if (emails.length === 0) return { added: 0, repeats: 0, unmatched: [] };
   const res = UrlFetchApp.fetch(TRACKER_URL, {
     method: "post",
     contentType: "application/json",
@@ -50,12 +53,39 @@ function syncCardAlerts() {
   });
   console.log("Added " + out.added + ", already had " + out.repeats +
     (out.unmatched.length ? ", no card ending " + out.unmatched.join(", ") : ""));
+  return { added: out.added, repeats: out.repeats, unmatched: out.unmatched };
 }
 
-// Run this once. It checks now, then every hour.
+// Sync now in Tracker calls this once the script is deployed as a web app.
+function doPost(e) {
+  let body = {};
+  try { body = JSON.parse(e.postData.contents); } catch (err) {}
+  const digest = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256, TRACKER_KEY, Utilities.Charset.UTF_8);
+  const token = digest.map(function (b) {
+    return ((b + 256) % 256).toString(16).padStart(2, "0");
+  }).join("");
+  if (body.token !== token) return reply_({ error: "Wrong token" });
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return reply_({ error: "Busy" });
+  try {
+    return reply_(syncCardAlerts());
+  } catch (err) {
+    return reply_({ error: String(err && err.message ? err.message : err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function reply_(data) {
+  return ContentService.createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// Run this once. It checks now, then every 4 hours.
 function setUp() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger("syncCardAlerts").timeBased().everyHours(1).create();
+  ScriptApp.newTrigger("syncCardAlerts").timeBased().everyHours(4).create();
   syncCardAlerts();
 }
 `;

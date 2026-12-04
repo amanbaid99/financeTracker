@@ -1,5 +1,28 @@
 # Status
 
+## Card spends from email: Sync now, 4 Dec 2026
+
+Owner asked.
+
+- The Gmail script can be published as a web app (Deploy, Web app, Execute as Me, access Anyone).
+  Its `doPost` checks a token (the SHA-256 hex of the script's key, which only Tracker's database
+  holds as `key_hash`), takes a script lock, runs `syncCardAlerts` and returns the counts.
+- Settings, "Card spends from email", Sync now: steps, a Web app URL field (`saveScriptUrl`), and
+  a Sync now button. Only `https://script.google.com/macros/s/<id>/exec` links are accepted, in
+  code (`lib/sync-now.ts`) and by a check on the new `card_alert_keys.script_url` column. A new
+  script keeps the saved link.
+- Sync now (`components/sync-now-button.tsx`, server action `syncNow`) shows on Status beside
+  "Your cards" and on each card page once a link is saved. It says "2 new spends added." or what
+  went wrong (not a web app, old key, busy, timeout), then refreshes the amounts.
+- The script's schedule is now every 4 hours (`setUp`), matching how the owner runs it.
+- Migrations `20261204000000_card_sync_health.sql` and `20261204010000_card_sync_now.sql` are
+  applied to the hosted database (4 Dec 2026).
+
+Verification: lint, typecheck, unit tests (`sync-now.test.ts`: link check, replies, the token
+the script computes matches Tracker's hash), Python tests, RLS test (only the owner saves the
+link, bad links rejected), full e2e pass, and screenshots at 375px of Status, a card page and
+Settings with a link saved. Not tested against Google itself: needs the owner's deployment.
+
 ## Card spends from email: sync health, 4 Dec 2026
 
 Owner asked.
@@ -14,7 +37,7 @@ Owner asked.
   ending that matches no card. Nothing shows when all is well.
 - `lib/card-sync-health.ts` (pure, takes `now`), `loadSyncHealth` in `lib/data.ts` (tolerates the
   new columns missing). Settings copy says "every few hours" (the owner runs it every 4).
-- Migration `20261204000000_card_sync_health.sql`.
+- Migration `20261204000000_card_sync_health.sql` (applied to the hosted database, 4 Dec 2026).
 
 Verification: lint, typecheck, unit tests (`card-sync-health.test.ts`), Python tests, RLS test
 (the key row records the last run), full e2e pass, and screenshots of Status and Settings at

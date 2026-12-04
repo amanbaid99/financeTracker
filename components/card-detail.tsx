@@ -1,6 +1,7 @@
 "use client";
 
 import { Armchair, Mail, Plus, Receipt, Wallet } from "lucide-react";
+import { SyncNowButton } from "@/components/sync-now-button";
 import { useState } from "react";
 import { BillSheet, monthLabel, useRun } from "@/components/bill-sheet";
 import { CardFace, cardDays } from "@/components/card-face";
@@ -41,6 +42,7 @@ export function CardDetail({
   today,
   prevId = null,
   nextId = null,
+  canSyncNow = false,
 }: {
   card: Card;
   index: number;
@@ -50,6 +52,8 @@ export function CardDetail({
   /** Neighbouring cards for swiping; null with one card. */
   prevId?: string | null;
   nextId?: string | null;
+  /** The Gmail script's web app link is saved: show Sync now. */
+  canSyncNow?: boolean;
 }) {
   useDayRefresh(today);
   const [sheet, setSheet] = useState<SheetState>(null);
@@ -103,6 +107,12 @@ export function CardDetail({
           Outstanding
         </Button>
       </div>
+
+      {canSyncNow && (
+        <div className="-my-2 flex flex-wrap items-center justify-end">
+          <SyncNowButton />
+        </div>
+      )}
 
       <section
         aria-label="Card summary"

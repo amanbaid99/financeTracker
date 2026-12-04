@@ -204,6 +204,7 @@ export type Database = {
           last_used_at: string | null;
           last_added: number;
           last_unmatched: string[];
+          script_url: string | null;
         };
         Insert: {
           user_id?: string;
@@ -212,6 +213,7 @@ export type Database = {
           last_used_at?: string | null;
           last_added?: number;
           last_unmatched?: string[];
+          script_url?: string | null;
         };
         Update: {
           user_id?: string;
@@ -220,6 +222,7 @@ export type Database = {
           last_used_at?: string | null;
           last_added?: number;
           last_unmatched?: string[];
+          script_url?: string | null;
         };
         Relationships: [];
       };

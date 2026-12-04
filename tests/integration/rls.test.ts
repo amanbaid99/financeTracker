@@ -523,6 +523,11 @@ describe("row level security", () => {
     const health = await a.from("card_alert_keys").select("last_used_at,last_added,last_unmatched").single();
     expect(health.data).toMatchObject({ last_added: 0, last_unmatched: [] });
     expect(health.data?.last_used_at).toBeTruthy();
+    // Only the owner saves the Sync now link, and only a web app link.
+    const link = "https://script.google.com/macros/s/AKfycbx1234567890abcdefghij/exec";
+    expect((await b.from("card_alert_keys").update({ script_url: link }).eq("user_id", idA).select("user_id")).data).toEqual([]);
+    expect((await a.from("card_alert_keys").update({ script_url: "https://example.com/exec" }).eq("user_id", idA)).error).toBeTruthy();
+    expect((await a.from("card_alert_keys").update({ script_url: link }).eq("user_id", idA).select("script_url")).data).toEqual([{ script_url: link }]);
 
     const own = await a.from("card_transactions").select("id,card_id,amount").single();
     expect(own.data).toMatchObject({ card_id: cardA, amount: 500 });

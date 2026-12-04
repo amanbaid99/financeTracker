@@ -651,7 +651,7 @@ export const loadSyncHealth = cache(async (): Promise<SyncHealth | null> => {
   const [keyRes, spendRes] = await Promise.all([
     supabase
       .from("card_alert_keys")
-      .select("created_at,last_used_at,last_added,last_unmatched")
+      .select("created_at,last_used_at,last_added,last_unmatched,script_url")
       .eq("user_id", user.id)
       .maybeSingle()
       // Until the sync health migration reaches the hosted database.
@@ -681,6 +681,7 @@ export const loadSyncHealth = cache(async (): Promise<SyncHealth | null> => {
       last_used_at: k.last_used_at,
       last_added: k.last_added ?? 0,
       last_unmatched: k.last_unmatched ?? [],
+      script_url: k.script_url ?? null,
     },
     spend ? { card: spend.credit_cards?.label ?? "a card", at: spend.happened_at } : null,
     new Date().toISOString(),

@@ -3,7 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { createAlertKey, deleteAlertKey } from "@/lib/card-alert-key-actions";
+import { Input } from "@/components/ui/input";
+import { SyncNowButton } from "@/components/sync-now-button";
+import {
+  createAlertKey,
+  deleteAlertKey,
+  saveScriptUrl,
+} from "@/lib/card-alert-key-actions";
 import { gmailScript } from "@/lib/gmail-script";
 import { unmatchedText, type SyncHealth } from "@/lib/card-sync-health";
 
@@ -38,6 +44,72 @@ function SyncStatus({ health }: { health: SyncHealth }) {
       {health.unmatched.length > 0 && (
         <p className="text-warning">{unmatchedText(health.unmatched)}</p>
       )}
+    </div>
+  );
+}
+
+/** The script's web app link, so Sync now can ask it to check Gmail. */
+function ScriptLink({ saved }: { saved: string | null }) {
+  const router = useRouter();
+  const [url, setUrl] = useState(saved ?? "");
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState<{ text: string; bad: boolean } | null>(null);
+  const save = () =>
+    start(async () => {
+      setMsg(null);
+      const res = await saveScriptUrl(url);
+      if (!res.ok) {
+        setMsg({ text: res.error, bad: true });
+        return;
+      }
+      setMsg({
+        text: url.trim() ? "Saved. Sync now is on." : "Removed.",
+        bad: false,
+      });
+      router.refresh();
+    });
+  return (
+    <div className="space-y-2 border-t pt-3">
+      <p className="font-medium">Sync now</p>
+      <p className="text-muted-foreground">
+        To check Gmail from the app, publish the script once: in the script,
+        press Deploy, New deployment, pick Web app, set Execute as to Me and Who
+        has access to Anyone, then Deploy. Copy the Web app URL here. Only
+        Tracker can use it: the script checks a code only Tracker has.
+      </p>
+      <label htmlFor="script-url" className="sr-only">
+        Web app URL
+      </label>
+      <Input
+        id="script-url"
+        inputMode="url"
+        autoComplete="off"
+        placeholder="https://script.google.com/macros/s/.../exec"
+        value={url}
+        onChange={(e) => setUrl(e.target.value)}
+        className="min-h-11"
+      />
+      {msg && (
+        <p
+          className={
+            msg.bad ? "text-xs text-danger" : "text-xs text-muted-foreground"
+          }
+        >
+          {msg.text}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-x-1">
+        <Button
+          type="button"
+          variant="outline"
+          className="mr-auto min-h-11"
+          disabled={pending || url.trim() === (saved ?? "")}
+          onClick={save}
+        >
+          Save link
+        </Button>
+        {saved && <SyncNowButton />}
+      </div>
     </div>
   );
 }
@@ -101,7 +173,13 @@ export function CardEmailSettings({
             <li>Replace everything there with the script below.</li>
             <li>
               Pick <strong>setUp</strong> at the top, press Run, and allow
-              access when Google asks.
+              access when Google asks. It checks now and then every 4 hours.
+            </li>
+            <li>
+              For Sync now: press Deploy, New deployment, pick Web app, set Who
+              has access to Anyone, and copy the link into Sync now below. If
+              you published it before, use Manage deployments, edit, and pick
+              New version instead, so the link stays the same.
             </li>
           </ol>
           <p className="text-xs text-muted-foreground">
@@ -127,6 +205,7 @@ export function CardEmailSettings({
           </Button>
         </div>
       )}
+      {on && <ScriptLink saved={health?.scriptUrl ?? null} />}
       {error && <p className="text-xs text-danger">{error}</p>}
       <div className="flex gap-2">
         <Button

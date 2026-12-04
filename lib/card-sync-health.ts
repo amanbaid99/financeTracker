@@ -9,6 +9,7 @@ export type SyncKeyRow = {
   last_used_at: string | null;
   last_added: number;
   last_unmatched: string[];
+  script_url?: string | null;
 };
 
 export type SyncHealth = {
@@ -22,6 +23,10 @@ export type SyncHealth = {
   unmatched: string[];
   /** Newest spend from email: card name and when. */
   lastSpend: { card: string; when: string } | null;
+  /** The script's web app link is saved, so Sync now can call it. */
+  canSyncNow: boolean;
+  /** The saved web app link, for Settings. */
+  scriptUrl: string | null;
 };
 
 const MONTHS = [
@@ -78,6 +83,8 @@ export function syncHealth(
     lastSpend: lastSpend
       ? { card: lastSpend.card, when: whenIST(lastSpend.at, now) }
       : null,
+    canSyncNow: Boolean(key.script_url),
+    scriptUrl: key.script_url ?? null,
   };
 }
 

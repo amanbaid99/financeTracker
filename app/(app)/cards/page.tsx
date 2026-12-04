@@ -53,6 +53,7 @@ export default async function CardsPage({
         today={today}
         action={action ?? null}
         syncWarning={health ? syncWarning(health) : null}
+        canSyncNow={health?.canSyncNow ?? false}
       />
     </main>
   );
