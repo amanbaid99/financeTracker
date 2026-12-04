@@ -516,8 +516,13 @@ describe("row level security", () => {
     expect((await anon.rpc("ingest_card_alerts", { p_key: "wrong-key-that-is-long-enough-000000", p_alerts: [alert] })).error).toBeTruthy();
     const first = await anon.rpc("ingest_card_alerts", { p_key: keyA, p_alerts: [alert, { ...alert, source_id: `n-${run}`, last4: "9999" }] });
     expect(first.data).toEqual({ added: 1, repeats: 0, unmatched: ["9999"] });
+    expect((await a.from("card_alert_keys").select("last_added,last_unmatched").single()).data).toEqual({ last_added: 1, last_unmatched: ["9999"] });
     const again = await anon.rpc("ingest_card_alerts", { p_key: keyA, p_alerts: [alert] });
     expect(again.data).toEqual({ added: 0, repeats: 1, unmatched: [] });
+    // The key row keeps what the last run did, for Settings.
+    const health = await a.from("card_alert_keys").select("last_used_at,last_added,last_unmatched").single();
+    expect(health.data).toMatchObject({ last_added: 0, last_unmatched: [] });
+    expect(health.data?.last_used_at).toBeTruthy();
 
     const own = await a.from("card_transactions").select("id,card_id,amount").single();
     expect(own.data).toMatchObject({ card_id: cardA, amount: 500 });

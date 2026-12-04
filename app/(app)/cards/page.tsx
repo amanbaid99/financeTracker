@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
 import { MoneyBoard } from "@/components/money-board";
-import { loadBank, loadCards, loadLoans, loadSnapshot } from "@/lib/data";
+import { syncWarning } from "@/lib/card-sync-health";
+import {
+  loadBank,
+  loadCards,
+  loadLoans,
+  loadSnapshot,
+  loadSyncHealth,
+} from "@/lib/data";
 import { moneyStatus, type MoneyItem } from "@/lib/money-status";
 
 export const metadata: Metadata = { title: "Status" };
@@ -11,12 +18,13 @@ export default async function CardsPage({
 }: {
   searchParams: Promise<{ do?: string }>;
 }) {
-  const [{ cards, today }, loans, bank, snap, { do: action }] =
+  const [{ cards, today }, loans, bank, snap, health, { do: action }] =
     await Promise.all([
       loadCards(),
       loadLoans(),
       loadBank(),
       loadSnapshot(),
+      loadSyncHealth(),
       searchParams,
     ]);
   // Money owed to you and other things to pay, typed on this page.
@@ -44,6 +52,7 @@ export default async function CardsPage({
         hasBank={bank.balance !== null}
         today={today}
         action={action ?? null}
+        syncWarning={health ? syncWarning(health) : null}
       />
     </main>
   );

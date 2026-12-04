@@ -9,9 +9,8 @@ import {
 import { InviteSettings } from "@/components/invite-settings";
 import { CardEmailSettings } from "@/components/card-email-settings";
 import { headers } from "next/headers";
-import { todayIST } from "@/lib/dates";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { loadSnapshot, requireUser } from "@/lib/data";
+import { loadSnapshot, loadSyncHealth, requireUser } from "@/lib/data";
 import { asAccent, asTheme } from "@/lib/theme";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -25,12 +24,8 @@ export default async function SettingsPage() {
   const accent = snap.profile?.accent ?? "green";
   const profile = snap.profile;
   const isAdmin = snap.is_admin;
-  const [keyRow, cardRows, h] = await Promise.all([
-    supabase
-      .from("card_alert_keys")
-      .select("last_used_at")
-      .eq("user_id", user.id)
-      .maybeSingle(),
+  const [health, cardRows, h] = await Promise.all([
+    loadSyncHealth(),
     supabase
       .from("credit_cards")
       .select("label,last4")
@@ -84,12 +79,7 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <CardEmailSettings
-            on={Boolean(keyRow.data)}
-            lastUsed={
-              keyRow.data?.last_used_at
-                ? todayIST(new Date(keyRow.data.last_used_at))
-                : null
-            }
+            health={health}
             syncUrl={`${proto}://${host}/sync/card-alerts`}
             missingLast4={(cardRows.error ? [] : cardRows.data)
               .filter((c) => !c.last4)

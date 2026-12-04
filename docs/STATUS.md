@@ -1,5 +1,25 @@
 # Status
 
+## Card spends from email: sync health, 4 Dec 2026
+
+Owner asked.
+
+- Each sync run now records what it did on `card_alert_keys`: `last_added` (spends saved) and
+  `last_unmatched` (card endings in alert emails that match no card), next to `last_used_at`.
+  `ingest_card_alerts` sets all three at the end of each run.
+- Settings, "Card spends from email": a status box with "Last check today, 11:42 pm" (IST),
+  spends saved on that check, the newest spend from email (card and time), and what to fix.
+- Status page: one amber line linking to Settings when the script hasn't checked in for 12
+  hours (`STALE_HOURS`; counted from turning on if it never ran), or when an alert names a card
+  ending that matches no card. Nothing shows when all is well.
+- `lib/card-sync-health.ts` (pure, takes `now`), `loadSyncHealth` in `lib/data.ts` (tolerates the
+  new columns missing). Settings copy says "every few hours" (the owner runs it every 4).
+- Migration `20261204000000_card_sync_health.sql`.
+
+Verification: lint, typecheck, unit tests (`card-sync-health.test.ts`), Python tests, RLS test
+(the key row records the last run), full e2e pass, and screenshots of Status and Settings at
+375px with a stale sync and an unknown card ending.
+
 ## Cards: busiest first, and swipe between cards, 3 Dec 2026
 
 Owner asked.

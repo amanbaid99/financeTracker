@@ -11,6 +11,7 @@ import {
   Receipt,
   type LucideIcon,
 } from "lucide-react";
+import Link from "next/link";
 import { CardFace } from "@/components/card-face";
 import { useCallback, useState } from "react";
 import { BillSheet, useRun } from "@/components/bill-sheet";
@@ -70,6 +71,7 @@ export function MoneyBoard({
   hasBank,
   today,
   action,
+  syncWarning = null,
 }: {
   cards: Card[];
   status: MoneyStatus;
@@ -77,6 +79,8 @@ export function MoneyBoard({
   hasBank: boolean;
   today: string;
   action: string | null;
+  /** Card spends from email need attention (script stopped, unknown card). */
+  syncWarning?: string | null;
 }) {
   useDayRefresh(today);
   const [sheet, setSheet] = useState<SheetState>(() => {
@@ -147,6 +151,16 @@ export function MoneyBoard({
     <CreditPaymentProvider>
       <div className="space-y-5">
         <h1 className="text-2xl font-semibold tracking-tight">Status</h1>
+        {syncWarning && (
+          <Link
+            href="/settings"
+            role="status"
+            className="block rounded-2xl border border-warning/40 bg-warning-soft p-3 text-sm"
+          >
+            {syncWarning}{" "}
+            <span className="text-primary underline">Settings</span>
+          </Link>
+        )}
 
         {/* Big: this month's card bills. Small: the overall picture. */}
         <section aria-label="Status" className="hero-card rounded-[28px] p-5">

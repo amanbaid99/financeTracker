@@ -2,6 +2,7 @@ import { withEmergencyTarget } from "./emergency-progress";
 import { budgetEssentials } from "./budget-sip-amount";
 import { readCardBenefits } from "./card-benefits";
 import { liveOutstanding, type EmailSpend } from "./card-alerts";
+import { syncHealth, type SyncHealth, type SyncKeyRow } from "./card-sync-health";
 import { budgetSheetSchema } from "./budget-sheet";
 import { loadHybridContext } from "./hybrid-data";
 import { readGoalPlanning, readHoldingPlanning } from "./hybrid-settings";
@@ -643,3 +644,45 @@ export const loadBank = cache(
     return { balance: data?.bank_balance ?? null, on: data?.bank_balance_on ?? null };
   },
 );
+
+/** Card spends from email: how the Gmail script is doing, or null when it's off. */
+export const loadSyncHealth = cache(async (): Promise<SyncHealth | null> => {
+  const { supabase, user } = await requireUser();
+  const [keyRes, spendRes] = await Promise.all([
+    supabase
+      .from("card_alert_keys")
+      .select("created_at,last_used_at,last_added,last_unmatched")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      // Until the sync health migration reaches the hosted database.
+      .then(async (r) =>
+        r.error?.code === "42703"
+          ? await supabase
+              .from("card_alert_keys")
+              .select("created_at,last_used_at")
+              .eq("user_id", user.id)
+              .maybeSingle()
+          : r,
+      ),
+    supabase
+      .from("card_transactions")
+      .select("happened_at,credit_cards(label)")
+      .eq("user_id", user.id)
+      .order("happened_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  if (keyRes.error || !keyRes.data) return null;
+  const k = keyRes.data as SyncKeyRow;
+  const spend = spendRes.error ? null : spendRes.data;
+  return syncHealth(
+    {
+      created_at: k.created_at,
+      last_used_at: k.last_used_at,
+      last_added: k.last_added ?? 0,
+      last_unmatched: k.last_unmatched ?? [],
+    },
+    spend ? { card: spend.credit_cards?.label ?? "a card", at: spend.happened_at } : null,
+    new Date().toISOString(),
+  );
+});

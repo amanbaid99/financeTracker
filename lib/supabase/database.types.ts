@@ -202,18 +202,24 @@ export type Database = {
           key_hash: string;
           created_at: string;
           last_used_at: string | null;
+          last_added: number;
+          last_unmatched: string[];
         };
         Insert: {
           user_id?: string;
           key_hash: string;
           created_at?: string;
           last_used_at?: string | null;
+          last_added?: number;
+          last_unmatched?: string[];
         };
         Update: {
           user_id?: string;
           key_hash?: string;
           created_at?: string;
           last_used_at?: string | null;
+          last_added?: number;
+          last_unmatched?: string[];
         };
         Relationships: [];
       };

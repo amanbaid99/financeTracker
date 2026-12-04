@@ -5,23 +5,57 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { createAlertKey, deleteAlertKey } from "@/lib/card-alert-key-actions";
 import { gmailScript } from "@/lib/gmail-script";
-import { formatDate } from "@/lib/format";
+import { unmatchedText, type SyncHealth } from "@/lib/card-sync-health";
+
+/** How the script is doing: last check, what it saved, what needs fixing. */
+function SyncStatus({ health }: { health: SyncHealth }) {
+  return (
+    <div aria-label="Sync status" className="space-y-1 rounded-xl bg-muted p-3">
+      <p className={health.stale ? "font-medium text-danger" : "font-medium"}>
+        {health.lastCheck
+          ? `Last check ${health.lastCheck}`
+          : "On. The script hasn't checked in yet."}
+      </p>
+      {health.lastCheck && (
+        <p className="text-muted-foreground">
+          {health.added === 0
+            ? "No new spends on that check."
+            : `${health.added} new spend${health.added === 1 ? "" : "s"} saved on that check.`}
+        </p>
+      )}
+      {health.lastSpend && (
+        <p className="text-muted-foreground">
+          Latest spend: {health.lastSpend.card}, {health.lastSpend.when}.
+        </p>
+      )}
+      {health.stale && (
+        <p className="text-danger">
+          {health.lastCheck
+            ? "That's over 12 hours ago. Open the script in Google and check its trigger is still there."
+            : "Run setUp in the script once so it starts checking."}
+        </p>
+      )}
+      {health.unmatched.length > 0 && (
+        <p className="text-warning">{unmatchedText(health.unmatched)}</p>
+      )}
+    </div>
+  );
+}
 
 /** Settings: turn on card spends from alert emails and copy the Gmail script. */
 export function CardEmailSettings({
-  on,
-  lastUsed,
+  health,
   syncUrl,
   missingLast4,
 }: {
-  on: boolean;
-  /** yyyy-mm-dd in IST, or null when the script hasn't run yet. */
-  lastUsed: string | null;
+  /** Null when it's off. */
+  health: SyncHealth | null;
   syncUrl: string;
   /** Cards that can't be matched yet. */
   missingLast4: string[];
 }) {
   const router = useRouter();
+  const on = health !== null;
   const [pending, start] = useTransition();
   const [script, setScript] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -50,23 +84,16 @@ export function CardEmailSettings({
   return (
     <div className="space-y-3 text-sm">
       <p className="text-muted-foreground">
-        A script in your Google account sends card alert emails here every hour.
-        Each spend after you last typed a card&apos;s outstanding is added to
-        it. Typing the outstanding again starts the count fresh.
+        A script in your Google account sends card alert emails here every few
+        hours. Each spend after you last typed a card&apos;s outstanding is
+        added to it. Typing the outstanding again starts the count fresh.
       </p>
       {missingLast4.length > 0 && (
         <p className="text-warning">
           Add the last 4 digits in Edit card for: {missingLast4.join(", ")}.
         </p>
       )}
-      {on && !script && (
-        <p>
-          On.{" "}
-          {lastUsed
-            ? `Last check ${formatDate(lastUsed)}.`
-            : "The script hasn't checked in yet."}
-        </p>
-      )}
+      {health && !script && <SyncStatus health={health} />}
       {script && (
         <div className="space-y-2">
           <ol className="list-decimal space-y-1 pl-5">
