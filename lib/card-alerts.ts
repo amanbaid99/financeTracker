@@ -74,6 +74,20 @@ const PATTERNS: Pattern[] = [
     last4: 1,
     merchant: 3,
   },
+  {
+    // "Your ICICI Bank Credit Card XX3000 has been used for a transaction of
+    // INR 100.00 on Dec 04, 2026 at 11:43:11. Info: AMAZON INDIA CYBS SI. The
+    // Available Credit Limit"
+    bank: "ICICI Bank",
+    senders: ["@icici.bank.in", "@icicibank.com"],
+    re: new RegExp(
+      `ICICI Bank Credit Card XX(\\d{4}) has been used for a transaction of INR\\s*${AMOUNT} on \\w{3} \\d{1,2}, \\d{4} at [\\d:]+\\. Info: (.+?)\\. The Available`,
+      "i",
+    ),
+    amount: 2,
+    last4: 1,
+    merchant: 3,
+  },
 ];
 
 /** Email text as one line: markdown stars, table bars and extra spaces gone. */
@@ -118,6 +132,7 @@ export const ALERT_SENDERS = [
   "alerts@hdfcbank.bank.in",
   "alerts@hdfcbank.net",
   "hsbc@hsbc.bank.in",
+  "credit_cards@icici.bank.in",
 ];
 
 export interface EmailSpend {

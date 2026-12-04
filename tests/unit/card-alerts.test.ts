@@ -32,6 +32,13 @@ const HSBC = email({
   body: "| Dear Customer, We’re writing to confirm that your HSBC Credit Card xx3333 was used for a transaction of INR 3788.00 at SHARK CLUB RESTAURENT on 03/12/26. Available limit: INR 183664.04 Amount due: INR 106335.96 If you",
 });
 
+const ICICI = email({
+  id: "msg4",
+  from: "credit_cards@icici.bank.in",
+  date: "2026-12-04T06:13:17Z",
+  body: "| Dear Customer, Your ICICI Bank Credit Card XX4444 has been used for a transaction of INR 1,100.50 on Dec 04, 2026 at 11:43:11. Info: AMAZON INDIA CYBS SI. The Available Credit Limit on your card is INR 4,10,370.00 and Total Credit Limit is INR 4,30,000.00. The above limits",
+});
+
 describe("parseCardAlert", () => {
   it("reads an SBI Card alert", () => {
     expect(parseCardAlert(SBI)).toEqual({
@@ -50,6 +57,23 @@ describe("parseCardAlert", () => {
       amount: 6035,
       merchant: "SwiggyLimited",
     });
+  });
+
+  it("reads an ICICI alert", () => {
+    expect(parseCardAlert(ICICI)).toMatchObject({
+      source_id: "msg4",
+      last4: "4444",
+      amount: 1101,
+      merchant: "AMAZON INDIA CYBS SI",
+      happened_at: "2026-12-04T06:13:17.000Z",
+    });
+    // ICICI's statement email comes from the same sender: not a spend.
+    expect(
+      parseCardAlert({
+        ...ICICI,
+        body: "Your Amazon Pay ICICI Bank Credit Card Statement for the period",
+      }),
+    ).toBeNull();
   });
 
   it("reads an HSBC alert", () => {

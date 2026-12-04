@@ -1,5 +1,14 @@
 # Status
 
+## Card spends from email: ICICI, 4 Dec 2026
+
+- ICICI credit card alerts are read (`credit_cards@icici.bank.in`, "Your ICICI Bank Credit Card
+  XX1234 has been used for a transaction of INR ... Info: <merchant>. The Available ..."). The
+  statement email from the same sender is ignored. The pattern comes from a real alert.
+- The Gmail script searches the new sender, so the owner has to copy a new script for it.
+
+Verification: unit test from the real alert text (card ending changed), all checks pass.
+
 ## Card spends from email: Sync now, 4 Dec 2026
 
 Owner asked.
@@ -81,7 +90,7 @@ Owner asked.
   `Tracker/Card alerts`.
 - `lib/card-alerts.ts` reads them with fixed patterns, no AI: SBI Card
   (`onlinesbicard@sbicard.com`), HDFC (`alerts@hdfcbank.bank.in`) and HSBC (`hsbc@hsbc.bank.in`).
-  The sender must match the bank. Anything else is skipped. ICICI isn't read yet (no sample alert).
+  The sender must match the bank. Anything else is skipped. ICICI added 4 Dec (see above).
 - `ingest_card_alerts` (security definer, takes the key, keeps only its SHA-256 in
   `card_alert_keys`) matches cards by the new `credit_cards.last4` and saves to
   `card_transactions`, skipping repeats by Gmail message id. Unknown endings are reported back.
