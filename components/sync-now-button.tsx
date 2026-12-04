@@ -21,7 +21,17 @@ export function SyncNowButton() {
   const run = () =>
     start(async () => {
       setNote(null);
-      const res = await syncNow();
+      let res: Awaited<ReturnType<typeof syncNow>>;
+      try {
+        res = await syncNow();
+      } catch {
+        // The request itself failed: offline, or the app was updated while
+        // this page was open.
+        res = {
+          ok: false,
+          error: "Couldn't sync. Refresh the page and try again.",
+        };
+      }
       if (!res.ok) {
         setNote({ text: res.error, bad: true });
         return;
@@ -52,12 +62,14 @@ export function SyncNowButton() {
       <p
         role="status"
         className={cn(
-          "order-last basis-full px-1 text-right text-xs",
+          "order-last basis-full px-1 text-right text-sm",
           note?.bad ? "text-danger" : "text-muted-foreground",
-          !note && "sr-only",
+          !note && !pending && "sr-only",
         )}
       >
-        {note?.text ?? ""}
+        {pending
+          ? "Checking Gmail. This can take up to 20 seconds."
+          : (note?.text ?? "")}
       </p>
     </>
   );

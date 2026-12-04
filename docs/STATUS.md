@@ -24,6 +24,9 @@ Owner asked.
   "Your cards" and on each card page once a link is saved. It says "2 new spends added." or what
   went wrong (not a web app, old key, busy, timeout), then refreshes the amounts.
 - The script's schedule is now every 4 hours (`setUp`), matching how the owner runs it.
+- Sync now always says something: "Checking Gmail. This can take up to 20 seconds." while it
+  runs, then the result, or "Couldn't sync. Refresh the page and try again." when the request
+  itself fails (offline, or the app updated while the page was open). Owner saw no message once.
 - Migrations `20261204000000_card_sync_health.sql` and `20261204010000_card_sync_now.sql` are
   applied to the hosted database (4 Dec 2026).
 
