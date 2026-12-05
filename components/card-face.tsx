@@ -22,8 +22,8 @@ export function cardDays(c: Card) {
 }
 
 /**
- * A card in its colour: this month's unpaid bill and due date, its days and
- * the outstanding you typed. Links to the card's page unless `link` is false.
+ * A card in its colour: this month's unpaid bill, the outstanding below it,
+ * and its bill and due days (red once an unpaid bill is due). Links to the card's page unless `link` is false.
  */
 export function CardFace({
   card,
@@ -40,7 +40,7 @@ export function CardFace({
   today: string;
   link?: boolean;
 }) {
-  const late = !!due && due <= today;
+  const late = unpaid > 0 && !!due && due <= today;
   const body = (
     <>
       <span className="flex items-start justify-between gap-2">
@@ -51,44 +51,31 @@ export function CardFace({
       </span>
       <span className="block">
         {unpaid > 0 ? (
-          <>
-            <span className="tabular block text-2xl font-semibold leading-tight">
-              {formatINR(unpaid)}
-            </span>
-            <span
-              className={cn(
-                "block text-xs",
-                late ? "font-semibold text-red-200" : "text-white/75",
-              )}
-            >
-              {due
-                ? due < today
-                  ? `Bill overdue, was due ${shortDate(due)}`
-                  : due === today
-                    ? "Bill due today"
-                    : `Bill due ${shortDate(due)}`
-                : "Bill to pay"}
-            </span>
-          </>
+          <span className="tabular block text-2xl font-semibold leading-tight">
+            {formatINR(unpaid)}
+          </span>
         ) : (
           <span className="block text-sm font-medium text-white/85">
             No bill to pay
           </span>
         )}
-      </span>
-      <span className="flex items-end justify-between gap-2 text-[11px] text-white/75">
-        <span className="min-w-0">{cardDays(card)}</span>
         {card.outstanding != null && (
-          <span className="tabular shrink-0 text-right">
+          <span className="tabular mt-0.5 block text-xs text-white/75">
             Outstanding {formatINR(card.outstanding)}
             {/* The last change, typed or from an alert email. */}
-            {card.outstandingOn && (
-              <span className="block text-[10px] text-white/60">
-                Updated {shortDate(card.outstandingOn)}
-              </span>
-            )}
+            {card.outstandingOn &&
+              ` · Updated ${shortDate(card.outstandingOn)}`}
           </span>
         )}
+      </span>
+      {/* The due day sits here, so it turns red once an unpaid bill is due. */}
+      <span
+        className={cn(
+          "block text-[11px]",
+          late ? "font-semibold text-red-200" : "text-white/75",
+        )}
+      >
+        {cardDays(card)}
       </span>
     </>
   );

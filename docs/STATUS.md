@@ -30,6 +30,12 @@ Known limits: if a bank changes its alert wording, spends stop silently (Setting
 latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
 are skipped. Spends that only come by SMS are not tracked.
 
+## Card face: outstanding under the bill, 5 Dec 2026
+
+- `components/card-face.tsx`: the outstanding (with its updated date) now sits right under the
+  billed amount. The "Bill due ..." line under the amount is gone, since "Due on ..." already shows
+  beside the bill day at the bottom. That bottom line turns red once an unpaid bill is due or late.
+
 ## Net worth headings aligned, 5 Dec 2026
 
 What you owe now has its heading above the card, like What you own, Debit, Credit and Not
