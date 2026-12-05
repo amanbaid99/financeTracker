@@ -8,20 +8,16 @@ import type { TrackedGoal } from "@/lib/tracker";
 /**
  * The dark card on Goals: saved of target and a bar, then what goes in each
  * month and the gap (taps through to Budget), how many goals are on track or
- * need attention (taps down to the list), and loans.
+ * have been reached (taps down to the list), and loans.
  */
 export function GoalsHero({ goals }: { goals: TrackedGoal[] }) {
   const t = goalsTotals(goals);
   const p = goalsPulse(goals);
   const hasMoney = p.monthlyIn > 0 || p.monthlyGap > 0;
   const counts = [
-    p.onTrack > 0 && { text: `${p.onTrack} on track`, warn: false },
-    p.attention > 0 && {
-      text: `${p.attention} ${p.attention === 1 ? "needs" : "need"} attention`,
-      warn: true,
-    },
-    p.reached > 0 && { text: `${p.reached} reached`, warn: false },
-  ].filter(Boolean) as { text: string; warn: boolean }[];
+    p.onTrack > 0 && `${p.onTrack} on track`,
+    p.reached > 0 && `${p.reached} reached`,
+  ].filter(Boolean) as string[];
   const loans =
     t.loans > 0 &&
     `${formatINRCompact(t.loansLeft)} left on ${t.loans === 1 ? "your loan" : `${t.loans} loans`}`;
@@ -90,19 +86,10 @@ export function GoalsHero({ goals }: { goals: TrackedGoal[] }) {
               <li>
                 <a
                   href="#your-goals"
-                  aria-label={`${counts.map((c) => c.text).join(", ")}, see your goals`}
+                  aria-label={`${counts.join(", ")}, see your goals`}
                   className="press tabular block"
                 >
-                  {counts.map((c, i) => (
-                    <span key={c.text}>
-                      {i > 0 && " · "}
-                      <span
-                        className={c.warn ? "font-semibold text-amber-300" : ""}
-                      >
-                        {c.text}
-                      </span>
-                    </span>
-                  ))}
+                  {counts.join(" · ")}
                 </a>
               </li>
             )}

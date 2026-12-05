@@ -30,6 +30,11 @@ Known limits: if a bank changes its alert wording, spends stop silently (Setting
 latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
 are skipped. Spends that only come by SMS are not tracked.
 
+## Goals top card: no attention count, 5 Dec 2026
+
+- `components/goals-hero.tsx`: removed "N need attention" from the counts line. It now shows only
+  "X on track · Y reached". The monthly gap line still shows what's short.
+
 ## Net worth: clearer "Where your money is", 5 Dec 2026
 
 - `components/allocation-bar.tsx`: the legend under the bar is one full-width row per item, largest
