@@ -18,8 +18,8 @@ export interface AllocationItem {
 }
 
 /**
- * One bar and compact chips (the chips carry the numbers, so there's no
- * sentence repeating them). Tapping a segment or chip filters
+ * One bar and a row per item with its amount and share (the rows carry the
+ * numbers, so there's no sentence repeating them). Tapping a segment or row filters
  * the holdings below when `onSelect` is given.
  */
 export function CompactAllocation({
@@ -79,10 +79,8 @@ export function CompactAllocation({
           );
         })}
       </div>
-      <ul
-        className="grid grid-cols-2 gap-x-2 gap-y-0.5 pt-1"
-        aria-label={`${label} legend`}
-      >
+      {/* One row each, largest first: name, amount and share read across. */}
+      <ul className="-mx-2 space-y-0.5 pt-1" aria-label={`${label} legend`}>
         {items.map((c) => {
           const chip = (
             <>
@@ -93,12 +91,19 @@ export function CompactAllocation({
                 )}
                 aria-hidden
               />
-              <span className="min-w-0 flex-1 truncate text-left">{c.label}</span>
-              <span className="tabular font-semibold">{pct(c.share)}</span>
+              <span className="min-w-0 flex-1 truncate text-left">
+                {c.label}
+              </span>
+              <span className="tabular text-muted-foreground">
+                {formatINRCompact(c.value)}
+              </span>
+              <span className="tabular w-10 shrink-0 text-right font-semibold">
+                {pct(c.share)}
+              </span>
             </>
           );
           const base =
-            "flex min-h-9 w-full items-center gap-2 rounded-xl px-2 text-sm";
+            "flex min-h-10 w-full items-center gap-3 rounded-xl px-2 text-sm";
           return (
             <li key={c.key}>
               {onSelect ? (
@@ -117,9 +122,7 @@ export function CompactAllocation({
                   {chip}
                 </button>
               ) : (
-                <span className={base}>
-                  {chip}
-                </span>
+                <span className={base}>{chip}</span>
               )}
             </li>
           );

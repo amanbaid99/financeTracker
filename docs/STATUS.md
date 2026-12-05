@@ -30,6 +30,14 @@ Known limits: if a bank changes its alert wording, spends stop silently (Setting
 latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
 are skipped. Spends that only come by SMS are not tracked.
 
+## Net worth: clearer "Where your money is", 5 Dec 2026
+
+- `components/allocation-bar.tsx`: the legend under the bar is one full-width row per item, largest
+  first, with its amount and share (was a two-column grid with only the share). Rows still filter
+  the holdings. The Instrument view uses the same rows.
+- `components/portfolio-overview.tsx`: the "Asset | Instrument" switch sits on the heading's line
+  instead of its own row ("Asset type" shortened to "Asset" so it fits at 375px).
+
 ## Goals top card: monthly gap and status counts, 5 Dec 2026
 
 - `components/goals-hero.tsx`: under the bar, a line shows what goes in each month and, in amber,

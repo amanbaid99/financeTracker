@@ -28,7 +28,7 @@ export function PortfolioOverview({
   review: React.ReactNode;
   lastImportAt: string | null;
   autoAdd?: boolean;
-  initialCategory?:string|null;
+  initialCategory?: string | null;
 }) {
   const [assetClass, setAssetClass] = useState<AssetClass | null>(null);
   const [view, setView] = useState<"asset" | "kind">("asset");
@@ -43,19 +43,22 @@ export function PortfolioOverview({
       >
         <p className="text-xs text-muted-foreground">
           {p.holdings.length} {p.holdings.length === 1 ? "holding" : "holdings"}
-          {p.monthlySips > 0 && ` · ${formatINR(p.monthlySips)} a month going in`}
+          {p.monthlySips > 0 &&
+            ` · ${formatINR(p.monthlySips)} a month going in`}
         </p>
         <div data-guide="allocation" className="mt-3">
-          <div className="space-y-2">
-            <h2 className="text-sm font-semibold">Where your money is</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="whitespace-nowrap text-sm font-semibold">
+              Where your money is
+            </h2>
             <div
-              className="grid w-full grid-cols-2 gap-1 rounded-lg bg-muted p-1"
+              className="flex shrink-0 gap-1 rounded-lg bg-muted p-1"
               role="tablist"
               aria-label="Group by"
             >
               {(
                 [
-                  ["asset", "Asset type"],
+                  ["asset", "Asset"],
                   ["kind", "Instrument"],
                 ] as const
               ).map(([key, label]) => (
@@ -69,7 +72,7 @@ export function PortfolioOverview({
                     if (key === "kind") setAssetClass(null);
                   }}
                   className={cn(
-                    "min-h-8 rounded-md px-2.5 text-xs",
+                    "min-h-7 rounded-md px-2.5 text-xs",
                     view === key
                       ? "bg-card font-medium shadow-sm"
                       : "text-muted-foreground",
@@ -99,9 +102,11 @@ export function PortfolioOverview({
             />
           )}
         </div>
-        {imported && <p className="mt-3 border-t pt-2 text-[11px] text-muted-foreground">
-          CAS imported {imported}
-        </p>}
+        {imported && (
+          <p className="mt-3 border-t pt-2 text-[11px] text-muted-foreground">
+            CAS imported {imported}
+          </p>
+        )}
       </section>
       {review}
       <section
