@@ -5,7 +5,6 @@ import Link from "next/link";
 import { GoalsActions } from "@/components/goals-actions";
 import { GoalsHero } from "@/components/goals-hero";
 import { GoalsOverview } from "@/components/goals-overview";
-import { Split } from "@/components/split";
 import { UpdateButton } from "@/components/update-values";
 import { buttonVariants } from "@/components/ui/button";
 import { loadGoals } from "@/lib/data";
@@ -33,7 +32,16 @@ export default async function GoalsPage({
 
   return (
     <main className="page-wide space-y-5">
-      <h1 className="text-2xl font-semibold tracking-tight">Goals</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Goals</h1>
+        {goals.length > 0 && (
+          <GoalsActions
+            canUpdate={updatable.length > 0}
+            compact
+            className="hidden lg:flex"
+          />
+        )}
+      </div>
 
       {updatable.length > 0 && (
         <UpdateButton
@@ -55,14 +63,12 @@ export default async function GoalsPage({
           </Link>
         </div>
       ) : (
-        <Split
-          side={
-            <>
-              <GoalsHero goals={goals} />
-              <GoalsActions canUpdate={updatable.length > 0} />
-            </>
-          }
-        >
+        <>
+          <GoalsHero goals={goals} />
+          <GoalsActions
+            canUpdate={updatable.length > 0}
+            className="lg:hidden"
+          />
           <GoalsOverview
             goals={sortGoals(goals)}
             investments={investments}
@@ -71,7 +77,7 @@ export default async function GoalsPage({
             initialOpen={open ?? null}
             autoExtra={action === "extra"}
           />
-        </Split>
+        </>
       )}
     </main>
   );

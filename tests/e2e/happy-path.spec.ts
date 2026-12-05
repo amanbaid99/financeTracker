@@ -1193,7 +1193,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     fullPage: true,
   });
 
-  // Laptop: a sidebar replaces the bottom tab bar, and Status has two columns.
+  // Laptop: a sidebar replaces the bottom tab bar, and Status spreads out.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/cards");
   const sidebar = page.locator("aside");
@@ -1210,12 +1210,18 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("dialog", { name: "What would you like to do?" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
+  // The summary runs across the top; Debit and Credit sit side by side below.
   const heroBox = await page
     .getByRole("region", { name: "Status" })
     .boundingBox();
   const debitBox = await page
     .getByRole("heading", { name: "Debit" })
     .boundingBox();
-  expect(debitBox!.x).toBeGreaterThan(heroBox!.x + heroBox!.width);
+  const creditBox = await page
+    .getByRole("heading", { name: "Credit" })
+    .boundingBox();
+  expect(debitBox!.y).toBeGreaterThan(heroBox!.y + heroBox!.height);
+  expect(creditBox!.x).toBeGreaterThan(debitBox!.x + debitBox!.width);
+  expect(Math.abs(creditBox!.y - debitBox!.y)).toBeLessThan(4);
   await page.screenshot({ path: "test-results/status-1280.png" });
 });

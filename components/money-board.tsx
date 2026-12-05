@@ -25,7 +25,6 @@ import { useQuickAction } from "@/components/quick-add";
 import { QuickButton } from "@/components/quick-button";
 import { Sheet } from "@/components/sheet";
 import { SimpleCardSheet } from "@/components/simple-card-sheet";
-import { Split } from "@/components/split";
 import { SyncNowButton } from "@/components/sync-now-button";
 import { Button } from "@/components/ui/button";
 import { useDayRefresh } from "@/components/use-day-refresh";
@@ -153,10 +152,55 @@ export function MoneyBoard({
           : "Due today"
         : `${b.count} bill${b.count === 1 ? "" : "s"} to pay${b.nextDue ? ` · next due ${shortDate(b.nextDue)}` : ""}`;
 
+  // The same four actions: round buttons under the summary on a phone, small
+  // buttons beside the title on a laptop.
+  const quickActions = (compact: boolean) => (
+    <>
+      <QuickButton
+        compact={compact}
+        icon={Receipt}
+        text="Add bill"
+        label="Add a card bill"
+        onClick={pickBill}
+      />
+      <QuickButton
+        compact={compact}
+        icon={Landmark}
+        text="Bank"
+        label="Update bank balance"
+        onClick={() => setSheet({ kind: "bank" })}
+      />
+      <QuickButton
+        compact={compact}
+        icon={HandCoins}
+        text="Credit"
+        label="Add to credit"
+        onClick={() =>
+          setSheet({ kind: "item", itemKind: "owed_to_me", item: null })
+        }
+      />
+      <QuickButton
+        compact={compact}
+        icon={ArrowUpRight}
+        text="To pay"
+        label="Add something to pay"
+        onClick={() =>
+          setSheet({ kind: "item", itemKind: "to_pay", item: null })
+        }
+      />
+    </>
+  );
+
   return (
     <CreditPaymentProvider>
       <div className="space-y-5">
-        <h1 className="text-2xl font-semibold tracking-tight">Status</h1>
+        {/* Laptop: the quick actions sit beside the title. */}
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-2xl font-semibold tracking-tight">Status</h1>
+          <nav aria-label="Quick actions" className="hidden gap-2 lg:flex">
+            {quickActions(true)}
+          </nav>
+        </div>
         {syncWarning && (
           <Link
             href="/settings"
@@ -168,93 +212,66 @@ export function MoneyBoard({
           </Link>
         )}
 
-        <Split
-          side={
-            <>
-              {/* Big: this month's card bills. Small: the overall picture. */}
-              <section
-                aria-label="Status"
-                className="hero-card rounded-[28px] p-5"
+        {/* Phone: one column. Laptop: the summary across the top, then what
+            to pay beside what you have (the two halves of the summary), then
+            the cards behind the bills. */}
+        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
+          {/* Big: this month's card bills. Small: the overall picture. */}
+          <section
+            aria-label="Status"
+            className="hero-card rounded-[28px] p-5 lg:order-1 lg:col-span-2 lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:p-7"
+          >
+            <div>
+              <p className="text-sm text-hero-muted">Card bills</p>
+              <p className="tabular mt-1 break-words text-[2.5rem] font-semibold leading-none tracking-tight lg:text-5xl">
+                {b.total > 0 ? formatINR(b.total) : "All paid"}
+              </p>
+              <p
+                className={cn(
+                  "mt-2 text-sm",
+                  b.late ? "font-medium text-hero-danger" : "text-hero-muted",
+                )}
               >
-                <p className="text-sm text-hero-muted">Card bills</p>
-                <p className="tabular mt-1 break-words text-[2.5rem] font-semibold leading-none tracking-tight">
-                  {b.total > 0 ? formatINR(b.total) : "All paid"}
-                </p>
-                <p
-                  className={cn(
-                    "mt-2 text-sm",
-                    b.late ? "font-medium text-hero-danger" : "text-hero-muted",
-                  )}
-                >
-                  {billsLine}
-                </p>
-                {/* You have, then what is left after current dues and after the
-              total outstanding. Red when it goes below zero. */}
-                <dl className="mt-5 space-y-3 border-t border-white/10 pt-3">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <dt className="text-sm text-hero-muted">You have</dt>
-                    <dd className="tabular text-base font-semibold">
-                      {formatINR(status.credit)}
-                    </dd>
-                  </div>
-                  <Remaining
-                    label="After current dues"
-                    detail={`${formatINR(status.toPay)} due now`}
-                    value={status.status}
-                  />
-                  {status.afterAll !== null && (
-                    <Remaining
-                      label="After total outstanding"
-                      detail={`${formatINR(status.credit - status.afterAll)} outstanding`}
-                      value={status.afterAll}
-                    />
-                  )}
-                </dl>
-              </section>
+                {billsLine}
+              </p>
+            </div>
+            {/* You have, then what is left after current dues and after the
+                total outstanding. Red when it goes below zero. */}
+            <dl className="mt-5 space-y-3 border-t border-white/10 pt-3 lg:mt-0 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-sm text-hero-muted">You have</dt>
+                <dd className="tabular text-base font-semibold">
+                  {formatINR(status.credit)}
+                </dd>
+              </div>
+              <Remaining
+                label="After current dues"
+                detail={`${formatINR(status.toPay)} due now`}
+                value={status.status}
+              />
+              {status.afterAll !== null && (
+                <Remaining
+                  label="After total outstanding"
+                  detail={`${formatINR(status.credit - status.afterAll)} outstanding`}
+                  value={status.afterAll}
+                />
+              )}
+            </dl>
+          </section>
 
-              {/* Quick actions, instead of add rows in each list. */}
-              <nav
-                aria-label="Quick actions"
-                className="grid grid-cols-4 gap-2"
-              >
-                <QuickButton
-                  icon={Receipt}
-                  text="Add bill"
-                  label="Add a card bill"
-                  onClick={pickBill}
-                />
-                <QuickButton
-                  icon={Landmark}
-                  text="Bank"
-                  label="Update bank balance"
-                  onClick={() => setSheet({ kind: "bank" })}
-                />
-                <QuickButton
-                  icon={HandCoins}
-                  text="Credit"
-                  label="Add to credit"
-                  onClick={() =>
-                    setSheet({
-                      kind: "item",
-                      itemKind: "owed_to_me",
-                      item: null,
-                    })
-                  }
-                />
-                <QuickButton
-                  icon={ArrowUpRight}
-                  text="To pay"
-                  label="Add something to pay"
-                  onClick={() =>
-                    setSheet({ kind: "item", itemKind: "to_pay", item: null })
-                  }
-                />
-              </nav>
-            </>
-          }
-        >
+          {/* Quick actions, instead of add rows in each list. */}
+          <nav
+            aria-label="Quick actions"
+            className="grid grid-cols-4 gap-2 lg:hidden"
+          >
+            {quickActions(false)}
+          </nav>
+
           {/* Your cards: swipe through the faces, tap one to open it. */}
-          <section aria-labelledby="cards-title" className="space-y-2">
+          <section
+            aria-labelledby="cards-title"
+            className="space-y-2 lg:order-4 lg:col-span-2"
+          >
             <div className="flex flex-wrap items-center gap-x-1 px-1">
               <h2 id="cards-title" className="mr-auto text-lg font-semibold">
                 Your cards
@@ -284,7 +301,7 @@ export function MoneyBoard({
             ) : (
               <ul
                 aria-label="Card faces"
-                className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] lg:overflow-visible lg:px-0 lg:pb-0"
+                className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] lg:overflow-visible lg:px-0 lg:pb-0"
               >
                 {cards.map((c, i) => {
                   const mine = status.byCard[c.id] ?? {
@@ -311,7 +328,10 @@ export function MoneyBoard({
           </section>
 
           {/* Debit: everything to pay, soonest first. */}
-          <section aria-labelledby="debit-title" className="space-y-2">
+          <section
+            aria-labelledby="debit-title"
+            className="space-y-2 lg:order-2"
+          >
             <div className="flex items-baseline justify-between gap-2 px-1">
               <h2 id="debit-title" className="text-lg font-semibold">
                 Debit
@@ -412,7 +432,10 @@ export function MoneyBoard({
 
           {/* Credit: the bank, plus anything else you count as yours (money
             owed to you, a fund balance). Tap a row to update it. */}
-          <section aria-labelledby="credit-title" className="space-y-2">
+          <section
+            aria-labelledby="credit-title"
+            className="space-y-2 lg:order-3"
+          >
             <div className="flex items-baseline justify-between gap-2 px-1">
               <h2 id="credit-title" className="text-lg font-semibold">
                 Credit
@@ -492,7 +515,7 @@ export function MoneyBoard({
               </p>
             </div>
           </section>
-        </Split>
+        </div>
       </div>
 
       {sheet?.kind === "card" && (

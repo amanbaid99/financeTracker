@@ -30,6 +30,21 @@ Known limits: if a bank changes its alert wording, spends stop silently (Setting
 latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
 are skipped. Spends that only come by SMS are not tracked.
 
+## Laptop layout, second pass, 5 Dec 2026
+
+Owner found the first laptop layout empty on the left and unplanned. Pages now read top to
+bottom in the order you use them:
+
+- Page title on the left, that page's quick actions as small buttons on the right (Status,
+  Goals). The round action row is phone only.
+- The dark summary card runs across the full width, with the main number on the left and its
+  details on the right.
+- Below it, related sections side by side: Status has Debit beside Credit, then all cards;
+  Budget has Each month beside Save and invest; Net worth has What you own on the left and
+  What you owe and Not linked on the right; Goals has the full list.
+- Card pages keep the summary column (`Split`), since that column is full there. Skeletons
+  match the new shape. Phones are unchanged.
+
 ## Editable amounts, aligned totals, card updated date, 5 Dec 2026
 
 Owner asked.

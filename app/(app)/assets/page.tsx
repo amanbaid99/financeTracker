@@ -129,20 +129,22 @@ export default async function PortfolioPage({
         />
       )}
 
-      {/* Phone: one column in this order. Laptop: the summary, what you owe
-          and money not linked to a goal on the left; holdings on the right. */}
-      <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-5 lg:space-y-0 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-        <div className="lg:col-start-1 lg:row-start-1">
+      {/* Phone: one column in this order. Laptop: the summary across the
+          top, what you own below it on the left (the main thing here), and
+          what you owe and money not linked to a goal on the right. */}
+      <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
+        <div className="lg:col-span-2 lg:row-start-1">
           <NetWorthHero
             own={worth.assets}
             owe={worth.liabilities}
             label="Net worth summary"
             hideTitle
+            wide
           />
         </div>
         <section
           aria-labelledby="own-h"
-          className="space-y-2 lg:col-start-2 lg:row-span-3 lg:row-start-1"
+          className="space-y-2 lg:col-start-1 lg:row-span-2 lg:row-start-2"
         >
           <h2 id="own-h" className="px-0.5 text-lg font-semibold">
             What you own
@@ -161,10 +163,10 @@ export default async function PortfolioPage({
             initialCategory={initialCategory}
           />
         </section>
-        <div className="empty:hidden lg:col-start-1 lg:row-start-2">
+        <div className="empty:hidden lg:col-start-2 lg:row-start-2">
           <OweList loans={loans} today={today} />
         </div>
-        <div className="empty:hidden lg:col-start-1 lg:row-start-3">
+        <div className="empty:hidden lg:col-start-2 lg:row-start-3">
           <UnallocatedMoney
             investments={investments}
             links={links}

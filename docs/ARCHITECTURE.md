@@ -235,8 +235,9 @@ The signed-in entry is `/today` (Home). It reads cached owner-scoped goals, card
    floating + (`QuickAdd`)). From 1024px (`lg`) a sidebar (`components/side-nav.tsx`) replaces
    the header, tabs and floating +: an icon rail at 1024px, labels from 1280px (`xl`), with an
    "Add or update" button and Settings. Content is up to `max-w-6xl` there; a page's `<main>`
-   with the `page-wide` class uses all of it, others stay at `max-w-3xl`. Wide pages use
-   `components/split.tsx` (summary on the left, sticky; lists on the right; phone order kept).
+   with the `page-wide` class uses all of it, others stay at `max-w-3xl`. Wide tabs put the summary card
+   across the top and pair related sections in two columns below (grid `lg:order-*` or explicit
+   rows, so phone order is kept); card pages use `components/split.tsx`.
 3. Pages call loaders in `lib/data.ts` (`loadGoals`, `loadCards`, `loadOnboarding`). They're
    wrapped in React `cache`, so several components on one page share one database round trip.
    `requireUser()` redirects to `/login` when signed out and to `/consent` when the privacy policy

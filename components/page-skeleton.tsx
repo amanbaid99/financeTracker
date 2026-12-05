@@ -34,7 +34,7 @@ export function PageSkeleton({
         </span>
       </main>
     );
-  // Same two columns as the loaded page on a laptop (see Split).
+  // Same shape as the loaded page on a laptop: a summary band, then two columns.
   const wide = WIDE.includes(title);
   return (
     <main className={cn("space-y-5", wide && "page-wide")} aria-busy="true">
@@ -46,13 +46,13 @@ export function PageSkeleton({
         className={cn(
           "space-y-5",
           wide &&
-            "lg:grid lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]",
+            "lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0",
         )}
       >
-        <div className="space-y-5">
+        <div className="space-y-5 lg:col-span-2">
           {title === "Goals" ? (
             <>
-              <div className="h-80 animate-pulse rounded-2xl border bg-card p-4">
+              <div className="h-80 animate-pulse rounded-2xl border bg-card p-4 lg:h-40">
                 <div className="mb-4 h-4 w-28 rounded bg-muted" />
                 <div className="h-20 rounded-xl bg-muted" />
                 <div className="mt-4 h-28 rounded-xl bg-muted/60" />
@@ -70,12 +70,18 @@ export function PageSkeleton({
             <div
               className={cn(
                 "h-10 animate-pulse rounded-lg bg-muted",
-                wide && "lg:h-56 lg:rounded-[28px]",
+                wide && "lg:h-40 lg:rounded-[28px]",
               )}
             />
           )}
         </div>
-        <div className="space-y-5">
+        <div
+          className={cn(
+            "space-y-5",
+            wide &&
+              "lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-6 lg:space-y-0",
+          )}
+        >
           {Array.from({ length: rows }, (_, i) => (
             <div
               key={i}

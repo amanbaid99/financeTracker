@@ -14,37 +14,42 @@ export function GoalsHero({ goals }: { goals: TrackedGoal[] }) {
   return (
     <section
       aria-label="Goals summary"
-      className="hero-card rounded-[28px] p-5"
+      className="hero-card rounded-[28px] p-5 lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:p-7"
     >
-      <p className="text-sm text-hero-muted">Saved for your goals</p>
-      <p className="tabular mt-1 break-words text-[2.5rem] font-semibold leading-none tracking-tight">
-        {formatINRCompact(t.saved)}
-      </p>
-      {t.target > 0 && (
-        <p className="tabular mt-2 text-sm text-hero-muted">
-          of {formatINRCompact(t.target)} · {pct(t.progress)}
+      {/* Laptop: the amount on the left, progress and counts on the right. */}
+      <div>
+        <p className="text-sm text-hero-muted">Saved for your goals</p>
+        <p className="tabular mt-1 break-words text-[2.5rem] font-semibold leading-none tracking-tight lg:text-5xl">
+          {formatINRCompact(t.saved)}
         </p>
-      )}
-      {t.target > 0 && (
-        <div
-          className="mt-4 h-2 overflow-hidden rounded-full bg-hero-chip"
-          aria-hidden
-        >
+        {t.target > 0 && (
+          <p className="tabular mt-2 text-sm text-hero-muted">
+            of {formatINRCompact(t.target)} · {pct(t.progress)}
+          </p>
+        )}
+      </div>
+      <div>
+        {t.target > 0 && (
           <div
-            className="h-full rounded-full bg-hero-accent"
-            style={{ width: `${t.progress * 100}%` }}
-          />
-        </div>
-      )}
-      {lines.length > 0 && (
-        <ul className="mt-4 space-y-1 border-t border-white/10 pt-3 text-sm">
-          {lines.map((l) => (
-            <li key={l} className="tabular">
-              {l}
-            </li>
-          ))}
-        </ul>
-      )}
+            className="mt-4 lg:mt-0 h-2 overflow-hidden rounded-full bg-hero-chip"
+            aria-hidden
+          >
+            <div
+              className="h-full rounded-full bg-hero-accent"
+              style={{ width: `${t.progress * 100}%` }}
+            />
+          </div>
+        )}
+        {lines.length > 0 && (
+          <ul className="mt-4 space-y-1 border-t border-white/10 pt-3 text-sm lg:mt-3 lg:border-t-0 lg:pt-0">
+            {lines.map((l) => (
+              <li key={l} className="tabular">
+                {l}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

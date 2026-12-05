@@ -5,7 +5,6 @@ import { useState } from "react";
 import { useRun } from "@/components/bill-sheet";
 import { Field } from "@/components/forms/field";
 import { MoneyInput } from "@/components/money-input";
-import { Split } from "@/components/split";
 import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -83,16 +82,18 @@ export function SimpleBudgetBoard({
 
   return (
     <>
-      <Split
-        side={
-          <section
-            aria-label="Personal"
-            className="hero-card rounded-[28px] p-5"
-          >
+      {/* Phone: one column. Laptop: the summary across the top, then the
+          month's lines beside where Save and invest goes, read left to right. */}
+      <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
+        <section
+          aria-label="Personal"
+          className="hero-card rounded-[28px] p-5 lg:col-span-2 lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:p-7"
+        >
+          <div>
             <p className="text-sm text-hero-muted">Personal</p>
             <p
               className={cn(
-                "tabular mt-1 text-4xl font-semibold tracking-tight",
+                "tabular mt-1 text-4xl font-semibold tracking-tight lg:text-5xl",
                 over ? "text-hero-danger" : "text-hero-accent",
               )}
             >
@@ -103,23 +104,22 @@ export function SimpleBudgetBoard({
                 ? "Over your salary. Lower a cost or Save and invest."
                 : "Left for you each month"}
             </p>
-            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
-              <div>
-                <dt className="text-xs text-hero-muted">Salary</dt>
-                <dd className="tabular text-lg font-semibold">
-                  {formatINR(budget.salary)}
-                </dd>
-              </div>
-              <div className="text-right">
-                <dt className="text-xs text-hero-muted">Save and invest</dt>
-                <dd className="tabular text-lg font-semibold">
-                  {formatINR(budget.save)}
-                </dd>
-              </div>
-            </dl>
-          </section>
-        }
-      >
+          </div>
+          <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-3 lg:mt-0 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+            <div>
+              <dt className="text-xs text-hero-muted">Salary</dt>
+              <dd className="tabular text-lg font-semibold">
+                {formatINR(budget.salary)}
+              </dd>
+            </div>
+            <div className="text-right">
+              <dt className="text-xs text-hero-muted">Save and invest</dt>
+              <dd className="tabular text-lg font-semibold">
+                {formatINR(budget.save)}
+              </dd>
+            </div>
+          </dl>
+        </section>
         <section aria-labelledby="month-title" className="space-y-2">
           <h2 id="month-title" className="text-lg font-semibold">
             Each month
@@ -256,7 +256,7 @@ export function SimpleBudgetBoard({
             </p>
           </div>
         </section>
-      </Split>
+      </div>
 
       {sheet?.kind === "salary" && (
         <AmountSheet
