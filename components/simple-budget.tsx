@@ -60,8 +60,6 @@ export function SimpleBudgetBoard({
   const close = () => setSheet(null);
   const v = budgetView(budget, emis);
   const goalName = (id: string | null) => goals.find((g) => g.id === id)?.label;
-  const fundName = (id: string) =>
-    funds.find((f) => f.id === id)?.label ?? "A fund you removed";
   const over = v.personal < 0;
 
   if (budget.salary <= 0 && sheet === null)
@@ -144,7 +142,7 @@ export function SimpleBudgetBoard({
                 <Row
                   key={e.id}
                   label={`${e.name} EMI`}
-                  detail={e.edited ? "Changed by you" : "From your loan"}
+                  detail={e.edited ? "Changed by you" : undefined}
                   amount={e.amount}
                   onEdit={() => setSheet({ kind: "emi", emi: e })}
                 />
@@ -156,7 +154,6 @@ export function SimpleBudgetBoard({
               />
               <Row
                 label="Personal"
-                detail="What's left"
                 amount={v.personal}
                 danger={over}
                 onEdit={() => setSheet({ kind: "personal" })}
@@ -204,15 +201,6 @@ export function SimpleBudgetBoard({
                       <span className="block text-sm font-medium">
                         Mutual funds
                       </span>
-                      <span className="block text-xs text-muted-foreground">
-                        {v.mutualFunds < 0
-                          ? "Your lines add up to more than Save and invest"
-                          : budget.fundIds.length
-                            ? `What's left, split equally across ${budget.fundIds.length} fund${budget.fundIds.length === 1 ? "" : "s"}`
-                            : funds.length
-                              ? "What's left. Tap to choose funds to split it"
-                              : "What's left"}
-                      </span>
                     </span>
                     <span
                       className={cn(
@@ -224,26 +212,6 @@ export function SimpleBudgetBoard({
                     </span>
                   </span>
                 </button>
-                {v.funds.length > 0 && (
-                  <ul
-                    className="mb-3 space-y-1.5 rounded-xl bg-muted/50 p-3"
-                    aria-label="Mutual fund split"
-                  >
-                    {v.funds.map((f) => (
-                      <li
-                        key={f.id}
-                        className="flex items-baseline justify-between gap-3 text-sm"
-                      >
-                        <span className="min-w-0 break-words">
-                          {fundName(f.id)}
-                        </span>
-                        <span className="tabular shrink-0">
-                          {formatINR(f.amount)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
               </li>
             </ul>
             <AddRow

@@ -1063,7 +1063,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   );
   // EMIs come from your loans but can be changed for the budget, and reset.
   const emiRow = page.getByRole("button", { name: "Edit Close my loan EMI" });
-  await expect(emiRow).toContainText("From your loan");
+  await expect(emiRow).not.toContainText("Changed by you");
   const emis = rupees(await emiRow.innerText());
   await emiRow.click();
   await page.getByLabel("EMI for the budget, a month").fill("10000");
@@ -1072,7 +1072,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(emiRow).toContainText("₹10,000");
   await emiRow.click();
   await page.getByRole("button", { name: /^Use the loan's EMI/ }).click();
-  await expect(emiRow).toContainText("From your loan");
+  await expect(emiRow).not.toContainText("Changed by you");
   // Personal is editable too: Save and invest changes to match.
   await page.getByRole("button", { name: "Edit Personal" }).click();
   await page.getByLabel("Personal, a month").fill("100000");
@@ -1107,9 +1107,11 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await pick.getByLabel("Planned index fund").check();
   await pick.getByRole("button", { name: "Save", exact: true }).click();
   await expect(pick).toHaveCount(0);
-  const mfSplit = page.getByRole("list", { name: "Mutual fund split" });
-  await expect(mfSplit.getByRole("listitem")).toHaveCount(2);
-  await expect(mfSplit.getByText("₹10,000", { exact: true })).toHaveCount(2);
+  // Just the total: no split or note under Mutual funds.
+  await expect(mf).toContainText("₹20,000");
+  await expect(
+    page.getByRole("list", { name: "Mutual fund split" }),
+  ).toHaveCount(0);
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );

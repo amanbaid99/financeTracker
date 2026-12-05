@@ -30,6 +30,13 @@ Known limits: if a bank changes its alert wording, spends stop silently (Setting
 latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
 are skipped. Spends that only come by SMS are not tracked.
 
+## Budget: plainer rows, 5 Dec 2026
+
+- `components/simple-budget.tsx`: removed "What's left" under Personal, "From your loan" under
+  EMIs ("Changed by you" still shows when you edit one), and everything under Mutual funds: the
+  note and the per-fund split. The row is just "Mutual funds" and its amount. Tapping it still
+  opens the fund picker.
+
 ## Goals top card: no attention count, 5 Dec 2026
 
 - `components/goals-hero.tsx`: removed "N need attention" from the counts line. It now shows only
