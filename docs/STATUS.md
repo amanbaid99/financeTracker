@@ -30,6 +30,26 @@ Known limits: if a bank changes its alert wording, spends stop silently (Setting
 latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
 are skipped. Spends that only come by SMS are not tracked.
 
+## Laptop and desktop layout, 5 Dec 2026
+
+Owner asked for the app to work well on a laptop and desktop, not only a phone.
+
+- From 1024px wide a left sidebar replaces the phone header, bottom tab bar and floating +. It is
+  an icon rail at 1024px and shows labels from 1280px: logo, "Add or update" (the same + menu,
+  on every page), Status, Goals, Net worth, Budget, and Settings at the bottom. Phones and
+  tablets below 1024px look exactly as before.
+- Content goes up to 1152px wide. Status, Goals, Net worth, Budget, a card's page and Settings
+  use two columns: the hero card and quick actions stay in view on the left, lists on the right
+  (`components/split.tsx`). Net worth puts What you owe and Not linked to a goal under the hero
+  and the holdings on the right. Settings shows its cards in two columns. Other pages (new goal,
+  import, withdrawal, Ask) stay at the phone reading width, centred.
+- Status shows card faces in a grid on a laptop instead of a swipe row.
+- Loading skeletons for the two-column tabs match the loaded layout, so nothing jumps.
+- Sheets were already centred dialogs on wide screens; no change.
+
+Verification: screenshots at 375, 768, 1024, 1280 and 1440px; all checks pass; e2e now also
+checks the sidebar, the + menu from it and the two columns on Status at 1280px.
+
 ## Card spends from email: ICICI, 4 Dec 2026
 
 - ICICI credit card alerts are read (`credit_cards@icici.bank.in`, "Your ICICI Bank Credit Card

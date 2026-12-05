@@ -37,8 +37,35 @@ function SettingsIcon() {
   );
 }
 
-/** The header's settings button; the gear spins while Settings loads. */
-export function SettingsLink() {
+/**
+ * The header's settings button; the gear spins while Settings loads.
+ * `withLabel` is the laptop sidebar's version, with the word from 1280px.
+ */
+export function SettingsLink({
+  withLabel = false,
+  active = false,
+}: {
+  withLabel?: boolean;
+  active?: boolean;
+}) {
+  if (withLabel)
+    return (
+      <Link
+        href="/settings"
+        transitionTypes={["tab"]}
+        aria-label="Settings"
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "press flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition-colors xl:flex-row xl:gap-3 xl:px-3 xl:py-2.5 xl:text-sm",
+          active
+            ? "bg-primary-soft text-primary"
+            : "text-muted-foreground hover:bg-muted hover:text-foreground",
+        )}
+      >
+        <SettingsIcon />
+        <span className="hidden xl:inline">Settings</span>
+      </Link>
+    );
   return (
     <Link
       href="/settings"

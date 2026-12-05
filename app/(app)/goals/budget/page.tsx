@@ -15,7 +15,7 @@ export default async function BudgetPage() {
   ]);
   const sheet = await loadBudgetSheet(recordIncome, loanEmis);
   return (
-    <main className="space-y-4">
+    <main className="page-wide space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Budget</h1>
       {sheet.error ? (
         <p

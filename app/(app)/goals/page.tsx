@@ -5,6 +5,7 @@ import Link from "next/link";
 import { GoalsActions } from "@/components/goals-actions";
 import { GoalsHero } from "@/components/goals-hero";
 import { GoalsOverview } from "@/components/goals-overview";
+import { Split } from "@/components/split";
 import { UpdateButton } from "@/components/update-values";
 import { buttonVariants } from "@/components/ui/button";
 import { loadGoals } from "@/lib/data";
@@ -31,7 +32,7 @@ export default async function GoalsPage({
   }));
 
   return (
-    <main className="space-y-5">
+    <main className="page-wide space-y-5">
       <h1 className="text-2xl font-semibold tracking-tight">Goals</h1>
 
       {updatable.length > 0 && (
@@ -43,7 +44,7 @@ export default async function GoalsPage({
       )}
 
       {goals.length === 0 ? (
-        <div className="space-y-3 rounded-2xl border bg-card p-6 text-center">
+        <div className="space-y-3 rounded-2xl border bg-card p-6 text-center lg:mx-auto lg:max-w-xl">
           <p className="text-lg font-semibold">What are you saving for?</p>
           <p className="text-sm text-muted-foreground">
             Add a goal and your investments, and the app shows if you&apos;ll
@@ -54,9 +55,14 @@ export default async function GoalsPage({
           </Link>
         </div>
       ) : (
-        <>
-          <GoalsHero goals={goals} />
-          <GoalsActions canUpdate={updatable.length > 0} />
+        <Split
+          side={
+            <>
+              <GoalsHero goals={goals} />
+              <GoalsActions canUpdate={updatable.length > 0} />
+            </>
+          }
+        >
           <GoalsOverview
             goals={sortGoals(goals)}
             investments={investments}
@@ -65,7 +71,7 @@ export default async function GoalsPage({
             initialOpen={open ?? null}
             autoExtra={action === "extra"}
           />
-        </>
+        </Split>
       )}
     </main>
   );

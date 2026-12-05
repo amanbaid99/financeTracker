@@ -29,7 +29,7 @@ export default async function CardPage({
   const prev = many ? cards[(index - 1 + cards.length) % cards.length] : null;
   const next = many ? cards[(index + 1) % cards.length] : null;
   return (
-    <main className="space-y-4">
+    <main className="page-wide space-y-4">
       <div className="flex items-center justify-between gap-2">
         <BackLink fallback="/cards" label="Status" />
         {prev && next && (

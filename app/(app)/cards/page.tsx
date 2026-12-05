@@ -38,7 +38,7 @@ export default async function CardsPage({
       due: i.due,
     }));
   return (
-    <main>
+    <main className="page-wide">
       <MoneyBoard
         cards={cards}
         status={moneyStatus({

@@ -8,23 +8,37 @@ import { PortfolioOverview } from "@/components/portfolio-overview";
 import { PortfolioHoldings } from "@/components/portfolio-holdings";
 import { UpdateButton } from "@/components/update-values";
 import { buttonVariants } from "@/components/ui/button";
-import { loadGoals, loadLoans, loadCurrentNetWorth, loadSnapshot } from "@/lib/data";
+import {
+  loadGoals,
+  loadLoans,
+  loadCurrentNetWorth,
+  loadSnapshot,
+} from "@/lib/data";
 import { OweList } from "@/components/owe-list";
 import { NetWorthHero } from "@/components/net-worth-hero";
 // import { AI_CONSENT_VERSION } from "@/lib/legal";
 import { buildPortfolio } from "@/lib/portfolio";
-import {UnallocatedMoney} from "@/components/unallocated-money";
+import { UnallocatedMoney } from "@/components/unallocated-money";
 
 export const metadata: Metadata = { title: "Net worth" };
 
 export default async function PortfolioPage({
   searchParams,
 }: {
-  searchParams: Promise<{ do?: string;category?:string }>;
+  searchParams: Promise<{ do?: string; category?: string }>;
 }) {
-  const { do: action,category } = await searchParams;
+  const { do: action, category } = await searchParams;
   // Only the four kinds Home used to suggest can be prefilled from a link.
-  const initialCategory=action==="add"&&["liquid_fund","short_debt_fund","balanced_advantage","equity_index"].includes(category??"")?category!:null;
+  const initialCategory =
+    action === "add" &&
+    [
+      "liquid_fund",
+      "short_debt_fund",
+      "balanced_advantage",
+      "equity_index",
+    ].includes(category ?? "")
+      ? category!
+      : null;
   // One snapshot for everything here (shared with the layout).
   const [{ investments, links, goals, today }, snap, worth, loans] =
     await Promise.all([
@@ -72,7 +86,7 @@ export default async function PortfolioPage({
             items={updatable}
             autoOpen={action === "update"}
             showButton={false}
-            />
+          />
         )}
         <div className="flex items-center gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Net worth</h1>
@@ -90,7 +104,7 @@ export default async function PortfolioPage({
         <div className="overflow-hidden rounded-2xl border bg-card">
           <PortfolioHoldings
             autoAdd={action === "add"}
-          initialCategory={initialCategory}
+            initialCategory={initialCategory}
             holdings={[]}
             investments={investments}
             links={links}
@@ -101,7 +115,7 @@ export default async function PortfolioPage({
   }
 
   return (
-    <main className="space-y-5">
+    <main className="page-wide space-y-5">
       <div className="space-y-1">
         <div className="flex items-center gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Net worth</h1>
@@ -111,29 +125,53 @@ export default async function PortfolioPage({
         <UpdateButton
           items={updatable}
           autoOpen={action === "update"}
-            showButton={false}
+          showButton={false}
         />
       )}
 
-      <NetWorthHero own={worth.assets} owe={worth.liabilities} label="Net worth summary" hideTitle />
-      <section aria-labelledby="own-h" className="space-y-2">
-      <h2 id="own-h" className="px-0.5 text-lg font-semibold">What you own</h2>
-      <PortfolioOverview
-        portfolio={p}
-        investments={investments}
-        links={links}
-        review={null}
-        lastImportAt={
-          importHistory.error
-            ? null
-            : (importHistory.data?.last_cas_import_at ?? null)
-        }
-        autoAdd={action === "add"}
-          initialCategory={initialCategory}
-      />
-      </section>
-      <OweList loans={loans} today={today} />
-      <UnallocatedMoney investments={investments} links={links} goals={goals}/>
+      {/* Phone: one column in this order. Laptop: the summary, what you owe
+          and money not linked to a goal on the left; holdings on the right. */}
+      <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-5 lg:space-y-0 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+        <div className="lg:col-start-1 lg:row-start-1">
+          <NetWorthHero
+            own={worth.assets}
+            owe={worth.liabilities}
+            label="Net worth summary"
+            hideTitle
+          />
+        </div>
+        <section
+          aria-labelledby="own-h"
+          className="space-y-2 lg:col-start-2 lg:row-span-3 lg:row-start-1"
+        >
+          <h2 id="own-h" className="px-0.5 text-lg font-semibold">
+            What you own
+          </h2>
+          <PortfolioOverview
+            portfolio={p}
+            investments={investments}
+            links={links}
+            review={null}
+            lastImportAt={
+              importHistory.error
+                ? null
+                : (importHistory.data?.last_cas_import_at ?? null)
+            }
+            autoAdd={action === "add"}
+            initialCategory={initialCategory}
+          />
+        </section>
+        <div className="empty:hidden lg:col-start-1 lg:row-start-2">
+          <OweList loans={loans} today={today} />
+        </div>
+        <div className="empty:hidden lg:col-start-1 lg:row-start-3">
+          <UnallocatedMoney
+            investments={investments}
+            links={links}
+            goals={goals}
+          />
+        </div>
+      </div>
     </main>
   );
 }

@@ -2,7 +2,8 @@
 
 Tracker is a private personal finance PWA built for one person: the owner. It tracks goals, the
 investments that pay for them, credit card milestones, and suggests how to split money across
-goals. Mobile first (designed at 375px), Indian rupees, IST dates.
+goals. Mobile first (designed at 375px, with a sidebar and two columns from 1024px), Indian
+rupees, IST dates.
 
 **Build for the owner, not for "anyone".** Prefer one firm rule that fits the owner over options
 and settings for hypothetical users. Remove generality that only exists for other people. The
@@ -72,7 +73,7 @@ SUPABASE_PUBLISHABLE_KEY=... SUPABASE_SECRET_KEY=... npm run test:rls   # keys: 
   test stale code. `scripts/e2e.sh` does both.
 - e2e starts a fake OpenRouter (`tests/e2e/fake-openrouter.mjs`, port 5329) and the statement
   reader with a fixture (port 5328). No real AI or network calls.
-- e2e runs at 375px wide.
+- e2e runs at 375px wide, then checks the laptop layout at 1280px at the end.
 - When you change UI text that the e2e test looks for, update `tests/e2e/happy-path.spec.ts`.
 - `tests/unit/real-plan.test.ts` holds an anonymised copy of a real goal list. When a plan or
   tracker change moves its numbers, check the new numbers make sense before updating them.

@@ -35,12 +35,13 @@ export default async function SettingsPage() {
   ]);
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto =
-    h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+    h.get("x-forwarded-proto") ??
+    (host.startsWith("localhost") ? "http" : "https");
   const invites = isAdmin
     ? ((await supabase.rpc("list_invites")).data ?? [])
     : [];
   return (
-    <main className="space-y-5">
+    <main className="page-wide space-y-5">
       <BackLink fallback="/goals" label="Goals" />
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
@@ -48,71 +49,74 @@ export default async function SettingsPage() {
           Signed in as {user.email}
         </p>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Look</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ThemeSettings theme={asTheme(theme)} accent={asAccent(accent)} />
-        </CardContent>
-      </Card>
-      {isAdmin && (
+      {/* Two columns of cards on a laptop or desktop. */}
+      <div className="space-y-5 lg:columns-2 lg:gap-5 lg:space-y-0 lg:[&>*]:mb-5 lg:[&>*]:break-inside-avoid">
         <Card>
           <CardHeader>
-            <CardTitle>Invite people</CardTitle>
+            <CardTitle>Look</CardTitle>
           </CardHeader>
           <CardContent>
-            <InviteSettings
-              me={(user.email ?? "").toLowerCase()}
-              invites={invites.map((i) => ({
-                email: i.email,
-                note: i.note,
-                joined: i.joined,
-              }))}
+            <ThemeSettings theme={asTheme(theme)} accent={asAccent(accent)} />
+          </CardContent>
+        </Card>
+        {isAdmin && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Invite people</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <InviteSettings
+                me={(user.email ?? "").toLowerCase()}
+                invites={invites.map((i) => ({
+                  email: i.email,
+                  note: i.note,
+                  joined: i.joined,
+                }))}
+              />
+            </CardContent>
+          </Card>
+        )}
+        <Card>
+          <CardHeader>
+            <CardTitle>Card spends from email</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <CardEmailSettings
+              health={health}
+              syncUrl={`${proto}://${host}/sync/card-alerts`}
+              missingLast4={(cardRows.error ? [] : cardRows.data)
+                .filter((c) => !c.last4)
+                .map((c) => c.label)}
             />
           </CardContent>
         </Card>
-      )}
-      <Card>
-        <CardHeader>
-          <CardTitle>Card spends from email</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <CardEmailSettings
-            health={health}
-            syncUrl={`${proto}://${host}/sync/card-alerts`}
-            missingLast4={(cardRows.error ? [] : cardRows.data)
-              .filter((c) => !c.last4)
-              .map((c) => c.label)}
-          />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Ask</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AskSettings enabled={profile?.ai_enabled ?? false} />
-          <p className="mt-3 text-sm">
-            <Link href="/ask" className="text-primary underline">
-              Open Ask
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Account</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AccountSettings />
-          <p className="mt-4 text-sm">
-            <Link href="/privacy" className="text-primary underline">
-              Privacy policy
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Ask</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <AskSettings enabled={profile?.ai_enabled ?? false} />
+            <p className="mt-3 text-sm">
+              <Link href="/ask" className="text-primary underline">
+                Open Ask
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Account</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <AccountSettings />
+            <p className="mt-4 text-sm">
+              <Link href="/privacy" className="text-primary underline">
+                Privacy policy
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+      </div>
     </main>
   );
 }

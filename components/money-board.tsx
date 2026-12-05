@@ -24,6 +24,7 @@ import { useQuickAction } from "@/components/quick-add";
 import { QuickButton } from "@/components/quick-button";
 import { Sheet } from "@/components/sheet";
 import { SimpleCardSheet } from "@/components/simple-card-sheet";
+import { Split } from "@/components/split";
 import { SyncNowButton } from "@/components/sync-now-button";
 import { Button } from "@/components/ui/button";
 import { useDayRefresh } from "@/components/use-day-refresh";
@@ -166,294 +167,318 @@ export function MoneyBoard({
           </Link>
         )}
 
-        {/* Big: this month's card bills. Small: the overall picture. */}
-        <section aria-label="Status" className="hero-card rounded-[28px] p-5">
-          <p className="text-sm text-hero-muted">Card bills</p>
-          <p className="tabular mt-1 break-words text-[2.5rem] font-semibold leading-none tracking-tight">
-            {b.total > 0 ? formatINR(b.total) : "All paid"}
-          </p>
-          <p
-            className={cn(
-              "mt-2 text-sm",
-              b.late ? "font-medium text-hero-danger" : "text-hero-muted",
-            )}
-          >
-            {billsLine}
-          </p>
-          {/* You have, then what is left after current dues and after the
+        <Split
+          side={
+            <>
+              {/* Big: this month's card bills. Small: the overall picture. */}
+              <section
+                aria-label="Status"
+                className="hero-card rounded-[28px] p-5"
+              >
+                <p className="text-sm text-hero-muted">Card bills</p>
+                <p className="tabular mt-1 break-words text-[2.5rem] font-semibold leading-none tracking-tight">
+                  {b.total > 0 ? formatINR(b.total) : "All paid"}
+                </p>
+                <p
+                  className={cn(
+                    "mt-2 text-sm",
+                    b.late ? "font-medium text-hero-danger" : "text-hero-muted",
+                  )}
+                >
+                  {billsLine}
+                </p>
+                {/* You have, then what is left after current dues and after the
               total outstanding. Red when it goes below zero. */}
-          <dl className="mt-5 space-y-3 border-t border-white/10 pt-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-sm text-hero-muted">You have</dt>
-              <dd className="tabular text-base font-semibold">
-                {formatINR(status.credit)}
-              </dd>
-            </div>
-            <Remaining
-              label="After current dues"
-              detail={`${formatINR(status.toPay)} due now`}
-              value={status.status}
-            />
-            {status.afterAll !== null && (
-              <Remaining
-                label="After total outstanding"
-                detail={`${formatINR(status.credit - status.afterAll)} outstanding`}
-                value={status.afterAll}
-              />
-            )}
-          </dl>
-        </section>
-
-        {/* Quick actions, instead of add rows in each list. */}
-        <nav aria-label="Quick actions" className="grid grid-cols-4 gap-2">
-          <QuickButton
-            icon={Receipt}
-            text="Add bill"
-            label="Add a card bill"
-            onClick={pickBill}
-          />
-          <QuickButton
-            icon={Landmark}
-            text="Bank"
-            label="Update bank balance"
-            onClick={() => setSheet({ kind: "bank" })}
-          />
-          <QuickButton
-            icon={HandCoins}
-            text="Credit"
-            label="Add to credit"
-            onClick={() =>
-              setSheet({ kind: "item", itemKind: "owed_to_me", item: null })
-            }
-          />
-          <QuickButton
-            icon={ArrowUpRight}
-            text="To pay"
-            label="Add something to pay"
-            onClick={() =>
-              setSheet({ kind: "item", itemKind: "to_pay", item: null })
-            }
-          />
-        </nav>
-
-        {/* Your cards: swipe through the faces, tap one to open it. */}
-        <section aria-labelledby="cards-title" className="space-y-2">
-          <div className="flex flex-wrap items-center gap-x-1 px-1">
-            <h2 id="cards-title" className="mr-auto text-lg font-semibold">
-              Your cards
-            </h2>
-            {canSyncNow && <SyncNowButton />}
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="min-h-11"
-              onClick={() => setSheet({ kind: "card", card: null })}
-            >
-              <Plus className="size-4" aria-hidden />
-              Add a card
-            </Button>
-          </div>
-          {cards.length === 0 ? (
-            <div className="surface-card space-y-2 rounded-3xl border border-dashed border-border bg-card p-6 text-center">
-              <CreditCard className="mx-auto size-8 text-primary" aria-hidden />
-              <p className="text-sm text-muted-foreground">
-                Add your cards with their bill and due days.
-              </p>
-            </div>
-          ) : (
-            <ul
-              aria-label="Card faces"
-              className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]"
-            >
-              {cards.map((c, i) => {
-                const mine = status.byCard[c.id] ?? {
-                  unpaid: 0,
-                  nextDue: null,
-                };
-                return (
-                  <li
-                    key={c.id}
-                    className="w-[80%] max-w-80 shrink-0 snap-start"
-                  >
-                    <CardFace
-                      card={c}
-                      index={i}
-                      unpaid={mine.unpaid}
-                      due={mine.nextDue}
-                      today={today}
+                <dl className="mt-5 space-y-3 border-t border-white/10 pt-3">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-sm text-hero-muted">You have</dt>
+                    <dd className="tabular text-base font-semibold">
+                      {formatINR(status.credit)}
+                    </dd>
+                  </div>
+                  <Remaining
+                    label="After current dues"
+                    detail={`${formatINR(status.toPay)} due now`}
+                    value={status.status}
+                  />
+                  {status.afterAll !== null && (
+                    <Remaining
+                      label="After total outstanding"
+                      detail={`${formatINR(status.credit - status.afterAll)} outstanding`}
+                      value={status.afterAll}
                     />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                  )}
+                </dl>
+              </section>
 
-        {/* Debit: everything to pay, soonest first. */}
-        <section aria-labelledby="debit-title" className="space-y-2">
-          <div className="flex items-baseline justify-between gap-2 px-1">
-            <h2 id="debit-title" className="text-lg font-semibold">
-              Debit
-            </h2>
-            <span className="text-xs text-muted-foreground">
-              What you have to pay
-            </span>
-          </div>
-          <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
-            {status.payables.length === 0 ? (
-              <p className="py-4 text-sm text-muted-foreground">
-                Nothing to pay right now. Add a bill when a statement comes in.
-              </p>
+              {/* Quick actions, instead of add rows in each list. */}
+              <nav
+                aria-label="Quick actions"
+                className="grid grid-cols-4 gap-2"
+              >
+                <QuickButton
+                  icon={Receipt}
+                  text="Add bill"
+                  label="Add a card bill"
+                  onClick={pickBill}
+                />
+                <QuickButton
+                  icon={Landmark}
+                  text="Bank"
+                  label="Update bank balance"
+                  onClick={() => setSheet({ kind: "bank" })}
+                />
+                <QuickButton
+                  icon={HandCoins}
+                  text="Credit"
+                  label="Add to credit"
+                  onClick={() =>
+                    setSheet({
+                      kind: "item",
+                      itemKind: "owed_to_me",
+                      item: null,
+                    })
+                  }
+                />
+                <QuickButton
+                  icon={ArrowUpRight}
+                  text="To pay"
+                  label="Add something to pay"
+                  onClick={() =>
+                    setSheet({ kind: "item", itemKind: "to_pay", item: null })
+                  }
+                />
+              </nav>
+            </>
+          }
+        >
+          {/* Your cards: swipe through the faces, tap one to open it. */}
+          <section aria-labelledby="cards-title" className="space-y-2">
+            <div className="flex flex-wrap items-center gap-x-1 px-1">
+              <h2 id="cards-title" className="mr-auto text-lg font-semibold">
+                Your cards
+              </h2>
+              {canSyncNow && <SyncNowButton />}
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="min-h-11"
+                onClick={() => setSheet({ kind: "card", card: null })}
+              >
+                <Plus className="size-4" aria-hidden />
+                Add a card
+              </Button>
+            </div>
+            {cards.length === 0 ? (
+              <div className="surface-card space-y-2 rounded-3xl border border-dashed border-border bg-card p-6 text-center">
+                <CreditCard
+                  className="mx-auto size-8 text-primary"
+                  aria-hidden
+                />
+                <p className="text-sm text-muted-foreground">
+                  Add your cards with their bill and due days.
+                </p>
+              </div>
             ) : (
-              <ul className="divide-y" aria-label="To pay">
-                {status.payables.map((p) => {
-                  const d = dueText(p.due, today);
+              <ul
+                aria-label="Card faces"
+                className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] lg:overflow-visible lg:px-0 lg:pb-0"
+              >
+                {cards.map((c, i) => {
+                  const mine = status.byCard[c.id] ?? {
+                    unpaid: 0,
+                    nextDue: null,
+                  };
                   return (
-                    <li key={p.key} className="flex items-center gap-3 py-3">
-                      <RowIcon
-                        icon={
-                          p.kind === "bill"
-                            ? CreditCard
-                            : p.kind === "emi"
-                              ? Banknote
-                              : Receipt
-                        }
-                      />
-                      <button
-                        type="button"
-                        className="press min-w-0 flex-1 text-left disabled:cursor-default"
-                        disabled={p.kind === "emi"}
-                        onClick={() => editBill(p)}
-                        aria-label={
-                          p.kind === "emi"
-                            ? undefined
-                            : `Edit ${p.name}${p.kind === "bill" ? " bill" : ""}`
-                        }
-                      >
-                        <span className="block break-words text-sm font-medium">
-                          {p.name}
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          {p.detail} ·{" "}
-                          <span
-                            className={cn(d.late && "font-medium text-danger")}
-                          >
-                            {d.text}
-                          </span>
-                        </span>
-                      </button>
-                      <span className="tabular shrink-0 text-sm font-semibold">
-                        {formatINR(p.amount)}
-                      </span>
-                      <CreditPaymentButton
-                        payment={
-                          p.kind === "bill"
-                            ? {
-                                kind: "bill",
-                                id: p.id,
-                                label: `${p.name} bill`,
-                              }
-                            : p.kind === "item"
-                              ? { kind: "item", id: p.id, label: p.name }
-                              : {
-                                  kind: "emi",
-                                  id: p.id,
-                                  date: p.due!,
-                                  label: `${p.name} EMI`,
-                                }
-                        }
+                    <li
+                      key={c.id}
+                      className="w-[80%] max-w-80 shrink-0 snap-start lg:w-auto lg:max-w-none"
+                    >
+                      <CardFace
+                        card={c}
+                        index={i}
+                        unpaid={mine.unpaid}
+                        due={mine.nextDue}
+                        today={today}
                       />
                     </li>
                   );
                 })}
               </ul>
             )}
-            <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
-              <span>Total</span>
-              <span>{formatINR(status.toPay)}</span>
-            </p>
-          </div>
-        </section>
+          </section>
 
-        {/* Credit: the bank, plus anything else you count as yours (money
-            owed to you, a fund balance). Tap a row to update it. */}
-        <section aria-labelledby="credit-title" className="space-y-2">
-          <div className="flex items-baseline justify-between gap-2 px-1">
-            <h2 id="credit-title" className="text-lg font-semibold">
-              Credit
-            </h2>
-            <span className="text-xs text-muted-foreground">What you have</span>
-          </div>
-          <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
-            <button
-              type="button"
-              className="press flex w-full items-center gap-3 py-3 text-left"
-              aria-label="Update bank balance"
-              onClick={() => setSheet({ kind: "bank" })}
-            >
-              <RowIcon icon={Landmark} />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">Bank</span>
-                <span className="block text-xs text-muted-foreground">
-                  {hasBank && bankOn
-                    ? `Updated ${formatDate(bankOn)}`
-                    : "Not added yet"}
-                </span>
+          {/* Debit: everything to pay, soonest first. */}
+          <section aria-labelledby="debit-title" className="space-y-2">
+            <div className="flex items-baseline justify-between gap-2 px-1">
+              <h2 id="debit-title" className="text-lg font-semibold">
+                Debit
+              </h2>
+              <span className="text-xs text-muted-foreground">
+                What you have to pay
               </span>
-              <span className="tabular shrink-0 text-sm font-semibold">
-                {formatINR(status.bank)}
-              </span>
-              <ChevronRight
-                className="size-4 shrink-0 text-muted-foreground"
-                aria-hidden
-              />
-            </button>
-            {status.owed.length > 0 && (
-              <ul className="divide-y border-t" aria-label="Other credit">
-                {status.owed.map((i) => (
-                  <li key={i.id}>
-                    <button
-                      type="button"
-                      className="press flex w-full items-center gap-3 py-3 text-left"
-                      aria-label={`Update ${i.label}`}
-                      onClick={() =>
-                        setSheet({
-                          kind: "item",
-                          itemKind: "owed_to_me",
-                          item: i,
-                        })
-                      }
-                    >
-                      <RowIcon icon={HandCoins} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block break-words text-sm font-medium">
-                          {i.label}
-                        </span>
-                        {i.due && (
-                          <span className="block text-xs text-muted-foreground">
-                            Expected {shortDate(i.due)}
+            </div>
+            <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
+              {status.payables.length === 0 ? (
+                <p className="py-4 text-sm text-muted-foreground">
+                  Nothing to pay right now. Add a bill when a statement comes
+                  in.
+                </p>
+              ) : (
+                <ul className="divide-y" aria-label="To pay">
+                  {status.payables.map((p) => {
+                    const d = dueText(p.due, today);
+                    return (
+                      <li key={p.key} className="flex items-center gap-3 py-3">
+                        <RowIcon
+                          icon={
+                            p.kind === "bill"
+                              ? CreditCard
+                              : p.kind === "emi"
+                                ? Banknote
+                                : Receipt
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="press min-w-0 flex-1 text-left disabled:cursor-default"
+                          disabled={p.kind === "emi"}
+                          onClick={() => editBill(p)}
+                          aria-label={
+                            p.kind === "emi"
+                              ? undefined
+                              : `Edit ${p.name}${p.kind === "bill" ? " bill" : ""}`
+                          }
+                        >
+                          <span className="block break-words text-sm font-medium">
+                            {p.name}
                           </span>
-                        )}
-                      </span>
-                      <span className="tabular shrink-0 text-sm font-semibold">
-                        {formatINR(i.amount)}
-                      </span>
-                      <ChevronRight
-                        className="size-4 shrink-0 text-muted-foreground"
-                        aria-hidden
-                      />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
-              <span>Total</span>
-              <span>{formatINR(status.credit)}</span>
-            </p>
-          </div>
-        </section>
+                          <span className="block text-xs text-muted-foreground">
+                            {p.detail} ·{" "}
+                            <span
+                              className={cn(
+                                d.late && "font-medium text-danger",
+                              )}
+                            >
+                              {d.text}
+                            </span>
+                          </span>
+                        </button>
+                        <span className="tabular shrink-0 text-sm font-semibold">
+                          {formatINR(p.amount)}
+                        </span>
+                        <CreditPaymentButton
+                          payment={
+                            p.kind === "bill"
+                              ? {
+                                  kind: "bill",
+                                  id: p.id,
+                                  label: `${p.name} bill`,
+                                }
+                              : p.kind === "item"
+                                ? { kind: "item", id: p.id, label: p.name }
+                                : {
+                                    kind: "emi",
+                                    id: p.id,
+                                    date: p.due!,
+                                    label: `${p.name} EMI`,
+                                  }
+                          }
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
+                <span>Total</span>
+                <span>{formatINR(status.toPay)}</span>
+              </p>
+            </div>
+          </section>
+
+          {/* Credit: the bank, plus anything else you count as yours (money
+            owed to you, a fund balance). Tap a row to update it. */}
+          <section aria-labelledby="credit-title" className="space-y-2">
+            <div className="flex items-baseline justify-between gap-2 px-1">
+              <h2 id="credit-title" className="text-lg font-semibold">
+                Credit
+              </h2>
+              <span className="text-xs text-muted-foreground">
+                What you have
+              </span>
+            </div>
+            <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
+              <button
+                type="button"
+                className="press flex w-full items-center gap-3 py-3 text-left"
+                aria-label="Update bank balance"
+                onClick={() => setSheet({ kind: "bank" })}
+              >
+                <RowIcon icon={Landmark} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium">Bank</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {hasBank && bankOn
+                      ? `Updated ${formatDate(bankOn)}`
+                      : "Not added yet"}
+                  </span>
+                </span>
+                <span className="tabular shrink-0 text-sm font-semibold">
+                  {formatINR(status.bank)}
+                </span>
+                <ChevronRight
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
+              </button>
+              {status.owed.length > 0 && (
+                <ul className="divide-y border-t" aria-label="Other credit">
+                  {status.owed.map((i) => (
+                    <li key={i.id}>
+                      <button
+                        type="button"
+                        className="press flex w-full items-center gap-3 py-3 text-left"
+                        aria-label={`Update ${i.label}`}
+                        onClick={() =>
+                          setSheet({
+                            kind: "item",
+                            itemKind: "owed_to_me",
+                            item: i,
+                          })
+                        }
+                      >
+                        <RowIcon icon={HandCoins} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block break-words text-sm font-medium">
+                            {i.label}
+                          </span>
+                          {i.due && (
+                            <span className="block text-xs text-muted-foreground">
+                              Expected {shortDate(i.due)}
+                            </span>
+                          )}
+                        </span>
+                        <span className="tabular shrink-0 text-sm font-semibold">
+                          {formatINR(i.amount)}
+                        </span>
+                        <ChevronRight
+                          className="size-4 shrink-0 text-muted-foreground"
+                          aria-hidden
+                        />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
+                <span>Total</span>
+                <span>{formatINR(status.credit)}</span>
+              </p>
+            </div>
+          </section>
+        </Split>
       </div>
 
       {sheet?.kind === "card" && (

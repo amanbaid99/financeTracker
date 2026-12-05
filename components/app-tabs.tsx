@@ -14,7 +14,8 @@ const subscribe = () => () => {};
 const clientSnapshot = () => true;
 const serverSnapshot = () => false;
 
-const TABS = [
+/** The main sections, shared by the phone tab bar and the laptop sidebar. */
+export const TABS = [
   { href: "/cards", label: "Status", icon: CreditCard, match: ["/cards"] },
   {
     href: "/goals",
@@ -28,10 +29,21 @@ const TABS = [
   { href: "/goals/budget", label: "Budget", icon: Wallet, match: BUDGET },
 ];
 
-/** The main sections, as a tab bar fixed to the bottom of the screen. */
+/** Whether a tab is the current section. */
+export function isActiveTab(tab: (typeof TABS)[number], path: string): boolean {
+  const under = (m: string) => path === m || path.startsWith(`${m}/`);
+  return tab.match.some(under) && !("not" in tab && tab.not?.some(under));
+}
+
+/** The main sections, as a tab bar fixed to the bottom of the screen. On a
+ * laptop or desktop the sidebar (`SideNav`) takes its place. */
 export function AppTabs() {
   const path = usePathname();
-  const mounted = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
+  const mounted = useSyncExternalStore(
+    subscribe,
+    clientSnapshot,
+    serverSnapshot,
+  );
   const showAdd = hasQuickActions(path);
   // Keep viewport controls outside containers that can establish a fixed-position
   // containing block during page animations. Match server hydration before portalling.
@@ -39,24 +51,17 @@ export function AppTabs() {
   return createPortal(
     <>
       {showAdd && (
-        <div className="fixed z-30 right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))]">
+        <div className="fixed z-30 right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:hidden">
           <QuickAdd />
         </div>
       )}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border/60 bg-card/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
+        className="fixed inset-x-0 bottom-0 z-30 border-t lg:hidden border-border/60 bg-card/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
       >
-        <ul
-          className={cn(
-            "mx-auto grid max-w-3xl",
-            "grid-cols-4",
-          )}
-        >
+        <ul className={cn("mx-auto grid max-w-3xl", "grid-cols-4")}>
           {TABS.map((t) => {
-            const under = (m: string) => path === m || path.startsWith(`${m}/`);
-            const active =
-              t.match.some(under) && !("not" in t && t.not?.some(under));
+            const active = isActiveTab(t, path);
             return (
               <Fragment key={t.href}>
                 <li>

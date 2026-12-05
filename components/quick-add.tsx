@@ -1,6 +1,16 @@
 "use client";
 
-import { CalendarDays, Landmark, Coins, FileUp, Plus, Receipt, RefreshCw, Target, Wallet } from "lucide-react";
+import {
+  CalendarDays,
+  Landmark,
+  Coins,
+  FileUp,
+  Plus,
+  Receipt,
+  RefreshCw,
+  Target,
+  Wallet,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -21,10 +31,30 @@ export function useQuickAction(action: string, fn: () => void) {
 }
 
 const ACTIONS = [
-  { href: "/cards?do=bank", label: "Update bank balance", hint: "What's in the bank today", icon: Landmark },
-  {href:"/assets/withdraw",label:"Plan a withdrawal",hint:"See which holdings you could use and the effect on goals",icon:Wallet},
-  { href:"/goals/budget", label:"Budget", hint:"Salary, fixed costs and Save and invest", icon:CalendarDays },
-  { href:"/goals?do=extra", label:"I have extra money", hint:"See which goal needs it next", icon:Coins },
+  {
+    href: "/cards?do=bank",
+    label: "Update bank balance",
+    hint: "What's in the bank today",
+    icon: Landmark,
+  },
+  {
+    href: "/assets/withdraw",
+    label: "Plan a withdrawal",
+    hint: "See which holdings you could use and the effect on goals",
+    icon: Wallet,
+  },
+  {
+    href: "/goals/budget",
+    label: "Budget",
+    hint: "Salary, fixed costs and Save and invest",
+    icon: CalendarDays,
+  },
+  {
+    href: "/goals?do=extra",
+    label: "I have extra money",
+    hint: "See which goal needs it next",
+    icon: Coins,
+  },
   {
     href: "/goals/new",
     label: "New goal",
@@ -65,8 +95,11 @@ export function hasQuickActions(path: string): boolean {
   );
 }
 
-/** One docked action for adding and updating, without covering page content. */
-export function QuickAdd() {
+/**
+ * One docked action for adding and updating, without covering page content.
+ * `side` is the laptop sidebar's labelled button, shown on every page.
+ */
+export function QuickAdd({ variant = "fab" }: { variant?: "fab" | "side" }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const actions =
@@ -82,9 +115,7 @@ export function QuickAdd() {
         ]
       : ACTIONS;
   const close = useCallback(() => setOpen(false), []);
-  // Each tab's first-visit guide already points to the + button, so there's
-  // no separate hint bubble.
-  if (!hasQuickActions(path)) return null;
+  if (variant === "fab" && !hasQuickActions(path)) return null;
 
   return (
     <>
@@ -94,10 +125,19 @@ export function QuickAdd() {
           setOpen(true);
         }}
         aria-label="Add or update"
-        data-guide="quick-add"
-        className="press inline-flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 ring-4 ring-background hover:brightness-110"
+        className={
+          variant === "side"
+            ? "press inline-flex size-11 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-medium text-primary-foreground shadow-md shadow-primary/25 hover:brightness-110 xl:w-full"
+            : "press inline-flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 ring-4 ring-background hover:brightness-110"
+        }
       >
-        <Plus className="size-6" aria-hidden />
+        <Plus
+          className={variant === "side" ? "size-5" : "size-6"}
+          aria-hidden
+        />
+        {variant === "side" && (
+          <span className="hidden xl:inline">Add or update</span>
+        )}
       </button>
       {open && (
         <Sheet title="What would you like to do?" onClose={close}>

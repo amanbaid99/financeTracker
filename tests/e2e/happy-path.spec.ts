@@ -1192,4 +1192,30 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     path: "test-results/settings-375.png",
     fullPage: true,
   });
+
+  // Laptop: a sidebar replaces the bottom tab bar, and Status has two columns.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/cards");
+  const sidebar = page.locator("aside");
+  await expect(sidebar).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Main" }).getByRole("link"),
+  ).toHaveCount(4);
+  await expect(sidebar.getByRole("link", { name: "Status" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await sidebar.getByRole("button", { name: "Add or update" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "What would you like to do?" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  const heroBox = await page
+    .getByRole("region", { name: "Status" })
+    .boundingBox();
+  const debitBox = await page
+    .getByRole("heading", { name: "Debit" })
+    .boundingBox();
+  expect(debitBox!.x).toBeGreaterThan(heroBox!.x + heroBox!.width);
+  await page.screenshot({ path: "test-results/status-1280.png" });
 });

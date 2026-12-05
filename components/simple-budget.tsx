@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRun } from "@/components/bill-sheet";
 import { Field } from "@/components/forms/field";
 import { MoneyInput } from "@/components/money-input";
+import { Split } from "@/components/split";
 import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -66,7 +67,7 @@ export function SimpleBudgetBoard({
 
   if (budget.salary <= 0 && sheet === null)
     return (
-      <section className="space-y-3 rounded-2xl border bg-card p-4">
+      <section className="space-y-3 rounded-2xl border bg-card p-4 lg:mx-auto lg:max-w-xl">
         <p className="text-sm">
           Start with your monthly salary. Then add your fixed costs and how much
           you save and invest.
@@ -82,173 +83,180 @@ export function SimpleBudgetBoard({
 
   return (
     <>
-      <section aria-label="Personal" className="hero-card rounded-[28px] p-5">
-        <p className="text-sm text-hero-muted">Personal</p>
-        <p
-          className={cn(
-            "tabular mt-1 text-4xl font-semibold tracking-tight",
-            over ? "text-hero-danger" : "text-hero-accent",
-          )}
-        >
-          {signed(v.personal)}
-        </p>
-        <p className="mt-2 text-sm text-hero-muted">
-          {over
-            ? "Over your salary. Lower a cost or Save and invest."
-            : "Left for you each month"}
-        </p>
-        <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
-          <div>
-            <dt className="text-xs text-hero-muted">Salary</dt>
-            <dd className="tabular text-lg font-semibold">
-              {formatINR(budget.salary)}
-            </dd>
-          </div>
-          <div className="text-right">
-            <dt className="text-xs text-hero-muted">Save and invest</dt>
-            <dd className="tabular text-lg font-semibold">
-              {formatINR(budget.save)}
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <section aria-labelledby="month-title" className="space-y-2">
-        <h2 id="month-title" className="text-lg font-semibold">
-          Each month
-        </h2>
-        <div className="rounded-2xl border bg-card px-4">
-          <ul className="divide-y" aria-label="Budget lines">
-            <Row
-              label="Salary"
-              amount={budget.salary}
-              onEdit={() => setSheet({ kind: "salary" })}
-              strong
-            />
-            {budget.fixed.map((f) => (
-              <Row
-                key={f.id}
-                label={f.name}
-                amount={f.amount}
-                onEdit={() => setSheet({ kind: "fixed", line: f })}
-              />
-            ))}
-            {budgetEmis(budget, emis).map((e) => (
-              <Row
-                key={e.id}
-                label={`${e.name} EMI`}
-                detail={e.edited ? "Changed by you" : "From your loan"}
-                amount={e.amount}
-                onEdit={() => setSheet({ kind: "emi", emi: e })}
-              />
-            ))}
-            <Row
-              label="Save and invest"
-              amount={budget.save}
-              onEdit={() => setSheet({ kind: "save" })}
-            />
-            <Row
-              label="Personal"
-              detail="What's left"
-              amount={v.personal}
-              danger={over}
-              onEdit={() => setSheet({ kind: "personal" })}
-            />
-          </ul>
-          <AddRow
-            text="Add a fixed cost"
-            onClick={() => setSheet({ kind: "fixed", line: null })}
-          />
-        </div>
-      </section>
-
-      <section aria-labelledby="save-title" className="space-y-2">
-        <div className="flex items-baseline justify-between">
-          <h2 id="save-title" className="text-lg font-semibold">
-            Save and invest
-          </h2>
-          <span className="tabular text-sm text-muted-foreground">
-            {formatINR(budget.save)} a month
-          </span>
-        </div>
-        <div className="rounded-2xl border bg-card px-4">
-          <ul className="divide-y" aria-label="Save and invest lines">
-            {budget.lines.map((l) => (
-              <Row
-                key={l.id}
-                label={l.name}
-                detail={
-                  goalName(l.goalId) ? `For ${goalName(l.goalId)}` : undefined
-                }
-                amount={l.amount}
-                onEdit={() => setSheet({ kind: "line", line: l })}
-              />
-            ))}
-            <li>
-              <button
-                type="button"
-                aria-label="Edit Mutual funds"
-                disabled={funds.length === 0}
-                onClick={() => setSheet({ kind: "funds" })}
-                className="press block w-full py-3 text-left"
-              >
-                <span className="flex items-center gap-3">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">
-                      Mutual funds
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {v.mutualFunds < 0
-                        ? "Your lines add up to more than Save and invest"
-                        : budget.fundIds.length
-                          ? `What's left, split equally across ${budget.fundIds.length} fund${budget.fundIds.length === 1 ? "" : "s"}`
-                          : funds.length
-                            ? "What's left. Tap to choose funds to split it"
-                            : "What's left"}
-                    </span>
-                  </span>
-                  <span
-                    className={cn(
-                      "tabular shrink-0 text-sm font-semibold",
-                      v.mutualFunds < 0 && "text-danger",
-                    )}
-                  >
-                    {signed(v.mutualFunds)}
-                  </span>
-                </span>
-              </button>
-              {v.funds.length > 0 && (
-                <ul
-                  className="mb-3 space-y-1.5 rounded-xl bg-muted/50 p-3"
-                  aria-label="Mutual fund split"
-                >
-                  {v.funds.map((f) => (
-                    <li
-                      key={f.id}
-                      className="flex items-baseline justify-between gap-3 text-sm"
-                    >
-                      <span className="min-w-0 break-words">
-                        {fundName(f.id)}
-                      </span>
-                      <span className="tabular shrink-0">
-                        {formatINR(f.amount)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+      <Split
+        side={
+          <section
+            aria-label="Personal"
+            className="hero-card rounded-[28px] p-5"
+          >
+            <p className="text-sm text-hero-muted">Personal</p>
+            <p
+              className={cn(
+                "tabular mt-1 text-4xl font-semibold tracking-tight",
+                over ? "text-hero-danger" : "text-hero-accent",
               )}
-            </li>
-          </ul>
-          <AddRow
-            text="Add a line"
-            onClick={() => setSheet({ kind: "line", line: null })}
-          />
-          <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
-            <span>Total</span>
-            <span>{formatINR(budget.save)}</span>
-          </p>
-        </div>
-      </section>
+            >
+              {signed(v.personal)}
+            </p>
+            <p className="mt-2 text-sm text-hero-muted">
+              {over
+                ? "Over your salary. Lower a cost or Save and invest."
+                : "Left for you each month"}
+            </p>
+            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
+              <div>
+                <dt className="text-xs text-hero-muted">Salary</dt>
+                <dd className="tabular text-lg font-semibold">
+                  {formatINR(budget.salary)}
+                </dd>
+              </div>
+              <div className="text-right">
+                <dt className="text-xs text-hero-muted">Save and invest</dt>
+                <dd className="tabular text-lg font-semibold">
+                  {formatINR(budget.save)}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        }
+      >
+        <section aria-labelledby="month-title" className="space-y-2">
+          <h2 id="month-title" className="text-lg font-semibold">
+            Each month
+          </h2>
+          <div className="rounded-2xl border bg-card px-4">
+            <ul className="divide-y" aria-label="Budget lines">
+              <Row
+                label="Salary"
+                amount={budget.salary}
+                onEdit={() => setSheet({ kind: "salary" })}
+                strong
+              />
+              {budget.fixed.map((f) => (
+                <Row
+                  key={f.id}
+                  label={f.name}
+                  amount={f.amount}
+                  onEdit={() => setSheet({ kind: "fixed", line: f })}
+                />
+              ))}
+              {budgetEmis(budget, emis).map((e) => (
+                <Row
+                  key={e.id}
+                  label={`${e.name} EMI`}
+                  detail={e.edited ? "Changed by you" : "From your loan"}
+                  amount={e.amount}
+                  onEdit={() => setSheet({ kind: "emi", emi: e })}
+                />
+              ))}
+              <Row
+                label="Save and invest"
+                amount={budget.save}
+                onEdit={() => setSheet({ kind: "save" })}
+              />
+              <Row
+                label="Personal"
+                detail="What's left"
+                amount={v.personal}
+                danger={over}
+                onEdit={() => setSheet({ kind: "personal" })}
+              />
+            </ul>
+            <AddRow
+              text="Add a fixed cost"
+              onClick={() => setSheet({ kind: "fixed", line: null })}
+            />
+          </div>
+        </section>
+
+        <section aria-labelledby="save-title" className="space-y-2">
+          <div className="flex items-baseline justify-between">
+            <h2 id="save-title" className="text-lg font-semibold">
+              Save and invest
+            </h2>
+            <span className="tabular text-sm text-muted-foreground">
+              {formatINR(budget.save)} a month
+            </span>
+          </div>
+          <div className="rounded-2xl border bg-card px-4">
+            <ul className="divide-y" aria-label="Save and invest lines">
+              {budget.lines.map((l) => (
+                <Row
+                  key={l.id}
+                  label={l.name}
+                  detail={
+                    goalName(l.goalId) ? `For ${goalName(l.goalId)}` : undefined
+                  }
+                  amount={l.amount}
+                  onEdit={() => setSheet({ kind: "line", line: l })}
+                />
+              ))}
+              <li>
+                <button
+                  type="button"
+                  aria-label="Edit Mutual funds"
+                  disabled={funds.length === 0}
+                  onClick={() => setSheet({ kind: "funds" })}
+                  className="press block w-full py-3 text-left"
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium">
+                        Mutual funds
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {v.mutualFunds < 0
+                          ? "Your lines add up to more than Save and invest"
+                          : budget.fundIds.length
+                            ? `What's left, split equally across ${budget.fundIds.length} fund${budget.fundIds.length === 1 ? "" : "s"}`
+                            : funds.length
+                              ? "What's left. Tap to choose funds to split it"
+                              : "What's left"}
+                      </span>
+                    </span>
+                    <span
+                      className={cn(
+                        "tabular shrink-0 text-sm font-semibold",
+                        v.mutualFunds < 0 && "text-danger",
+                      )}
+                    >
+                      {signed(v.mutualFunds)}
+                    </span>
+                  </span>
+                </button>
+                {v.funds.length > 0 && (
+                  <ul
+                    className="mb-3 space-y-1.5 rounded-xl bg-muted/50 p-3"
+                    aria-label="Mutual fund split"
+                  >
+                    {v.funds.map((f) => (
+                      <li
+                        key={f.id}
+                        className="flex items-baseline justify-between gap-3 text-sm"
+                      >
+                        <span className="min-w-0 break-words">
+                          {fundName(f.id)}
+                        </span>
+                        <span className="tabular shrink-0">
+                          {formatINR(f.amount)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            </ul>
+            <AddRow
+              text="Add a line"
+              onClick={() => setSheet({ kind: "line", line: null })}
+            />
+            <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
+              <span>Total</span>
+              <span>{formatINR(budget.save)}</span>
+            </p>
+          </div>
+        </section>
+      </Split>
 
       {sheet?.kind === "salary" && (
         <AmountSheet

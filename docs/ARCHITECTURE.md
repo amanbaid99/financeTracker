@@ -231,8 +231,12 @@ The signed-in entry is `/today` (Home). It reads cached owner-scoped goals, card
 
 1. `proxy.ts` (Next 16's middleware) refreshes the Supabase session cookie on every request.
 2. `app/(app)/layout.tsx` is the signed-in shell: slim header (logo, settings), page content in a
-   `ViewTransition`, the disclaimer footer, and the bottom tabs
-   (`AppTabs`: Goals, Net worth, + (`QuickAdd`), Budget, Cards; Ask and Settings are in the header).
+   `ViewTransition`, and the bottom tabs (`AppTabs`: Status, Goals, Net worth, Budget, with the
+   floating + (`QuickAdd`)). From 1024px (`lg`) a sidebar (`components/side-nav.tsx`) replaces
+   the header, tabs and floating +: an icon rail at 1024px, labels from 1280px (`xl`), with an
+   "Add or update" button and Settings. Content is up to `max-w-6xl` there; a page's `<main>`
+   with the `page-wide` class uses all of it, others stay at `max-w-3xl`. Wide pages use
+   `components/split.tsx` (summary on the left, sticky; lists on the right; phone order kept).
 3. Pages call loaders in `lib/data.ts` (`loadGoals`, `loadCards`, `loadOnboarding`). They're
    wrapped in React `cache`, so several components on one page share one database round trip.
    `requireUser()` redirects to `/login` when signed out and to `/consent` when the privacy policy
