@@ -861,8 +861,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   expect(toPay).toBeGreaterThanOrEqual(100000);
   await expect(statusCard).toContainText("This month");
   await expect(statusCard).toContainText(leftOrShort(72810 - toPay));
-  // The bills line says it's overdue; the face shows its own bill.
-  await expect(statusCard).toContainText("Overdue, was due 8 Oct");
+  // The face shows its own bill.
   await expect(face).toContainText("₹1,00,000");
   // Marking it paid takes it off Debit; the bank stays as typed.
   await regalia
@@ -872,7 +871,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(regalia).toHaveCount(0);
   await expect(statusCard).toContainText(leftOrShort(72810 - (toPay - 100000)));
   await expect(credit).toContainText("₹72,810");
-  await expect(statusCard).toContainText("No card bills to pay right now");
   // Logging the same month again doesn't overwrite it.
   await page.getByRole("button", { name: "Add a card bill" }).click();
   await page.getByLabel("Statement month").fill("2026-09");

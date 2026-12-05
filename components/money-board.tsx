@@ -140,15 +140,6 @@ export function MoneyBoard({
     const bill = card?.bills.find((b) => b.id === p.id);
     if (card && bill) setSheet({ kind: "bill", card, bill });
   };
-  const b = status.bills;
-  const billsLine =
-    b.count === 0
-      ? "No card bills to pay right now"
-      : b.late && b.nextDue
-        ? b.nextDue < today
-          ? `Overdue, was due ${shortDate(b.nextDue)}`
-          : "Due today"
-        : `${b.count} bill${b.count === 1 ? "" : "s"} to pay${b.nextDue ? ` · next due ${shortDate(b.nextDue)}` : ""}`;
 
   // The same four actions: round buttons under the summary on a phone, small
   // buttons beside the title on a laptop.
@@ -226,16 +217,8 @@ export function MoneyBoard({
                 <p className="text-sm text-hero-muted">This month</p>
                 <StatusAmount
                   value={status.status}
-                  className="text-[2.5rem] lg:text-5xl"
+                  className="text-[1.75rem] lg:text-4xl"
                 />
-                <p
-                  className={cn(
-                    "mt-1 text-sm",
-                    b.late ? "font-medium text-hero-danger" : "text-hero-muted",
-                  )}
-                >
-                  {billsLine}
-                </p>
               </div>
               {status.afterAll !== null && (
                 <div>
