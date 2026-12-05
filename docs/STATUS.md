@@ -30,6 +30,45 @@ Known limits: if a bank changes its alert wording, spends stop silently (Setting
 latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
 are skipped. Spends that only come by SMS are not tracked.
 
+## Open: ideas to build (owner's list, 5 Dec 2026)
+
+From a review of the whole app. Not started unless marked. Suggested order: fund prices, sync
+warning, payments from email, due-date reminders, net worth change.
+
+Top picks
+1. **Fund values from prices.** Units and ISIN come from the CAS import; `lib/prices.ts`
+   (`priceUpdates`, AMFI NAV file by ISIN) is written and tested but nothing calls it yet. Add a
+   "Get latest prices" step: fetch the NAV file, show old and new values, owner presses Save.
+2. **Card payments and refunds from email.** See "card spends from email" above, item 1.
+3. **Due-date reminders.** Web push to the installed app 3 days before each card's due date and
+   on the day.
+4. **Warn when spends stop.** A card that usually gets email spends but has none for about 5 days
+   shows a small amber note on Status (alerts change wording and stop silently today).
+5. **"Up ₹X since last month" on Net worth.** `net_worth_history`, `loadNetWorthHistory` and
+   `netWorthChange` exist; only the switched-off Home used them.
+
+Status and cards
+- Statement emails become a prefilled bill (above, item 2).
+- Milestone pace on each card: "₹40,000 to go in 52 days, about ₹770 a day".
+- "Updated N days ago" next to Bank on Credit.
+- When marking a bill paid, an optional "Also take ₹X off the bank balance?" (off by default).
+
+Goals and Budget
+- One tap to fix the monthly gap: opens Budget with Save and invest raised by the gap and
+  Personal lowered; owner presses Save.
+- Loan prepayment check: interest saved and months sooner for a typed prepayment, in code.
+- Card spends by category (fixed rules) beside Personal: plan against actual.
+
+Once a month
+- A "close the month" checklist: bank balance, bills marked, loan balance, CAS import.
+- Quiet marker on holdings not updated in 60+ days (not needed once item 1 is in).
+
+Safety and tidy-up
+- Monthly backup: CSV, or written into the owner's Google Sheet.
+- Hide amounts: tap a hero card to blur numbers.
+- Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
+  allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
+
 ## Holdings: no sort, 5 Dec 2026
 
 - `components/portfolio-holdings.tsx`: removed the "Largest value / Name A to Z" sort and the "All
