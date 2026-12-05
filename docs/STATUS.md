@@ -44,8 +44,8 @@ Owner asked, from a mockup.
   everything due now, EMIs and other dues included) and Overall ("₹61,009 short", after
   everything outstanding). Green for left, red for short; the word is smaller than the amount.
 - The bills line (count, next due or overdue) sits under This month.
-- Due now and Total O/S appear once, below the statuses. You have is the last line, with a note
-  when Due now and O/S include EMIs and other dues.
+- Due now and Total O/S appear once, below the statuses. Nothing else: the "After everything
+  outstanding" and "You have" lines were removed to keep the card tight (owner, 5 Dec 2026).
 - Overall and Total O/S show only once a card has an outstanding typed (as before).
 - Laptop: This month, Overall and the two totals in one row.
 

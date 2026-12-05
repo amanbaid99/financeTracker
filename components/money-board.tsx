@@ -215,13 +215,13 @@ export function MoneyBoard({
             the cards behind the bills. */}
         <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
           {/* This month (what's left after what's due now) and overall (after
-              everything outstanding), then those two totals once, then what
-              you have. Words say left or short; green or red follows. */}
+              everything outstanding), then those two totals once. Words say
+              left or short; green or red follows. */}
           <section
             aria-label="Status"
             className="hero-card rounded-[28px] p-5 lg:order-1 lg:col-span-2 lg:p-7"
           >
-            <div className="space-y-5 lg:grid lg:grid-cols-[1fr_1fr_auto] lg:items-start lg:gap-10 lg:space-y-0">
+            <div className="space-y-4 lg:grid lg:grid-cols-[1fr_1fr_auto] lg:items-start lg:gap-10 lg:space-y-0">
               <div>
                 <p className="text-sm text-hero-muted">This month</p>
                 <StatusAmount
@@ -230,7 +230,7 @@ export function MoneyBoard({
                 />
                 <p
                   className={cn(
-                    "mt-2 text-sm",
+                    "mt-1 text-sm",
                     b.late ? "font-medium text-hero-danger" : "text-hero-muted",
                   )}
                 >
@@ -244,9 +244,6 @@ export function MoneyBoard({
                     value={status.afterAll}
                     className="text-[1.75rem] lg:text-4xl"
                   />
-                  <p className="mt-2 text-sm text-hero-muted">
-                    After everything outstanding
-                  </p>
                 </div>
               )}
               <dl className="grid grid-cols-2 gap-4 border-t border-white/10 pt-4 lg:min-w-44 lg:grid-cols-1 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
@@ -266,15 +263,6 @@ export function MoneyBoard({
                 )}
               </dl>
             </div>
-            <p className="tabular mt-4 border-t border-white/10 pt-3 text-sm text-hero-muted">
-              {/* Both statuses are measured against this. */}
-              You have{" "}
-              <span className="font-semibold text-hero-foreground">
-                {formatINR(status.credit)}
-              </span>
-              {status.toPay > b.total &&
-                " · Due now and O/S include EMIs and other dues"}
-            </p>
           </section>
 
           {/* Quick actions, instead of add rows in each list. */}
