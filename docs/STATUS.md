@@ -30,6 +30,11 @@ Known limits: if a bank changes its alert wording, spends stop silently (Setting
 latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
 are skipped. Spends that only come by SMS are not tracked.
 
+## Status page: Debit and Credit headings, 5 Dec 2026
+
+- `components/money-board.tsx`: removed the "What you have to pay" and "What you have" notes next
+  to the Debit and Credit headings. The Debit total now sits at the right edge of the card.
+
 ## Card face: outstanding under the bill, 5 Dec 2026
 
 - `components/card-face.tsx`: the outstanding (with its updated date) now sits right under the

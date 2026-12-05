@@ -325,9 +325,6 @@ export function MoneyBoard({
               <h2 id="debit-title" className="text-lg font-semibold">
                 Debit
               </h2>
-              <span className="text-xs text-muted-foreground">
-                What you have to pay
-              </span>
             </div>
             <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
               {status.payables.length === 0 ? (
@@ -408,13 +405,7 @@ export function MoneyBoard({
               )}
               <p className="tabular flex items-baseline justify-between gap-3 border-t py-3 text-sm font-semibold">
                 <span>Total</span>
-                {/* Lines up with the amounts above, which sit left of the tick. */}
-                <span className="flex items-baseline gap-3">
-                  {formatINR(status.toPay)}
-                  {status.payables.length > 0 && (
-                    <span className="w-9 shrink-0" aria-hidden />
-                  )}
-                </span>
+                <span>{formatINR(status.toPay)}</span>
               </p>
             </div>
           </section>
@@ -429,9 +420,6 @@ export function MoneyBoard({
               <h2 id="credit-title" className="text-lg font-semibold">
                 Credit
               </h2>
-              <span className="text-xs text-muted-foreground">
-                What you have
-              </span>
             </div>
             <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
               <button
