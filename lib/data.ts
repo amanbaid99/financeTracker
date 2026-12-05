@@ -396,7 +396,8 @@ export const loadCards = cache(
     const dueDays = new Map(featureRows.map(c=>[c.id, c.due_day]));
     const extra = new Map(featureRows.map((c): [string, Partial<Card>] => {
       const r = c as typeof c & { color?: string|null; outstanding?: number; outstanding_on?: string|null; outstanding_at?: string|null; last4?: string|null; lounges_per_quarter?: number|null };
-      const base = { color: r.color ?? null, last4: r.last4 ?? null, loungesPerQuarter: r.lounges_per_quarter ?? null };
+      const base = { color: r.color ?? null, last4: r.last4 ?? null, loungesPerQuarter: r.lounges_per_quarter ?? null,
+        emailSpendDays: (spendsByCard.get(c.id) ?? []).filter((t) => t.kind === "spend").map((t) => todayIST(new Date(t.at))) };
       if (!r.outstanding_on) return [c.id, { ...base, outstanding: null, outstandingOn: null, typedOutstanding: null, emailSpends: [] }];
       const typed = r.outstanding ?? 0;
       const live = liveOutstanding(typed, r.outstanding_at ?? null, spendsByCard.get(c.id) ?? []);

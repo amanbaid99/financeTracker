@@ -32,7 +32,7 @@ are skipped. Spends that only come by SMS are not tracked.
 
 ## Open: ideas to build (owner's list, 5 Dec 2026)
 
-From a review of the whole app. Not started unless marked. Suggested order: sync warning, payments from email, due-date reminders, net worth change.
+From a review of the whole app. Not started unless marked. Suggested order: payments from email, due-date reminders, net worth change.
 
 Top picks
 1. **Fund values from prices.** Done 5 Dec 2026 (see below). Later, if the owner wants: run it
@@ -40,8 +40,7 @@ Top picks
 2. **Card payments and refunds from email.** See "card spends from email" above, item 1.
 3. **Due-date reminders.** Web push to the installed app 3 days before each card's due date and
    on the day.
-4. **Warn when spends stop.** A card that usually gets email spends but has none for about 5 days
-   shows a small amber note on Status (alerts change wording and stop silently today).
+4. **Warn when spends stop.** Done 5 Dec 2026 (see below).
 5. **"Up ₹X since last month" on Net worth.** `net_worth_history`, `loadNetWorthHistory` and
    `netWorthChange` exist; only the switched-off Home used them.
 
@@ -66,6 +65,17 @@ Safety and tidy-up
 - Hide amounts: tap a hero card to blur numbers.
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
+
+## Warning when card spends stop, 5 Dec 2026
+
+- Status shows the amber sync line (same place as "script stopped" and "unknown card", which come
+  first) when a card had at least 3 email spends in the 30 days up to its last one, and that last
+  one is more than 5 days old: "No spends from SBI Card emails since 30 Nov. Check its alert
+  emails still arrive." It taps through to Settings and goes away when a spend arrives. Cards you
+  rarely use never trigger it. Only shows once the Gmail script is set up.
+- `quietCards` and `quietWarning` in `lib/card-sync-health.ts` (pure, unit tested).
+  `loadCards` adds `emailSpendDays` (IST days of email spends in the last 120 days) to each card.
+  No database changes.
 
 ## Fund values from today's prices, 5 Dec 2026
 

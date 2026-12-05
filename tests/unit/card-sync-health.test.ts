@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { syncHealth, syncWarning, whenIST } from "@/lib/card-sync-health";
+import {
+  quietCards,
+  quietWarning,
+  syncHealth,
+  syncWarning,
+  whenIST,
+} from "@/lib/card-sync-health";
 
 const key = (over: Partial<Parameters<typeof syncHealth>[0]> = {}) => ({
   created_at: "2026-12-04T18:07:11Z",
@@ -49,5 +55,39 @@ describe("syncHealth", () => {
     );
     const two = syncHealth(key({ last_unmatched: ["1234", "9999"] }), null, "2026-12-04T19:00:00Z");
     expect(syncWarning(two)).toContain("cards ending 1234, 9999");
+  });
+});
+
+describe("quietCards", () => {
+  const today = "2026-12-10";
+  it("flags a busy card with no email spend for over 5 days", () => {
+    const q = quietCards(
+      [{ label: "SBI", days: ["2026-11-20", "2026-11-28", "2026-12-04"] }],
+      today,
+    );
+    expect(q).toEqual([{ label: "SBI", since: "2026-12-04" }]);
+    expect(quietWarning(q)).toBe(
+      "No spends from SBI emails since 4 Dec. Check its alert emails still arrive.",
+    );
+  });
+  it("leaves alone recent spends and cards you rarely use", () => {
+    expect(
+      quietCards(
+        [
+          { label: "Busy", days: ["2026-12-01", "2026-12-03", "2026-12-05"] },
+          { label: "Rare", days: ["2026-10-01", "2026-11-25"] },
+          { label: "None", days: [] },
+        ],
+        today,
+      ),
+    ).toEqual([]);
+    expect(quietWarning([])).toBeNull();
+  });
+  it("names every quiet card in one line", () => {
+    const days = ["2026-11-20", "2026-11-25", "2026-11-30"];
+    const q = quietCards([{ label: "SBI", days }, { label: "HDFC", days }], today);
+    expect(quietWarning(q)).toBe(
+      "No spends from SBI or HDFC emails for over 5 days. Check their alert emails still arrive.",
+    );
   });
 });

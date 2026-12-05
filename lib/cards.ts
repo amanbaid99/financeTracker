@@ -58,6 +58,8 @@ export interface Card {
   typedOutstanding?: { amount: number; on: string; at: string | null } | null;
   /** Spends from alert emails added on top of what you typed, newest first. */
   emailSpends?: EmailSpend[];
+  /** IST days of every email spend in the last 120 days, to spot quiet alerts. */
+  emailSpendDays?: string[];
   /** Last 4 digits, to match alert emails to this card. */
   last4?: string | null;
   /** Free lounge visits a quarter, as you typed it. */
