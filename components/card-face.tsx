@@ -81,6 +81,12 @@ export function CardFace({
         {card.outstanding != null && (
           <span className="tabular shrink-0 text-right">
             Outstanding {formatINR(card.outstanding)}
+            {/* The last change, typed or from an alert email. */}
+            {card.outstandingOn && (
+              <span className="block text-[10px] text-white/60">
+                Updated {shortDate(card.outstandingOn)}
+              </span>
+            )}
           </span>
         )}
       </span>

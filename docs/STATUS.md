@@ -30,6 +30,24 @@ Known limits: if a bank changes its alert wording, spends stop silently (Setting
 latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
 are skipped. Spends that only come by SMS are not tracked.
 
+## Editable amounts, aligned totals, card updated date, 5 Dec 2026
+
+Owner asked.
+
+- Amounts you can tap to change have a soft dotted underline (`EDITABLE` in `lib/utils.ts`):
+  every Budget line, Debit bills and items (not EMIs), Credit rows, and a card's bills. Totals,
+  worked-out amounts (Mutual funds) and EMIs stay plain. Credit rows lost their arrows.
+- Totals line up under the amounts above them. Debit keeps the tick's space in the Total row;
+  an EMI that can't be marked paid yet shows "Mark paid from 1 Jan" under its name instead of
+  in the tick's place.
+- Card faces show "Updated 5 Dec" under the outstanding: the last change, typed or from an
+  alert email (`outstandingOn`).
+- A card with no lounge access (0 visits a quarter) has no Lounge visits section. A card where
+  it isn't set yet still shows the prompt to add it.
+- Email spends stay as they are: listed on the card page under "Spends since your update", each
+  with Remove; typing the outstanding again starts the count fresh. No edit form (decided with
+  the owner's question, 5 Dec 2026).
+
 ## Laptop and desktop layout, 5 Dec 2026
 
 Owner asked for the app to work well on a laptop and desktop, not only a phone.

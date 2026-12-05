@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { todayIST } from "@/lib/dates";
 import { monthYear } from "@/lib/goal-summary";
 
-type Payment =
+export type Payment =
   | { kind: "bill"; id: string; label: string }
   | { kind: "emi"; id: string; date: string; label: string }
   | { kind: "item"; id: string; label: string; received?: boolean };
@@ -83,17 +83,22 @@ export function CreditPaymentProvider({
   );
 }
 
+/** "Mark paid from 1 Jan" for an EMI whose month hasn't started, else null. */
+export function emiPaidFrom(payment: Payment): string | null {
+  if (payment.kind !== "emi" || todayIST() >= `${payment.date.slice(0, 7)}-01`)
+    return null;
+  return `Mark paid from 1 ${monthYear(payment.date).split(" ")[0]}`;
+}
+
 /** A small round tick: tap to mark a bill, EMI or item paid. */
 export function CreditPaymentButton({ payment }: { payment: Payment }) {
   const ctx = useContext(PaymentContext);
   if (!ctx) throw new Error("Credit payments need their provider");
   // An EMI can be marked paid from the 1st of the month it's due.
-  if (payment.kind === "emi" && todayIST() < `${payment.date.slice(0, 7)}-01`)
-    return (
-      <span className="shrink-0 text-xs text-muted-foreground">
-        Mark paid from 1 {monthYear(payment.date).split(" ")[0]}
-      </span>
-    );
+  // Until then the hint sits under the EMI's name (emiPaidFrom) and this keeps
+  // the tick's space, so amounts line up with the total.
+  if (emiPaidFrom(payment))
+    return <span className="w-9 shrink-0" aria-hidden />;
   return (
     <button
       type="button"

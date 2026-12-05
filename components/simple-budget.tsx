@@ -19,7 +19,7 @@ import {
   type SaveLine,
   type SimpleBudget,
 } from "@/lib/simple-budget";
-import { cn } from "@/lib/utils";
+import { cn, EDITABLE } from "@/lib/utils";
 
 const signed = (n: number) => `${n < 0 ? "−" : ""}${formatINR(Math.abs(n))}`;
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 10)}`;
@@ -416,6 +416,7 @@ function Row({
         <span
           className={cn(
             "tabular shrink-0 text-sm font-semibold",
+            EDITABLE,
             danger && "text-danger",
           )}
         >

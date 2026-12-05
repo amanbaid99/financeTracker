@@ -3,7 +3,6 @@
 import {
   ArrowUpRight,
   Banknote,
-  ChevronRight,
   CreditCard,
   HandCoins,
   Landmark,
@@ -17,6 +16,8 @@ import { useCallback, useState } from "react";
 import { BillSheet, useRun } from "@/components/bill-sheet";
 import {
   CreditPaymentButton,
+  emiPaidFrom,
+  type Payment,
   CreditPaymentProvider,
 } from "@/components/credit-payment";
 import { MoneyInput } from "@/components/money-input";
@@ -36,7 +37,7 @@ import type { MoneyItem, MoneyStatus, Payable } from "@/lib/money-status";
 import { deleteMoneyItem, saveMoneyItem } from "@/lib/money-item-actions";
 import { Field } from "@/components/forms/field";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn, EDITABLE } from "@/lib/utils";
 
 /** "−₹2,10,733" for a negative amount. */
 const signed = (n: number) => `${n < 0 ? "−" : ""}${formatINR(Math.abs(n))}`;
@@ -329,6 +330,18 @@ export function MoneyBoard({
                 <ul className="divide-y" aria-label="To pay">
                   {status.payables.map((p) => {
                     const d = dueText(p.due, today);
+                    const payment: Payment =
+                      p.kind === "bill"
+                        ? { kind: "bill", id: p.id, label: `${p.name} bill` }
+                        : p.kind === "item"
+                          ? { kind: "item", id: p.id, label: p.name }
+                          : {
+                              kind: "emi",
+                              id: p.id,
+                              date: p.due!,
+                              label: `${p.name} EMI`,
+                            };
+                    const paidFrom = emiPaidFrom(payment);
                     return (
                       <li key={p.key} className="flex items-center gap-3 py-3">
                         <RowIcon
@@ -364,36 +377,35 @@ export function MoneyBoard({
                               {d.text}
                             </span>
                           </span>
+                          {paidFrom && (
+                            <span className="block text-xs text-muted-foreground">
+                              {paidFrom}
+                            </span>
+                          )}
                         </button>
-                        <span className="tabular shrink-0 text-sm font-semibold">
+                        <span
+                          className={cn(
+                            "tabular shrink-0 text-sm font-semibold",
+                            p.kind !== "emi" && EDITABLE,
+                          )}
+                        >
                           {formatINR(p.amount)}
                         </span>
-                        <CreditPaymentButton
-                          payment={
-                            p.kind === "bill"
-                              ? {
-                                  kind: "bill",
-                                  id: p.id,
-                                  label: `${p.name} bill`,
-                                }
-                              : p.kind === "item"
-                                ? { kind: "item", id: p.id, label: p.name }
-                                : {
-                                    kind: "emi",
-                                    id: p.id,
-                                    date: p.due!,
-                                    label: `${p.name} EMI`,
-                                  }
-                          }
-                        />
+                        <CreditPaymentButton payment={payment} />
                       </li>
                     );
                   })}
                 </ul>
               )}
-              <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
+              <p className="tabular flex items-baseline justify-between gap-3 border-t py-3 text-sm font-semibold">
                 <span>Total</span>
-                <span>{formatINR(status.toPay)}</span>
+                {/* Lines up with the amounts above, which sit left of the tick. */}
+                <span className="flex items-baseline gap-3">
+                  {formatINR(status.toPay)}
+                  {status.payables.length > 0 && (
+                    <span className="w-9 shrink-0" aria-hidden />
+                  )}
+                </span>
               </p>
             </div>
           </section>
@@ -425,13 +437,14 @@ export function MoneyBoard({
                       : "Not added yet"}
                   </span>
                 </span>
-                <span className="tabular shrink-0 text-sm font-semibold">
+                <span
+                  className={cn(
+                    "tabular shrink-0 text-sm font-semibold",
+                    EDITABLE,
+                  )}
+                >
                   {formatINR(status.bank)}
                 </span>
-                <ChevronRight
-                  className="size-4 shrink-0 text-muted-foreground"
-                  aria-hidden
-                />
               </button>
               {status.owed.length > 0 && (
                 <ul className="divide-y border-t" aria-label="Other credit">
@@ -460,13 +473,14 @@ export function MoneyBoard({
                             </span>
                           )}
                         </span>
-                        <span className="tabular shrink-0 text-sm font-semibold">
+                        <span
+                          className={cn(
+                            "tabular shrink-0 text-sm font-semibold",
+                            EDITABLE,
+                          )}
+                        >
                           {formatINR(i.amount)}
                         </span>
-                        <ChevronRight
-                          className="size-4 shrink-0 text-muted-foreground"
-                          aria-hidden
-                        />
                       </button>
                     </li>
                   ))}

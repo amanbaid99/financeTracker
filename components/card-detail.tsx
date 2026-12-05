@@ -25,7 +25,7 @@ import {
 } from "@/lib/cards-actions";
 import { todayIST } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { cn, EDITABLE } from "@/lib/utils";
 
 type SheetState =
   | { kind: "card" }
@@ -197,80 +197,78 @@ export function CardDetail({
           </section>
         )}
 
-        <section aria-labelledby="lounge-title" className="space-y-2">
-          <h2 id="lounge-title" className="px-1 text-lg font-semibold">
-            Lounge visits
-          </h2>
-          <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
-            {lounge.allowance === null ? (
-              <button
-                type="button"
-                onClick={() => setSheet({ kind: "card" })}
-                className="press flex min-h-11 w-full items-center gap-3 py-3 text-left text-sm text-muted-foreground"
-              >
-                <Armchair className="size-5 shrink-0" aria-hidden />
-                Add how many free visits you get a quarter, in Edit card.
-              </button>
-            ) : lounge.allowance === 0 ? (
-              <p className="flex min-h-11 items-center gap-3 py-3 text-sm text-muted-foreground">
-                <Armchair className="size-5 shrink-0" aria-hidden />
-                No lounge access on this card.
-              </p>
-            ) : (
-              <>
-                <div className="flex items-center gap-3 py-3">
-                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
-                    <Armchair className="size-5" aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold">
-                      {lounge.left} of {lounge.allowance} left
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      This quarter, {lounge.quarter.label}
-                    </p>
+        {/* No lounge access on this card: no section at all. */}
+        {lounge.allowance !== 0 && (
+          <section aria-labelledby="lounge-title" className="space-y-2">
+            <h2 id="lounge-title" className="px-1 text-lg font-semibold">
+              Lounge visits
+            </h2>
+            <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
+              {lounge.allowance === null ? (
+                <button
+                  type="button"
+                  onClick={() => setSheet({ kind: "card" })}
+                  className="press flex min-h-11 w-full items-center gap-3 py-3 text-left text-sm text-muted-foreground"
+                >
+                  <Armchair className="size-5 shrink-0" aria-hidden />
+                  Add how many free visits you get a quarter, in Edit card.
+                </button>
+              ) : (
+                <>
+                  <div className="flex items-center gap-3 py-3">
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+                      <Armchair className="size-5" aria-hidden />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold">
+                        {lounge.left} of {lounge.allowance} left
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        This quarter, {lounge.quarter.label}
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="min-h-11"
+                      onClick={() => setSheet({ kind: "lounge" })}
+                    >
+                      Log a visit
+                    </Button>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="min-h-11"
-                    onClick={() => setSheet({ kind: "lounge" })}
-                  >
-                    Log a visit
-                  </Button>
-                </div>
-                {lounge.visits.length > 0 && (
-                  <ul
-                    className="divide-y border-t"
-                    aria-label="Visits this quarter"
-                  >
-                    {lounge.visits.map((v) => (
-                      <li
-                        key={v.id}
-                        className="flex items-center justify-between gap-3 py-2 text-sm"
-                      >
-                        <span>
-                          {formatDate(v.date)}
-                          {v.visits > 1 ? ` · ${v.visits} visits` : ""}
-                        </span>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="min-h-11"
-                          disabled={pending}
-                          aria-label={`Remove visit on ${formatDate(v.date)}`}
-                          onClick={() => run(() => deleteLoungeVisit(v.id))}
+                  {lounge.visits.length > 0 && (
+                    <ul
+                      className="divide-y border-t"
+                      aria-label="Visits this quarter"
+                    >
+                      {lounge.visits.map((v) => (
+                        <li
+                          key={v.id}
+                          className="flex items-center justify-between gap-3 py-2 text-sm"
                         >
-                          Remove
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </>
-            )}
-          </div>
-        </section>
+                          <span>
+                            {formatDate(v.date)}
+                            {v.visits > 1 ? ` · ${v.visits} visits` : ""}
+                          </span>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="min-h-11"
+                            disabled={pending}
+                            aria-label={`Remove visit on ${formatDate(v.date)}`}
+                            onClick={() => run(() => deleteLoungeVisit(v.id))}
+                          >
+                            Remove
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </div>
+          </section>
+        )}
 
         <section aria-labelledby="bills-title" className="space-y-2">
           <h2 id="bills-title" className="px-1 text-lg font-semibold">
@@ -328,7 +326,12 @@ export function CardDetail({
                           {b.paid ? "Paid" : "Unpaid"}
                         </span>
                       </span>
-                      <span className="tabular shrink-0 text-sm font-semibold">
+                      <span
+                        className={cn(
+                          "tabular shrink-0 text-sm font-semibold",
+                          EDITABLE,
+                        )}
+                      >
                         {formatINR(b.amount)}
                       </span>
                     </button>
