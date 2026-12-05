@@ -1,5 +1,35 @@
 # Status
 
+## Open: card spends from email (paused 5 Dec 2026)
+
+Next to build, in this order:
+
+1. **Payments and refunds.** Read "payment received" and "refund / reversal" alerts and take them
+   off the outstanding, so it never needs typing again after paying. `card_transactions.kind`
+   already allows `credit` and `liveOutstanding` already subtracts credits; only the patterns in
+   `lib/card-alerts.ts` are missing. Needs one real sample of each per bank (SBI Card, HDFC, HSBC,
+   ICICI): ask the owner to move one to the inbox and read it with the Gmail connector (it can't
+   see Trash).
+2. **Bill emails become a prefilled bill.** Statement emails (total due, minimum due, due date)
+   open a filled + Bill form; the owner presses Save. Bills stay behind confirmation: the
+   auto-save exception covers spends only.
+3. **Spends by category** (optional). Merchants are saved; fixed rules could show this month's
+   spend by category on each card page.
+
+Waiting on the owner (not code):
+
+- Copy the new script from Settings (ICICI sender, Sync now `doPost`, every 4 hours), run
+  `setUp`, then Manage deployments, edit, New version so the saved web app link stays.
+- Gmail filter for ICICI: from `credit_cards@icici.bank.in`, subject `Transaction alert`, skip
+  inbox, label `Tracker/Card alerts` (statements come from the same sender and should stay).
+- Type the SBI outstanding again (₹92,876 on 4 Dec) if not done: two 3 Dec spends fall before
+  the old date-only cut-off.
+- Test: Sync now should add the ₹100 ICICI spend of 4 Dec 11:43 am to Amazon Pay ICICI.
+
+Known limits: if a bank changes its alert wording, spends stop silently (Settings shows the
+latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
+are skipped. Spends that only come by SMS are not tracked.
+
 ## Card spends from email: ICICI, 4 Dec 2026
 
 - ICICI credit card alerts are read (`credit_cards@icici.bank.in`, "Your ICICI Bank Credit Card
