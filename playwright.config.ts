@@ -13,7 +13,15 @@ export default defineConfig({
     trace: "retain-on-failure",
     ...(executablePath ? { launchOptions: { executablePath } } : {}),
   },
-  projects: [{ name: "mobile", use: { ...devices["Desktop Chrome"], viewport: { width: 375, height: 800 } } }],
+  projects: [
+    {
+      name: "mobile",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 375, height: 800 },
+      },
+    },
+  ],
   // Build with CAS_PARSER_DEV_URL=http://127.0.0.1:5328 so /api/cas_parse
   // reaches the local statement reader below.
   webServer: [
@@ -22,10 +30,12 @@ export default defineConfig({
       url: "http://localhost:3000/login",
       reuseExistingServer: true,
       timeout: 120_000,
-      // AI calls go to the fake OpenRouter below.
+      // AI calls and fund prices go to the fake server below.
       env: {
         OPENROUTER_API_KEY: "test-key",
         OPENROUTER_BASE_URL: "http://127.0.0.1:5329/api/v1",
+        // Fund prices come from the same fake server.
+        AMFI_NAV_URL: "http://127.0.0.1:5329/nav",
       },
     },
     {

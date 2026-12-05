@@ -679,6 +679,20 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByText("Type in what each investment is worth today."),
   ).toBeVisible();
+  // Funds from the CAS fill from today's prices; nothing saves until Save.
+  await page
+    .getByRole("button", { name: "Fill funds with today's prices" })
+    .click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: /^Filled 1 fund with prices of 4 Dec/ }),
+  ).toBeVisible();
+  await expect(page.getByText(/^From price · Was/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Save 1 change$/ }),
+  ).toBeVisible();
+  await page.screenshot({ path: "test-results/prices-375.png" });
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Add an investment or saving" }),

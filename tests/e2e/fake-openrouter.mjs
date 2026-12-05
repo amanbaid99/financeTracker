@@ -64,6 +64,19 @@ http
         }),
       );
     }
+    // A tiny AMFI NAV file for "Fill funds with today's prices".
+    if (req.method === "GET" && req.url === "/nav") {
+      res.writeHead(200, { "Content-Type": "text/plain" });
+      return res.end(
+        [
+          "Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Net Asset Value;Date",
+          "",
+          "Open Ended Schemes(Equity Scheme - Flexi Cap Fund)",
+          "",
+          "100001;INF879O01027;-;Sample Fund - Direct Growth;100;04-Dec-2026",
+        ].join("\n"),
+      );
+    }
     if (req.method === "GET" && req.url === "/last-review") {
       res.writeHead(200, { "Content-Type": "application/json" });
       return res.end(JSON.stringify(lastReview));
@@ -97,10 +110,25 @@ http
       if (messages[0]?.content?.includes("Prioritise a portfolio review")) {
         lastReview = data;
         const facts = JSON.parse(messages[1].content);
-        return reply(res, JSON.stringify({ order: facts.findings.map(f => f.code) }));
+        return reply(
+          res,
+          JSON.stringify({ order: facts.findings.map((f) => f.code) }),
+        );
       }
-      if (messages[0]?.content?.startsWith("You estimate what something costs in India")) {
-        return reply(res, JSON.stringify({ low: 800000, typical: 1200000, high: 2000000, assumptions: ["about 300 guests", "venue, food and decor"] }));
+      if (
+        messages[0]?.content?.startsWith(
+          "You estimate what something costs in India",
+        )
+      ) {
+        return reply(
+          res,
+          JSON.stringify({
+            low: 800000,
+            typical: 1200000,
+            high: 2000000,
+            assumptions: ["about 300 guests", "venue, food and decor"],
+          }),
+        );
       }
       lastAsk = data;
       // "Where should ₹X go?": explain the app's split. The first try slips
@@ -109,8 +137,13 @@ http
       if (/^The app's split for/m.test(sys)) {
         const step = sys.match(/^- (₹[\d,]+) (?:a month )?into ([^,]+),/m);
         const retry = messages.at(-1)?.content?.includes("aren't in the facts");
-        const line = step ? `Put ${step[1]} into ${step[2]}, as the app worked out.` : "Nothing needs it right now.";
-        return reply(res, retry ? line : `${line} That gets you halfway, about ₹1,23,456.`);
+        const line = step
+          ? `Put ${step[1]} into ${step[2]}, as the app worked out.`
+          : "Nothing needs it right now.";
+        return reply(
+          res,
+          retry ? line : `${line} That gets you halfway, about ₹1,23,456.`,
+        );
       }
       const asked = messages.filter((m) => m.role === "user").length;
       if (asked < 2) return reply(res, "How much do you need, and by when?");

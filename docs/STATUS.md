@@ -32,13 +32,11 @@ are skipped. Spends that only come by SMS are not tracked.
 
 ## Open: ideas to build (owner's list, 5 Dec 2026)
 
-From a review of the whole app. Not started unless marked. Suggested order: fund prices, sync
-warning, payments from email, due-date reminders, net worth change.
+From a review of the whole app. Not started unless marked. Suggested order: sync warning, payments from email, due-date reminders, net worth change.
 
 Top picks
-1. **Fund values from prices.** Units and ISIN come from the CAS import; `lib/prices.ts`
-   (`priceUpdates`, AMFI NAV file by ISIN) is written and tested but nothing calls it yet. Add a
-   "Get latest prices" step: fetch the NAV file, show old and new values, owner presses Save.
+1. **Fund values from prices.** Done 5 Dec 2026 (see below). Later, if the owner wants: run it
+   nightly on its own (would be a second exception to confirm-before-save).
 2. **Card payments and refunds from email.** See "card spends from email" above, item 1.
 3. **Due-date reminders.** Web push to the installed app 3 days before each card's due date and
    on the day.
@@ -68,6 +66,20 @@ Safety and tidy-up
 - Hide amounts: tap a hero card to blur numbers.
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
+
+## Fund values from today's prices, 5 Dec 2026
+
+- Update amounts (Net worth, or + then Update) has a "Fill funds with today's prices" button when
+  any holding has units and an ISIN (both come from a CAS import). It fills those rows with units ×
+  AMFI's latest NAV, marked "From price · Was ₹X", and a line says how many were filled, the price
+  date, and how many couldn't be priced. Nothing saves until Save, as before.
+- `latestPrices` in `lib/actions.ts` reads the owner's holdings, fetches AMFI's NAV file
+  (`NAV_SOURCE`, or `AMFI_NAV_URL` in tests) and runs the existing `priceUpdates` from
+  `lib/prices.ts`. It only reads. No database changes.
+- e2e: the fake server serves a one-line NAV file at `/nav`; the test fills one fund and checks
+  nothing is saved. Screenshot `test-results/prices-375.png`.
+- Not covered: stocks (no free price file), FDs, cash, EPF/NPS. Holdings typed by hand without
+  units and ISIN stay manual; a fresh CAS import fills them in.
 
 ## Holdings: no sort, 5 Dec 2026
 

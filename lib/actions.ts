@@ -6,7 +6,9 @@ import { investedAfterWithdrawal } from "@/lib/withdrawal";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import {goalPlanningSchema,holdingPlanningSchema} from "./hybrid-settings";
+import { priceUpdates } from "@/lib/prices";
+import { NAV_SOURCE } from "@/lib/radar/etf-data";
+import { goalPlanningSchema, holdingPlanningSchema } from "./hybrid-settings";
 import { addMonths, lastEmiOnOrBefore, todayIST } from "@/lib/dates";
 import { GOAL_TYPES, type GoalType } from "@/lib/goal-types";
 import { PRIVACY_VERSION } from "@/lib/legal";
@@ -69,7 +71,7 @@ const goalSchema = z
     targetDate: isoDate.nullable(),
     inflationPct: z.number().min(0).max(20).nullable(),
     niceToHave: z.boolean().optional(),
-    planningSettings:goalPlanningSchema.optional(),
+    planningSettings: goalPlanningSchema.optional(),
     loan: z
       .object({
         outstanding: money.min(1, "add what you still owe"),
@@ -134,12 +136,13 @@ export async function saveGoal(
     const loan = v.type === "loan_payoff" ? v.loan : null;
     const row = {
       name: v.name,
-      ...(v.planningSettings?{planning_settings:v.planningSettings}:{}),
+      ...(v.planningSettings ? { planning_settings: v.planningSettings } : {}),
       type: v.type,
       target_today: loan
         ? loan.outstanding
         : v.type === "bills_fund"
-          ? (v.bills ?? []).reduce((t, b) => t + b.amount, 0)+(v.planningSettings?.emergencyReserve??0)
+          ? (v.bills ?? []).reduce((t, b) => t + b.amount, 0) +
+            (v.planningSettings?.emergencyReserve ?? 0)
           : v.target,
       target_date: v.targetDate,
       inflation_rate: loan ? null : v.inflationPct,
@@ -158,7 +161,11 @@ export async function saveGoal(
         : null,
       loan_emi_day: loan?.emiDay ?? null,
       loan_first_emi: loan?.firstEmi ?? null,
-      priority: v.planningSettings?.priorityLevel?({high:1,medium:3,low:5})[v.planningSettings.priorityLevel]:v.niceToHave ? 4 : 3,
+      priority: v.planningSettings?.priorityLevel
+        ? { high: 1, medium: 3, low: 5 }[v.planningSettings.priorityLevel]
+        : v.niceToHave
+          ? 4
+          : 3,
     };
     const res = v.id
       ? await supabase
@@ -175,7 +182,14 @@ export async function saveGoal(
           .single();
     if (res.error) throw new Error(res.error.message);
     const goalId = res.data.id;
-    if(v.planningSettings?.completed){const released=await supabase.from("goal_allocations").delete().eq("goal_id",goalId).eq("user_id",userId);if(released.error)throw new Error(released.error.message);}
+    if (v.planningSettings?.completed) {
+      const released = await supabase
+        .from("goal_allocations")
+        .delete()
+        .eq("goal_id", goalId)
+        .eq("user_id", userId);
+      if (released.error) throw new Error(released.error.message);
+    }
     if (loan) {
       // Keep the tracked loan in step with the goal's loan details.
       const loanRow = {
@@ -278,7 +292,7 @@ const investmentSchema = z.object({
   value: money,
   monthlySip: money,
   returnPct: z.number().min(0).max(30).nullable(),
-  planningDetails:holdingPlanningSchema.optional(),
+  planningDetails: holdingPlanningSchema.optional(),
   /** Amount put in, if the user knows it. */
   invested: money.nullable().optional(),
   /** Units held, so the value can follow the latest price. */
@@ -331,7 +345,7 @@ export async function saveInvestment(
       current_value: v.value,
       monthly_sip: v.monthlySip || null,
       expected_return_pct: v.returnPct,
-      ...(v.planningDetails?{planning_details:v.planningDetails}:{}),
+      ...(v.planningDetails ? { planning_details: v.planningDetails } : {}),
       ...(v.invested !== undefined ? { invested: v.invested } : {}),
       ...(v.units !== undefined ? { units: v.units } : {}),
       ...(v.isin !== undefined ? { isin: v.isin } : {}),
@@ -404,8 +418,20 @@ export async function savePlan(
   try {
     const v = input === null ? null : planSchema.parse(input);
     const { supabase, userId } = await session();
-    if(v)return {ok:false,error:"Reload and review this amount in the SIP planner before confirming a new plan."};
-    const {error}=await supabase.from("profiles").update({plan_lump_sum:null,plan_monthly:null,plan_sip_minimums:{}}).eq("user_id",userId);
+    if (v)
+      return {
+        ok: false,
+        error:
+          "Reload and review this amount in the SIP planner before confirming a new plan.",
+      };
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        plan_lump_sum: null,
+        plan_monthly: null,
+        plan_sip_minimums: {},
+      })
+      .eq("user_id", userId);
     if (error) throw new Error(error.message);
     return done();
   } catch (e) {
@@ -801,5 +827,61 @@ export async function setGoalHoldings(input: {
     return done();
   } catch (e) {
     return fail(e);
+  }
+}
+
+export type PriceResult =
+  | {
+      ok: true;
+      /** New values to fill in, with the price's own date. Nothing is saved. */
+      updates: { id: string; value: number; date: string }[];
+      /** Funds with units and ISIN that had no price. */
+      skipped: number;
+    }
+  | { ok: false; error: string };
+
+/**
+ * Today's values for funds from AMFI's daily NAV file: units × NAV, matched
+ * by ISIN. Only reads; the Update sheet fills them in for the owner to Save.
+ */
+export async function latestPrices(): Promise<PriceResult> {
+  try {
+    const { supabase, userId } = await session();
+    const { data, error } = await supabase
+      .from("holdings")
+      .select("id, kind, name, current_value, units, isin")
+      .eq("user_id", userId);
+    if (error) throw new Error(error.message);
+    const holdings = (data ?? [])
+      .filter((h) => h.isin && h.units != null && Number(h.units) > 0)
+      .map((h) => ({
+        id: h.id,
+        name: h.name ?? "Holding",
+        kind: h.kind,
+        value: Number(h.current_value),
+        units: Number(h.units),
+        isin: h.isin,
+      }));
+    if (!holdings.length) return { ok: true, updates: [], skipped: 0 };
+    const res = await fetch(process.env.AMFI_NAV_URL ?? NAV_SOURCE, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) throw new Error("bad status");
+    const { updates, skipped } = priceUpdates(holdings, await res.text());
+    return {
+      ok: true,
+      updates: updates.map((u) => ({
+        id: u.id,
+        value: u.newValue,
+        date: u.date,
+      })),
+      skipped: skipped.length,
+    };
+  } catch {
+    return {
+      ok: false,
+      error: "Couldn't get today's prices. Try again in a bit.",
+    };
   }
 }
