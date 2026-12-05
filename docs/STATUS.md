@@ -30,6 +30,19 @@ Known limits: if a bank changes its alert wording, spends stop silently (Setting
 latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
 are skipped. Spends that only come by SMS are not tracked.
 
+## Status card: this month and overall, 5 Dec 2026
+
+Owner asked, from a mockup.
+
+- The card leads with two statuses in words: This month ("₹30,281 left", what you have minus
+  everything due now, EMIs and other dues included) and Overall ("₹61,009 short", after
+  everything outstanding). Green for left, red for short; the word is smaller than the amount.
+- The bills line (count, next due or overdue) sits under This month.
+- Due now and Total O/S appear once, below the statuses. You have is the last line, with a note
+  when Due now and O/S include EMIs and other dues.
+- Overall and Total O/S show only once a card has an outstanding typed (as before).
+- Laptop: This month, Overall and the two totals in one row.
+
 ## Laptop layout, second pass, 5 Dec 2026
 
 Owner found the first laptop layout empty on the left and unplanned. Pages now read top to

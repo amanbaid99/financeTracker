@@ -853,16 +853,15 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     `₹${new Intl.NumberFormat("en-IN").format(n)}`;
   const signedINR = (n: number) =>
     `${n < 0 ? "−" : ""}₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))}`;
-  const toPay = rupees(
-    await statusCard
-      .getByText(/due now$/)
-      .first()
-      .innerText(),
-  );
+  // "₹30,281 left" or "₹61,009 short".
+  const leftOrShort = (n: number) =>
+    `₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))} ${n < 0 ? "short" : "left"}`;
+  // Due now is the first total under the two statuses.
+  const toPay = rupees(await statusCard.locator("dd").first().innerText());
   expect(toPay).toBeGreaterThanOrEqual(100000);
-  await expect(statusCard).toContainText(signedINR(72810 - toPay));
-  await expect(statusCard).toContainText("After current dues");
-  // The big number is the card bills; the face shows its own bill.
+  await expect(statusCard).toContainText("This month");
+  await expect(statusCard).toContainText(leftOrShort(72810 - toPay));
+  // The bills line says it's overdue; the face shows its own bill.
   await expect(statusCard).toContainText("Overdue, was due 8 Oct");
   await expect(face).toContainText("₹1,00,000");
   // Marking it paid takes it off Debit; the bank stays as typed.
@@ -871,9 +870,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .click();
   await expect(page.getByText("Regalia Gold bill marked paid.")).toBeVisible();
   await expect(regalia).toHaveCount(0);
-  await expect(statusCard).toContainText(signedINR(72810 - (toPay - 100000)));
+  await expect(statusCard).toContainText(leftOrShort(72810 - (toPay - 100000)));
   await expect(credit).toContainText("₹72,810");
-  await expect(statusCard).toContainText("All paid");
+  await expect(statusCard).toContainText("No card bills to pay right now");
   // Logging the same month again doesn't overwrite it.
   await page.getByRole("button", { name: "Add a card bill" }).click();
   await page.getByLabel("Statement month").fill("2026-09");
@@ -895,14 +894,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     credit.getByRole("list", { name: "Other credit" }),
   ).toContainText("₹5,000");
   await expect(credit).toContainText("₹77,810");
-  await expect(statusCard).toContainText(signedINR(left + 5000));
+  await expect(statusCard).toContainText(leftOrShort(left + 5000));
   await page.getByRole("button", { name: "Add something to pay" }).click();
   await page.getByLabel("What for").fill("Rent share");
   await page.getByLabel("Amount").fill("2000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   const rent = debit.getByRole("listitem").filter({ hasText: "Rent share" });
   await expect(rent).toContainText("₹2,000");
-  await expect(statusCard).toContainText(signedINR(left + 3000));
+  await expect(statusCard).toContainText(leftOrShort(left + 3000));
   await rent.getByRole("button", { name: "Mark Rent share paid" }).click();
   await expect(rent).toHaveCount(0);
   await credit.getByRole("button", { name: "Update Friend" }).click();
@@ -913,7 +912,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(credit.getByRole("list", { name: "Other credit" })).toHaveCount(
     0,
   );
-  await expect(statusCard).toContainText(signedINR(left));
+  await expect(statusCard).toContainText(leftOrShort(left));
   await page.screenshot({ path: "test-results/cards-375.png", fullPage: true });
 
   // Milestones are on the card's own page; paid and unpaid bills both count.
@@ -990,10 +989,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   );
   expect(o, "card page overflows at 375px").toBeLessThanOrEqual(0);
   await page.screenshot({ path: "test-results/card-375.png", fullPage: true });
-  // Status counts the outstanding in "After total outstanding".
+  // Status counts the outstanding in Overall and Total O/S.
   await page.getByRole("link", { name: "Status" }).first().click();
   await expect(page.getByRole("region", { name: "Status" })).toContainText(
-    "After total outstanding",
+    "Overall",
+  );
+  await expect(page.getByRole("region", { name: "Status" })).toContainText(
+    "Total O/S",
   );
   await expect(
     page.getByRole("link", { name: "Open Regalia Gold" }),

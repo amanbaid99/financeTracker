@@ -38,8 +38,6 @@ import { Field } from "@/components/forms/field";
 import { Input } from "@/components/ui/input";
 import { cn, EDITABLE } from "@/lib/utils";
 
-/** "−₹2,10,733" for a negative amount. */
-const signed = (n: number) => `${n < 0 ? "−" : ""}${formatINR(Math.abs(n))}`;
 const shortDate = (iso: string) => formatDate(iso).replace(/ \d{4}$/, "");
 function dueText(
   due: string | null,
@@ -216,47 +214,67 @@ export function MoneyBoard({
             to pay beside what you have (the two halves of the summary), then
             the cards behind the bills. */}
         <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
-          {/* Big: this month's card bills. Small: the overall picture. */}
+          {/* This month (what's left after what's due now) and overall (after
+              everything outstanding), then those two totals once, then what
+              you have. Words say left or short; green or red follows. */}
           <section
             aria-label="Status"
-            className="hero-card rounded-[28px] p-5 lg:order-1 lg:col-span-2 lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:p-7"
+            className="hero-card rounded-[28px] p-5 lg:order-1 lg:col-span-2 lg:p-7"
           >
-            <div>
-              <p className="text-sm text-hero-muted">Card bills</p>
-              <p className="tabular mt-1 break-words text-[2.5rem] font-semibold leading-none tracking-tight lg:text-5xl">
-                {b.total > 0 ? formatINR(b.total) : "All paid"}
-              </p>
-              <p
-                className={cn(
-                  "mt-2 text-sm",
-                  b.late ? "font-medium text-hero-danger" : "text-hero-muted",
-                )}
-              >
-                {billsLine}
-              </p>
-            </div>
-            {/* You have, then what is left after current dues and after the
-                total outstanding. Red when it goes below zero. */}
-            <dl className="mt-5 space-y-3 border-t border-white/10 pt-3 lg:mt-0 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-              <div className="flex items-baseline justify-between gap-3">
-                <dt className="text-sm text-hero-muted">You have</dt>
-                <dd className="tabular text-base font-semibold">
-                  {formatINR(status.credit)}
-                </dd>
-              </div>
-              <Remaining
-                label="After current dues"
-                detail={`${formatINR(status.toPay)} due now`}
-                value={status.status}
-              />
-              {status.afterAll !== null && (
-                <Remaining
-                  label="After total outstanding"
-                  detail={`${formatINR(status.credit - status.afterAll)} outstanding`}
-                  value={status.afterAll}
+            <div className="space-y-5 lg:grid lg:grid-cols-[1fr_1fr_auto] lg:items-start lg:gap-10 lg:space-y-0">
+              <div>
+                <p className="text-sm text-hero-muted">This month</p>
+                <StatusAmount
+                  value={status.status}
+                  className="text-[2.5rem] lg:text-5xl"
                 />
+                <p
+                  className={cn(
+                    "mt-2 text-sm",
+                    b.late ? "font-medium text-hero-danger" : "text-hero-muted",
+                  )}
+                >
+                  {billsLine}
+                </p>
+              </div>
+              {status.afterAll !== null && (
+                <div>
+                  <p className="text-sm text-hero-muted">Overall</p>
+                  <StatusAmount
+                    value={status.afterAll}
+                    className="text-[1.75rem] lg:text-4xl"
+                  />
+                  <p className="mt-2 text-sm text-hero-muted">
+                    After everything outstanding
+                  </p>
+                </div>
               )}
-            </dl>
+              <dl className="grid grid-cols-2 gap-4 border-t border-white/10 pt-4 lg:min-w-44 lg:grid-cols-1 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+                <div>
+                  <dt className="text-xs text-hero-muted">Due now</dt>
+                  <dd className="tabular text-lg font-semibold">
+                    {formatINR(status.toPay)}
+                  </dd>
+                </div>
+                {status.afterAll !== null && (
+                  <div className="text-right lg:text-left">
+                    <dt className="text-xs text-hero-muted">Total O/S</dt>
+                    <dd className="tabular text-lg font-semibold">
+                      {formatINR(status.credit - status.afterAll)}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+            <p className="tabular mt-4 border-t border-white/10 pt-3 text-sm text-hero-muted">
+              {/* Both statuses are measured against this. */}
+              You have{" "}
+              <span className="font-semibold text-hero-foreground">
+                {formatINR(status.credit)}
+              </span>
+              {status.toPay > b.total &&
+                " · Due now and O/S include EMIs and other dues"}
+            </p>
           </section>
 
           {/* Quick actions, instead of add rows in each list. */}
@@ -722,32 +740,26 @@ function ItemSheet({
   );
 }
 
-/** You have, minus a total. Red below zero. */
-function Remaining({
-  label,
-  detail,
+/** "₹30,281 left" in green, or "₹61,009 short" in red. */
+function StatusAmount({
   value,
+  className,
 }: {
-  label: string;
-  detail: string;
   value: number;
+  className?: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <dt className="min-w-0">
-        <span className="block text-sm text-hero-muted">{label}</span>
-        <span className="tabular block text-xs text-hero-muted/80">
-          {detail}
-        </span>
-      </dt>
-      <dd
-        className={cn(
-          "tabular shrink-0 text-base font-semibold",
-          value < 0 ? "text-hero-danger" : "text-hero-accent",
-        )}
-      >
-        {signed(value)}
-      </dd>
-    </div>
+    <p
+      className={cn(
+        "tabular mt-1 break-words font-semibold leading-tight tracking-tight",
+        value < 0 ? "text-hero-danger" : "text-hero-accent",
+        className,
+      )}
+    >
+      <span className="whitespace-nowrap">{formatINR(Math.abs(value))}</span>{" "}
+      <span className="text-[0.55em] font-medium">
+        {value < 0 ? "short" : "left"}
+      </span>
+    </p>
   );
 }
