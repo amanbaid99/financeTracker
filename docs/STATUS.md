@@ -30,6 +30,12 @@ Known limits: if a bank changes its alert wording, spends stop silently (Setting
 latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
 are skipped. Spends that only come by SMS are not tracked.
 
+## Net worth headings aligned, 5 Dec 2026
+
+What you owe now has its heading above the card, like What you own, Debit, Credit and Not
+linked to a goal, so the two columns line up on a laptop. Section headings on Net worth share
+one size, and their totals are muted.
+
 ## Status card: this month and overall, 5 Dec 2026
 
 Owner asked, from a mockup.

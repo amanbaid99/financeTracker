@@ -7,31 +7,31 @@ import { loanView, type Loan } from "@/lib/loans";
 
 /** What you owe: each loan's balance and how much is repaid. Tap one to manage the loan. */
 export function OweList({ loans, today }: { loans: Loan[]; today: string }) {
-  const all = loans.map(l=>loanView(l,today));
+  const all = loans.map((l) => loanView(l, today));
   const views = all
     .filter((v) => !v.closed)
     .sort((a, b) => b.state.balance - a.state.balance);
   const total = views.reduce((s, v) => s + v.state.balance, 0);
   return (
-    <section
-      aria-labelledby="owe-h"
-      data-guide="owe"
-      className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
-    >
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="owe-h" className="font-semibold">
+    // Heading above the card, like every other section, so it lines up with
+    // What you own beside it on a laptop.
+    <section aria-labelledby="owe-h" className="space-y-2">
+      <div className="flex items-baseline justify-between gap-3 px-1">
+        <h2 id="owe-h" className="text-lg font-semibold">
           What you owe
         </h2>
-        <span className="tabular font-semibold">{formatINR(total)}</span>
+        <span className="tabular text-sm text-muted-foreground">
+          {formatINR(total)}
+        </span>
       </div>
-      {views.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No active loans.
-        </p>
-      ) : (
-        <ul className="divide-y">
-          {views.map((v) => {
-            const content=(<>
+      <div className="surface-card rounded-3xl border border-border/60 bg-card px-4 py-2">
+        {views.length === 0 ? (
+          <p className="py-2 text-sm text-muted-foreground">No active loans.</p>
+        ) : (
+          <ul className="divide-y">
+            {views.map((v) => {
+              const content = (
+                <>
                   <span
                     className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary"
                     aria-hidden
@@ -68,15 +68,17 @@ export function OweList({ loans, today }: { loans: Loan[]; today: string }) {
                     className="size-4 shrink-0 text-muted-foreground"
                     aria-hidden
                   />
-            </>);
-            return (
-              <li key={v.loan.id} className="py-2">
-                <LoanManagement loan={v.loan}>{content}</LoanManagement>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                </>
+              );
+              return (
+                <li key={v.loan.id} className="py-2">
+                  <LoanManagement loan={v.loan}>{content}</LoanManagement>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

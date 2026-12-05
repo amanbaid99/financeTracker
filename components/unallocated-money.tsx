@@ -21,7 +21,7 @@ export function UnallocatedMoney({investments,links,goals}:{investments:Investme
  const canAssign=links.length===0||goals.some(g=>g.confirmedMapping);
  const current=rows.find(r=>r.investment.id===selected);
  return <section aria-labelledby="unallocated-h" className="space-y-2">
-  <div className="flex items-baseline justify-between gap-3 px-1"><h2 id="unallocated-h" className="text-base font-semibold">Not linked to a goal</h2><span className="tabular text-sm text-muted-foreground">{formatINR(rows.reduce((s,r)=>s+r.value,0))}</span></div>
+  <div className="flex items-baseline justify-between gap-3 px-1"><h2 id="unallocated-h" className="text-lg font-semibold">Not linked to a goal</h2><span className="tabular text-sm text-muted-foreground">{formatINR(rows.reduce((s,r)=>s+r.value,0))}</span></div>
   <ul className="surface-card divide-y divide-border/70 rounded-3xl border border-border/60 bg-card px-4">{rows.map(r=><li key={r.investment.id} className="flex min-h-14 items-center justify-between gap-3 py-2 text-sm">
    <span className="min-w-0 break-words font-medium">{holdingLabel(r.investment)}</span>
    <span className="flex shrink-0 items-center gap-2"><b className="tabular">{formatINR(r.value)}</b>{canAssign&&<Button variant="outline" size="sm" onClick={()=>setSelected(r.investment.id)} aria-label={`Link ${holdingLabel(r.investment)} to a goal`}>Link</Button>}</span>

@@ -146,7 +146,7 @@ export default async function PortfolioPage({
           aria-labelledby="own-h"
           className="space-y-2 lg:col-start-1 lg:row-span-2 lg:row-start-2"
         >
-          <h2 id="own-h" className="px-0.5 text-lg font-semibold">
+          <h2 id="own-h" className="px-1 text-lg font-semibold">
             What you own
           </h2>
           <PortfolioOverview
