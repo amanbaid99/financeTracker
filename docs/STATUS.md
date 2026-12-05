@@ -45,8 +45,8 @@ Owner asked.
 - A card with no lounge access (0 visits a quarter) has no Lounge visits section. A card where
   it isn't set yet still shows the prompt to add it.
 - Email spends stay as they are: listed on the card page under "Spends since your update", each
-  with Remove; typing the outstanding again starts the count fresh. No edit form (decided with
-  the owner's question, 5 Dec 2026).
+  with Remove; typing the outstanding again starts the count fresh. No edit form for now
+  (recommended to the owner on 5 Dec 2026; waiting on their answer).
 
 ## Laptop and desktop layout, 5 Dec 2026
 
