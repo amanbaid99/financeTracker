@@ -17,11 +17,8 @@ import { useCallback, useState } from "react";
 import { InvestmentSheet } from "@/components/investment-sheet";
 import { useQuickAction } from "@/components/quick-add";
 import { clearParam } from "@/lib/clear-param";
-import { Input, Select } from "@/components/ui/input";
-import {
-  visibleHoldings,
-  type HoldingSort,
-} from "@/lib/portfolio-view";
+import { Input } from "@/components/ui/input";
+import { visibleHoldings } from "@/lib/portfolio-view";
 import { Button } from "@/components/ui/button";
 import { formatINR } from "@/lib/format";
 import {
@@ -33,7 +30,7 @@ import type { Investment, Link } from "@/lib/tracker";
 
 const slotOf = (key: string) =>
   ASSET_CLASSES.find((c) => c.key === key)?.slot ?? 7;
-/** Search and sort only help once the list is long. */
+/** Search only helps once the list is long. */
 const LONG_LIST = 8;
 const ICONS: Record<AssetClass, LucideIcon> = {
   equity: TrendingUp,
@@ -76,7 +73,7 @@ export function PortfolioHoldings({
   assetClass?: AssetClass | null;
   onClearClass?: () => void;
   autoAdd?: boolean;
-  initialCategory?:string|null;
+  initialCategory?: string | null;
   holdings: PortfolioHolding[];
   investments: Investment[];
   links: Link[];
@@ -84,7 +81,7 @@ export function PortfolioHoldings({
   const [open, setOpen] = useState<Investment | "new" | null>(
     autoAdd ? "new" : null,
   );
-  const [suggestedCategory,setSuggestedCategory]=useState(initialCategory);
+  const [suggestedCategory, setSuggestedCategory] = useState(initialCategory);
   const close = useCallback(() => {
     setOpen(null);
     setSuggestedCategory(null);
@@ -96,8 +93,8 @@ export function PortfolioHoldings({
     useCallback(() => setOpen("new"), []),
   );
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<HoldingSort>("value");
-  const shown = visibleHoldings(holdings, query, assetClass, sort);
+  // Largest value first, always.
+  const shown = visibleHoldings(holdings, query, assetClass, "value");
   const activeLabel = ASSET_CLASSES.find((c) => c.key === assetClass)?.label;
   const filtered = !!query.trim() || !!assetClass;
   const reset = () => {
@@ -120,51 +117,22 @@ export function PortfolioHoldings({
           </p>
         </div>
         {holdings.length >= LONG_LIST && (
-          <>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3 top-3.5 size-4 text-muted-foreground"
-                aria-hidden
-              />
-              <Input
-                type="search"
-                aria-label="Search holdings"
-                placeholder="Search holdings"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="h-11 pl-9"
-              />
-            </div>
-            {/* Sort sits on the left so the floating + never covers it. */}
-            <div className="flex flex-wrap items-center gap-3">
-              <Select
-                aria-label="Sort holdings"
-                value={sort}
-                onChange={(e) => setSort(e.target.value as HoldingSort)}
-                className="h-11 w-auto max-w-full text-sm"
-              >
-                <option value="value">Largest value</option>
-                <option value="name">Name A to Z</option>
-              </Select>
-              {activeLabel ? (
-                <button
-                  type="button"
-                  onClick={onClearClass}
-                  aria-label="Clear asset filter"
-                  className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-primary-soft px-3 text-xs font-medium text-primary"
-                >
-                  {activeLabel}
-                  <X className="size-3.5 shrink-0" aria-hidden />
-                </button>
-              ) : (
-                <span className="text-xs text-muted-foreground">
-                  All asset classes
-                </span>
-              )}
-            </div>
-          </>
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-3.5 size-4 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              type="search"
+              aria-label="Search holdings"
+              placeholder="Search holdings"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="h-11 pl-9"
+            />
+          </div>
         )}
-        {holdings.length < LONG_LIST && activeLabel && (
+        {activeLabel && (
           <button
             type="button"
             onClick={onClearClass}
@@ -239,7 +207,11 @@ export function PortfolioHoldings({
           investments={investments}
           links={links}
           onClose={close}
-          prefill={open==="new"&&suggestedCategory?{fundCategory:suggestedCategory,value:0,monthlySip:0}:undefined}
+          prefill={
+            open === "new" && suggestedCategory
+              ? { fundCategory: suggestedCategory, value: 0, monthlySip: 0 }
+              : undefined
+          }
           fromPlan={false}
         />
       )}

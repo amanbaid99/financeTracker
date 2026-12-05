@@ -30,6 +30,12 @@ Known limits: if a bank changes its alert wording, spends stop silently (Setting
 latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
 are skipped. Spends that only come by SMS are not tracked.
 
+## Holdings: no sort, 5 Dec 2026
+
+- `components/portfolio-holdings.tsx`: removed the "Largest value / Name A to Z" sort and the "All
+  asset classes" note beside it. Holdings always list largest value first. Search still shows from
+  8 holdings, and the asset filter chip shows whenever a filter is on.
+
 ## Budget: plainer rows, 5 Dec 2026
 
 - `components/simple-budget.tsx`: removed "What's left" under Personal, "From your loan" under

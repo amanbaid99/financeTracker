@@ -653,7 +653,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("button", { name: "Clear asset filter" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Clear asset filter" }).click();
-  // Search and sort only appear once there are 8 or more holdings.
+  // Search only appears once there are 8 or more holdings; there is no sort.
   await expect(
     page.getByRole("searchbox", { name: "Search holdings" }),
   ).toHaveCount(0);
