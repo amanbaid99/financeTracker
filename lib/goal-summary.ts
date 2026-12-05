@@ -1,6 +1,7 @@
 // One-line status for a goal, shared by the list and the goal page.
 
 import { formatDate, formatINR } from "./format";
+import { isReached } from "./goal-aim";
 import type { TrackedGoal } from "./tracker";
 
 export type Tone = "success" | "warning" | "danger" | "muted";
@@ -151,4 +152,47 @@ export function sortGoals<
     if (!da !== !db) return da ? -1 : 1;
     return amount(a) - amount(b);
   });
+}
+
+/**
+ * How much more a month a goal needs, the same number its headline shows.
+ * 0 when it's fine, reached, or a monthly amount can't fix it (date passed).
+ */
+export function monthlyShortfall(g: TrackedGoal): number {
+  if (isReached(g)) return 0;
+  const bf = g.billsFund;
+  if (bf) return bf.short ? Math.max(0, bf.monthlyNeed - g.monthlySip) : 0;
+  if (g.status === "behind") return Math.max(0, g.extraSipNeeded);
+  if (g.status === "no_investments" && g.targetDate && !g.emisCloseFirst)
+    return Math.max(0, g.extraSipNeeded);
+  return 0;
+}
+
+/**
+ * For the Goals hero. Counts cover saving goals (loans have their own line):
+ * reached, needing attention (the same rule as the list's amber and red
+ * lines, or nothing invested yet), and on track. Money covers every goal not
+ * finished: what goes in each month and how much more is needed. Pure.
+ */
+export function goalsPulse(goals: TrackedGoal[]) {
+  const saving = goals.filter((g) => !g.loanState);
+  let reached = 0;
+  let attention = 0;
+  for (const g of saving) {
+    if (isReached(g)) reached++;
+    else if (
+      g.status === "no_investments" ||
+      goalHeadline(g).tone === "warning" ||
+      goalHeadline(g).tone === "danger"
+    )
+      attention++;
+  }
+  const open = goals.filter((g) => !g.completed);
+  return {
+    onTrack: saving.length - reached - attention,
+    attention,
+    reached,
+    monthlyIn: open.reduce((s, g) => s + Math.max(0, g.monthlySip), 0),
+    monthlyGap: open.reduce((s, g) => s + monthlyShortfall(g), 0),
+  };
 }

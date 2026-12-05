@@ -1,16 +1,30 @@
-import { formatINRCompact, pct } from "@/lib/format";
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { formatINR, formatINRCompact, pct } from "@/lib/format";
 import { goalsTotals } from "@/lib/goal-aim";
+import { goalsPulse } from "@/lib/goal-summary";
 import type { TrackedGoal } from "@/lib/tracker";
 
-/** The dark card on Goals: saved of target, a bar, then counts and loans. */
+/**
+ * The dark card on Goals: saved of target and a bar, then what goes in each
+ * month and the gap (taps through to Budget), how many goals are on track or
+ * need attention (taps down to the list), and loans.
+ */
 export function GoalsHero({ goals }: { goals: TrackedGoal[] }) {
   const t = goalsTotals(goals);
-  const lines = [
-    t.goals > 0 &&
-      `${t.goals} ${t.goals === 1 ? "goal" : "goals"} · ${t.reached} reached`,
+  const p = goalsPulse(goals);
+  const hasMoney = p.monthlyIn > 0 || p.monthlyGap > 0;
+  const counts = [
+    p.onTrack > 0 && { text: `${p.onTrack} on track`, warn: false },
+    p.attention > 0 && {
+      text: `${p.attention} ${p.attention === 1 ? "needs" : "need"} attention`,
+      warn: true,
+    },
+    p.reached > 0 && { text: `${p.reached} reached`, warn: false },
+  ].filter(Boolean) as { text: string; warn: boolean }[];
+  const loans =
     t.loans > 0 &&
-      `${formatINRCompact(t.loansLeft)} left on ${t.loans === 1 ? "your loan" : `${t.loans} loans`}`,
-  ].filter(Boolean) as string[];
+    `${formatINRCompact(t.loansLeft)} left on ${t.loans === 1 ? "your loan" : `${t.loans} loans`}`;
   return (
     <section
       aria-label="Goals summary"
@@ -40,13 +54,59 @@ export function GoalsHero({ goals }: { goals: TrackedGoal[] }) {
             />
           </div>
         )}
-        {lines.length > 0 && (
-          <ul className="mt-4 space-y-1 border-t border-white/10 pt-3 text-sm lg:mt-3 lg:border-t-0 lg:pt-0">
-            {lines.map((l) => (
-              <li key={l} className="tabular">
-                {l}
+        {(hasMoney || counts.length > 0 || loans) && (
+          <ul className="mt-4 space-y-1.5 border-t border-white/10 pt-3 text-sm lg:mt-3 lg:border-t-0 lg:pt-0">
+            {hasMoney && (
+              <li>
+                <Link
+                  href="/goals/budget"
+                  aria-label="Monthly amounts, open Budget"
+                  className="press tabular flex items-center justify-between gap-2"
+                >
+                  <span className="min-w-0">
+                    <span className="block">
+                      {p.monthlyIn > 0
+                        ? `${formatINR(p.monthlyIn)} a month going in`
+                        : "Nothing going in yet"}
+                    </span>
+                    {p.monthlyGap > 0 ? (
+                      <span className="block font-semibold text-amber-300">
+                        Needs {formatINR(p.monthlyGap)} more a month
+                      </span>
+                    ) : (
+                      <span className="block font-semibold text-hero-accent">
+                        Enough for every goal
+                      </span>
+                    )}
+                  </span>
+                  <ChevronRight
+                    className="size-4 shrink-0 text-hero-muted"
+                    aria-hidden
+                  />
+                </Link>
               </li>
-            ))}
+            )}
+            {counts.length > 0 && (
+              <li>
+                <a
+                  href="#your-goals"
+                  aria-label={`${counts.map((c) => c.text).join(", ")}, see your goals`}
+                  className="press tabular block"
+                >
+                  {counts.map((c, i) => (
+                    <span key={c.text}>
+                      {i > 0 && " · "}
+                      <span
+                        className={c.warn ? "font-semibold text-amber-300" : ""}
+                      >
+                        {c.text}
+                      </span>
+                    </span>
+                  ))}
+                </a>
+              </li>
+            )}
+            {loans && <li className="tabular">{loans}</li>}
           </ul>
         )}
       </div>

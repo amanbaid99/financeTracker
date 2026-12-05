@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { goalsTotals, isReached } from "@/lib/goal-aim";
+import { goalsPulse, monthlyShortfall } from "@/lib/goal-summary";
 import { trackGoal, type GoalInput, type Investment, type TrackedGoal } from "@/lib/tracker";
 
 const today = "2026-12-01";
@@ -30,4 +31,23 @@ it("adds up saved and target across open goals and counts the reached ones", () 
 it("never shows more than 100% saved", () => {
   expect(goalsTotals([track(goal("a", 1000), fund("f", 5000))]).progress).toBe(1);
   expect(goalsTotals([]).progress).toBe(0);
+});
+
+it("goalsPulse counts on track, attention and reached, and adds up the monthly gap", () => {
+  const sip = (id: string, value: number, monthlySip: number): Investment => ({
+    ...fund(id, value), monthlySip,
+  });
+  const fine = track(goal("a", 10000), sip("f", 0, 1000));
+  const behind = track(goal("b", 500000), sip("g", 0, 1000));
+  const reached = track(goal("c", 5000), fund("h", 6000));
+  const p = goalsPulse([fine, behind, reached]);
+  expect(fine.status).toBe("on_track");
+  expect(behind.status).toBe("behind");
+  expect(p.onTrack).toBe(1);
+  expect(p.attention).toBe(1);
+  expect(p.reached).toBe(1);
+  expect(p.monthlyIn).toBe(2000);
+  expect(p.monthlyGap).toBe(behind.extraSipNeeded);
+  expect(monthlyShortfall(fine)).toBe(0);
+  expect(goalsPulse([]).monthlyGap).toBe(0);
 });

@@ -30,6 +30,16 @@ Known limits: if a bank changes its alert wording, spends stop silently (Setting
 latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
 are skipped. Spends that only come by SMS are not tracked.
 
+## Goals top card: monthly gap and status counts, 5 Dec 2026
+
+- `components/goals-hero.tsx`: under the bar, a line shows what goes in each month and, in amber,
+  how much more a month is needed ("Enough for every goal" when nothing is short). It opens Budget.
+- "N goals · M reached" is replaced by "X on track · Y need attention · Z reached" (zeros left
+  out, attention in amber). It scrolls down to the goal list. The loans line stays.
+- `lib/goal-summary.ts`: `monthlyShortfall` (the same "more a month" number each goal's line shows)
+  and `goalsPulse` (counts and monthly totals). Counts cover saving goals; the money covers every
+  goal not finished. A goal whose date has passed needs attention but adds nothing to the gap.
+
 ## Status page: Debit and Credit headings, 5 Dec 2026
 
 - `components/money-board.tsx`: removed the "What you have to pay" and "What you have" notes next
