@@ -52,6 +52,29 @@ export function formatDate(iso: string | null | undefined): string {
   return `${d} ${MONTHS[m - 1]} ${y}`;
 }
 
+/** An instant as a time of day in IST: 2026-12-06T06:13:00Z -> 11:43 am */
+export function timeIST(at: string): string {
+  const ist = new Date(Date.parse(at) + 5.5 * 60 * 60 * 1000);
+  const h = ist.getUTCHours();
+  const m = String(ist.getUTCMinutes()).padStart(2, "0");
+  return `${h % 12 || 12}:${m} ${h < 12 ? "am" : "pm"}`;
+}
+
+/**
+ * When an amount was last updated: the time if that was today (and the time is
+ * known), otherwise the date. `short` drops the year.
+ */
+export function updatedWhen(
+  on: string,
+  at: string | null | undefined,
+  today: string,
+  short = false,
+): string {
+  if (at && on === today) return timeIST(at);
+  const date = formatDate(on);
+  return short ? date.replace(/ \d{4}$/, "") : date;
+}
+
 export function formatMonths(months: number | null): string {
   if (months === null) return "";
   if (months < 12) return `${months} month${months === 1 ? "" : "s"}`;

@@ -399,7 +399,7 @@ export const loadCards = cache(
       const r = c as typeof c & { color?: string|null; outstanding?: number; outstanding_on?: string|null; outstanding_at?: string|null; last4?: string|null; lounges_per_quarter?: number|null };
       const base = { color: r.color ?? null, last4: r.last4 ?? null, loungesPerQuarter: r.lounges_per_quarter ?? null,
         emailSpendDays: (spendsByCard.get(c.id) ?? []).filter((t) => t.kind === "spend").map((t) => todayIST(new Date(t.at))) };
-      if (!r.outstanding_on) return [c.id, { ...base, outstanding: null, outstandingOn: null, typedOutstanding: null, emailSpends: [] }];
+      if (!r.outstanding_on) return [c.id, { ...base, outstanding: null, outstandingOn: null, outstandingAt: null, typedOutstanding: null, emailSpends: [] }];
       const typed = r.outstanding ?? 0;
       const live = liveOutstanding(typed, r.outstanding_at ?? null, spendsByCard.get(c.id) ?? []);
       // The total is current as of the newest spend counted, so unbilled stays fresh.
@@ -408,6 +408,9 @@ export const loadCards = cache(
         ...base,
         outstanding: live.amount,
         outstandingOn: newest && newest > r.outstanding_on ? newest : r.outstanding_on,
+        // Amounts typed before email spends have a stand-in time (midnight the next day): not shown.
+        outstandingAt: live.since[0]?.at
+          ?? (r.outstanding_at && todayIST(new Date(r.outstanding_at)) === r.outstanding_on ? r.outstanding_at : null),
         typedOutstanding: { amount: typed, on: r.outstanding_on, at: r.outstanding_at ?? null },
         emailSpends: live.since,
       }];

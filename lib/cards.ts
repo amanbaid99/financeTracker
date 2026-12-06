@@ -54,6 +54,8 @@ export interface Card {
    */
   outstanding?: number | null;
   outstandingOn?: string | null;
+  /** The moment of that last change (newest email spend, or when you typed it). Null if not known. */
+  outstandingAt?: string | null;
   /** The amount you typed and when (`at` is null for amounts typed before email spends). */
   typedOutstanding?: { amount: number; on: string; at: string | null } | null;
   /**

@@ -26,7 +26,7 @@ import {
   saveOutstanding,
 } from "@/lib/cards-actions";
 import { todayIST } from "@/lib/dates";
-import { formatDate, formatINR } from "@/lib/format";
+import { formatDate, formatINR, updatedWhen } from "@/lib/format";
 import { cn, EDITABLE } from "@/lib/utils";
 
 type SheetState =
@@ -138,7 +138,7 @@ export function CardDetail({
                 title="Total outstanding"
                 value={
                   card.outstanding != null
-                    ? `${formatINR(card.outstanding)} · Updated ${formatDate(card.outstandingOn!)}${ahead > 0 ? `. Includes ${formatINR(ahead)} of EMIs not billed yet.` : ""}`
+                    ? `${formatINR(card.outstanding)} · Updated ${updatedWhen(card.outstandingOn!, card.outstandingAt, today)}${ahead > 0 ? `. Includes ${formatINR(ahead)} of EMIs not billed yet.` : ""}`
                     : "Not added. Copy it from your card app when you want."
                 }
                 onClick={() => setSheet({ kind: "outstanding" })}

@@ -989,6 +989,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Edit total outstanding" }),
   ).toContainText("₹3,50,000");
+  // Typed today, so it shows the time, not the date.
+  await expect(
+    page.getByRole("button", { name: "Edit total outstanding" }),
+  ).toContainText(/Updated \d{1,2}:\d{2} [ap]m/);
   // Unbilled spend (outstanding less unpaid bills) is a line in the bills.
   await expect(
     page.getByRole("button", { name: "Unbilled, update outstanding" }),
@@ -1033,7 +1037,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   );
   await expect(
     page.getByRole("link", { name: "Open Regalia Gold" }),
-  ).toContainText("Outstanding ₹3,50,000");
+  ).toContainText(/Outstanding ₹3,50,000 · Updated \d{1,2}:\d{2} [ap]m/);
   await page.screenshot({
     path: "test-results/status-375.png",
     fullPage: true,

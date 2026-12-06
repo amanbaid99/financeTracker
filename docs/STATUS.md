@@ -66,6 +66,14 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Card outstanding: time when updated today, 6 Dec 2026
+
+- The card face and the card page show "Updated 11:43 am" when the outstanding changed today
+  (an email spend or a typed amount), and the date as before otherwise (`updatedWhen` and
+  `timeIST` in `lib/format.ts`, `Card.outstandingAt` from `lib/data.ts`).
+- Amounts typed before email spends (before 3 Dec) only have a stand-in midnight time, so they
+  show the date. No database change.
+
 ## Debit and Credit: Add on each heading, 6 Dec 2026
 
 - Debit and Credit each have an "Add" button on their heading (like "Add a card"). They open the

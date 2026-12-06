@@ -2,12 +2,11 @@ import { CreditCard } from "lucide-react";
 import Link from "next/link";
 import { cardColor, cardFaceStyle } from "@/lib/card-colors";
 import type { Card } from "@/lib/cards";
-import { formatDate, formatINR } from "@/lib/format";
+import { formatINR, updatedWhen } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const nth = (d: number) =>
   `${d}${d % 10 === 1 && d !== 11 ? "st" : d % 10 === 2 && d !== 12 ? "nd" : d % 10 === 3 && d !== 13 ? "rd" : "th"}`;
-const shortDate = (iso: string) => formatDate(iso).replace(/ \d{4}$/, "");
 
 /** "Bill on 20th · Due on 8th", or a nudge to add the days. */
 export function cardDays(c: Card) {
@@ -74,7 +73,8 @@ export function CardFace({
         <span className="tabular block text-xs text-white/75">
           Outstanding {formatINR(card.outstanding)}
           {/* The last change, typed or from an alert email. */}
-          {card.outstandingOn && ` · Updated ${shortDate(card.outstandingOn)}`}
+          {card.outstandingOn &&
+            ` · Updated ${updatedWhen(card.outstandingOn, card.outstandingAt, today, true)}`}
         </span>
       )}
     </>
