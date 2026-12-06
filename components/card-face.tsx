@@ -22,8 +22,9 @@ export function cardDays(c: Card) {
 }
 
 /**
- * A card in its colour: this month's unpaid bill, the outstanding below it,
- * and its bill and due days (red once an unpaid bill is due). Links to the card's page unless `link` is false.
+ * A card in its colour: this month's unpaid bill with its bill and due days
+ * below it (red once an unpaid bill is due), and the outstanding with its
+ * updated date at the bottom. Links to the card's page unless `link` is false.
  */
 export function CardFace({
   card,
@@ -59,24 +60,23 @@ export function CardFace({
             No bill to pay
           </span>
         )}
-        {card.outstanding != null && (
-          <span className="tabular mt-0.5 block text-xs text-white/75">
-            Outstanding {formatINR(card.outstanding)}
-            {/* The last change, typed or from an alert email. */}
-            {card.outstandingOn &&
-              ` · Updated ${shortDate(card.outstandingOn)}`}
-          </span>
-        )}
+        {/* The due day sits under the bill, so it turns red once an unpaid bill is due. */}
+        <span
+          className={cn(
+            "mt-0.5 block text-[11px]",
+            late ? "font-semibold text-red-200" : "text-white/75",
+          )}
+        >
+          {cardDays(card)}
+        </span>
       </span>
-      {/* The due day sits here, so it turns red once an unpaid bill is due. */}
-      <span
-        className={cn(
-          "block text-[11px]",
-          late ? "font-semibold text-red-200" : "text-white/75",
-        )}
-      >
-        {cardDays(card)}
-      </span>
+      {card.outstanding != null && (
+        <span className="tabular block text-xs text-white/75">
+          Outstanding {formatINR(card.outstanding)}
+          {/* The last change, typed or from an alert email. */}
+          {card.outstandingOn && ` · Updated ${shortDate(card.outstandingOn)}`}
+        </span>
+      )}
     </>
   );
   const className =

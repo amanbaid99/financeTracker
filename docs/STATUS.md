@@ -66,6 +66,11 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Card face: days under the bill, 6 Dec 2026
+
+- On each credit card face, "Bill on ... · Due on ..." now sits right under the bill amount, and
+  the outstanding with its updated date moved to the bottom of the card (`components/card-face.tsx`).
+
 ## Launch screen, 6 Dec 2026
 
 - Opening the installed app shows the wallet logo centred on a plain #f4f4f6 background (the
