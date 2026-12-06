@@ -66,6 +66,18 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Milestones count EMI purchases, 6 Dec 2026
+
+- The owner's banks count EMI purchases toward milestones on every card. Each card EMI now
+  counts at its full amount in the period it was bought (a month before the first EMI), and its
+  monthly instalments inside logged bills are taken out so nothing counts twice
+  (`milestoneState` in `lib/cards.ts`, `Card.emiPurchases` from the card's EMI loans).
+- An instalment belongs to the bill of its month, or the next month's when it falls after the
+  statement day.
+- The milestone note reads "Counted from N bills, ₹X unbilled and ₹Y in EMI purchases."
+- SBI PhonePe: the ₹25,899 EMI (bought about 25 Oct) adds ₹25,899 and takes the ₹4,509
+  November instalment out, so both its milestones go up by ₹21,390.
+
 ## Card page: lounges by type, bills and milestones tidy-up, 6 Dec 2026
 
 - Lounges: each card has free visits for Domestic and International, each with its own count

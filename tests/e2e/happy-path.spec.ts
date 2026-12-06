@@ -1070,6 +1070,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Edit total outstanding" }),
   ).toContainText("of EMIs not billed yet");
+  // The EMI purchase counts toward the card's milestones at its full amount.
+  await expect(page.getByText(/₹60,000 in EMI purchases/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Add a Regalia Gold milestone" }),
   ).toBeVisible();

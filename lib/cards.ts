@@ -64,6 +64,8 @@ export interface Card {
    * bank's outstanding includes it, but it isn't due this month or new spend.
    */
   emisAhead?: number;
+  /** Purchases on this card turned into EMIs, for milestones. */
+  emiPurchases?: EmiPurchase[];
   /** Spends from alert emails added on top of what you typed, newest first. */
   emailSpends?: EmailSpend[];
   /** IST days of every email spend in the last 120 days, to spot quiet alerts. */
@@ -101,7 +103,16 @@ export type CardSpend = Pick<
   | "outstandingOn"
   | "statementDay"
   | "emisAhead"
+  | "emiPurchases"
 >;
+
+/** A purchase turned into EMIs: bought a month before the first EMI. */
+export interface EmiPurchase {
+  principal: number;
+  emi: number;
+  firstEmi: string;
+  totalEmis: number;
+}
 
 export type MilestoneStatus =
   | "achieved"
@@ -120,6 +131,8 @@ export interface MilestoneState extends Milestone {
   billed: number;
   /** Unbilled spend counted in this period, 0 when none. */
   unbilled: number;
+  /** EMI purchases made in this period, at their full amount. */
+  emi: number;
   /** How many bills were counted. */
   billCount: number;
   progress: number;
@@ -245,12 +258,36 @@ export function milestoneState(
   // A one-off milestone counts from when it was added.
   const from = start ?? m.createdAt.slice(0, 10);
   const counted = billsInPeriod(card.bills, from, end);
-  const billed = counted.reduce((a, b) => a + Math.max(0, b.amount), 0);
+  // EMI purchases count in full in the period they were made (your banks
+  // count them). Their monthly instalments inside those bills are taken out,
+  // so nothing counts twice.
+  const months = new Set(counted.map((b) => b.month));
+  let instalments = 0;
+  let emi = 0;
+  for (const p of card.emiPurchases ?? []) {
+    const bought = addMonths(p.firstEmi, -1);
+    if (bought >= from && (!end || bought <= end) && bought <= todayISO)
+      emi += p.principal;
+    for (let k = 0; k < p.totalEmis; k++) {
+      const on = addMonths(p.firstEmi, k);
+      if (on > todayISO) break;
+      const sd = card.statementDay;
+      const billMonth =
+        sd && Number(on.slice(8, 10)) > sd
+          ? monthOf(addMonths(on, 1))
+          : monthOf(on);
+      if (months.has(billMonth)) instalments += p.emi;
+    }
+  }
+  const billed = Math.max(
+    0,
+    counted.reduce((a, b) => a + Math.max(0, b.amount), 0) - instalments,
+  );
   // Unbilled spend counts when the outstanding was typed inside this period.
   const ub = unbilledSpend(card);
   const unbilled =
     ub && ub.asOf >= from && (!end || ub.asOf <= end) ? ub.amount : 0;
-  const spentNow = billed + unbilled;
+  const spentNow = billed + unbilled + emi;
   const remaining = Math.max(0, m.target - spentNow);
   const progress = Math.min(1, spentNow / m.target);
   const daysLeft = end ? Math.max(0, days(todayISO, end) + 1) : null;
@@ -274,6 +311,7 @@ export function milestoneState(
     spentNow,
     billed,
     unbilled,
+    emi,
     billCount: counted.length,
     progress,
     remaining,

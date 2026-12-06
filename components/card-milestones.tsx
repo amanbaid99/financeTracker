@@ -135,7 +135,13 @@ function MilestoneRow({
           {s.billCount > 0
             ? `Counted from ${s.billCount === 1 ? "1 bill" : `${s.billCount} bills`}`
             : "No bills logged in this period yet"}
-          {s.unbilled > 0 ? ` and ${formatINR(s.unbilled)} unbilled` : ""}
+          {s.unbilled > 0 && s.emi > 0
+            ? `, ${formatINR(s.unbilled)} unbilled and ${formatINR(s.emi)} in EMI purchases`
+            : s.unbilled > 0
+              ? ` and ${formatINR(s.unbilled)} unbilled`
+              : s.emi > 0
+                ? ` and ${formatINR(s.emi)} in EMI purchases`
+                : ""}
           {s.period === "card_year" && noCardYear
             ? ". Using Jan to Dec; set the card year in Edit card."
             : "."}

@@ -433,6 +433,10 @@ export const loadCards = cache(
         dueDay: dueDays.get(c.id) ?? null,
         ...(extra.get(c.id) ?? {}),
         emisAhead: emisAhead(loans, c.id, today),
+        emiPurchases: loans.flatMap((l) =>
+          l.cardId === c.id && l.principal && l.emi && l.firstEmi && l.totalEmis
+            ? [{ principal: l.principal, emi: l.emi, firstEmi: l.firstEmi, totalEmis: l.totalEmis }]
+            : []),
         yearStart: c.year_start,
         rewards: c.rewards,
         benefits: c.benefits ?? [],
