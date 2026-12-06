@@ -907,7 +907,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toContainText("₹5,000");
   await expect(credit).toContainText("₹77,810");
   await expect(statusCard).toContainText(leftOrShort(left + 5000));
-  await page.getByRole("button", { name: "Add something to pay" }).click();
+  await page.getByRole("button", { name: "Add a line to Debit" }).click();
   await page.getByLabel("What for").fill("Rent share");
   await page.getByLabel("Amount").fill("2000");
   await page.getByRole("button", { name: "Save", exact: true }).click();

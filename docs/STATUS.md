@@ -66,6 +66,13 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Debit and Credit: Add on each heading, 6 Dec 2026
+
+- Debit and Credit each have an "Add" button on their heading (like "Add a card"). They open the
+  same forms as the To pay and Credit round buttons. Checked: no add had reached the hosted
+  database, and the hosted `runway_items` table, grants and policy are fine, so the missing
+  button in the list itself was the gap.
+
 ## + menu: Something to pay and Money owed to you, 6 Dec 2026
 
 - The + menu now has "Something to pay" (Debit) and "Money owed to you" (Credit). They open the

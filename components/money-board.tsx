@@ -350,10 +350,23 @@ export function MoneyBoard({
             aria-labelledby="debit-title"
             className="space-y-2 lg:order-2"
           >
-            <div className="flex items-baseline justify-between gap-2 px-1">
+            <div className="flex items-center justify-between gap-2 px-1">
               <h2 id="debit-title" className="text-lg font-semibold">
                 Debit
               </h2>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="min-h-11"
+                aria-label="Add a line to Debit"
+                onClick={() =>
+                  setSheet({ kind: "item", itemKind: "to_pay", item: null })
+                }
+              >
+                <Plus className="size-4" aria-hidden />
+                Add
+              </Button>
             </div>
             <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
               {status.payables.length === 0 ? (
@@ -445,10 +458,23 @@ export function MoneyBoard({
             aria-labelledby="credit-title"
             className="space-y-2 lg:order-3"
           >
-            <div className="flex items-baseline justify-between gap-2 px-1">
+            <div className="flex items-center justify-between gap-2 px-1">
               <h2 id="credit-title" className="text-lg font-semibold">
                 Credit
               </h2>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="min-h-11"
+                aria-label="Add a line to Credit"
+                onClick={() =>
+                  setSheet({ kind: "item", itemKind: "owed_to_me", item: null })
+                }
+              >
+                <Plus className="size-4" aria-hidden />
+                Add
+              </Button>
             </div>
             <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
               <button
