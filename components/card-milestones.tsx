@@ -390,11 +390,26 @@ export function CardMilestones({
       );
     return (
       <section aria-labelledby="ms-title" className="space-y-2">
-        <h2 id="ms-title" className="px-1 text-lg font-semibold">
-          Milestones
-        </h2>
+        <div className="flex items-center justify-between gap-2 px-1">
+          <h2 id="ms-title" className="text-lg font-semibold">
+            Milestones
+          </h2>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11"
+            aria-label={`Add a ${c.label} milestone`}
+            onClick={() =>
+              setSheet({ kind: "milestone", cardId: c.id, milestone: null })
+            }
+          >
+            <Plus className="size-4" aria-hidden />
+            Add
+          </Button>
+        </div>
         <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
-          {states.length > 0 && (
+          {states.length > 0 ? (
             <ul className="divide-y">
               {states.map((st) => (
                 <MilestoneRow
@@ -408,20 +423,12 @@ export function CardMilestones({
                 />
               ))}
             </ul>
+          ) : (
+            <p className="py-4 text-sm text-muted-foreground">
+              No milestones yet. Add one when your card offers a reward for
+              spending.
+            </p>
           )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={cn("min-h-11 w-full", states.length > 0 && "border-t")}
-            aria-label={`Add a ${c.label} milestone`}
-            onClick={() =>
-              setSheet({ kind: "milestone", cardId: c.id, milestone: null })
-            }
-          >
-            <Plus className="size-4" aria-hidden />
-            Add a milestone
-          </Button>
         </div>
         {sheet?.kind === "milestone" && (
           <MilestoneSheet
@@ -544,7 +551,7 @@ export function CardMilestones({
                       key={st.id}
                       s={st}
                       noCardYear={!c.yearStart}
-                          showDetails
+                      showDetails
                       onEdit={() =>
                         setSheet({
                           kind: "milestone",

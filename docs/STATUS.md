@@ -66,6 +66,20 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Card page: lounges by type, bills and milestones tidy-up, 6 Dec 2026
+
+- Lounges: each card has free visits for Domestic and International, each with its own count
+  and reset (a month, a quarter or a year; a year is the card year when its start is set, else
+  Jan to Dec). The card page shows what's left per type with a "+ Visit" button and a History
+  link to `/cards/[id]/lounges` (allowances with Edit, every visit, remove with a cross). The
+  lounge fields left Edit card.
+- Migration `20261206100000_lounge_allowances.sql`: `credit_cards.lounge_allowances` jsonb
+  (null not added, `{}` no access). The old quarterly number moved into Domestic and visits
+  with rule `quarter` became `domestic`. `lounges_per_quarter` stays in the table, unused.
+- Bills on the card page: newest 5, then "Show older bills (N)" adds 5 at a time.
+- Milestones on the card page: "+ Add" sits on the heading (the old full-width row had clipped
+  rounded corners); an empty list says so.
+
 ## Card page: tidier spends list, 6 Dec 2026
 
 - "Spends since your update" rows: amounts line up on the right, a small cross replaces the

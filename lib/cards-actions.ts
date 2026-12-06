@@ -1,6 +1,10 @@
 "use server";
 
-import { benefitDraftSchema, readCardBenefits, emptyBenefits } from "@/lib/card-benefits";
+import {
+  benefitDraftSchema,
+  readCardBenefits,
+  emptyBenefits,
+} from "@/lib/card-benefits";
 import { cardStrategySchema } from "@/lib/card-strategy";
 import type { Json } from "@/lib/supabase/database.types";
 import { todayIST } from "@/lib/dates";
@@ -10,7 +14,7 @@ import { z } from "zod";
 import { SPEND_CATEGORY_KEYS } from "@/lib/card-advisor";
 import { createClient } from "@/lib/supabase/server";
 import { CARD_COLOR_KEYS, type CardColor } from "@/lib/card-colors";
-import { QUARTER_RULE } from "@/lib/card-lounges";
+import { LOUNGE_KINDS, LOUNGE_PERIODS } from "@/lib/card-lounges";
 
 type Result = { ok: true; id?: string } | { ok: false; error: string };
 
@@ -58,8 +62,10 @@ const cardSchema = z.object({
   reviewedBenefits: benefitDraftSchema.optional(),
   humanConfirmed: z.literal(true).optional(),
   bestFor: z.array(z.enum(SPEND_CATEGORY_KEYS)).max(20).optional(),
-  color: z.enum(CARD_COLOR_KEYS as [CardColor, ...CardColor[]]).nullable().optional(),
-  loungesPerQuarter: z.number().int().min(0).max(99).nullable().optional(),
+  color: z
+    .enum(CARD_COLOR_KEYS as [CardColor, ...CardColor[]])
+    .nullable()
+    .optional(),
   last4: z
     .string()
     .regex(/^\d{4}$/, "use the last 4 digits")
@@ -96,9 +102,6 @@ export async function saveCard(
       benefits: v.benefits,
       ...(v.bestFor ? { best_for: [...new Set(v.bestFor)] } : {}),
       ...(v.color !== undefined ? { color: v.color } : {}),
-      ...(v.loungesPerQuarter !== undefined
-        ? { lounges_per_quarter: v.loungesPerQuarter }
-        : {}),
       ...(v.last4 !== undefined ? { last4: v.last4 } : {}),
     };
     const res = v.id
@@ -353,20 +356,47 @@ export async function deleteLoungeVisit(id: string): Promise<Result> {
 }
 
 /** Change only a personal reminder, preserving issuer terms and lounge IDs. */
-export async function saveCardStrategy(input: { cardId: string; strategy: { useFor: string; remember: string } }): Promise<Result> {
+export async function saveCardStrategy(input: {
+  cardId: string;
+  strategy: { useFor: string; remember: string };
+}): Promise<Result> {
   try {
-    const v = z.object({cardId:z.string().uuid(),strategy:cardStrategySchema}).parse(input);
-    const {supabase,userId}=await session();
-    const row=await supabase.from("credit_cards").select("feature_details").eq("id",v.cardId).eq("user_id",userId).single();
-    if(row.error)throw new Error("Card not found.");
-    const previous=row.data.feature_details;
-    const base=previous && typeof previous==="object" && !Array.isArray(previous) ? previous : {...emptyBenefits(),version:1,reviewedAt:new Date().toISOString()};
-    let query=supabase.from("credit_cards").update({feature_details:{...base,strategy:v.strategy} as Json}).eq("id",v.cardId).eq("user_id",userId);
-    query=previous===null?query.is("feature_details",null):query.eq("feature_details",JSON.stringify(previous));
-    const res=await query.select("id").single();
-    if(res.error)throw new Error("The card changed while saving. Refresh and try again.");
+    const v = z
+      .object({ cardId: z.string().uuid(), strategy: cardStrategySchema })
+      .parse(input);
+    const { supabase, userId } = await session();
+    const row = await supabase
+      .from("credit_cards")
+      .select("feature_details")
+      .eq("id", v.cardId)
+      .eq("user_id", userId)
+      .single();
+    if (row.error) throw new Error("Card not found.");
+    const previous = row.data.feature_details;
+    const base =
+      previous && typeof previous === "object" && !Array.isArray(previous)
+        ? previous
+        : {
+            ...emptyBenefits(),
+            version: 1,
+            reviewedAt: new Date().toISOString(),
+          };
+    let query = supabase
+      .from("credit_cards")
+      .update({ feature_details: { ...base, strategy: v.strategy } as Json })
+      .eq("id", v.cardId)
+      .eq("user_id", userId);
+    query =
+      previous === null
+        ? query.is("feature_details", null)
+        : query.eq("feature_details", JSON.stringify(previous));
+    const res = await query.select("id").single();
+    if (res.error)
+      throw new Error("The card changed while saving. Refresh and try again.");
     return done(v.cardId);
-  }catch(e){return fail(e);}
+  } catch (e) {
+    return fail(e);
+  }
 }
 
 /** Total outstanding you typed from the card app; null clears it. */
@@ -411,9 +441,10 @@ export async function saveOutstanding(input: {
   }
 }
 
-/** One lounge visit (or more) against the card's quarterly allowance. */
-export async function logQuarterVisit(input: {
+/** One lounge visit (or more), domestic or international. */
+export async function logLounge(input: {
   cardId: string;
+  kind: string;
   date: string;
   visits: number;
 }): Promise<Result> {
@@ -421,6 +452,7 @@ export async function logQuarterVisit(input: {
     const v = z
       .object({
         cardId: z.string().uuid(),
+        kind: z.enum(LOUNGE_KINDS),
         date: z.string().date(),
         visits: z.number().int().min(1).max(99),
       })
@@ -430,11 +462,57 @@ export async function logQuarterVisit(input: {
     const res = await supabase.from("card_lounge_visits").insert({
       user_id: userId,
       card_id: v.cardId,
-      rule_id: QUARTER_RULE,
+      rule_id: v.kind,
       visited_on: v.date,
       visits: v.visits,
     });
     if (res.error) throw new Error("Couldn't save the visit. Try again.");
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+const allowance = z
+  .object({
+    count: z.number().int().min(1, "add how many").max(99),
+    per: z.enum(LOUNGE_PERIODS),
+  })
+  .nullable();
+
+/** Free visits by type. Both null with `none` false: not added. */
+export async function saveLoungeAllowances(input: {
+  cardId: string;
+  none: boolean;
+  domestic: { count: number; per: string } | null;
+  international: { count: number; per: string } | null;
+}): Promise<Result> {
+  try {
+    const v = z
+      .object({
+        cardId: z.string().uuid(),
+        none: z.boolean(),
+        domestic: allowance,
+        international: allowance,
+      })
+      .parse(input);
+    const value = v.none
+      ? {}
+      : v.domestic || v.international
+        ? {
+            ...(v.domestic ? { domestic: v.domestic } : {}),
+            ...(v.international ? { international: v.international } : {}),
+          }
+        : null;
+    const { supabase, userId } = await session();
+    const res = await supabase
+      .from("credit_cards")
+      .update({ lounge_allowances: value })
+      .eq("id", v.cardId)
+      .eq("user_id", userId)
+      .select("id")
+      .single();
+    if (res.error) throw new Error("Couldn't save. Try again.");
     return done();
   } catch (e) {
     return fail(e);

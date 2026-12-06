@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Sheet } from "@/components/sheet";
 import { Field } from "@/components/forms/field";
-import { Checkbox, Input } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { MoneyInput } from "@/components/money-input";
 import { saveCard, deleteCard } from "@/lib/cards-actions";
@@ -35,10 +35,6 @@ export function SimpleCardSheet({
   const [day, setDay] = useState(card?.statementDay?.toString() ?? "");
   const [due, setDue] = useState(card?.dueDay?.toString() ?? "");
   const [color, setColor] = useState<CardColor>(cardColor(card?.color, index));
-  const [noLounge, setNoLounge] = useState(card?.loungesPerQuarter === 0);
-  const [lounges, setLounges] = useState(
-    card?.loungesPerQuarter ? card.loungesPerQuarter.toString() : "",
-  );
   const [last4, setLast4] = useState(card?.last4 ?? "");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -54,7 +50,6 @@ export function SimpleCardSheet({
           statementDay: day ? Number(day) : null,
           dueDay: due ? Number(due) : null,
           color,
-          loungesPerQuarter: noLounge ? 0 : lounges ? Number(lounges) : null,
           last4: last4 || null,
           rewards: card?.rewards ?? null,
           benefits: card?.benefits ?? [],
@@ -139,30 +134,6 @@ export function SimpleCardSheet({
             onChange={(e) => setLast4(e.target.value.replace(/\D/g, ""))}
           />
         </Field>
-        <label className="flex items-start gap-2 text-sm">
-          <Checkbox
-            checked={noLounge}
-            onChange={(e) => setNoLounge(e.target.checked)}
-          />
-          <span>No lounge access on this card</span>
-        </label>
-        {!noLounge && (
-          <Field
-            label="Free lounge visits a quarter"
-            hint="Only what you type here counts."
-          >
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={99}
-              aria-label="Free lounge visits a quarter"
-              placeholder="e.g. 2"
-              value={lounges}
-              onChange={(e) => setLounges(e.target.value)}
-            />
-          </Field>
-        )}
         <div className="space-y-2">
           <p className="text-sm font-medium">Card colour</p>
           <div

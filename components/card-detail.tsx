@@ -1,6 +1,6 @@
 "use client";
 
-import { Armchair, Mail, Plus, Receipt, Wallet, X } from "lucide-react";
+import { Mail, Plus, Receipt, Wallet, X } from "lucide-react";
 import { Split } from "@/components/split";
 import { SyncNowButton } from "@/components/sync-now-button";
 import { useState } from "react";
@@ -14,17 +14,11 @@ import { MoneyInput } from "@/components/money-input";
 import { Sheet } from "@/components/sheet";
 import { SimpleCardSheet } from "@/components/simple-card-sheet";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useDayRefresh } from "@/components/use-day-refresh";
 import type { CardEmiView } from "@/lib/card-emis";
-import { loungesLeft } from "@/lib/card-lounges";
+import { LoungeSummary } from "@/components/card-lounges";
 import { unbilledSpend, type Bill, type Card } from "@/lib/cards";
-import {
-  deleteCardTransaction,
-  deleteLoungeVisit,
-  logQuarterVisit,
-  saveOutstanding,
-} from "@/lib/cards-actions";
+import { deleteCardTransaction, saveOutstanding } from "@/lib/cards-actions";
 import { todayIST } from "@/lib/dates";
 import { merchantLabel } from "@/lib/card-alerts";
 import { formatDate, formatINR, timeIST, updatedWhen } from "@/lib/format";
@@ -49,7 +43,6 @@ type SheetState =
   | { kind: "card" }
   | { kind: "bill"; bill: Bill | null }
   | { kind: "outstanding" }
-  | { kind: "lounge" }
   | null;
 
 /** A card's own page: face, outstanding, lounge visits, EMIs, bills, milestones. */
@@ -81,8 +74,9 @@ export function CardDetail({
   const ahead = emis.reduce((s, v) => s + v.ahead, 0);
   const [sheet, setSheet] = useState<SheetState>(null);
   const close = () => setSheet(null);
-  const lounge = loungesLeft(card, today);
   const bills = [...card.bills].sort((a, b) => b.month.localeCompare(a.month));
+  // Newest five; older ones five at a time.
+  const [billsShown, setBillsShown] = useState(5);
   const unbilled = unbilledSpend(card);
   const spends = card.emailSpends ?? [];
   const emailTotal = spends.reduce(
@@ -220,77 +214,7 @@ export function CardDetail({
         )}
 
         {/* No lounge access on this card: no section at all. */}
-        {lounge.allowance !== 0 && (
-          <section aria-labelledby="lounge-title" className="space-y-2">
-            <h2 id="lounge-title" className="px-1 text-lg font-semibold">
-              Lounge visits
-            </h2>
-            <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
-              {lounge.allowance === null ? (
-                <button
-                  type="button"
-                  onClick={() => setSheet({ kind: "card" })}
-                  className="press flex min-h-11 w-full items-center gap-3 py-3 text-left text-sm text-muted-foreground"
-                >
-                  <Armchair className="size-5 shrink-0" aria-hidden />
-                  Add how many free visits you get a quarter, in Edit card.
-                </button>
-              ) : (
-                <>
-                  <div className="flex items-center gap-3 py-3">
-                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
-                      <Armchair className="size-5" aria-hidden />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold">
-                        {lounge.left} of {lounge.allowance} left
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        This quarter, {lounge.quarter.label}
-                      </p>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="min-h-11"
-                      onClick={() => setSheet({ kind: "lounge" })}
-                    >
-                      Log a visit
-                    </Button>
-                  </div>
-                  {lounge.visits.length > 0 && (
-                    <ul
-                      className="divide-y border-t"
-                      aria-label="Visits this quarter"
-                    >
-                      {lounge.visits.map((v) => (
-                        <li
-                          key={v.id}
-                          className="flex items-center justify-between gap-3 py-2 text-sm"
-                        >
-                          <span>
-                            {formatDate(v.date)}
-                            {v.visits > 1 ? ` · ${v.visits} visits` : ""}
-                          </span>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="min-h-11"
-                            disabled={pending}
-                            aria-label={`Remove visit on ${formatDate(v.date)}`}
-                            onClick={() => run(() => deleteLoungeVisit(v.id))}
-                          >
-                            Remove
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              )}
-            </div>
-          </section>
-        )}
+        <LoungeSummary card={card} today={today} />
 
         <CardEmis card={card} emis={emis} today={today} />
 
@@ -327,7 +251,7 @@ export function CardDetail({
               </p>
             ) : (
               <ul className="divide-y" aria-label="Bill history">
-                {bills.map((b) => (
+                {bills.slice(0, billsShown).map((b) => (
                   <li key={b.id}>
                     <button
                       type="button"
@@ -363,6 +287,17 @@ export function CardDetail({
                 ))}
               </ul>
             )}
+            {bills.length > billsShown && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-11 w-full rounded-none border-t text-muted-foreground"
+                onClick={() => setBillsShown((n) => n + 5)}
+              >
+                Show older bills ({bills.length - billsShown})
+              </Button>
+            )}
           </div>
         </section>
 
@@ -387,9 +322,6 @@ export function CardDetail({
       )}
       {sheet?.kind === "outstanding" && (
         <OutstandingSheet card={card} onClose={close} />
-      )}
-      {sheet?.kind === "lounge" && (
-        <LoungeSheet card={card} today={today} onClose={close} />
       )}
     </div>
   );
@@ -484,66 +416,6 @@ function OutstandingSheet({
             Clear outstanding
           </Button>
         )}
-      </form>
-    </Sheet>
-  );
-}
-
-function LoungeSheet({
-  card,
-  today,
-  onClose,
-}: {
-  card: Card;
-  today: string;
-  onClose: () => void;
-}) {
-  const [date, setDate] = useState(today);
-  const [visits, setVisits] = useState("1");
-  const { pending, run, errorText } = useRun(onClose);
-  return (
-    <Sheet title="Log a lounge visit" onClose={onClose}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(() =>
-            logQuarterVisit({
-              cardId: card.id,
-              date,
-              visits: Number(visits) || 1,
-            }),
-          );
-        }}
-      >
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Date" htmlFor="v-date">
-            <Input
-              id="v-date"
-              type="date"
-              max={today}
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
-          </Field>
-          <Field label="Visits" htmlFor="v-count">
-            <Input
-              id="v-count"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={99}
-              value={visits}
-              onChange={(e) => setVisits(e.target.value)}
-              required
-            />
-          </Field>
-        </div>
-        {errorText}
-        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
-          {pending ? "Saving…" : "Save visit"}
-        </Button>
       </form>
     </Sheet>
   );

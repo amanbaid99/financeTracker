@@ -1,3 +1,4 @@
+import type { LoungeAllowances } from "./card-lounges";
 import type { CardBenefits, LoungeVisit } from "./card-benefits";
 import type { EmailSpend } from "./card-alerts";
 import { addMonths } from "./dates";
@@ -69,8 +70,8 @@ export interface Card {
   emailSpendDays?: string[];
   /** Last 4 digits, to match alert emails to this card. */
   last4?: string | null;
-  /** Free lounge visits a quarter, as you typed it. */
-  loungesPerQuarter?: number | null;
+  /** Free lounge visits by type and period. Null: not added; empty: no access. */
+  loungeAllowances?: LoungeAllowances | null;
   id: string;
   label: string;
   annualFee: number | null;

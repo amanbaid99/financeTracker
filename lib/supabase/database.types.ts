@@ -395,6 +395,7 @@ export type Database = {
           outstanding_on: string | null;
           outstanding_at: string | null;
           last4: string | null;
+          lounge_allowances: Json | null;
           rewards: string | null;
           statement_day: number | null;
           unbilled: number;
@@ -417,6 +418,7 @@ export type Database = {
           outstanding_on?: string | null;
           outstanding_at?: string | null;
           last4?: string | null;
+          lounge_allowances?: Json | null;
           rewards?: string | null;
           statement_day?: number | null;
           unbilled?: number;
@@ -439,6 +441,7 @@ export type Database = {
           outstanding_on?: string | null;
           outstanding_at?: string | null;
           last4?: string | null;
+          lounge_allowances?: Json | null;
           rewards?: string | null;
           statement_day?: number | null;
           unbilled?: number;
