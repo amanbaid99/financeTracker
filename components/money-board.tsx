@@ -271,11 +271,6 @@ export function MoneyBoard({
                     <dd className="tabular text-lg font-semibold">
                       {formatINR(status.credit - status.afterAll)}
                     </dd>
-                    {status.emisAhead > 0 && (
-                      <dd className="tabular text-xs text-hero-muted">
-                        + {formatINR(status.emisAhead)} EMIs ahead
-                      </dd>
-                    )}
                   </div>
                 )}
               </dl>

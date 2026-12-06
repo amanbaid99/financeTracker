@@ -76,7 +76,8 @@ Safety and tidy-up
 - Each card's page has an EMIs section: + EMI takes the amount, EMI, months and first EMI date
   from the bank's EMI screen, and shows how many are billed and the principal not billed yet.
 - Status: Overall leaves out card EMIs not billed yet; under it, "₹X short with future EMIs".
-  Total O/S shows "+ ₹X EMIs ahead". The card's total outstanding line says how much is EMIs.
+  The card's total outstanding line says how much is EMIs. ("+ ₹X EMIs ahead" under Total O/S
+  was removed the same day at the owner's request.)
 - Unbilled spend (milestones) leaves them out too. Net worth counts them as debt, and the budget
   shows each as an EMI. Each one drops off once its last EMI is billed.
 - No database change: card EMIs use the `loans` table's card columns.

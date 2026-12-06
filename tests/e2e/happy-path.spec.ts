@@ -1028,7 +1028,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Status" })).toContainText(
     "with future EMIs",
   );
-  await expect(page.getByRole("region", { name: "Status" })).toContainText(
+  await expect(page.getByRole("region", { name: "Status" })).not.toContainText(
     "EMIs ahead",
   );
   await expect(

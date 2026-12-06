@@ -5,7 +5,7 @@
 - The card app's outstanding includes all the EMI principal still to pay, and each bill moves one
   EMI into the billed amount. So an EMI added on a card's page takes its principal not billed yet
   off that card in Overall and in unbilled spend (milestones). Status shows the overall with
-  those EMIs in small type, and "+ ₹X EMIs ahead" under Total O/S.
+  those EMIs in small type. No "EMIs ahead" line under Total O/S (owner removed it, 6 Dec).
 - A card EMI is a loan linked to the card (`type = 'card'`), starting one month before the first
   EMI at the full amount, so net worth counts the principal not billed yet as debt, and it closes
   on its own after the last EMI is billed. It also shows in the budget as an EMI, like any loan.
