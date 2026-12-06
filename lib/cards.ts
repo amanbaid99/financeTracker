@@ -56,6 +56,11 @@ export interface Card {
   outstandingOn?: string | null;
   /** The amount you typed and when (`at` is null for amounts typed before email spends). */
   typedOutstanding?: { amount: number; on: string; at: string | null } | null;
+  /**
+   * Principal of EMIs on this card not billed yet (see lib/card-emis.ts). The
+   * bank's outstanding includes it, but it isn't due this month or new spend.
+   */
+  emisAhead?: number;
   /** Spends from alert emails added on top of what you typed, newest first. */
   emailSpends?: EmailSpend[];
   /** IST days of every email spend in the last 120 days, to spot quiet alerts. */
@@ -87,7 +92,12 @@ export interface Card {
 /** What a milestone needs from its card to count spend. */
 export type CardSpend = Pick<
   Card,
-  "yearStart" | "bills" | "outstanding" | "outstandingOn" | "statementDay"
+  | "yearStart"
+  | "bills"
+  | "outstanding"
+  | "outstandingOn"
+  | "statementDay"
+  | "emisAhead"
 >;
 
 export type MilestoneStatus =
@@ -189,14 +199,15 @@ function billDate(b: Bill, statementDay: number | null | undefined): string {
 }
 
 /**
- * Spend since the last bill: the outstanding you typed minus unpaid bills.
+ * Spend since the last bill: the outstanding you typed minus unpaid bills
+ * and EMI principal not billed yet.
  * Null when there's no outstanding, or it's older than the latest bill
  * (it would be out of date). Never below 0.
  */
 export function unbilledSpend(
   card: Pick<
     CardSpend,
-    "bills" | "outstanding" | "outstandingOn" | "statementDay"
+    "bills" | "outstanding" | "outstandingOn" | "statementDay" | "emisAhead"
   >,
 ): { amount: number; asOf: string } | null {
   if (card.outstanding == null || !card.outstandingOn) return null;
@@ -209,7 +220,7 @@ export function unbilledSpend(
     .filter((b) => !b.paid)
     .reduce((a, b) => a + b.amount, 0);
   return {
-    amount: Math.max(0, card.outstanding - unpaid),
+    amount: Math.max(0, card.outstanding - unpaid - (card.emisAhead ?? 0)),
     asOf: card.outstandingOn,
   };
 }

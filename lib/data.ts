@@ -14,6 +14,7 @@ import { cache } from "react";
 import { recentUse, type Card, type Period } from "@/lib/cards";
 import { cardColor } from "@/lib/card-colors";
 import { budget, type Cost, type Income } from "@/lib/budget";
+import { emisAhead } from "@/lib/card-emis";
 import { loanInput, loanView, type Loan, type LoanType } from "@/lib/loans";
 import { addMonths, todayIST } from "@/lib/dates";
 import { PRIVACY_VERSION } from "@/lib/legal";
@@ -369,7 +370,7 @@ export const loadGoals = cache(readGoals);
 /** The user's credit cards with their milestones. */
 export const loadCards = cache(
   async (): Promise<{ cards: Card[]; today: string }> => {
-    const [snap, {supabase, user}] = await Promise.all([loadSnapshot(), requireUser()]);
+    const [snap, {supabase, user}, loans] = await Promise.all([loadSnapshot(), requireUser(), loadLoans()]);
     const [features, visits, txns] = await Promise.all([
       supabase.from("credit_cards").select("id,feature_details,due_day,color,outstanding,outstanding_on,outstanding_at,last4,lounges_per_quarter").eq("user_id",user.id)
         // Before the card migrations reach the hosted database.
@@ -427,6 +428,7 @@ export const loadCards = cache(
         statementDay: c.statement_day,
         dueDay: dueDays.get(c.id) ?? null,
         ...(extra.get(c.id) ?? {}),
+        emisAhead: emisAhead(loans, c.id, today),
         yearStart: c.year_start,
         rewards: c.rewards,
         benefits: c.benefits ?? [],

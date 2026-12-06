@@ -227,6 +227,17 @@ export function MoneyBoard({
                     value={status.afterAll}
                     className="text-[1.75rem] lg:text-4xl"
                   />
+                  {/* Card EMIs not billed yet are left out above; this is
+                      the overall with them. */}
+                  {status.emisAhead > 0 && (
+                    <p className="tabular mt-1 text-xs text-hero-muted">
+                      {formatINR(Math.abs(status.afterAll - status.emisAhead))}{" "}
+                      {status.afterAll - status.emisAhead < 0
+                        ? "short"
+                        : "left"}{" "}
+                      with future EMIs
+                    </p>
+                  )}
                 </div>
               )}
               <dl className="grid grid-cols-2 gap-4 border-t border-white/10 pt-4 lg:min-w-44 lg:grid-cols-1 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
@@ -242,6 +253,11 @@ export function MoneyBoard({
                     <dd className="tabular text-lg font-semibold">
                       {formatINR(status.credit - status.afterAll)}
                     </dd>
+                    {status.emisAhead > 0 && (
+                      <dd className="tabular text-xs text-hero-muted">
+                        + {formatINR(status.emisAhead)} EMIs ahead
+                      </dd>
+                    )}
                   </div>
                 )}
               </dl>

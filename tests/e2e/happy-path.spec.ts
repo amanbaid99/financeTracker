@@ -993,6 +993,21 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Unbilled, update outstanding" }),
   ).toContainText("Since your last bill");
+  // An EMI on the card: the first one is billed today, the rest is ahead.
+  await page
+    .getByRole("button", { name: "Add an EMI on Regalia Gold" })
+    .click();
+  await page.getByLabel("What it's for").fill("Phone");
+  await page.getByLabel("Amount", { exact: true }).fill("60000");
+  await page.getByLabel("EMI amount").fill("10500");
+  await page.getByLabel("Months").fill("6");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Edit Phone EMI" }),
+  ).toContainText("1 of 6 billed");
+  await expect(
+    page.getByRole("button", { name: "Edit total outstanding" }),
+  ).toContainText("of EMIs not billed yet");
   await expect(
     page.getByRole("button", { name: "Add a Regalia Gold milestone" }),
   ).toBeVisible();
@@ -1008,6 +1023,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   );
   await expect(page.getByRole("region", { name: "Status" })).toContainText(
     "Total O/S",
+  );
+  // Overall leaves out the EMIs not billed yet, and shows them below.
+  await expect(page.getByRole("region", { name: "Status" })).toContainText(
+    "with future EMIs",
+  );
+  await expect(page.getByRole("region", { name: "Status" })).toContainText(
+    "EMIs ahead",
   );
   await expect(
     page.getByRole("link", { name: "Open Regalia Gold" }),
@@ -1078,7 +1100,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // EMIs come from your loans but can be changed for the budget, and reset.
   const emiRow = page.getByRole("button", { name: "Edit Close my loan EMI" });
   await expect(emiRow).not.toContainText("Changed by you");
-  const emis = rupees(await emiRow.innerText());
+  // The card EMI added on the card page is a budget EMI too.
+  const phoneRow = page.getByRole("button", { name: "Edit Phone EMI" });
+  await expect(phoneRow).toContainText("₹10,500");
+  const emis = rupees(await emiRow.innerText()) + 10500;
   await emiRow.click();
   await page.getByLabel("EMI for the budget, a month").fill("10000");
   await page.getByRole("button", { name: "Save", exact: true }).click();

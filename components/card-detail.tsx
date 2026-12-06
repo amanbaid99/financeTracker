@@ -5,6 +5,7 @@ import { Split } from "@/components/split";
 import { SyncNowButton } from "@/components/sync-now-button";
 import { useState } from "react";
 import { BillSheet, monthLabel, useRun } from "@/components/bill-sheet";
+import { CardEmis } from "@/components/card-emis";
 import { CardFace, cardDays } from "@/components/card-face";
 import { CardSwipe } from "@/components/card-swipe";
 import { CardMilestones } from "@/components/card-milestones";
@@ -15,6 +16,7 @@ import { SimpleCardSheet } from "@/components/simple-card-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDayRefresh } from "@/components/use-day-refresh";
+import type { CardEmiView } from "@/lib/card-emis";
 import { loungesLeft } from "@/lib/card-lounges";
 import { unbilledSpend, type Bill, type Card } from "@/lib/cards";
 import {
@@ -34,7 +36,7 @@ type SheetState =
   | { kind: "lounge" }
   | null;
 
-/** A card's own page: face, outstanding, lounge visits, bills, milestones. */
+/** A card's own page: face, outstanding, lounge visits, EMIs, bills, milestones. */
 export function CardDetail({
   card,
   index,
@@ -44,6 +46,7 @@ export function CardDetail({
   prevId = null,
   nextId = null,
   canSyncNow = false,
+  emis = [],
 }: {
   card: Card;
   index: number;
@@ -55,8 +58,11 @@ export function CardDetail({
   nextId?: string | null;
   /** The Gmail script's web app link is saved: show Sync now. */
   canSyncNow?: boolean;
+  /** EMIs still running on this card. */
+  emis?: CardEmiView[];
 }) {
   useDayRefresh(today);
+  const ahead = emis.reduce((s, v) => s + v.ahead, 0);
   const [sheet, setSheet] = useState<SheetState>(null);
   const close = () => setSheet(null);
   const lounge = loungesLeft(card, today);
@@ -132,7 +138,7 @@ export function CardDetail({
                 title="Total outstanding"
                 value={
                   card.outstanding != null
-                    ? `${formatINR(card.outstanding)} · Updated ${formatDate(card.outstandingOn!)}`
+                    ? `${formatINR(card.outstanding)} · Updated ${formatDate(card.outstandingOn!)}${ahead > 0 ? `. Includes ${formatINR(ahead)} of EMIs not billed yet.` : ""}`
                     : "Not added. Copy it from your card app when you want."
                 }
                 onClick={() => setSheet({ kind: "outstanding" })}
@@ -269,6 +275,8 @@ export function CardDetail({
             </div>
           </section>
         )}
+
+        <CardEmis card={card} emis={emis} today={today} />
 
         <section aria-labelledby="bills-title" className="space-y-2">
           <h2 id="bills-title" className="px-1 text-lg font-semibold">
@@ -436,10 +444,9 @@ function OutstandingSheet({
           />
         </Field>
         <p className="text-xs text-muted-foreground">
-          Copy it from your card app. Status uses it for &quot;After all card
-          dues&quot;, and milestones count the unbilled part. Not debt, so net
-          worth doesn&apos;t change. Spends from alert emails after you save are
-          added on top.
+          Copy it from your card app. Status uses it for Overall, and milestones
+          count the unbilled part. Not debt, so net worth doesn&apos;t change.
+          Spends from alert emails after you save are added on top.
           {fromEmail &&
             " Saving starts the count fresh, so spends already listed drop off."}
         </p>

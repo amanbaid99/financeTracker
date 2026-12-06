@@ -50,10 +50,15 @@ export interface MoneyStatus {
   byCard: Record<string, { unpaid: number; nextDue: string | null }>;
   /**
    * Credit minus everything owed on cards (the outstanding you typed, else
-   * unpaid bills), EMIs and other things to pay. Null until any card has an
-   * outstanding amount.
+   * unpaid bills), EMIs and other things to pay. Card EMIs not billed yet are
+   * left out (see `emisAhead`). Null until any card has an outstanding amount.
    */
   afterAll: number | null;
+  /**
+   * Principal of card EMIs inside a typed outstanding but not billed yet:
+   * `afterAll - emisAhead` is the overall with them. 0 without any.
+   */
+  emisAhead: number;
 }
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -171,10 +176,18 @@ export function moneyStatus({
       .filter((d): d is string => !!d)
       .sort()[0] ?? null;
   const typed = cards.some((c) => c.outstanding != null);
+  // A card owes its outstanding (less `less`), never below its unpaid bills.
+  const owedOn = (c: Card, less: number) =>
+    Math.max(
+      c.outstanding == null ? 0 : c.outstanding - less,
+      byCard[c.id].unpaid,
+    );
+  // Only a typed outstanding holds EMIs not billed yet; bills alone don't.
   const cardOwed = cards.reduce(
-    (s, c) => s + Math.max(c.outstanding ?? 0, byCard[c.id].unpaid),
+    (s, c) => s + owedOn(c, c.outstanding == null ? 0 : (c.emisAhead ?? 0)),
     0,
   );
+  const withEmis = cards.reduce((s, c) => s + owedOn(c, 0), 0);
   const otherToPay = toPay - billRows.reduce((s, p) => s + p.amount, 0);
   return {
     payables,
@@ -191,5 +204,6 @@ export function moneyStatus({
     },
     byCard,
     afterAll: typed ? credit - cardOwed - otherToPay : null,
+    emisAhead: typed ? withEmis - cardOwed : 0,
   };
 }

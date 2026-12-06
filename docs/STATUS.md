@@ -66,6 +66,18 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Card EMIs, 6 Dec 2026
+
+- Each card's page has an EMIs section: + EMI takes the amount, EMI, months and first EMI date
+  from the bank's EMI screen, and shows how many are billed and the principal not billed yet.
+- Status: Overall leaves out card EMIs not billed yet; under it, "₹X short with future EMIs".
+  Total O/S shows "+ ₹X EMIs ahead". The card's total outstanding line says how much is EMIs.
+- Unbilled spend (milestones) leaves them out too. Net worth counts them as debt, and the budget
+  shows each as an EMI. Each one drops off once its last EMI is billed.
+- No database change: card EMIs use the `loans` table's card columns.
+- For the owner: add the SBI EMI (₹25,899, ₹4,509 for 6 months, first EMI 25 Nov 2026) on the
+  SBI card's page. Skip the one on its last EMI.
+
 ## Card face: days under the bill, 6 Dec 2026
 
 - On each credit card face, "Bill on ... · Due on ..." now sits right under the bill amount, and

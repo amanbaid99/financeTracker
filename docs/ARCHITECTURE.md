@@ -28,6 +28,11 @@ section wins.
   `lib/bank-actions.ts`) plus open `owed_to_me` items. Typed items live in `runway_items`
   (`lib/money-item-actions.ts`); `to_pay` items join Debit. `components/money-board.tsx` is the page; `components/card-milestones.tsx`
   shows each card's milestones on `/cards/[id]` (`/cards/milestones` redirects to `/cards`); `components/bill-sheet.tsx` adds and edits bills for both.
+- **Card EMIs:** `lib/card-emis.ts` (`cardEmiView`, `emisAhead`, `cardEmiRate`) works out how many
+  EMIs of a card loan are billed and the principal not billed yet. `loadCards` puts that on
+  `card.emisAhead`; `moneyStatus` and `unbilledSpend` take it off the outstanding.
+  `components/card-emis.tsx` lists and edits them on `/cards/[id]`; `saveCardEmi` is in
+  `lib/card-emi-actions.ts` (delete uses `deleteLoan`).
 - **One planner.** Every goal number comes from `trackGoal` in `lib/tracker.ts`.
   - `goalRequiredSip` (`lib/goal-required-sip.ts`) is Required a month: rounded up to ₹500, minus
     what employer-paid holdings put in.
