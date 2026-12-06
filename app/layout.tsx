@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { cookies } from "next/headers";
 import { ServiceWorker } from "@/components/service-worker";
 import { ACCENT_COOKIE, asAccent, asTheme, THEME_COOKIE } from "@/lib/theme";
+import splashSizes from "@/lib/splash-sizes.json";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -17,7 +18,17 @@ export const metadata: Metadata = {
     "What should your next rupee go toward? A personal planning tool.",
   robots: { index: false, follow: false },
   applicationName: "Tracker",
-  appleWebApp: { capable: true, title: "Tracker", statusBarStyle: "default" },
+  appleWebApp: {
+    capable: true,
+    title: "Tracker",
+    statusBarStyle: "default",
+    // iPhone launch screens (logo on a plain background), one per screen
+    // size. Made by scripts/make-splash.mjs.
+    startupImage: splashSizes.map(([w, h, dpr]) => ({
+      url: `/splash/${w * dpr}x${h * dpr}.png`,
+      media: `(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${dpr}) and (orientation: portrait)`,
+    })),
+  },
   formatDetection: { telephone: false },
 };
 

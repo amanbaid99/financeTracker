@@ -66,6 +66,17 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Launch screen, 6 Dec 2026
+
+- Opening the installed app shows the wallet logo centred on a plain #f4f4f6 background (the
+  White theme's page colour) instead of a blank screen.
+- iPhone: `apple-touch-startup-image` links from `appleWebApp.startupImage` in `app/layout.tsx`,
+  one PNG per screen size in `public/splash`. Sizes live in `lib/splash-sizes.json`; after
+  changing the logo or adding a size, run `node scripts/make-splash.mjs`. iOS reads these when the
+  app is added to the Home Screen, so remove and add it again once to see it.
+- Android: draws its own launch screen from the manifest icon and `background_color` (now
+  #f4f4f6 in `app/manifest.ts`).
+
 ## Warning when card spends stop, 5 Dec 2026
 
 - Status shows the amber sync line (same place as "script stopped" and "unknown card", which come

@@ -8,7 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/cards",
     scope: "/",
     display: "standalone",
-    background_color: "#ffffff",
+    // Android draws its launch screen from this and the icon.
+    background_color: "#f4f4f6",
     theme_color: "#15803d",
     icons: [
       {
