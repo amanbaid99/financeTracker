@@ -75,8 +75,8 @@ Safety and tidy-up
 - Unbilled spend (milestones) leaves them out too. Net worth counts them as debt, and the budget
   shows each as an EMI. Each one drops off once its last EMI is billed.
 - No database change: card EMIs use the `loans` table's card columns.
-- For the owner: add the SBI EMI (₹25,899, ₹4,509 for 6 months, first EMI 25 Nov 2026) on the
-  SBI card's page. Skip the one on its last EMI.
+- The SBI EMI (₹25,899, ₹4,509 for 6 months, first EMI 25 Nov 2026) is saved on SBI PhonePe in
+  the hosted database (6 Dec, owner asked). The one on its last EMI was skipped on purpose.
 
 ## Card face: days under the bill, 6 Dec 2026
 
