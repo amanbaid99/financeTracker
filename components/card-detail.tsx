@@ -1,6 +1,6 @@
 "use client";
 
-import { Armchair, Mail, Plus, Receipt, Wallet } from "lucide-react";
+import { Armchair, Mail, Plus, Receipt, Wallet, X } from "lucide-react";
 import { Split } from "@/components/split";
 import { SyncNowButton } from "@/components/sync-now-button";
 import { useState } from "react";
@@ -26,7 +26,23 @@ import {
   saveOutstanding,
 } from "@/lib/cards-actions";
 import { todayIST } from "@/lib/dates";
-import { formatDate, formatINR, updatedWhen } from "@/lib/format";
+import { merchantLabel } from "@/lib/card-alerts";
+import { formatDate, formatINR, timeIST, updatedWhen } from "@/lib/format";
+
+/** "Today, 11:43 am", "Yesterday, 7:05 pm" or "4 Dec, 1:20 pm". */
+function spendWhen(at: string, today: string): string {
+  const day = todayIST(new Date(at));
+  const yesterday = todayIST(
+    new Date(Date.parse(today + "T12:00:00+05:30") - 86_400_000),
+  );
+  const label =
+    day === today
+      ? "Today"
+      : day === yesterday
+        ? "Yesterday"
+        : formatDate(day).replace(/ \d{4}$/, "");
+  return `${label}, ${timeIST(at)}`;
+}
 import { cn, EDITABLE } from "@/lib/utils";
 
 type SheetState =
@@ -173,29 +189,29 @@ export function CardDetail({
               {spends.map((s) => (
                 <li
                   key={s.id}
-                  className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm"
+                  className="flex min-h-11 items-center gap-3 py-3 text-sm"
                 >
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">
-                      {s.merchant ?? "Card spend"}
+                      {merchantLabel(s.merchant)}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      {formatDate(todayIST(new Date(s.at)))}
+                      {spendWhen(s.at, today)}
                     </span>
                   </span>
-                  <span className="tabular shrink-0 font-semibold">
+                  <span className="tabular shrink-0 text-right font-semibold">
                     {s.kind === "credit" ? "−" : ""}
                     {formatINR(s.amount)}
                   </span>
                   <Button
-                    size="sm"
+                    size="icon"
                     variant="ghost"
-                    className="min-h-11 shrink-0"
+                    className="-mr-2 size-11 shrink-0 text-muted-foreground"
                     disabled={pending}
                     aria-label={`Remove ${formatINR(s.amount)} spend`}
                     onClick={() => run(() => deleteCardTransaction(s.id))}
                   >
-                    Remove
+                    <X className="size-4" aria-hidden />
                   </Button>
                 </li>
               ))}

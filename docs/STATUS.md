@@ -66,6 +66,15 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Card page: tidier spends list, 6 Dec 2026
+
+- "Spends since your update" rows: amounts line up on the right, a small cross replaces the
+  Remove text, and each spend shows when ("Today, 11:43 am", "Yesterday, 7:05 pm", "4 Dec, ...").
+- Bank merchant names are made readable for display (`merchantLabel` in `lib/card-alerts.ts`):
+  "AMAZON PAY INDIA PRIVA" shows as "Amazon Pay India", "PYU MYNTRA DESIGNS PRI" as "Myntra
+  Designs". The saved name is unchanged.
+- e2e adds two email spends to a card, checks the list, then removes them with the cross.
+
 ## Card outstanding: time when updated today, 6 Dec 2026
 
 - The card face and the card page show "Updated 11:43 am" when the outstanding changed today

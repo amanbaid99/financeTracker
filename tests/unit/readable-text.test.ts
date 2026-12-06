@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { merchantLabel } from "@/lib/card-alerts";
 import { timeIST, updatedWhen } from "@/lib/format";
 
 describe("timeIST", () => {
@@ -25,5 +26,20 @@ describe("updatedWhen", () => {
   });
   it("shows the date when the time isn't known", () => {
     expect(updatedWhen(today, null, today, true)).toBe("6 Dec");
+  });
+});
+
+describe("merchantLabel", () => {
+  it("makes bank merchant names readable", () => {
+    expect(merchantLabel("AMAZON PAY INDIA PRIVA")).toBe("Amazon Pay India");
+    expect(merchantLabel("PYU MYNTRA DESIGNS PRI")).toBe("Myntra Designs");
+    expect(merchantLabel("ADITYA BIRLA FASHION A")).toBe(
+      "Aditya Birla Fashion",
+    );
+    expect(merchantLabel("SWIGGY LIMITED")).toBe("Swiggy");
+    expect(merchantLabel("DISTRICT DINING")).toBe("District Dining");
+    expect(merchantLabel("Zomato")).toBe("Zomato");
+    expect(merchantLabel(null)).toBe("Card spend");
+    expect(merchantLabel("LIMITED")).toBe("Limited");
   });
 });

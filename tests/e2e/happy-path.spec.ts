@@ -993,6 +993,46 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Edit total outstanding" }),
   ).toContainText(/Updated \d{1,2}:\d{2} [ap]m/);
+  // Spends from alert emails list under the card with a readable name and
+  // the time; the cross removes one.
+  {
+    const cardId = new URL(page.url()).pathname.split("/").pop()!;
+    const db = createClient(SUPABASE_URL, SECRET, {
+      auth: { persistSession: false },
+    });
+    const { data: row } = await db
+      .from("credit_cards")
+      .select("user_id")
+      .eq("id", cardId)
+      .single();
+    const at = new Date(Date.now() + 1000).toISOString();
+    const { error } = await db.from("card_transactions").insert(
+      [
+        ["AMAZON PAY INDIA PRIVA", 2000],
+        ["SWIGGY LIMITED", 494],
+      ].map(([merchant, amount], i) => ({
+        user_id: row!.user_id,
+        card_id: cardId,
+        amount,
+        merchant,
+        happened_at: at,
+        source_id: `e2e-${i}`,
+      })),
+    );
+    if (error) throw error;
+    await page.reload();
+    const spendList = page.getByRole("list", {
+      name: "Spends from alert emails",
+    });
+    await expect(spendList).toContainText("Amazon Pay India");
+    await expect(spendList).toContainText(/Today, \d{1,2}:\d{2} [ap]m/);
+    await spendList.screenshot({ path: "test-results/card-spends-375.png" });
+    for (const amount of ["₹2,000", "₹494"])
+      await page
+        .getByRole("button", { name: `Remove ${amount} spend` })
+        .click();
+    await expect(spendList).toHaveCount(0);
+  }
   // Unbilled spend (outstanding less unpaid bills) is a line in the bills.
   await expect(
     page.getByRole("button", { name: "Unbilled, update outstanding" }),

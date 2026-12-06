@@ -164,3 +164,29 @@ export function liveOutstanding(
   );
   return { amount: Math.max(0, typed + change), since };
 }
+
+// Words a bank's merchant name is often cut off in: "PRIVA", "LIMITED", "PVT".
+const TAIL = ["private", "limited", "pvt", "ltd", "llp"];
+
+/**
+ * A bank's merchant name made readable: "AMAZON PAY INDIA PRIVA" -> "Amazon Pay India",
+ * "PYU MYNTRA DESIGNS PRI" -> "Myntra Designs", "ADITYA BIRLA FASHION A" -> "Aditya Birla Fashion".
+ * Drops a payment gateway prefix, company endings (whole or cut off) and a cut-off last letter.
+ */
+export function merchantLabel(raw: string | null): string {
+  let words = (raw ?? "").trim().split(/\s+/).filter(Boolean);
+  if (words.length > 1 && /^(pyu|payu|raz|rzp)\*?$/i.test(words[0]))
+    words = words.slice(1);
+  while (words.length > 1) {
+    const last = words[words.length - 1].toLowerCase().replace(/[.,]/g, "");
+    const cut =
+      last.length === 1 ||
+      TAIL.some((t) => last.length >= 2 && t.startsWith(last));
+    if (!cut) break;
+    words = words.slice(0, -1);
+  }
+  if (words.length === 0) return "Card spend";
+  return words
+    .map((w) => (/[a-z]/.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase()))
+    .join(" ");
+}
