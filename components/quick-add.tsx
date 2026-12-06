@@ -1,10 +1,12 @@
 "use client";
 
 import {
+  ArrowUpRight,
   CalendarDays,
   Landmark,
   Coins,
   FileUp,
+  HandCoins,
   Plus,
   Receipt,
   RefreshCw,
@@ -78,6 +80,18 @@ const ACTIONS = [
     label: "Add a card bill",
     hint: "Shows under Debit until paid",
     icon: Receipt,
+  },
+  {
+    href: "/cards?do=to_pay",
+    label: "Something to pay",
+    hint: "Rent or money you owe, under Debit",
+    icon: ArrowUpRight,
+  },
+  {
+    href: "/cards?do=credit",
+    label: "Money owed to you",
+    hint: "A refund or a loan back, under Credit",
+    icon: HandCoins,
   },
 ];
 

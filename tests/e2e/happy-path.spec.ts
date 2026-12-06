@@ -1056,6 +1056,19 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL(/\/cards$/);
+  // Credit and To pay are in the + menu too, opening in place on Status.
+  await page.getByRole("button", { name: "Add or update" }).click();
+  await page.getByRole("link", { name: /^Money owed to you/ }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Add to credit" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Add or update" }).click();
+  await page.getByRole("link", { name: /^Something to pay/ }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Something to pay" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
 
   // Help, What's new and the tour are gone; old links go to Cards.
   await page.getByRole("link", { name: "Settings" }).click();

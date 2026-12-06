@@ -94,6 +94,10 @@ export function MoneyBoard({
         ? { kind: "bill", card: cards[0], bill: null }
         : { kind: "pick" };
     if (action === "bank") return { kind: "bank" };
+    if (action === "credit")
+      return { kind: "item", itemKind: "owed_to_me", item: null };
+    if (action === "to_pay")
+      return { kind: "item", itemKind: "to_pay", item: null };
     return null;
   });
   const close = useCallback(() => {
@@ -119,6 +123,20 @@ export function MoneyBoard({
   useQuickAction(
     "bank",
     useCallback(() => setSheet({ kind: "bank" }), []),
+  );
+  useQuickAction(
+    "credit",
+    useCallback(
+      () => setSheet({ kind: "item", itemKind: "owed_to_me", item: null }),
+      [],
+    ),
+  );
+  useQuickAction(
+    "to_pay",
+    useCallback(
+      () => setSheet({ kind: "item", itemKind: "to_pay", item: null }),
+      [],
+    ),
   );
 
   const editBill = (p: Payable) => {

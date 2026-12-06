@@ -66,6 +66,11 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## + menu: Something to pay and Money owed to you, 6 Dec 2026
+
+- The + menu now has "Something to pay" (Debit) and "Money owed to you" (Credit). They open the
+  same forms as the To pay and Credit buttons on Status (`/cards?do=to_pay`, `/cards?do=credit`).
+
 ## Card EMIs, 6 Dec 2026
 
 - Each card's page has an EMIs section: + EMI takes the amount, EMI, months and first EMI date
