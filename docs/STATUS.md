@@ -66,6 +66,12 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Debit rows: amount beside the name, 7 Dec 2026
+
+On Credit (`components/money-board.tsx`), each Debit amount now sits on the same line as its name
+instead of floating in the middle of the row, and is part of the row's edit button. The Total
+keeps a right gap the width of the tick (`pr-12`), so it lines up under the amounts. No migration.
+
 ## Milestones count EMI purchases, 6 Dec 2026
 
 - The owner's banks count EMI purchases toward milestones on every card. Each card EMI now

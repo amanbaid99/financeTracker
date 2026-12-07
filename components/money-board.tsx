@@ -412,10 +412,20 @@ export function MoneyBoard({
                               : `Edit ${p.name}${p.kind === "bill" ? " bill" : ""}`
                           }
                         >
-                          <span className="block break-words text-sm font-medium">
-                            {p.name}
+                          <span className="flex items-baseline justify-between gap-3">
+                            <span className="min-w-0 break-words text-sm font-medium">
+                              {p.name}
+                            </span>
+                            <span
+                              className={cn(
+                                "tabular shrink-0 text-sm font-semibold",
+                                p.kind !== "emi" && EDITABLE,
+                              )}
+                            >
+                              {formatINR(p.amount)}
+                            </span>
                           </span>
-                          <span className="block text-xs text-muted-foreground">
+                          <span className="mt-0.5 block text-xs text-muted-foreground">
                             {p.detail} ·{" "}
                             <span
                               className={cn(
@@ -431,21 +441,15 @@ export function MoneyBoard({
                             </span>
                           )}
                         </button>
-                        <span
-                          className={cn(
-                            "tabular shrink-0 text-sm font-semibold",
-                            p.kind !== "emi" && EDITABLE,
-                          )}
-                        >
-                          {formatINR(p.amount)}
-                        </span>
                         <CreditPaymentButton payment={payment} />
                       </li>
                     );
                   })}
                 </ul>
               )}
-              <p className="tabular flex items-baseline justify-between gap-3 border-t py-3 text-sm font-semibold">
+              {/* pr-12 = the tick's width plus the gap, so the total sits
+                under the amounts above it. */}
+              <p className="tabular flex items-baseline justify-between gap-3 border-t py-3 pr-12 text-sm font-semibold">
                 <span>Total</span>
                 <span>{formatINR(status.toPay)}</span>
               </p>
