@@ -3,7 +3,7 @@
 import { CreditCard, PieChart, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { hasQuickActions, QuickAdd } from "@/components/quick-add";
 import { TabPending } from "@/components/nav-pending";
@@ -45,6 +45,27 @@ export function AppTabs() {
     serverSnapshot,
   );
   const showAdd = hasQuickActions(path);
+  // iPhone home-screen apps: after the keyboard closes, iOS can leave the
+  // page shifted by the keyboard's height, so this bar floats mid-screen
+  // until you scroll. When the visible area grows back, nudge the scroll so
+  // iOS lays the fixed bars out again.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    let last = vv.height;
+    const onResize = () => {
+      const grew = vv.height - last > 100;
+      last = vv.height;
+      if (!grew) return;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        window.scrollTo(window.scrollX, y + 1);
+        window.scrollTo(window.scrollX, y);
+      });
+    };
+    vv.addEventListener("resize", onResize);
+    return () => vv.removeEventListener("resize", onResize);
+  }, []);
   // Keep viewport controls outside containers that can establish a fixed-position
   // containing block during page animations. Match server hydration before portalling.
   if (!mounted) return null;

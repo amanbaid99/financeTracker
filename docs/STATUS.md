@@ -66,6 +66,14 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Tab bar stuck mid-screen after the keyboard, 8 Dec 2026
+
+On the iPhone home-screen app the tab bar and + were seen floating mid-screen with the page
+shifted, the gap matching the keyboard's height (after updating the bank balance). Likely the
+iOS bug where fixed bars keep the keyboard-open layout. `AppTabs` now listens to
+`visualViewport` resize and, when the visible area grows back by more than 100px, nudges the
+scroll by 1px and back so iOS lays them out again. Unconfirmed on a device. No migration.
+
 ## Debit rows: swipe left to mark paid, 8 Dec 2026
 
 Per the owner, on a phone (`pointer: coarse`) Debit rows have no tick: swipe a row left to mark it
