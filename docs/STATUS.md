@@ -66,6 +66,16 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Add-on cards count on the main card, 8 Dec 2026
+
+An HSBC alert came in for a card ending 9617: the owner's add-on card on the HSBC TravelOne
+account (same limit, same amount due), so it showed as "doesn't match any card". Cards now have an
+optional `addon_last4` (migration `20261208100000_card_addon_last4.sql`); `ingest_card_alerts`
+matches an alert's ending against `last4` or `addon_last4`. Edit card has "Add-on card, last 4
+digits (optional)", which can't be the same as the card's own ending. The owner's HSBC TravelOne
+has 9617 set. The script resends 3 days of alerts, so the missed spend arrives on its next run.
+RLS test covers an add-on alert.
+
 ## Budget ideas, 8 Dec 2026
 
 Per the owner ("when I'm just thinking about something"), Budget has ideas: what-if copies of the

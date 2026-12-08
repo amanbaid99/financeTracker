@@ -71,6 +71,11 @@ const cardSchema = z.object({
     .regex(/^\d{4}$/, "use the last 4 digits")
     .nullable()
     .optional(),
+  addonLast4: z
+    .string()
+    .regex(/^\d{4}$/, "use the add-on card's last 4 digits")
+    .nullable()
+    .optional(),
 });
 
 export async function saveCard(
@@ -78,6 +83,8 @@ export async function saveCard(
 ): Promise<Result> {
   try {
     const v = cardSchema.parse(input);
+    if (v.addonLast4 && v.addonLast4 === v.last4)
+      throw new Error("The add-on card needs its own last 4 digits.");
     if (v.reviewedBenefits && !v.humanConfirmed)
       throw new Error("Check the brochure terms before saving.");
     const { supabase, userId } = await session();
@@ -103,6 +110,7 @@ export async function saveCard(
       ...(v.bestFor ? { best_for: [...new Set(v.bestFor)] } : {}),
       ...(v.color !== undefined ? { color: v.color } : {}),
       ...(v.last4 !== undefined ? { last4: v.last4 } : {}),
+      ...(v.addonLast4 !== undefined ? { addon_last4: v.addonLast4 } : {}),
     };
     const res = v.id
       ? await supabase

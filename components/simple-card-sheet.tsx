@@ -36,6 +36,7 @@ export function SimpleCardSheet({
   const [due, setDue] = useState(card?.dueDay?.toString() ?? "");
   const [color, setColor] = useState<CardColor>(cardColor(card?.color, index));
   const [last4, setLast4] = useState(card?.last4 ?? "");
+  const [addon, setAddon] = useState(card?.addonLast4 ?? "");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   function save() {
@@ -51,6 +52,7 @@ export function SimpleCardSheet({
           dueDay: due ? Number(due) : null,
           color,
           last4: last4 || null,
+          addonLast4: addon || null,
           rewards: card?.rewards ?? null,
           benefits: card?.benefits ?? [],
         });
@@ -132,6 +134,19 @@ export function SimpleCardSheet({
             maxLength={4}
             value={last4}
             onChange={(e) => setLast4(e.target.value.replace(/\D/g, ""))}
+          />
+        </Field>
+        <Field
+          label="Add-on card, last 4 digits (optional)"
+          hint="Spends on an add-on card count towards this card."
+        >
+          <Input
+            inputMode="numeric"
+            aria-label="Add-on card, last 4 digits"
+            placeholder="e.g. 5678"
+            maxLength={4}
+            value={addon}
+            onChange={(e) => setAddon(e.target.value.replace(/\D/g, ""))}
           />
         </Field>
         <div className="space-y-2">

@@ -72,6 +72,8 @@ export interface Card {
   emailSpendDays?: string[];
   /** Last 4 digits, to match alert emails to this card. */
   last4?: string | null;
+  /** An add-on card's last 4 digits: its alert spends count on this card. */
+  addonLast4?: string | null;
   /** Free lounge visits by type and period. Null: not added; empty: no access. */
   loungeAllowances?: LoungeAllowances | null;
   id: string;

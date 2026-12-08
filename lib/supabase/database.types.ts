@@ -408,6 +408,7 @@ export type Database = {
       };
       credit_cards: {
         Row: {
+          addon_last4: string | null;
           annual_fee: number | null;
           feature_details: Json | null;
           benefits: string[];
@@ -431,6 +432,7 @@ export type Database = {
           year_start: string | null;
         };
         Insert: {
+          addon_last4?: string | null;
           annual_fee?: number | null;
           feature_details?: Json | null;
           benefits?: string[];
@@ -454,6 +456,7 @@ export type Database = {
           year_start?: string | null;
         };
         Update: {
+          addon_last4?: string | null;
           annual_fee?: number | null;
           feature_details?: Json | null;
           benefits?: string[];

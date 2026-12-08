@@ -552,6 +552,13 @@ describe("row level security", () => {
     expect((await b.from("card_transactions").select("id")).data).toEqual([]);
     expect((await b.from("card_transactions").delete().eq("id", own.data!.id).select("id")).data).toEqual([]);
     expect((await a.from("card_transactions").delete().eq("id", own.data!.id).select("id")).data).toHaveLength(1);
+    // An add-on card's alerts count on the main card.
+    await a.from("credit_cards").update({ addon_last4: "5151" }).eq("id", cardA);
+    const addon = await anon.rpc("ingest_card_alerts", { p_key: keyA, p_alerts: [{ ...alert, source_id: `p-${run}`, last4: "5151" }] });
+    expect(addon.data).toEqual({ added: 1, repeats: 0, unmatched: [] });
+    const addonSpend = await a.from("card_transactions").select("id,card_id").single();
+    expect(addonSpend.data).toMatchObject({ card_id: cardA });
+    expect((await a.from("card_transactions").delete().eq("id", addonSpend.data!.id).select("id")).data).toHaveLength(1);
   });
 
   it("user B cannot log a bill on user A's card", async () => {
