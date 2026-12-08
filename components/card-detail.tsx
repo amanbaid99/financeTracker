@@ -129,7 +129,7 @@ export function CardDetail({
             </div>
 
             {canSyncNow && (
-              <div className="-my-2 flex flex-wrap items-center justify-end">
+              <div className="-mt-2 flex flex-wrap items-center justify-end">
                 <SyncNowButton />
               </div>
             )}

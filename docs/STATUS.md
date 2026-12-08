@@ -76,6 +76,8 @@ digits (optional)", which can't be the same as the card's own ending. The owner'
 has 9617 set. The script resends 3 days of alerts, so the missed spend arrives on its next run.
 RLS test covers an add-on alert.
 
+Also: on a card page, the Sync now result ("1 new spend added.") overlapped the summary card below it. The row had `-my-2`; it is now `-mt-2`.
+
 ## Budget ideas, 8 Dec 2026
 
 Per the owner ("when I'm just thinking about something"), Budget has ideas: what-if copies of the
