@@ -373,7 +373,7 @@ export const loadCards = cache(
   async (): Promise<{ cards: Card[]; today: string }> => {
     const [snap, {supabase, user}, loans] = await Promise.all([loadSnapshot(), requireUser(), loadLoans()]);
     const [features, visits, txns] = await Promise.all([
-      supabase.from("credit_cards").select("id,feature_details,due_day,color,outstanding,outstanding_on,outstanding_at,last4,addon_last4,lounge_allowances").eq("user_id",user.id)
+      supabase.from("credit_cards").select("id,feature_details,due_day,color,outstanding,outstanding_on,outstanding_at,last4,addon_last4,lounge_allowances,sort_order").eq("user_id",user.id)
         // Before the card migrations reach the hosted database.
         .then(async (r) => r.error?.code === "42703"
           ? await supabase.from("credit_cards").select("id,feature_details,due_day,color,outstanding,outstanding_on,lounges_per_quarter").eq("user_id",user.id)
@@ -397,8 +397,8 @@ export const loadCards = cache(
     const details = new Map(featureRows.map(c=>[c.id, readCardBenefits(c.feature_details)]));
     const dueDays = new Map(featureRows.map(c=>[c.id, c.due_day]));
     const extra = new Map(featureRows.map((c): [string, Partial<Card>] => {
-      const r = c as typeof c & { color?: string|null; outstanding?: number; outstanding_on?: string|null; outstanding_at?: string|null; last4?: string|null; addon_last4?: string|null; lounge_allowances?: unknown };
-      const base = { color: r.color ?? null, last4: r.last4 ?? null, addonLast4: r.addon_last4 ?? null, loungeAllowances: readAllowances(r.lounge_allowances),
+      const r = c as typeof c & { color?: string|null; outstanding?: number; outstanding_on?: string|null; outstanding_at?: string|null; last4?: string|null; addon_last4?: string|null; lounge_allowances?: unknown; sort_order?: number|null };
+      const base = { color: r.color ?? null, last4: r.last4 ?? null, addonLast4: r.addon_last4 ?? null, sortOrder: r.sort_order ?? null, loungeAllowances: readAllowances(r.lounge_allowances),
         emailSpendDays: (spendsByCard.get(c.id) ?? []).filter((t) => t.kind === "spend").map((t) => todayIST(new Date(t.at))) };
       if (!r.outstanding_on) return [c.id, { ...base, outstanding: null, outstandingOn: null, outstandingAt: null, typedOutstanding: null, emailSpends: [] }];
       const typed = r.outstanding ?? 0;
@@ -463,7 +463,7 @@ export const loadCards = cache(
             note: b.note,
           })),
       }));
-    // Busiest card first. Colours stay with the card: a card without a picked
+    // Your order first (sort_order), then busiest first. Colours stay with the card: a card without a picked
     // colour keeps the one from its place in the order you added them.
     const use = new Map(
       list.map((c) => [
@@ -483,7 +483,11 @@ export const loadCards = cache(
       today,
       cards: list
         .map((c, i) => ({ ...c, color: cardColor(c.color, i) }))
-        .sort((a, b) => use.get(b.id)! - use.get(a.id)!),
+        .sort(
+          (a, b) =>
+            (a.sortOrder ?? 1000) - (b.sortOrder ?? 1000) ||
+            use.get(b.id)! - use.get(a.id)!,
+        ),
     };
   },
 );

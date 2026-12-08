@@ -74,6 +74,8 @@ export interface Card {
   last4?: string | null;
   /** An add-on card's last 4 digits: its alert spends count on this card. */
   addonLast4?: string | null;
+  /** Your order for cards, lowest first; null comes after, busiest first. */
+  sortOrder?: number | null;
   /** Free lounge visits by type and period. Null: not added; empty: no access. */
   loungeAllowances?: LoungeAllowances | null;
   id: string;

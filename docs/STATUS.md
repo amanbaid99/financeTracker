@@ -66,6 +66,13 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Cards in the owner's order, 8 Dec 2026
+
+Per the owner: HSBC TravelOne, SBI PhonePe, HDFC Millennia, Amazon Pay ICICI. Cards have an
+optional `sort_order` (migration `20261208110000_card_sort_order.sql`, applied to hosted and set to
+1 to 4 for those cards). `loadCards` sorts by it, then busiest first for cards without one (a new
+card goes last). No screen to change the order yet: set `sort_order` in the database.
+
 ## Add-on cards count on the main card, 8 Dec 2026
 
 An HSBC alert came in for a card ending 9617: the owner's add-on card on the HSBC TravelOne
