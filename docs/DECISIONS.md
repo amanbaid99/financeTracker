@@ -67,6 +67,13 @@ app review, no login that expires) rather than the server reading Gmail.
 - One template, no monthly history. The old guided setup, ratios, SIPs per goal, Due this month and
   Budget options are gone.
 
+## Budget ideas, 8 Dec 2026
+
+The owner wants to try out budgets "when just thinking about something". Ideas are full copies of
+the budget, kept apart from it: nothing else in the app reads them, and the budget changes only
+when the owner presses Use this budget twice. This brings back multiple budgets in a narrow form;
+there is still one real budget and no monthly history.
+
 ## Goals: your links first, status only, 3 Dec 2026
 
 The owner links some goals by hand (emergency, travel, bills fund, retirement) and wants the app to

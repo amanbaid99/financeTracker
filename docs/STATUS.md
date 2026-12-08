@@ -66,6 +66,23 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Budget ideas, 8 Dec 2026
+
+Per the owner ("when I'm just thinking about something"), Budget has ideas: what-if copies of the
+budget. A row of chips under the heading switches between Your budget and each idea; + New idea
+names one and copies the budget on screen. On an idea every edit (salary, costs, EMIs, Save and
+invest, lines, funds) saves to the idea only, and a card says how Personal compares with your
+budget. Use this budget (tap twice) copies the idea into the budget and keeps the idea; Rename
+holds Delete idea (tap twice).
+
+- New table `budget_ideas` (id, name, budget JSON in the `SimpleBudget` shape, RLS like every
+  table; migration `20261208090000_budget_ideas.sql`, case in `tests/integration/rls.test.ts`).
+- `lib/simple-budget-check.ts` holds the budget schema and ownership check, shared by
+  `saveSimpleBudget` and `lib/budget-idea-actions.ts`.
+- `SimpleBudgetBoard` takes `ideaId`; its sheets save through a context (`SaveTo`).
+- The page reads `?idea=<id>`; chips use `router.replace`, so Back leaves Budget.
+- e2e covers create, edit, compare, use and delete.
+
 ## Tab bar stuck mid-screen after the keyboard, 8 Dec 2026
 
 On the iPhone home-screen app the tab bar and + were seen floating mid-screen with the page

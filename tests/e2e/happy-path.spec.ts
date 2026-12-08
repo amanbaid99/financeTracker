@@ -1236,6 +1236,40 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     path: "test-results/budget-375.png",
     fullPage: true,
   });
+  // Ideas are what-if copies: edits stay in the idea until Use this budget.
+  const budgetPersonal = 200000 - 23000 - emis - 50000;
+  await page.getByRole("button", { name: "New idea" }).click();
+  await page.getByLabel("Name").fill("New job");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const ideas = page.getByRole("navigation", { name: "Budget ideas" });
+  await expect(ideas.getByRole("link", { name: "New job" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByText("Just an idea.")).toBeVisible();
+  await page.getByRole("button", { name: "Edit Salary" }).click();
+  await page.getByLabel("Salary in hand, a month").fill("230000");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(personal).toContainText(signedINR(budgetPersonal + 30000));
+  await expect(page.getByText("₹30,000 more a month")).toBeVisible();
+  await page.screenshot({ path: "test-results/budget-idea-375.png" });
+  await ideas.getByRole("link", { name: "Your budget" }).click();
+  await expect(page.getByText("Just an idea.")).toHaveCount(0);
+  await expect(personal).toContainText(signedINR(budgetPersonal));
+  await ideas.getByRole("link", { name: "New job" }).click();
+  await page.getByRole("button", { name: "Use this budget" }).click();
+  await page
+    .getByRole("button", { name: "Tap again to replace your budget" })
+    .click();
+  await expect(page.getByText("Just an idea.")).toHaveCount(0);
+  await expect(personal).toContainText(signedINR(budgetPersonal + 30000));
+  await ideas.getByRole("link", { name: "New job" }).click();
+  await page.getByRole("button", { name: "Rename" }).click();
+  await page.getByRole("button", { name: "Delete idea" }).click();
+  await page
+    .getByRole("button", { name: "Tap again to delete this idea" })
+    .click();
+  await expect(ideas.getByRole("link", { name: "New job" })).toHaveCount(0);
   // Goals show status only: no SIP lines.
   await page.goto("/goals");
   await page.getByRole("button", { name: /^House/ }).click();

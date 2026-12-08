@@ -178,6 +178,24 @@ describe("personal ratio budget", () => {
   });
 });
 
+describe("budget ideas", () => {
+  it("keeps each idea private and prevents changing its owner", async () => {
+    const budget = { salary: 100000, fixed: [], save: 0, lines: [], fundIds: [], emiOverrides: {} };
+    const inserted = await a.from("budget_ideas").insert({ name: "Idea", budget }).select("id").single();
+    expect(inserted.error).toBeNull();
+    const id = inserted.data!.id;
+    const other = await b.from("budget_ideas").select("id").eq("id", id);
+    expect(other.error).toBeNull(); expect(other.data).toEqual([]);
+    expect((await b.from("budget_ideas").insert({ user_id: idA, name: "X", budget })).error).toBeTruthy();
+    const update = await b.from("budget_ideas").update({ name: "Taken" }).eq("id", id).select("id");
+    expect(update.error).toBeNull(); expect(update.data).toEqual([]);
+    expect((await a.from("budget_ideas").update({ user_id: idB }).eq("id", id)).error).toBeTruthy();
+    const deletion = await b.from("budget_ideas").delete().eq("id", id).select("id");
+    expect(deletion.error).toBeNull(); expect(deletion.data).toEqual([]);
+    expect((await a.from("budget_ideas").delete().eq("id", id)).error).toBeNull();
+  });
+});
+
 describe("row level security", () => {
   let streamA = "";
   let goalA = "";

@@ -1,0 +1,83 @@
+import "server-only";
+
+import { z } from "zod";
+import { budgetSheetSchema, type BudgetSheet } from "./budget-sheet";
+import { requireUser } from "./data";
+import { toSheet, type SimpleBudget } from "./simple-budget";
+
+export const simpleBudgetSchema = z.object({
+  salary: z.number().int().min(1, "Enter your monthly salary.").max(1e9),
+  fixed: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(100),
+        name: z.string().trim().min(1, "Name each cost.").max(80),
+        amount: z.number().int().min(0).max(1e9),
+      }),
+    )
+    .max(50),
+  save: z.number().int().min(0).max(1e9),
+  lines: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(100),
+        name: z.string().trim().min(1, "Name each line.").max(60),
+        amount: z.number().int().min(0).max(1e9),
+        goalId: z.string().uuid().nullable(),
+      }),
+    )
+    .max(30),
+  fundIds: z.array(z.string().uuid()).max(50),
+  emiOverrides: z.record(z.string().uuid(), z.number().int().min(0).max(1e9)),
+});
+
+type Checked =
+  | { ok: true; budget: SimpleBudget; sheet: BudgetSheet }
+  | { ok: false; error: string };
+
+/**
+ * Checks a budget from the browser: amounts, and that every goal, fund and
+ * loan it names is yours. Used by the budget and by budget ideas.
+ */
+export async function checkSimpleBudget(input: unknown): Promise<Checked> {
+  const parsed = simpleBudgetSchema.safeParse(input);
+  if (!parsed.success)
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Check the amounts.",
+    };
+  const sheet = budgetSheetSchema.safeParse(toSheet(parsed.data));
+  if (!sheet.success)
+    return {
+      ok: false,
+      error: sheet.error.issues[0]?.message ?? "Check the amounts.",
+    };
+  const { supabase, user } = await requireUser();
+  const goalIds = [
+    ...new Set(parsed.data.lines.flatMap((l) => (l.goalId ? [l.goalId] : []))),
+  ];
+  const fundIds = [...new Set(parsed.data.fundIds)];
+  const loanIds = Object.keys(parsed.data.emiOverrides);
+  const owned = (table: "goals" | "holdings" | "loans", ids: string[]) =>
+    ids.length
+      ? supabase.from(table).select("id").eq("user_id", user.id).in("id", ids)
+      : Promise.resolve({ data: [], error: null });
+  const [goals, funds, loans] = await Promise.all([
+    owned("goals", goalIds),
+    owned("holdings", fundIds),
+    owned("loans", loanIds),
+  ]);
+  if (
+    goals.error ||
+    funds.error ||
+    loans.error ||
+    goals.data?.length !== goalIds.length ||
+    funds.data?.length !== fundIds.length ||
+    loans.data?.length !== loanIds.length
+  )
+    return {
+      ok: false,
+      error: "A goal, fund or loan has changed. Reload and try again.",
+    };
+  return { ok: true, budget: parsed.data, sheet: sheet.data };
+}

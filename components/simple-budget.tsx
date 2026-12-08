@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { useRun } from "@/components/bill-sheet";
 import { Field } from "@/components/forms/field";
 import { MoneyInput } from "@/components/money-input";
@@ -9,6 +9,7 @@ import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatINR } from "@/lib/format";
+import { saveBudgetIdea } from "@/lib/budget-idea-actions";
 import { saveSimpleBudget } from "@/lib/simple-budget-actions";
 import {
   budgetEmis,
@@ -22,6 +23,10 @@ import { cn, EDITABLE } from "@/lib/utils";
 
 const signed = (n: number) => `${n < 0 ? "−" : ""}${formatINR(Math.abs(n))}`;
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 10)}`;
+
+type Saver = (b: SimpleBudget) => Promise<{ ok: boolean; error?: string }>;
+/** Where edits go: the budget, or the idea you're looking at. */
+const SaveTo = createContext<Saver>(saveSimpleBudget);
 
 export interface Option {
   id: string;
@@ -48,6 +53,7 @@ export function SimpleBudgetBoard({
   emis,
   goals,
   funds,
+  ideaId,
 }: {
   budget: SimpleBudget;
   emis: Emi[];
@@ -55,7 +61,12 @@ export function SimpleBudgetBoard({
   goals: Option[];
   /** Mutual funds you hold. */
   funds: Option[];
+  /** Looking at a budget idea: edits save to it, not to the budget. */
+  ideaId?: string;
 }) {
+  const save: Saver = ideaId
+    ? (b) => saveBudgetIdea({ id: ideaId, budget: b })
+    : saveSimpleBudget;
   const [sheet, setSheet] = useState<SheetState>(null);
   const close = () => setSheet(null);
   const v = budgetView(budget, emis);
@@ -79,7 +90,7 @@ export function SimpleBudgetBoard({
     );
 
   return (
-    <>
+    <SaveTo.Provider value={save}>
       {/* Phone: one column. Laptop: the summary across the top, then the
           month's lines beside where Save and invest goes, read left to right. */}
       <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
@@ -339,7 +350,7 @@ export function SimpleBudgetBoard({
       {sheet?.kind === "funds" && (
         <FundsSheet budget={budget} funds={funds} onClose={close} />
       )}
-    </>
+    </SaveTo.Provider>
   );
 }
 
@@ -431,6 +442,7 @@ function AmountSheet({
 }) {
   const [amount, setAmount] = useState<number | null>(value || null);
   const [problem, setProblem] = useState<string | null>(null);
+  const persist = useContext(SaveTo);
   const { pending, run, errorText } = useRun(onClose);
   return (
     <Sheet title={title} onClose={onClose}>
@@ -440,7 +452,7 @@ function AmountSheet({
           e.preventDefault();
           const p = check?.(amount ?? 0) ?? null;
           setProblem(p);
-          if (!p) run(() => saveSimpleBudget(apply(amount ?? 0)));
+          if (!p) run(() => persist(apply(amount ?? 0)));
         }}
       >
         <Field label={label} htmlFor="b-amount">
@@ -471,7 +483,7 @@ function AmountSheet({
             size="sm"
             className="min-h-11 w-full"
             disabled={pending}
-            onClick={() => run(() => saveSimpleBudget(reset.budget))}
+            onClick={() => run(() => persist(reset.budget))}
           >
             {reset.text}
           </Button>
@@ -504,6 +516,7 @@ function LineSheet({
   const [amount, setAmount] = useState<number | null>(line?.amount ?? null);
   const [goalId, setGoalId] = useState(line?.goalId ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const persist = useContext(SaveTo);
   const { pending, run, errorText } = useRun(onClose);
   return (
     <Sheet title={title} onClose={onClose}>
@@ -512,7 +525,7 @@ function LineSheet({
         onSubmit={(e) => {
           e.preventDefault();
           run(() =>
-            saveSimpleBudget(
+            persist(
               save(budget, {
                 id: line?.id ?? "new",
                 name: name.trim(),
@@ -571,7 +584,7 @@ function LineSheet({
             disabled={pending}
             onClick={() =>
               confirmDelete
-                ? run(() => saveSimpleBudget(save(budget, null)))
+                ? run(() => persist(save(budget, null)))
                 : setConfirmDelete(true)
             }
           >
@@ -593,6 +606,7 @@ function FundsSheet({
   onClose: () => void;
 }) {
   const [picked, setPicked] = useState(() => new Set(budget.fundIds));
+  const persist = useContext(SaveTo);
   const { pending, run, errorText } = useRun(onClose);
   return (
     <Sheet title="Mutual funds to split" onClose={onClose}>
@@ -601,7 +615,7 @@ function FundsSheet({
         onSubmit={(e) => {
           e.preventDefault();
           run(() =>
-            saveSimpleBudget({
+            persist({
               ...budget,
               fundIds: funds.filter((f) => picked.has(f.id)).map((f) => f.id),
             }),
