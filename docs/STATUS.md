@@ -66,6 +66,16 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Debit rows: swipe left to mark paid, 8 Dec 2026
+
+Per the owner, on a phone (`pointer: coarse`) Debit rows have no tick: swipe a row left to mark it
+paid (`SwipeToPay` in `components/credit-payment.tsx`). A short drag springs back; past about a
+third of the row (or 120px) it pays and the usual toast offers Undo. Vertical scrolling still
+works (`touch-action: pan-y`, a swipe only starts on a clearly sideways drag), and the tap that
+ends a swipe doesn't open the edit form. EMIs that can't be paid yet don't swipe. The tick stays
+on laptops (mouse drags are ignored) and for screen readers on phones (`pointer-coarse:sr-only`),
+so the e2e test still clicks it. The Total drops its tick gap on phones. No migration.
+
 ## Debit rows: amount beside the name, 7 Dec 2026
 
 On Credit (`components/money-board.tsx`), each Debit amount now sits on the same line as its name

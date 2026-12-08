@@ -1,6 +1,12 @@
 "use client";
 
-import { createContext, useContext, useTransition } from "react";
+import {
+  createContext,
+  useContext,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useRouter } from "next/navigation";
 import { setBillPaid } from "@/lib/cards-actions";
 import { markEmiPaid, undoEmiPaid } from "@/lib/loans-actions";
@@ -9,6 +15,7 @@ import { Check } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { todayIST } from "@/lib/dates";
 import { monthYear } from "@/lib/goal-summary";
+import { cn } from "@/lib/utils";
 
 export type Payment =
   | { kind: "bill"; id: string; label: string }
@@ -98,11 +105,13 @@ export function CreditPaymentButton({ payment }: { payment: Payment }) {
   // Until then the hint sits under the EMI's name (emiPaidFrom) and this keeps
   // the tick's space, so amounts line up with the total.
   if (emiPaidFrom(payment))
-    return <span className="w-9 shrink-0" aria-hidden />;
+    return <span className="w-9 shrink-0 pointer-coarse:hidden" aria-hidden />;
+  // On a phone the row is swiped instead (SwipeToPay), so the tick only stays
+  // for screen readers there.
   return (
     <button
       type="button"
-      className="press group relative z-10 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-50"
+      className="press group relative z-10 -mr-2 inline-flex size-11 pointer-coarse:sr-only shrink-0 items-center justify-center rounded-full disabled:opacity-50"
       disabled={ctx.pending}
       aria-label={`Mark ${payment.label} ${payment.kind === "item" && payment.received ? "received" : "paid"}`}
       title="Mark paid"
@@ -112,5 +121,112 @@ export function CreditPaymentButton({ payment }: { payment: Payment }) {
         <Check className="size-4" strokeWidth={3} aria-hidden />
       </span>
     </button>
+  );
+}
+
+/**
+ * A Debit row you swipe left to mark paid, like a mail app. A short drag
+ * springs back; past about a third of the row it pays, and the toast offers
+ * Undo. Mouse drags are ignored (the tick shows on laptops instead).
+ */
+export function SwipeToPay({
+  payment,
+  className,
+  children,
+}: {
+  payment: Payment;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const ctx = useContext(PaymentContext);
+  if (!ctx) throw new Error("Credit payments need their provider");
+  const [dx, setDx] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ x: number; y: number; on: boolean } | null>(null);
+  const swiped = useRef(false);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const canSwipe = !emiPaidFrom(payment);
+  const { pending } = ctx;
+
+  // A failed payment leaves the row in place: slide it back when it ends.
+  const [wasPending, setWasPending] = useState(pending);
+  if (wasPending !== pending) {
+    setWasPending(pending);
+    if (!pending) setDx(0);
+  }
+
+  const end = () => {
+    const d = drag.current;
+    drag.current = null;
+    setDragging(false);
+    if (!d?.on) return;
+    const width = rowRef.current?.offsetWidth ?? 320;
+    if (-dx > Math.min(120, width * 0.35) && !pending) {
+      setDx(-width);
+      navigator.vibrate?.(10);
+      ctx.pay(payment);
+    } else setDx(0);
+  };
+
+  return (
+    <li className="relative overflow-hidden">
+      {dx < 0 && (
+        <div
+          aria-hidden
+          className="absolute inset-y-1 inset-x-0 flex items-center justify-end gap-1.5 rounded-2xl bg-primary px-5 text-sm font-semibold text-primary-foreground"
+        >
+          <Check className="size-4" strokeWidth={3} />
+          Paid
+        </div>
+      )}
+      <div
+        ref={rowRef}
+        className={cn(
+          "relative bg-card",
+          canSwipe && "touch-pan-y",
+          !dragging && "transition-transform duration-200 ease-out",
+          className,
+        )}
+        style={dx ? { transform: `translateX(${dx}px)` } : undefined}
+        onPointerDown={(e) => {
+          swiped.current = false;
+          if (!canSwipe || pending || e.pointerType === "mouse") return;
+          drag.current = { x: e.clientX, y: e.clientY, on: false };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d) return;
+          const mx = e.clientX - d.x;
+          const my = e.clientY - d.y;
+          if (!d.on) {
+            if (Math.abs(my) > 10) drag.current = null;
+            else if (mx < -10 && Math.abs(mx) > Math.abs(my) * 1.5) {
+              d.on = true;
+              swiped.current = true;
+              setDragging(true);
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }
+            return;
+          }
+          setDx(Math.min(0, mx));
+        }}
+        onPointerUp={end}
+        onPointerCancel={() => {
+          drag.current = null;
+          setDragging(false);
+          setDx(0);
+        }}
+        onClickCapture={(e) => {
+          // The tap that ends a swipe doesn't also open the edit form.
+          if (swiped.current) {
+            e.preventDefault();
+            e.stopPropagation();
+            swiped.current = false;
+          }
+        }}
+      >
+        {children}
+      </div>
+    </li>
   );
 }

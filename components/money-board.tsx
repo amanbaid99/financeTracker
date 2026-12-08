@@ -16,6 +16,7 @@ import { useCallback, useState } from "react";
 import { BillSheet, useRun } from "@/components/bill-sheet";
 import {
   CreditPaymentButton,
+  SwipeToPay,
   emiPaidFrom,
   type Payment,
   CreditPaymentProvider,
@@ -391,7 +392,11 @@ export function MoneyBoard({
                             };
                     const paidFrom = emiPaidFrom(payment);
                     return (
-                      <li key={p.key} className="flex items-center gap-3 py-3">
+                      <SwipeToPay
+                        key={p.key}
+                        payment={payment}
+                        className="flex items-center gap-3 py-3"
+                      >
                         <RowIcon
                           icon={
                             p.kind === "bill"
@@ -442,14 +447,14 @@ export function MoneyBoard({
                           )}
                         </button>
                         <CreditPaymentButton payment={payment} />
-                      </li>
+                      </SwipeToPay>
                     );
                   })}
                 </ul>
               )}
               {/* pr-12 = the tick's width plus the gap, so the total sits
-                under the amounts above it. */}
-              <p className="tabular flex items-baseline justify-between gap-3 border-t py-3 pr-12 text-sm font-semibold">
+                under the amounts above it. Phones swipe instead of a tick. */}
+              <p className="tabular flex items-baseline justify-between gap-3 border-t py-3 pr-12 text-sm font-semibold pointer-coarse:pr-0">
                 <span>Total</span>
                 <span>{formatINR(status.toPay)}</span>
               </p>
