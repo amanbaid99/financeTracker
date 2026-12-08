@@ -68,7 +68,7 @@ export function SyncNowButton() {
         )}
       >
         {pending
-          ? "Checking Gmail. This can take up to 20 seconds."
+          ? "This can take up to 20 seconds."
           : (note?.text ?? "")}
       </p>
     </>

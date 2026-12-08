@@ -76,7 +76,7 @@ digits (optional)", which can't be the same as the card's own ending. The owner'
 has 9617 set. The script resends 3 days of alerts, so the missed spend arrives on its next run.
 RLS test covers an add-on alert.
 
-Also: on a card page, the Sync now result ("1 new spend added.") overlapped the summary card below it. The row had `-my-2`; it is now `-mt-2`.
+Also: on a card page, the Sync now result ("1 new spend added.") overlapped the summary card below it. The row had `-my-2`; it is now `-mt-2` (checked in a browser at 375px). While Sync now runs, the note reads "This can take up to 20 seconds." instead of repeating the button's "Checking Gmail".
 
 ## Budget ideas, 8 Dec 2026
 
