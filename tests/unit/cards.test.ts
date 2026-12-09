@@ -398,3 +398,30 @@ describe("EMI purchases toward milestones", () => {
     expect(s).toMatchObject({ emi: 0, billed: 20_000, spentNow: 20_000 });
   });
 });
+
+describe("what the bank says you've spent", () => {
+  const card: CardSpend = {
+    yearStart: "2026-03-11",
+    bills: [bill("2026-10-01", 50_000)],
+    bankSpent: { amount: 395_693, on: "2026-10-20" },
+    alertSpends: [
+      { day: "2026-10-20", amount: 999 }, // same day: already in the bank's figure
+      { day: "2026-10-22", amount: 2_000 },
+      { day: "2026-10-24", amount: 1_500 },
+    ],
+  };
+
+  it("counts from the bank's figure plus spends after that day", () => {
+    const s = milestoneState(m({ target: 500_000 }), TODAY, card);
+    expect(s.spentNow).toBe(395_693 + 3_500);
+    expect(s.remaining).toBe(500_000 - 399_193);
+    expect(s.bank).toEqual({ amount: 395_693, on: "2026-10-20", since: 3_500 });
+  });
+
+  it("goes back to bills when the bank figure is from another card year", () => {
+    const old = { ...card, bankSpent: { amount: 395_693, on: "2026-02-01" } };
+    const s = milestoneState(m({}), TODAY, old);
+    expect(s.bank).toBeNull();
+    expect(s.spentNow).toBe(50_000);
+  });
+});

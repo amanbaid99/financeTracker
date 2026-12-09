@@ -545,3 +545,48 @@ export async function deleteCardTransaction(id: string): Promise<Result> {
     return fail(e);
   }
 }
+
+/**
+ * What the bank says you've spent this card year, read on a day. Milestones
+ * then count from it. `amount: null` goes back to adding up bills.
+ */
+export async function saveBankSpent(input: {
+  cardId: string;
+  amount: number | null;
+  on: string | null;
+}): Promise<Result> {
+  try {
+    const v = z
+      .object({
+        cardId: z.string().uuid(),
+        amount: z
+          .number()
+          .int("Use whole rupees.")
+          .min(0)
+          .max(100_000_000_000)
+          .nullable(),
+        on: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the date.")
+          .nullable(),
+      })
+      .parse(input);
+    if (v.amount !== null && !v.on) throw new Error("Pick the date.");
+    if (v.on && v.on > todayIST())
+      throw new Error("The date can't be in the future.");
+    const { supabase, userId } = await session();
+    const { data, error } = await supabase
+      .from("credit_cards")
+      .update({
+        bank_spent: v.amount,
+        bank_spent_on: v.amount === null ? null : v.on,
+      })
+      .eq("id", v.cardId)
+      .eq("user_id", userId)
+      .select("id");
+    if (error || !data?.length) throw new Error("Couldn't save. Try again.");
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}

@@ -66,6 +66,19 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Milestones from what the bank says, 9 Dec 2026
+
+The owner got SBI's own milestone figures from its chat (₹3,95,693 spent this card year, fee
+waiver at ₹3,00,000 reached, ₹5,00,000 bonus needs ₹1,04,307 more). Cards now have `bank_spent`
+and `bank_spent_on` (migration `20261209090000_card_bank_spent.sql`, applied to hosted). When it
+was read inside a milestone's period, `milestoneState` counts the bank's figure plus alert-email
+spends and EMI purchases after that day, instead of bills, unbilled and EMIs. Same-day spends are
+left out (already in the bank's figure). A figure from another card year is ignored. On the card
+page, under Milestones: "Spent so far, from the bank" opens a sheet (amount, As on date, "Count
+from my bills instead"). Milestone details say "₹X from the bank on date, plus ₹Y spent since."
+SBI PhonePe is set to ₹3,95,693 as on 9 Dec 2026. Unit tests cover it; not checked in a browser
+(Docker wouldn't start in the container).
+
 ## Cards in the owner's order, 8 Dec 2026
 
 Per the owner: HSBC TravelOne, SBI PhonePe, HDFC Millennia, Amazon Pay ICICI. Cards have an

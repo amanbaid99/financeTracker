@@ -411,6 +411,8 @@ export type Database = {
           addon_last4: string | null;
           annual_fee: number | null;
           feature_details: Json | null;
+          bank_spent: number | null;
+          bank_spent_on: string | null;
           benefits: string[];
           best_for: string[];
           color: string | null;
@@ -436,6 +438,8 @@ export type Database = {
           addon_last4?: string | null;
           annual_fee?: number | null;
           feature_details?: Json | null;
+          bank_spent?: number | null;
+          bank_spent_on?: string | null;
           benefits?: string[];
           best_for?: string[];
           color?: string | null;
@@ -461,6 +465,8 @@ export type Database = {
           addon_last4?: string | null;
           annual_fee?: number | null;
           feature_details?: Json | null;
+          bank_spent?: number | null;
+          bank_spent_on?: string | null;
           benefits?: string[];
           best_for?: string[];
           color?: string | null;

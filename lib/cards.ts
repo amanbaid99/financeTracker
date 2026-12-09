@@ -74,6 +74,10 @@ export interface Card {
   last4?: string | null;
   /** An add-on card's last 4 digits: its alert spends count on this card. */
   addonLast4?: string | null;
+  /** What the bank says you've spent this card year, and the day you read it. */
+  bankSpent?: { amount: number; on: string } | null;
+  /** Spends from alert emails (last 120 days), by IST day. */
+  alertSpends?: { day: string; amount: number }[];
   /** Your order for cards, lowest first; null comes after, busiest first. */
   sortOrder?: number | null;
   /** Free lounge visits by type and period. Null: not added; empty: no access. */
@@ -108,6 +112,8 @@ export type CardSpend = Pick<
   | "statementDay"
   | "emisAhead"
   | "emiPurchases"
+  | "bankSpent"
+  | "alertSpends"
 >;
 
 /** A purchase turned into EMIs: bought a month before the first EMI. */
@@ -137,6 +143,8 @@ export interface MilestoneState extends Milestone {
   unbilled: number;
   /** EMI purchases made in this period, at their full amount. */
   emi: number;
+  /** Counted from what the bank said, plus spends after that day. */
+  bank: { amount: number; on: string; since: number } | null;
   /** How many bills were counted. */
   billCount: number;
   progress: number;
@@ -291,7 +299,26 @@ export function milestoneState(
   const ub = unbilledSpend(card);
   const unbilled =
     ub && ub.asOf >= from && (!end || ub.asOf <= end) ? ub.amount : 0;
-  const spentNow = billed + unbilled + emi;
+  // What the bank says, read inside this period, beats adding up bills: it
+  // plus alert-email spends and EMI purchases after that day.
+  const bank =
+    card.bankSpent &&
+    card.bankSpent.on >= from &&
+    (!end || card.bankSpent.on <= end)
+      ? card.bankSpent
+      : null;
+  let since = 0;
+  if (bank) {
+    for (const t of card.alertSpends ?? [])
+      if (t.day > bank.on && t.day <= todayISO && (!end || t.day <= end))
+        since += t.amount;
+    for (const p of card.emiPurchases ?? []) {
+      const bought = addMonths(p.firstEmi, -1);
+      if (bought > bank.on && bought <= todayISO && (!end || bought <= end))
+        since += p.principal;
+    }
+  }
+  const spentNow = bank ? bank.amount + since : billed + unbilled + emi;
   const remaining = Math.max(0, m.target - spentNow);
   const progress = Math.min(1, spentNow / m.target);
   const daysLeft = end ? Math.max(0, days(todayISO, end) + 1) : null;
@@ -316,6 +343,7 @@ export function milestoneState(
     billed,
     unbilled,
     emi,
+    bank: bank ? { ...bank, since } : null,
     billCount: counted.length,
     progress,
     remaining,
