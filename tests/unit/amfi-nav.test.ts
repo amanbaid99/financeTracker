@@ -28,8 +28,8 @@ describe("AMFI NAV file", () => {
     expect(() =>
       parseAmfiNav(text + `456;${isin};-;Other;;;101;16-Nov-2026`, isin),
     ).toThrow(/more than one/);
-    expect(() =>
-      parseAmfiNav(text.replace("100.1256", "N.A."), isin),
-    ).toThrow(/invalid/);
+    expect(() => parseAmfiNav(text.replace("100.1256", "N.A."), isin)).toThrow(
+      /invalid/,
+    );
   });
 });

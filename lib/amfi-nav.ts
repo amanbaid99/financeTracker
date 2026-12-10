@@ -1,6 +1,5 @@
 // Reads one fund's NAV from AMFI's daily NAVAll.txt, by ISIN.
 
-
 export const NAV_SOURCE = "https://portal.amfiindia.com/spages/NAVAll.txt";
 export interface AmfiNav {
   isin: string;
