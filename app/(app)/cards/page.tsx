@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { MoneyBoard } from "@/components/money-board";
 import { syncWarning } from "@/lib/card-sync-health";
+import { backupDue } from "@/lib/backup";
 import {
+  loadBackupOn,
   loadBank,
   loadCards,
   loadLoans,
@@ -18,15 +20,23 @@ export default async function CardsPage({
 }: {
   searchParams: Promise<{ do?: string }>;
 }) {
-  const [{ cards, today }, loans, bank, snap, health, { do: action }] =
-    await Promise.all([
-      loadCards(),
-      loadLoans(),
-      loadBank(),
-      loadSnapshot(),
-      loadSyncHealth(),
-      searchParams,
-    ]);
+  const [
+    { cards, today },
+    loans,
+    bank,
+    snap,
+    health,
+    { do: action },
+    backupOn,
+  ] = await Promise.all([
+    loadCards(),
+    loadLoans(),
+    loadBank(),
+    loadSnapshot(),
+    loadSyncHealth(),
+    searchParams,
+    loadBackupOn(),
+  ]);
   // Money owed to you and other things to pay, typed on this page.
   const items: MoneyItem[] = (snap.runway_items ?? [])
     .filter((i) => !i.done && (i.kind === "owed_to_me" || i.kind === "to_pay"))
@@ -54,6 +64,7 @@ export default async function CardsPage({
         action={action ?? null}
         syncWarning={health ? syncWarning(health) : null}
         canSyncNow={health?.canSyncNow ?? false}
+        backupDue={backupDue(backupOn, today)}
       />
     </main>
   );

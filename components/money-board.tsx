@@ -74,6 +74,7 @@ export function MoneyBoard({
   action,
   syncWarning = null,
   canSyncNow = false,
+  backupDue = false,
 }: {
   cards: Card[];
   status: MoneyStatus;
@@ -85,6 +86,8 @@ export function MoneyBoard({
   syncWarning?: string | null;
   /** The Gmail script's web app link is saved: show Sync now. */
   canSyncNow?: boolean;
+  /** No backup yet, or the last one is a month old. */
+  backupDue?: boolean;
 }) {
   useDayRefresh(today);
   const [sheet, setSheet] = useState<SheetState>(() => {
@@ -217,6 +220,15 @@ export function MoneyBoard({
           >
             {syncWarning}{" "}
             <span className="text-primary underline">Settings</span>
+          </Link>
+        )}
+        {backupDue && (
+          <Link
+            href="/settings#backup"
+            className="block rounded-2xl border border-border/60 bg-card p-3 text-sm"
+          >
+            Time for this month&apos;s backup.{" "}
+            <span className="text-primary underline">Download it</span>
           </Link>
         )}
 

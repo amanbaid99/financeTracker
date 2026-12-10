@@ -1358,6 +1358,27 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("region", { name: "What you owe" }),
   ).toBeVisible();
 
+  // Backup: Status nudges until there's one this month; Settings downloads
+  // every table as CSVs in one .zip.
+  await page.goto("/cards");
+  await expect(page.getByText("Time for this month's backup.")).toBeVisible();
+  await page.goto("/settings");
+  const backup = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download backup" }).click();
+  const file = await backup;
+  expect(file.suggestedFilename()).toMatch(
+    /^tracker-backup-\d{4}-\d{2}-\d{2}\.zip$/,
+  );
+  const zip = (await import("node:fs")).readFileSync((await file.path())!);
+  expect(zip.subarray(0, 4).toString("hex")).toBe("504b0304");
+  expect(zip.toString("utf8")).toContain("goals.csv");
+  expect(zip.toString("utf8")).toContain("Close my loan");
+  await page.reload();
+  await expect(page.getByText(/Last backup \d/)).toBeVisible();
+  await page.goto("/cards");
+  await expect(page.getByText("Time for this month's backup.")).toHaveCount(0);
+  await page.goto("/settings");
+
   // Theme from Settings.
   await page.getByRole("link", { name: "Settings" }).click();
   const savedBeige = page.waitForResponse(

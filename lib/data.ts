@@ -794,6 +794,20 @@ export const loadBank = cache(
   },
 );
 
+/** The day of the last backup download, or null. */
+export const loadBackupOn = cache(async (): Promise<string | null> => {
+  const { supabase, user } = await requireUser();
+  const { data, error } = await supabase
+    .from("settings")
+    .select("backup_on")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  // Until the backup_on migration reaches the hosted database.
+  if (error?.code === "42703") return null;
+  if (error) throw new Error(error.message);
+  return data?.backup_on ?? null;
+});
+
 /** Card spends from email: how the Gmail script is doing, or null when it's off. */
 export const loadSyncHealth = cache(async (): Promise<SyncHealth | null> => {
   const { supabase, user } = await requireUser();

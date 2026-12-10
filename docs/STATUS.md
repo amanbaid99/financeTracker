@@ -55,9 +55,23 @@ Once a month
 - Quiet marker on holdings not updated in 60+ days (not needed once item 1 is in).
 
 Safety and tidy-up
-- Monthly backup: CSV, or written into the owner's Google Sheet.
-- Hide amounts: tap a hero card to blur numbers.
+- Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code and tables. Done 10 Dec 2026 (see below). Hosted migration pending.
+
+## Monthly backup, 10 Dec 2026
+
+- Settings has a Backup card: "Download backup" gives `tracker-backup-yyyy-mm-dd.zip`, one CSV
+  per table (goals, holdings, loans, cards, bills, spends, Debit and Credit, budget, net worth
+  history, settings, profile and more; list in `BACKUP_TABLES`). Read with the owner's session, so
+  RLS applies. The Gmail script key, AI logs and old plan snapshots are left out.
+- CSVs open in Excel or Google Sheets (BOM for ₹; text starting with = + @ gets a leading ' so it
+  can't run as a formula). The zip is written in code (`lib/backup.ts`, stored, no library).
+- The download saves the day in `settings.backup_on` (migration
+  `20261210100000_settings_backup_on.sql`). Status shows "Time for this month's backup." when
+  there's none yet or the last is a month old. Works before the hosted migration (no date shown,
+  the nudge stays).
+- Picked a download over writing into a Google Sheet: no Google access or keys needed.
+- "Hide amounts" removed from the ideas list (owner, 10 Dec 2026).
 
 ## Removed old Home, radar and unused tables, 10 Dec 2026
 
@@ -72,7 +86,7 @@ Safety and tidy-up
 - Kept on purpose: `runway_items` (it holds the Debit and Credit lines), `budget_ratio_plans`
   (the Budget), `allocation_plans`, `goal_allocations`, `expenses`, `income_streams` and
   `portfolio_reviews` (read by `app_snapshot` and goal coverage). The `/radar` redirect stays.
-- **Hosted database: not applied yet.** Needs the owner's OK.
+- **Hosted database: not applied yet.** Needs the owner's OK (the backup migration too).
 
 ## Loan prepayment check, 10 Dec 2026
 

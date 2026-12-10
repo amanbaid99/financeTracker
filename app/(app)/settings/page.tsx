@@ -10,7 +10,13 @@ import { InviteSettings } from "@/components/invite-settings";
 import { CardEmailSettings } from "@/components/card-email-settings";
 import { headers } from "next/headers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { loadSnapshot, loadSyncHealth, requireUser } from "@/lib/data";
+import {
+  loadBackupOn,
+  loadSnapshot,
+  loadSyncHealth,
+  requireUser,
+} from "@/lib/data";
+import { formatDate } from "@/lib/format";
 import { asAccent, asTheme } from "@/lib/theme";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -24,7 +30,7 @@ export default async function SettingsPage() {
   const accent = snap.profile?.accent ?? "green";
   const profile = snap.profile;
   const isAdmin = snap.is_admin;
-  const [health, cardRows, h] = await Promise.all([
+  const [health, cardRows, h, backupOn] = await Promise.all([
     loadSyncHealth(),
     supabase
       .from("credit_cards")
@@ -32,6 +38,7 @@ export default async function SettingsPage() {
       .eq("user_id", user.id)
       .order("created_at"),
     headers(),
+    loadBackupOn(),
   ]);
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto =
@@ -88,6 +95,27 @@ export default async function SettingsPage() {
                 .filter((c) => !c.last4)
                 .map((c) => c.label)}
             />
+          </CardContent>
+        </Card>
+        <Card id="backup">
+          <CardHeader>
+            <CardTitle>Backup</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Everything you&apos;ve saved, as CSV files in one .zip. Keep a
+              copy once a month.{" "}
+              {backupOn
+                ? `Last backup ${formatDate(backupOn)}.`
+                : "No backup yet."}
+            </p>
+            <a
+              href="/settings/backup"
+              download
+              className="press inline-flex min-h-11 w-full items-center justify-center rounded-xl border text-sm font-medium"
+            >
+              Download backup
+            </a>
           </CardContent>
         </Card>
         <Card>

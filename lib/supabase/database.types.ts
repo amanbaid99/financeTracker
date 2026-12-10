@@ -1080,6 +1080,7 @@ export type Database = {
       settings: {
         Row: {
           bank_balance: number | null;
+          backup_on: string | null;
           bank_balance_on: string | null;
           config_overrides: Json;
           last_cas_import_at: string | null;
@@ -1091,6 +1092,7 @@ export type Database = {
         };
         Insert: {
           bank_balance?: number | null;
+          backup_on?: string | null;
           bank_balance_on?: string | null;
           config_overrides?: Json;
           last_cas_import_at?: string | null;
@@ -1102,6 +1104,7 @@ export type Database = {
         };
         Update: {
           bank_balance?: number | null;
+          backup_on?: string | null;
           bank_balance_on?: string | null;
           config_overrides?: Json;
           last_cas_import_at?: string | null;
