@@ -1270,6 +1270,27 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .getByRole("button", { name: "Tap again to delete this idea" })
     .click();
   await expect(ideas.getByRole("link", { name: "New job" })).toHaveCount(0);
+  // A loan with no EMI (a credit line, money you owe someone): just what's
+  // owed, no EMI in the budget.
+  await go("/goals");
+  await quick("New goal");
+  await page.getByRole("button", { name: /^Pay off a loan/ }).click();
+  await page.getByLabel("Name").fill("Friend loan");
+  await page.getByRole("radio", { name: "No EMI" }).click();
+  await expect(page.getByLabel("EMI date")).toHaveCount(0);
+  await page.getByLabel("What you owe now").fill("25000");
+  await page.getByLabel(/No date: tell me when I can close it/).check();
+  await page.getByRole("button", { name: "Create goal" }).click();
+  const friendLoan = page.getByRole("button", { name: /^Friend loan/ });
+  await expect(friendLoan).toContainText("left to repay");
+  await expect(friendLoan).not.toContainText("ends");
+  await go("/goals/budget");
+  await expect(
+    page.getByRole("button", { name: "Edit Close my loan EMI" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Edit Friend loan EMI" }),
+  ).toHaveCount(0);
   // Goals show status only: no SIP lines.
   await page.goto("/goals");
   await page.getByRole("button", { name: /^House/ }).click();

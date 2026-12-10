@@ -58,7 +58,9 @@ export function OweList({ loans, today }: { loans: Loan[]; today: string }) {
                     <span className="tabular block text-xs text-muted-foreground">
                       {v.repaid !== null && v.loan.principal
                         ? `${formatINRCompact(v.repaid)} repaid of ${formatINRCompact(v.loan.principal)}`
-                        : `${formatINR(v.state.emi)} a month`}
+                        : v.state.emi > 0
+                          ? `${formatINR(v.state.emi)} a month`
+                          : "No EMI"}
                       {v.state.endDate
                         ? ` · ends ${monthYear(v.state.endDate)}`
                         : ""}

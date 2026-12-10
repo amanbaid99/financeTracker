@@ -96,7 +96,9 @@ export function GoalForm({
   const [date, setDate] = useState(
     initial?.targetDate ?? goal?.targetDate ?? "",
   );
-  const [inflate, setInflate] = useState(goal ? goal.targetType !== "future" && !!goal.inflationPct : true);
+  const [inflate, setInflate] = useState(
+    goal ? goal.targetType !== "future" && !!goal.inflationPct : true,
+  );
   const [efMonths, setEfMonths] = useState(
     goal?.emergencyTargetMonths ? String(goal.emergencyTargetMonths) : "",
   );
@@ -120,8 +122,8 @@ export function GoalForm({
     minimumMonthly: goal?.minimumMonthly ?? 0,
     expectedReturnPct: goal?.expectedReturnPct ?? null,
     completed: goal?.completed ?? false,
-    emergencyReserve:goal?.emergencyReserve??0,
-    emergencyReserveDate:goal?.emergencyReserveDate??null,
+    emergencyReserve: goal?.emergencyReserve ?? 0,
+    emergencyReserveDate: goal?.emergencyReserveDate ?? null,
   });
 
   const [inflation, setInflation] = useState(
@@ -137,6 +139,10 @@ export function GoalForm({
   );
   const [outstanding, setOutstanding] = useState<number | null>(
     ls?.balance ?? null,
+  );
+  // Paid back without EMIs: a credit line, money you owe someone.
+  const [noEmi, setNoEmi] = useState(
+    !!goal?.loan && !goal.loan.emi && !goal.loan.monthsLeft,
   );
   const [original, setOriginal] = useState<number | null>(
     fromStart ? goal!.loan!.outstanding : null,
@@ -184,6 +190,7 @@ export function GoalForm({
     inflation,
     planning,
     loanMode,
+    noEmi,
     outstanding,
     original,
     emiDay,
@@ -212,6 +219,7 @@ export function GoalForm({
     setInflation(d.inflation);
     if (d.planning) setPlanning(d.planning);
     setLoanMode(d.loanMode);
+    setNoEmi(d.noEmi ?? false);
     setOutstanding(d.outstanding);
     setOriginal(d.original);
     setEmiDay(d.emiDay);
@@ -290,21 +298,34 @@ export function GoalForm({
       : null
     : num(emiDay);
   const loanInput =
-    isLoan && day
+    isLoan && noEmi
       ? {
-          outstanding: (fromStartMode ? original : outstanding) ?? 0,
-          emi: emi || null,
-          ratePct: num(rate) ?? 0,
-          monthsLeft: fromStartMode ? num(tenure) : num(monthsLeft),
-          emiDay: day,
-          firstEmi: fromStartMode ? firstEmi || null : null,
-          foreclosurePct: num(feePct),
-          foreclosureGst: feeGst,
+          outstanding: outstanding ?? 0,
+          emi: null,
+          ratePct: 0,
+          monthsLeft: null,
+          emiDay: Number(today.slice(8, 10)),
+          firstEmi: null,
+          foreclosurePct: null,
+          foreclosureGst: false,
+          noEmi: true,
         }
-      : null;
+      : isLoan && day
+        ? {
+            outstanding: (fromStartMode ? original : outstanding) ?? 0,
+            emi: emi || null,
+            ratePct: num(rate) ?? 0,
+            monthsLeft: fromStartMode ? num(tenure) : num(monthsLeft),
+            emiDay: day,
+            firstEmi: fromStartMode ? firstEmi || null : null,
+            foreclosurePct: num(feePct),
+            foreclosureGst: feeGst,
+          }
+        : null;
   // Live preview of the loan as details are typed in.
   const preview =
     loanInput &&
+    !noEmi &&
     loanInput.outstanding &&
     num(rate) !== null &&
     (loanInput.emi || loanInput.monthsLeft)
@@ -333,7 +354,11 @@ export function GoalForm({
             : (target ?? 0),
         targetDate: isBills || noDate ? null : date || null,
         inflationPct:
-          !isLoan && !isBills && !(type === "emergency_fund" && planning.emergencyTargetMonths) && inflate && !noDate
+          !isLoan &&
+          !isBills &&
+          !(type === "emergency_fund" && planning.emergencyTargetMonths) &&
+          inflate &&
+          !noDate
             ? (num(inflation) ?? 0)
             : null,
         niceToHave: canRank && planning.priorityLevel === "low",
@@ -401,225 +426,289 @@ export function GoalForm({
           <div
             className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1"
             role="radiogroup"
-            aria-label="How to enter the loan"
+            aria-label="How you pay it back"
           >
             {(
               [
-                ["now", "I know what I owe now"],
-                ["start", "Work it out from my loan"],
+                [false, "With an EMI"],
+                [true, "No EMI"],
               ] as const
-            ).map(([m, label]) => (
+            ).map(([v, label]) => (
               <button
-                key={m}
+                key={label}
                 type="button"
                 role="radio"
-                aria-checked={loanMode === m}
-                onClick={() => setLoanMode(m)}
-                className={`rounded-md px-2 py-1.5 text-sm ${loanMode === m ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`}
+                aria-checked={noEmi === v}
+                onClick={() => setNoEmi(v)}
+                className={`rounded-md px-2 py-1.5 text-sm ${noEmi === v ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`}
               >
                 {label}
               </button>
             ))}
           </div>
-
-          {loanMode === "now" ? (
-            <div className="grid grid-cols-2 gap-3">
-              <Field
-                label="Owed after your latest EMI"
-                htmlFor="g-out"
-                className="col-span-2"
-              >
-                <MoneyInput
-                  id="g-out"
-                  value={outstanding}
-                  onChange={setOutstanding}
-                  placeholder="e.g. 8,00,000"
-                  required
-                />
-              </Field>
-              <Field label="EMI date" htmlFor="g-day">
-                <Select
-                  id="g-day"
-                  value={emiDay}
-                  onChange={(e) => setEmiDay(e.target.value)}
-                  required
-                >
-                  <option value="">Day of month</option>
-                  {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                      {ordinal(d)} of the month
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Interest, % a year" htmlFor="g-rate">
-                <RateInput value={rate} onChange={setRate} />
-              </Field>
-              <Field label="EMI" htmlFor="g-emi">
-                <MoneyInput
-                  id="g-emi"
-                  value={emi}
-                  onChange={setEmi}
-                  placeholder="e.g. 18,000"
-                />
-              </Field>
-              {!emi && (
-                <Field
-                  label="EMIs left"
-                  htmlFor="g-months"
-                  hint="If you don't know the EMI."
-                >
-                  <Input
-                    id="g-months"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={600}
-                    value={monthsLeft}
-                    onChange={(e) => setMonthsLeft(e.target.value)}
-                  />
-                </Field>
-              )}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <Field
-                label="Original loan amount"
-                htmlFor="g-orig"
-                className="col-span-2"
-              >
-                <MoneyInput
-                  id="g-orig"
-                  value={original}
-                  onChange={setOriginal}
-                  placeholder="e.g. 10,00,000"
-                  required
-                />
-              </Field>
-              <Field label="First EMI date" htmlFor="g-first">
-                <Input
-                  id="g-first"
-                  type="date"
-                  value={firstEmi}
-                  onChange={(e) => setFirstEmi(e.target.value)}
-                  required
-                />
-              </Field>
-              <Field label="Interest, % a year" htmlFor="g-rate">
-                <RateInput value={rate} onChange={setRate} />
-              </Field>
-              <Field label="Tenure, months" htmlFor="g-tenure">
-                <Input
-                  id="g-tenure"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={600}
-                  value={tenure}
-                  onChange={(e) => setTenure(e.target.value)}
-                  placeholder="e.g. 60"
-                />
-              </Field>
-              <Field label="EMI (optional)" htmlFor="g-emi">
-                <MoneyInput
-                  id="g-emi"
-                  value={emi}
-                  onChange={setEmi}
-                  placeholder="Worked out"
-                />
-              </Field>
-            </div>
-          )}
-          <div className="space-y-2">
+          {noEmi ? (
             <Field
-              label="Foreclosure charge, % of amount owed"
-              htmlFor="g-fee"
-              hint="What your lender charges to close early. Floating-rate home loans usually have none."
+              label="What you owe now"
+              htmlFor="g-owe"
+              hint="A credit line, an overdraft, or money you owe someone. It stays as you type it: update it when it changes."
             >
-              <Input
-                id="g-fee"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                max={20}
-                step={0.01}
-                value={feePct}
-                onChange={(e) => setFeePct(e.target.value)}
-                placeholder="e.g. 4"
+              <MoneyInput
+                id="g-owe"
+                value={outstanding}
+                onChange={setOutstanding}
+                placeholder="e.g. 50,000"
+                required
               />
             </Field>
-            {num(feePct) ? (
-              <label className="flex items-center gap-2 text-sm">
-                <Checkbox
-                  checked={feeGst}
-                  onChange={(e) => setFeeGst(e.target.checked)}
-                />
-                Plus 18% GST on the charge
-              </label>
-            ) : null}
-          </div>
-          {preview && (
-            <div
-              className="space-y-1 rounded-lg bg-muted p-3 text-sm"
-              role="status"
-            >
-              {preview.monthsLeft === null ? (
-                <p className="text-danger">
-                  This EMI doesn&apos;t cover the interest, so the loan never
-                  closes.
-                </p>
+          ) : (
+            <>
+              <div
+                className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1"
+                role="radiogroup"
+                aria-label="How to enter the loan"
+              >
+                {(
+                  [
+                    ["now", "I know what I owe now"],
+                    ["start", "Work it out from my loan"],
+                  ] as const
+                ).map(([m, label]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={loanMode === m}
+                    onClick={() => setLoanMode(m)}
+                    className={`rounded-md px-2 py-1.5 text-sm ${loanMode === m ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {loanMode === "now" ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <Field
+                    label="Owed after your latest EMI"
+                    htmlFor="g-out"
+                    className="col-span-2"
+                  >
+                    <MoneyInput
+                      id="g-out"
+                      value={outstanding}
+                      onChange={setOutstanding}
+                      placeholder="e.g. 8,00,000"
+                      required
+                    />
+                  </Field>
+                  <Field label="EMI date" htmlFor="g-day">
+                    <Select
+                      id="g-day"
+                      value={emiDay}
+                      onChange={(e) => setEmiDay(e.target.value)}
+                      required
+                    >
+                      <option value="">Day of month</option>
+                      {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                          {ordinal(d)} of the month
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="Interest, % a year" htmlFor="g-rate">
+                    <RateInput value={rate} onChange={setRate} />
+                  </Field>
+                  <Field label="EMI" htmlFor="g-emi">
+                    <MoneyInput
+                      id="g-emi"
+                      value={emi}
+                      onChange={setEmi}
+                      placeholder="e.g. 18,000"
+                    />
+                  </Field>
+                  {!emi && (
+                    <Field
+                      label="EMIs left"
+                      htmlFor="g-months"
+                      hint="If you don't know the EMI."
+                    >
+                      <Input
+                        id="g-months"
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={600}
+                        value={monthsLeft}
+                        onChange={(e) => setMonthsLeft(e.target.value)}
+                      />
+                    </Field>
+                  )}
+                </div>
               ) : (
-                <>
-                  {loanMode === "start" && (
-                    <p>
-                      {preview.emisPaid} EMIs paid so far. Owed today:{" "}
-                      <span className="font-medium">
-                        {formatINR(preview.balance)}
-                      </span>
-                      .
-                    </p>
-                  )}
-                  {preview.nextEmi && (
-                    <p className="text-muted-foreground">
-                      Next EMI on {formatDate(preview.nextEmi)}.
-                    </p>
-                  )}
-                  <p>
-                    This month&apos;s EMI of {formatINR(preview.emi)}:{" "}
-                    <span className="font-medium">
-                      {formatINR(preview.interestThisMonth)} interest
-                    </span>
-                    ,{" "}
-                    <span className="font-medium">
-                      {formatINR(preview.principalThisMonth)} principal
-                    </span>
-                    .
-                  </p>
-                  <p className="text-muted-foreground">
-                    Closes on its own in {monthYear(preview.endDate)} (
-                    {preview.monthsLeft} EMIs), with{" "}
-                    {formatINR(preview.interestLeft)} interest still to pay.
-                  </p>
-                  {preview.feeToday > 0 && (
-                    <p className="text-muted-foreground">
-                      Closing today would cost{" "}
-                      {formatINR(preview.balance + preview.feeToday)}, including{" "}
-                      {formatINR(preview.feeToday)} in foreclosure charges.
-                    </p>
-                  )}
-                </>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field
+                    label="Original loan amount"
+                    htmlFor="g-orig"
+                    className="col-span-2"
+                  >
+                    <MoneyInput
+                      id="g-orig"
+                      value={original}
+                      onChange={setOriginal}
+                      placeholder="e.g. 10,00,000"
+                      required
+                    />
+                  </Field>
+                  <Field label="First EMI date" htmlFor="g-first">
+                    <Input
+                      id="g-first"
+                      type="date"
+                      value={firstEmi}
+                      onChange={(e) => setFirstEmi(e.target.value)}
+                      required
+                    />
+                  </Field>
+                  <Field label="Interest, % a year" htmlFor="g-rate">
+                    <RateInput value={rate} onChange={setRate} />
+                  </Field>
+                  <Field label="Tenure, months" htmlFor="g-tenure">
+                    <Input
+                      id="g-tenure"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={600}
+                      value={tenure}
+                      onChange={(e) => setTenure(e.target.value)}
+                      placeholder="e.g. 60"
+                    />
+                  </Field>
+                  <Field label="EMI (optional)" htmlFor="g-emi">
+                    <MoneyInput
+                      id="g-emi"
+                      value={emi}
+                      onChange={setEmi}
+                      placeholder="Worked out"
+                    />
+                  </Field>
+                </div>
               )}
-            </div>
+              <div className="space-y-2">
+                <Field
+                  label="Foreclosure charge, % of amount owed"
+                  htmlFor="g-fee"
+                  hint="What your lender charges to close early. Floating-rate home loans usually have none."
+                >
+                  <Input
+                    id="g-fee"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    max={20}
+                    step={0.01}
+                    value={feePct}
+                    onChange={(e) => setFeePct(e.target.value)}
+                    placeholder="e.g. 4"
+                  />
+                </Field>
+                {num(feePct) ? (
+                  <label className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={feeGst}
+                      onChange={(e) => setFeeGst(e.target.checked)}
+                    />
+                    Plus 18% GST on the charge
+                  </label>
+                ) : null}
+              </div>
+              {preview && (
+                <div
+                  className="space-y-1 rounded-lg bg-muted p-3 text-sm"
+                  role="status"
+                >
+                  {preview.monthsLeft === null ? (
+                    <p className="text-danger">
+                      This EMI doesn&apos;t cover the interest, so the loan
+                      never closes.
+                    </p>
+                  ) : (
+                    <>
+                      {loanMode === "start" && (
+                        <p>
+                          {preview.emisPaid} EMIs paid so far. Owed today:{" "}
+                          <span className="font-medium">
+                            {formatINR(preview.balance)}
+                          </span>
+                          .
+                        </p>
+                      )}
+                      {preview.nextEmi && (
+                        <p className="text-muted-foreground">
+                          Next EMI on {formatDate(preview.nextEmi)}.
+                        </p>
+                      )}
+                      <p>
+                        This month&apos;s EMI of {formatINR(preview.emi)}:{" "}
+                        <span className="font-medium">
+                          {formatINR(preview.interestThisMonth)} interest
+                        </span>
+                        ,{" "}
+                        <span className="font-medium">
+                          {formatINR(preview.principalThisMonth)} principal
+                        </span>
+                        .
+                      </p>
+                      <p className="text-muted-foreground">
+                        Closes on its own in {monthYear(preview.endDate)} (
+                        {preview.monthsLeft} EMIs), with{" "}
+                        {formatINR(preview.interestLeft)} interest still to pay.
+                      </p>
+                      {preview.feeToday > 0 && (
+                        <p className="text-muted-foreground">
+                          Closing today would cost{" "}
+                          {formatINR(preview.balance + preview.feeToday)},
+                          including {formatINR(preview.feeToday)} in foreclosure
+                          charges.
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </>
       ) : isBills ? (
         <>
-        {(goal?.emergencyReserve??0)>0&&<div className="space-y-3">
-         <Field label="Emergency reserve" htmlFor="g-reserve"><MoneyInput id="g-reserve" value={planning.emergencyReserve} onChange={v=>setPlanning(p=>({...p,emergencyReserve:v??0}))}/></Field>
-         <Field label="Build reserve by" htmlFor="g-reserve-date"><Input id="g-reserve-date" type="date" value={planning.emergencyReserveDate??""} onChange={e=>setPlanning(p=>({...p,emergencyReserveDate:e.target.value||null}))}/></Field>
-        </div>}
-        <BillsEditor rows={bills} onChange={setBills} />
+          {(goal?.emergencyReserve ?? 0) > 0 && (
+            <div className="space-y-3">
+              <Field label="Emergency reserve" htmlFor="g-reserve">
+                <MoneyInput
+                  id="g-reserve"
+                  value={planning.emergencyReserve}
+                  onChange={(v) =>
+                    setPlanning((p) => ({ ...p, emergencyReserve: v ?? 0 }))
+                  }
+                />
+              </Field>
+              <Field label="Build reserve by" htmlFor="g-reserve-date">
+                <Input
+                  id="g-reserve-date"
+                  type="date"
+                  value={planning.emergencyReserveDate ?? ""}
+                  onChange={(e) =>
+                    setPlanning((p) => ({
+                      ...p,
+                      emergencyReserveDate: e.target.value || null,
+                    }))
+                  }
+                />
+              </Field>
+            </div>
+          )}
+          <BillsEditor rows={bills} onChange={setBills} />
         </>
       ) : type === "emergency_fund" ? (
         <div className="space-y-3">
@@ -654,37 +743,35 @@ export function GoalForm({
               </b>
             </p>
           ) : (
-          <Field
-            label="How much do you need?"
-            htmlFor="g-target"
-            hint={
-              type === "emergency_fund"
-                ? "Usually 6 months of your expenses."
-                : undefined
-            }
-          >
-            <MoneyInput
-              id="g-target"
-              value={target}
-              onChange={setTarget}
-              placeholder="e.g. 20,00,000"
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setCalc(true)}
-              className="mt-1.5 inline-flex items-center gap-1 text-sm font-medium text-primary"
+            <Field
+              label="How much do you need?"
+              htmlFor="g-target"
+              hint={
+                type === "emergency_fund"
+                  ? "Usually 6 months of your expenses."
+                  : undefined
+              }
             >
-              <Calculator className="size-4" aria-hidden /> Not sure? Work it out
-            </button>
-          </Field>
+              <MoneyInput
+                id="g-target"
+                value={target}
+                onChange={setTarget}
+                placeholder="e.g. 20,00,000"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setCalc(true)}
+                className="mt-1.5 inline-flex items-center gap-1 text-sm font-medium text-primary"
+              >
+                <Calculator className="size-4" aria-hidden /> Not sure? Work it
+                out
+              </button>
+            </Field>
           )}
         </div>
       ) : (
-        <Field
-          label="How much do you need?"
-          htmlFor="g-target"
-        >
+        <Field label="How much do you need?" htmlFor="g-target">
           <MoneyInput
             id="g-target"
             value={target}
@@ -727,33 +814,42 @@ export function GoalForm({
         </div>
       )}
 
-      {!isLoan && !isBills && !noDate && !(type === "emergency_fund" && planning.emergencyTargetMonths) && (
-        <div className="space-y-2">
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={inflate}
-              onChange={(e) => {setInflate(e.target.checked);setPlanning(p=>({...p,targetType:e.target.checked?"today":"future"}));}}
-            />
-            Prices will rise: grow the target with inflation
-          </label>
-          {inflate && (
-            <div className="flex items-center gap-2 pl-6 text-sm">
-              <Input
-                aria-label="Inflation, % a year"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                max={20}
-                step={0.5}
-                value={inflation}
-                onChange={(e) => setInflation(e.target.value)}
-                className="w-20"
+      {!isLoan &&
+        !isBills &&
+        !noDate &&
+        !(type === "emergency_fund" && planning.emergencyTargetMonths) && (
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={inflate}
+                onChange={(e) => {
+                  setInflate(e.target.checked);
+                  setPlanning((p) => ({
+                    ...p,
+                    targetType: e.target.checked ? "today" : "future",
+                  }));
+                }}
               />
-              % a year
-            </div>
-          )}
-        </div>
-      )}
+              Prices will rise: grow the target with inflation
+            </label>
+            {inflate && (
+              <div className="flex items-center gap-2 pl-6 text-sm">
+                <Input
+                  aria-label="Inflation, % a year"
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  max={20}
+                  step={0.5}
+                  value={inflation}
+                  onChange={(e) => setInflation(e.target.value)}
+                  className="w-20"
+                />
+                % a year
+              </div>
+            )}
+          </div>
+        )}
 
       {error && (
         <p
@@ -779,7 +875,10 @@ export function GoalForm({
               setDate(r.targetDate);
             } else setNoDate(true);
             setInflate(r.inflationPct > 0);
-            setPlanning(p=>({...p,targetType:r.inflationPct>0?"today":"future"}));
+            setPlanning((p) => ({
+              ...p,
+              targetType: r.inflationPct > 0 ? "today" : "future",
+            }));
             if (r.inflationPct > 0) setInflation(String(r.inflationPct));
             setCalc(false);
           }}

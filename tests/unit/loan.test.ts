@@ -154,3 +154,24 @@ describe("EMI dates", () => {
     expect(s.endDate).toBe("2035-12-05");
   });
 });
+
+describe("a loan with no EMI", () => {
+  it("keeps the balance as typed, with no EMI dates", () => {
+    const s = loanState(
+      {
+        outstanding: 50_000,
+        emi: null,
+        ratePct: 0,
+        monthsLeft: null,
+        asOf: "2026-10-01",
+        emiDay: 1,
+      },
+      "2026-12-10",
+    );
+    expect(s.balance).toBe(50_000);
+    expect(s.emi).toBe(0);
+    expect(s.emisPaid).toBe(0);
+    expect(s.nextEmi).toBeNull();
+    expect(s.endDate).toBeNull();
+  });
+});

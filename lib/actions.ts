@@ -87,6 +87,8 @@ const goalSchema = z
         firstEmi: isoDate.nullable().optional(),
         foreclosurePct: z.number().min(0).max(20).nullable().optional(),
         foreclosureGst: z.boolean().optional(),
+        /** Paid back without EMIs: a credit line, money you owe someone. */
+        noEmi: z.boolean().optional(),
       })
       .nullable(),
     bills: z
@@ -110,7 +112,7 @@ const goalSchema = z
           path: ["loan"],
           message: "add the loan details",
         });
-      else if (!v.loan.emi && !v.loan.monthsLeft)
+      else if (!v.loan.noEmi && !v.loan.emi && !v.loan.monthsLeft)
         ctx.addIssue({
           code: "custom",
           path: ["EMI"],
@@ -133,7 +135,18 @@ export async function saveGoal(
   try {
     const v = goalSchema.parse(input);
     const { supabase, userId } = await session();
-    const loan = v.type === "loan_payoff" ? v.loan : null;
+    const typed = v.type === "loan_payoff" ? v.loan : null;
+    // No EMI: just what's owed, kept as typed (no interest, dates or tenure).
+    const loan = typed?.noEmi
+      ? {
+          ...typed,
+          emi: null,
+          monthsLeft: null,
+          ratePct: 0,
+          firstEmi: null,
+          foreclosurePct: null,
+        }
+      : typed;
     const row = {
       name: v.name,
       ...(v.planningSettings ? { planning_settings: v.planningSettings } : {}),
@@ -155,9 +168,11 @@ export async function saveGoal(
       // From the start: the balance is the original amount just before the
       // first EMI. Otherwise it's what's owed after the latest EMI.
       loan_as_of: loan
-        ? loan.firstEmi
-          ? addMonths(loan.firstEmi, -1)
-          : lastEmiOnOrBefore(todayIST(), loan.emiDay)
+        ? loan.noEmi
+          ? todayIST()
+          : loan.firstEmi
+            ? addMonths(loan.firstEmi, -1)
+            : lastEmiOnOrBefore(todayIST(), loan.emiDay)
         : null,
       loan_emi_day: loan?.emiDay ?? null,
       loan_first_emi: loan?.firstEmi ?? null,

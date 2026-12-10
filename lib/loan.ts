@@ -109,7 +109,10 @@ export function loanState(input: LoanInput, todayISO: string): LoanState {
       ? emiFor(input.outstanding, input.ratePct, input.monthsLeft)
       : 0);
   const emiDay = input.emiDay ?? parseISODate(input.asOf).d;
-  const paid = input.confirmed ? 0 : emisBetween(input.asOf, todayISO, emiDay);
+  // No EMI (a credit line, money you owe someone): the balance stays as you
+  // typed it until you update it, and there are no EMI dates.
+  const paid =
+    input.confirmed || emi <= 0 ? 0 : emisBetween(input.asOf, todayISO, emiDay);
   const balance = Math.round(
     balanceAfter(input.outstanding, input.ratePct, emi, paid),
   );
@@ -117,7 +120,7 @@ export function loanState(input: LoanInput, todayISO: string): LoanState {
   const interestThisMonth = Math.round(balance * monthly(input.ratePct));
   // An EMI already marked paid ahead of time moves `asOf` past today.
   const from = input.asOf > todayISO ? input.asOf : todayISO;
-  const nextEmi = balance > 0 ? nextEmiAfter(from, emiDay) : null;
+  const nextEmi = balance > 0 && emi > 0 ? nextEmiAfter(from, emiDay) : null;
   return {
     balance,
     emi,

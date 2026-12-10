@@ -66,6 +66,17 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## Loans with no EMI, 10 Dec 2026
+
+Per the owner: a credit line, an overdraft or money you owe someone. The loan goal form starts
+with "How you pay it back": With an EMI (as before) or No EMI, which asks only "What you owe now".
+`saveGoal` takes `loan.noEmi` and stores emi, months left, rate, first EMI and foreclosure as
+empty, dated today. `loanState` keeps a no-EMI balance as typed (no EMIs paid, no interest added)
+with no next EMI or end date, so it never shows in Budget EMIs, Debit or reminders, but counts as
+debt in net worth and on Goals ("₹X left to repay"). Update it with Update loan balance. Owe lists
+say "No EMI" instead of "₹0 a month". No migration (EMI columns were already optional). Unit test
+in `loan.test.ts`; e2e adds one and checks Budget has no EMI for it.
+
 ## Milestones from what the bank says, 9 Dec 2026
 
 The owner got SBI's own milestone figures from its chat (₹3,95,693 spent this card year, fee
