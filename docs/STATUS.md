@@ -66,7 +66,8 @@ Safety and tidy-up
   one-payment-per-due-date rule now applies to EMIs only (partial unique index), so two payments on
   one day are fine. `undoEmiPaid` only looks at EMI payments. Actions `logRepayment` and
   `removeRepayment` in `lib/loans-actions.ts`; `loadRepayments` in `lib/data.ts`.
-- Migration `20261210110000_loan_repayments.sql`. e2e logs, checks the balance and the over-pay
+- Migration `20261210110000_loan_repayments.sql`, applied to the hosted database 10 Dec 2026
+  (the 3 existing EMI payments became `kind = emi`). e2e logs, checks the balance and the over-pay
   message, then removes it.
 
 ## Net worth: up or down since last month, 10 Dec 2026
