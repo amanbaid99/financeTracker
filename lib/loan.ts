@@ -175,3 +175,55 @@ export function interestSavedIfClosedAt(state: LoanState, k: number): number {
   );
   return Math.max(0, Math.round(remainingPaid - rest));
 }
+
+export interface Prepayment {
+  /** The prepayment clears the loan outright. */
+  clears: boolean;
+  /** Interest you no longer pay, keeping the same EMI. */
+  interestSaved: number;
+  /** EMIs fewer than now. */
+  monthsSooner: number;
+  /** When the last EMI is due after prepaying; null if it clears the loan. */
+  endDate: string | null;
+}
+
+/**
+ * Paying `amount` off the loan today and keeping the EMI as it is (so the
+ * loan ends sooner): interest saved and how many EMIs fewer. Null when the
+ * loan has no EMI plan to compare against.
+ */
+export function prepayment(
+  state: LoanState,
+  amount: number,
+): Prepayment | null {
+  if (
+    amount <= 0 ||
+    state.balance <= 0 ||
+    state.emi <= 0 ||
+    state.monthsLeft === null ||
+    state.interestLeft === null
+  )
+    return null;
+  if (amount >= state.balance)
+    return {
+      clears: true,
+      interestSaved: state.interestLeft,
+      monthsSooner: state.monthsLeft,
+      endDate: null,
+    };
+  const rest = state.balance - amount;
+  const months = monthsToClose(rest, state.ratePct, state.emi) ?? 0;
+  const interestLeft = Math.max(
+    0,
+    Math.round(
+      lastPaymentsTotal(rest, state.ratePct, state.emi, months) - rest,
+    ),
+  );
+  return {
+    clears: false,
+    interestSaved: Math.max(0, state.interestLeft - interestLeft),
+    monthsSooner: Math.max(0, state.monthsLeft - months),
+    endDate:
+      state.nextEmi && months > 0 ? addMonths(state.nextEmi, months - 1) : null,
+  };
+}

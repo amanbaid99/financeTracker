@@ -74,7 +74,7 @@ export function OweList({ loans, today }: { loans: Loan[]; today: string }) {
               );
               return (
                 <li key={v.loan.id} className="py-2">
-                  <LoanManagement loan={v.loan}>{content}</LoanManagement>
+                  <LoanManagement loan={v.loan} today={today}>{content}</LoanManagement>
                 </li>
               );
             })}

@@ -633,6 +633,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("region", { name: "What you owe" }),
   ).toBeVisible();
+  // A loan's sheet works out what a prepayment saves, without saving it.
+  await page.getByRole("button", { name: "Manage Close my loan" }).click();
+  const prepay = page.getByRole("region", { name: "Prepayment check" });
+  await prepay.getByLabel("If you prepay").fill("200000");
+  await expect(prepay).toContainText("Interest saved");
+  await expect(prepay).toContainText(/Ends sooner by\s*34 EMIs/);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "What you own" }),
   ).toBeVisible();
