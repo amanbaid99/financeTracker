@@ -68,8 +68,6 @@ export interface Card {
   emiPurchases?: EmiPurchase[];
   /** Spends from alert emails added on top of what you typed, newest first. */
   emailSpends?: EmailSpend[];
-  /** IST days of every email spend in the last 120 days, to spot quiet alerts. */
-  emailSpendDays?: string[];
   /** Last 4 digits, to match alert emails to this card. */
   last4?: string | null;
   /** An add-on card's last 4 digits: its alert spends count on this card. */

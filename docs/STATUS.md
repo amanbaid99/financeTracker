@@ -66,6 +66,17 @@ Safety and tidy-up
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
 
+## This month counts only bank and what's due, 10 Dec 2026
+
+- Status "This month" is now money in the bank minus what's due now (card bills, EMIs, Debit
+  lines). Money owed to you (Friend and other Credit lines) no longer adds to it; it still shows
+  in Credit and counts in Overall. `moneyStatus().status` is `bank - toPay`. Unit and e2e tests
+  updated.
+- Removed the "no spends from a card's emails" warning (owner: only HSBC and SBI are used often,
+  the others rarely send alerts, and a missing spend can be fixed by hand). `quietCards`,
+  `quietWarning` and `emailSpendDays` are gone. The "script stopped" and "unknown card" lines stay.
+  No database changes.
+
 ## Loans with no EMI, 10 Dec 2026
 
 Per the owner: a credit line, an overdraft or money you owe someone. The loan goal form starts
@@ -234,7 +245,7 @@ keeps a right gap the width of the tick (`pr-12`), so it lines up under the amou
 - Android: draws its own launch screen from the manifest icon and `background_color` (now
   #f4f4f6 in `app/manifest.ts`).
 
-## Warning when card spends stop, 5 Dec 2026
+## Warning when card spends stop, 5 Dec 2026 (removed 10 Dec 2026)
 
 - Status shows the amber sync line (same place as "script stopped" and "unknown card", which come
   first) when a card had at least 3 email spends in the 30 days up to its last one, and that last

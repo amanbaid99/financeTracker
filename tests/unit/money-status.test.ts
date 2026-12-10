@@ -4,18 +4,56 @@ import type { Card } from "@/lib/cards";
 import type { Loan } from "@/lib/loans";
 
 const today = "2026-12-03";
-const card = (id: string, bills: Card["bills"], over: Partial<Card> = {}): Card => ({
-  id, label: `Card ${id}`, annualFee: null, yearStart: null, rewards: null,
-  benefits: [], bestFor: [], milestones: [], bills, ...over,
+const card = (
+  id: string,
+  bills: Card["bills"],
+  over: Partial<Card> = {},
+): Card => ({
+  id,
+  label: `Card ${id}`,
+  annualFee: null,
+  yearStart: null,
+  rewards: null,
+  benefits: [],
+  bestFor: [],
+  milestones: [],
+  bills,
+  ...over,
 });
-const bill = (id: string, amount: number, paid = false, dueDate: string | null = null) => ({
-  id, month: "2026-11-01", amount, dueDate, paid, note: null,
+const bill = (
+  id: string,
+  amount: number,
+  paid = false,
+  dueDate: string | null = null,
+) => ({
+  id,
+  month: "2026-11-01",
+  amount,
+  dueDate,
+  paid,
+  note: null,
 });
 const loan = (over: Partial<Loan> = {}): Loan => ({
-  id: "l1", name: "Personal loan", type: "personal", cardId: null, principal: 300000,
-  takenOn: "2025-08-01", ratePct: 12, emi: 15015, monthsLeft: null, totalEmis: 36,
-  emiDay: 5, billDay: null, firstEmi: null, outstanding: 200000, asOf: "2026-11-05",
-  foreclosurePct: null, foreclosureGst: true, payments: [], goal: null, ...over,
+  id: "l1",
+  name: "Personal loan",
+  type: "personal",
+  cardId: null,
+  principal: 300000,
+  takenOn: "2025-08-01",
+  ratePct: 12,
+  emi: 15015,
+  monthsLeft: null,
+  totalEmis: 36,
+  emiDay: 5,
+  billDay: null,
+  firstEmi: null,
+  outstanding: 200000,
+  asOf: "2026-11-05",
+  foreclosurePct: null,
+  foreclosureGst: true,
+  payments: [],
+  goal: null,
+  ...over,
 });
 
 describe("bill due date", () => {
@@ -35,7 +73,10 @@ describe("money status", () => {
   it("matches the sheet: unpaid bills and this month's EMI against the bank", () => {
     const s = moneyStatus({
       cards: [
-        card("a", [bill("a1", 68186), bill("a0", 50000, true)], { statementDay: 20, dueDay: 8 }),
+        card("a", [bill("a1", 68186), bill("a0", 50000, true)], {
+          statementDay: 20,
+          dueDay: 8,
+        }),
         card("b", [bill("b1", 48642, false, "2026-12-20")]),
       ],
       loans: [loan()],
@@ -52,16 +93,28 @@ describe("money status", () => {
   });
 
   it("drops a paid EMI until next month and leaves out loans on a card", () => {
-    const paid = loan({ payments: [{ dueDate: "2026-12-05", amount: 15015, paidOn: "2026-12-02" }] });
+    const paid = loan({
+      payments: [
+        { dueDate: "2026-12-05", amount: 15015, paidOn: "2026-12-02" },
+      ],
+    });
     const onCard = loan({ id: "l2", cardId: "a" });
-    const s = moneyStatus({ cards: [], loans: [paid, onCard], bank: null, today });
+    const s = moneyStatus({
+      cards: [],
+      loans: [paid, onCard],
+      bank: null,
+      today,
+    });
     expect(s.payables).toEqual([]);
     expect(s.status).toBe(0);
   });
 
   it("puts bills without a due date last and counts a missing bank as zero", () => {
     const s = moneyStatus({
-      cards: [card("a", [bill("a1", 1000)]), card("b", [bill("b1", 2000, false, "2026-12-10")])],
+      cards: [
+        card("a", [bill("a1", 1000)]),
+        card("b", [bill("b1", 2000, false, "2026-12-10")]),
+      ],
       loans: [],
       bank: null,
       today,
@@ -76,16 +129,37 @@ describe("money status", () => {
       loans: [],
       bank: 72810,
       items: [
-        { id: "f", kind: "owed_to_me", label: "Friend", amount: 5000, due: null },
-        { id: "r", kind: "owed_to_me", label: "Refund", amount: 2000, due: "2026-12-10" },
-        { id: "p", kind: "to_pay", label: "Rent share", amount: 15000, due: "2026-12-05" },
+        {
+          id: "f",
+          kind: "owed_to_me",
+          label: "Friend",
+          amount: 5000,
+          due: null,
+        },
+        {
+          id: "r",
+          kind: "owed_to_me",
+          label: "Refund",
+          amount: 2000,
+          due: "2026-12-10",
+        },
+        {
+          id: "p",
+          kind: "to_pay",
+          label: "Rent share",
+          amount: 15000,
+          due: "2026-12-05",
+        },
       ],
       today,
     });
     expect(s.owed.map((i) => i.id)).toEqual(["r", "f"]);
     expect(s.credit).toBe(79810);
-    expect(s.payables.map((p) => [p.kind, p.name, p.detail])).toEqual([["item", "Rent share", "To pay"]]);
-    expect(s.status).toBe(79810 - 15000);
+    expect(s.payables.map((p) => [p.kind, p.name, p.detail])).toEqual([
+      ["item", "Rent share", "To pay"],
+    ]);
+    // This month is bank minus what's due: money owed to you isn't counted.
+    expect(s.status).toBe(72810 - 15000);
   });
 });
 
@@ -115,22 +189,43 @@ describe("card bills and outstanding", () => {
   it("totals unpaid bills for the big number, and uses outstanding for After all card dues", () => {
     const s = moneyStatus({
       cards: [
-        card("a", { bills: [bill("b1", "2026-11-01", 40000)], outstanding: 55000, outstandingOn: "2026-12-03" }),
-        card("b", { bills: [bill("b2", "2026-11-01", 10000), bill("b3", "2026-10-01", 5000, true)] }),
+        card("a", {
+          bills: [bill("b1", "2026-11-01", 40000)],
+          outstanding: 55000,
+          outstandingOn: "2026-12-03",
+        }),
+        card("b", {
+          bills: [
+            bill("b2", "2026-11-01", 10000),
+            bill("b3", "2026-10-01", 5000, true),
+          ],
+        }),
       ],
       loans: [],
       bank: 100000,
-      items: [{ id: "i", kind: "to_pay", label: "Rent", amount: 2000, due: null }],
+      items: [
+        { id: "i", kind: "to_pay", label: "Rent", amount: 2000, due: null },
+      ],
       today: "2026-12-03",
     });
-    expect(s.bills).toEqual({ total: 50000, count: 2, nextDue: "2026-12-08", late: false });
+    expect(s.bills).toEqual({
+      total: 50000,
+      count: 2,
+      nextDue: "2026-12-08",
+      late: false,
+    });
     expect(s.byCard.a).toEqual({ unpaid: 40000, nextDue: "2026-12-08" });
     expect(s.status).toBe(100000 - 52000);
     // Card a counts its outstanding (55000), card b its unpaid bill.
     expect(s.afterAll).toBe(100000 - 55000 - 10000 - 2000);
   });
   it("leaves After all card dues out until an outstanding is typed", () => {
-    const s = moneyStatus({ cards: [card("a", {})], loans: [], bank: 1000, today: "2026-12-03" });
+    const s = moneyStatus({
+      cards: [card("a", {})],
+      loans: [],
+      bank: 1000,
+      today: "2026-12-03",
+    });
     expect(s.afterAll).toBeNull();
     expect(s.bills.total).toBe(0);
   });

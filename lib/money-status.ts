@@ -37,7 +37,8 @@ export interface MoneyStatus {
   owed: MoneyItem[];
   /** Bank plus what you're owed. */
   credit: number;
-  /** Credit minus what's to pay: negative means short. */
+  /** In the bank minus what's due now: negative means short. Money owed
+   * to you isn't counted here; it is in Overall. */
   status: number;
   /** Unpaid card bills: the big number on Status. */
   bills: {
@@ -195,7 +196,7 @@ export function moneyStatus({
     bank: inBank,
     owed,
     credit,
-    status: credit - toPay,
+    status: inBank - toPay,
     bills: {
       total: billRows.reduce((s, p) => s + p.amount, 0),
       count: billRows.length,

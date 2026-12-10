@@ -224,7 +224,8 @@ export function MoneyBoard({
             to pay beside what you have (the two halves of the summary), then
             the cards behind the bills. */}
         <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
-          {/* This month (what's left after what's due now) and overall (after
+          {/* This month (bank minus what's due now; money owed to you isn't
+              counted) and overall (credit after
               everything outstanding), then those two totals once. Words say
               left or short; green or red follows. */}
           <section

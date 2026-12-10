@@ -3,12 +3,16 @@ import { readAllowances } from "@/lib/card-lounges";
 import { budgetEssentials } from "./budget-sip-amount";
 import { readCardBenefits } from "./card-benefits";
 import { liveOutstanding, type EmailSpend } from "./card-alerts";
-import { syncHealth, type SyncHealth, type SyncKeyRow } from "./card-sync-health";
+import {
+  syncHealth,
+  type SyncHealth,
+  type SyncKeyRow,
+} from "./card-sync-health";
 import { budgetSheetSchema } from "./budget-sheet";
 import { loadHybridContext } from "./hybrid-data";
 import { readGoalPlanning, readHoldingPlanning } from "./hybrid-settings";
 import { goalShort } from "./goal-split";
-import {savedBudgetInputs} from "./planner-budget";
+import { savedBudgetInputs } from "./planner-budget";
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -226,9 +230,14 @@ function check<T>(res: {
 }
 
 export async function readGoals(): Promise<GoalsData> {
-  const [snap, loans,hybridContext, rawBudget] = await Promise.all([loadSnapshot(), loadLoans(),loadHybridContext(),loadSavedSheet().catch(()=>null)]);
-  const savedBudget=budgetSheetSchema.safeParse(rawBudget).data;
-  const monthlyFixedCosts=budgetEssentials(savedBudget??null);
+  const [snap, loans, hybridContext, rawBudget] = await Promise.all([
+    loadSnapshot(),
+    loadLoans(),
+    loadHybridContext(),
+    loadSavedSheet().catch(() => null),
+  ]);
+  const savedBudget = budgetSheetSchema.safeParse(rawBudget).data;
+  const monthlyFixedCosts = budgetEssentials(savedBudget ?? null);
   const goals = { data: snap.goals, error: null };
   const holdings = { data: snap.holdings, error: null };
   const allocations = { data: snap.allocations, error: null };
@@ -258,62 +267,66 @@ export async function readGoals(): Promise<GoalsData> {
   // Old hand-made links (goal_allocations) are no longer used: which money
   // covers which goal is worked out automatically (lib/auto-allocate.ts).
   void allocations;
-  const inputs: GoalInput[] = check(goals).map((g): GoalInput => ({
-    id: g.id,
-    name: g.name,
-    type: g.type,
-    target: g.target_today,
-    targetDate: g.target_date,
-    inflationPct: g.inflation_rate === null ? null : Number(g.inflation_rate),
-    loanId: g.loan_id,
-    niceToHave: (g.priority ?? 3) >= 4,
-    planRank: g.plan_rank ?? null,
-    priorityLevel:
-      (g.priority ?? 3) <= 2
-        ? "high"
-        : (g.priority ?? 3) >= 4
-          ? "low"
-          : "medium",
-    completed:
-      hybridContext.goalSettings.find((d) => d.id === g.id)?.status ===
-      "completed",
-    ...readGoalPlanning(
-      hybridContext.goalSettings.find((d) => d.id === g.id)?.planning_settings,
-    ),
-    // A linked loan is the source of truth; older goals kept their own copy.
-    loan:
-      g.type === "loan_payoff" && g.loan_id && loanById.has(g.loan_id)
-        ? loanInput(loanById.get(g.loan_id)!)
-        : g.type === "loan_payoff" && g.loan_outstanding !== null
-          ? {
-              outstanding: g.loan_outstanding,
-              emi: g.loan_emi,
-              ratePct: Number(g.loan_rate ?? 0),
-              monthsLeft: g.loan_months_left,
-              asOf: g.loan_as_of ?? g.created_at.slice(0, 10),
-              foreclosurePct:
-                g.loan_foreclosure_pct === null
-                  ? null
-                  : Number(g.loan_foreclosure_pct),
-              foreclosureGst: g.loan_foreclosure_gst,
-              emiDay: g.loan_emi_day,
-              firstEmi: g.loan_first_emi,
-            }
+  const inputs: GoalInput[] = check(goals).map(
+    (g): GoalInput => ({
+      id: g.id,
+      name: g.name,
+      type: g.type,
+      target: g.target_today,
+      targetDate: g.target_date,
+      inflationPct: g.inflation_rate === null ? null : Number(g.inflation_rate),
+      loanId: g.loan_id,
+      niceToHave: (g.priority ?? 3) >= 4,
+      planRank: g.plan_rank ?? null,
+      priorityLevel:
+        (g.priority ?? 3) <= 2
+          ? "high"
+          : (g.priority ?? 3) >= 4
+            ? "low"
+            : "medium",
+      completed:
+        hybridContext.goalSettings.find((d) => d.id === g.id)?.status ===
+        "completed",
+      ...readGoalPlanning(
+        hybridContext.goalSettings.find((d) => d.id === g.id)
+          ?.planning_settings,
+      ),
+      // A linked loan is the source of truth; older goals kept their own copy.
+      loan:
+        g.type === "loan_payoff" && g.loan_id && loanById.has(g.loan_id)
+          ? loanInput(loanById.get(g.loan_id)!)
+          : g.type === "loan_payoff" && g.loan_outstanding !== null
+            ? {
+                outstanding: g.loan_outstanding,
+                emi: g.loan_emi,
+                ratePct: Number(g.loan_rate ?? 0),
+                monthsLeft: g.loan_months_left,
+                asOf: g.loan_as_of ?? g.created_at.slice(0, 10),
+                foreclosurePct:
+                  g.loan_foreclosure_pct === null
+                    ? null
+                    : Number(g.loan_foreclosure_pct),
+                foreclosureGst: g.loan_foreclosure_gst,
+                emiDay: g.loan_emi_day,
+                firstEmi: g.loan_first_emi,
+              }
+            : null,
+      bills:
+        g.type === "bills_fund"
+          ? billRows
+              .filter((b) => b.goal_id === g.id)
+              .map((b) => ({
+                id: b.id,
+                name: b.name,
+                amount: b.amount,
+                everyMonths: b.every_months,
+                nextDue: b.next_due,
+              }))
           : null,
-    bills:
-      g.type === "bills_fund"
-        ? billRows
-            .filter((b) => b.goal_id === g.id)
-            .map((b) => ({
-              id: b.id,
-              name: b.name,
-              amount: b.amount,
-              everyMonths: b.every_months,
-              nextDue: b.next_due,
-            }))
-        : null,
-  }));
-  for(let index=0;index<inputs.length;index++)inputs[index]=withEmergencyTarget(inputs[index],monthlyFixedCosts);
+    }),
+  );
+  for (let index = 0; index < inputs.length; index++)
+    inputs[index] = withEmergencyTarget(inputs[index], monthlyFixedCosts);
   const bare = inputs.map((g) => trackGoal(g, investments, [], today));
   // Links you saved (goal_allocations) are yours; every other goal is
   // filled from what's left (lib/goal-map.ts).
@@ -328,12 +341,18 @@ export async function readGoals(): Promise<GoalsData> {
   const links = map.links;
   // Monthly SIPs you set on Budget, per goal.
   const sheetSips = await loadSavedSheet()
-    .then(raw => {const sheet=budgetSheetSchema.safeParse(raw).data;return {included:sheet?.sipsIncluded!==false,rows:includedSipRows(sheet)};})
-    .catch(() => ({included:true,rows:[]}));
-  const plannedSips=sipsByGoal(sheetSips.rows);
+    .then((raw) => {
+      const sheet = budgetSheetSchema.safeParse(raw).data;
+      return {
+        included: sheet?.sipsIncluded !== false,
+        rows: includedSipRows(sheet),
+      };
+    })
+    .catch(() => ({ included: true, rows: [] }));
+  const plannedSips = sipsByGoal(sheetSips.rows);
   const hasSipPlan = plannedSips.size > 0;
   const tracked = inputs.map((g) => {
-    const trackedGoal=trackGoal(g, investments, links, today);
+    const trackedGoal = trackGoal(g, investments, links, today);
     return {
       ...trackedGoal,
       plannedMonthly: hasSipPlan ? (plannedSips.get(g.id) ?? 0) : undefined,
@@ -342,7 +361,10 @@ export async function readGoals(): Promise<GoalsData> {
       cover: {
         taken: trackedGoal.current,
         short: goalShort(trackedGoal),
-        why: map.linkedBy[g.id] === "you" ? "Linked by you." : "Picked automatically.",
+        why:
+          map.linkedBy[g.id] === "you"
+            ? "Linked by you."
+            : "Picked automatically.",
       },
     };
   });
@@ -371,54 +393,144 @@ export const loadGoals = cache(readGoals);
 /** The user's credit cards with their milestones. */
 export const loadCards = cache(
   async (): Promise<{ cards: Card[]; today: string }> => {
-    const [snap, {supabase, user}, loans] = await Promise.all([loadSnapshot(), requireUser(), loadLoans()]);
+    const [snap, { supabase, user }, loans] = await Promise.all([
+      loadSnapshot(),
+      requireUser(),
+      loadLoans(),
+    ]);
     const [features, visits, txns] = await Promise.all([
-      supabase.from("credit_cards").select("id,feature_details,due_day,color,outstanding,outstanding_on,outstanding_at,last4,addon_last4,lounge_allowances,sort_order,bank_spent,bank_spent_on").eq("user_id",user.id)
+      supabase
+        .from("credit_cards")
+        .select(
+          "id,feature_details,due_day,color,outstanding,outstanding_on,outstanding_at,last4,addon_last4,lounge_allowances,sort_order,bank_spent,bank_spent_on",
+        )
+        .eq("user_id", user.id)
         // Before the card migrations reach the hosted database.
-        .then(async (r) => r.error?.code === "42703"
-          ? await supabase.from("credit_cards").select("id,feature_details,due_day,color,outstanding,outstanding_on,lounges_per_quarter").eq("user_id",user.id)
-          : r)
-        .then(async (r) => r.error?.code === "42703"
-          ? await supabase.from("credit_cards").select("id,feature_details,due_day").eq("user_id",user.id)
-          : r),
-      supabase.from("card_lounge_visits").select("id,card_id,rule_id,visited_on,visits").eq("user_id",user.id).order("visited_on",{ascending:false}),
+        .then(async (r) =>
+          r.error?.code === "42703"
+            ? await supabase
+                .from("credit_cards")
+                .select(
+                  "id,feature_details,due_day,color,outstanding,outstanding_on,lounges_per_quarter",
+                )
+                .eq("user_id", user.id)
+            : r,
+        )
+        .then(async (r) =>
+          r.error?.code === "42703"
+            ? await supabase
+                .from("credit_cards")
+                .select("id,feature_details,due_day")
+                .eq("user_id", user.id)
+            : r,
+        ),
+      supabase
+        .from("card_lounge_visits")
+        .select("id,card_id,rule_id,visited_on,visits")
+        .eq("user_id", user.id)
+        .order("visited_on", { ascending: false }),
       // Spends from alert emails in the last 120 days (none until the table exists).
-      supabase.from("card_transactions").select("id,card_id,amount,kind,merchant,happened_at").eq("user_id",user.id)
-        .gte("happened_at", new Date(Date.now() - 120 * 86_400_000).toISOString())
+      supabase
+        .from("card_transactions")
+        .select("id,card_id,amount,kind,merchant,happened_at")
+        .eq("user_id", user.id)
+        .gte(
+          "happened_at",
+          new Date(Date.now() - 120 * 86_400_000).toISOString(),
+        )
         .then((r) => (r.error ? [] : r.data)),
     ]);
     const spendsByCard = new Map<string, EmailSpend[]>();
     for (const t of txns) {
       const list = spendsByCard.get(t.card_id) ?? [];
-      list.push({ id: t.id, amount: t.amount, kind: t.kind === "credit" ? "credit" : "spend", merchant: t.merchant, at: t.happened_at });
+      list.push({
+        id: t.id,
+        amount: t.amount,
+        kind: t.kind === "credit" ? "credit" : "spend",
+        merchant: t.merchant,
+        at: t.happened_at,
+      });
       spendsByCard.set(t.card_id, list);
     }
     const featureRows = check(features);
-    const details = new Map(featureRows.map(c=>[c.id, readCardBenefits(c.feature_details)]));
-    const dueDays = new Map(featureRows.map(c=>[c.id, c.due_day]));
-    const extra = new Map(featureRows.map((c): [string, Partial<Card>] => {
-      const r = c as typeof c & { color?: string|null; outstanding?: number; outstanding_on?: string|null; outstanding_at?: string|null; last4?: string|null; addon_last4?: string|null; lounge_allowances?: unknown; sort_order?: number|null; bank_spent?: number|null; bank_spent_on?: string|null };
-      const base = { color: r.color ?? null, last4: r.last4 ?? null, addonLast4: r.addon_last4 ?? null, sortOrder: r.sort_order ?? null,
-        bankSpent: r.bank_spent != null && r.bank_spent_on ? { amount: r.bank_spent, on: r.bank_spent_on } : null,
-        alertSpends: (spendsByCard.get(c.id) ?? []).filter((t) => t.kind === "spend").map((t) => ({ day: todayIST(new Date(t.at)), amount: t.amount })),
-        loungeAllowances: readAllowances(r.lounge_allowances),
-        emailSpendDays: (spendsByCard.get(c.id) ?? []).filter((t) => t.kind === "spend").map((t) => todayIST(new Date(t.at))) };
-      if (!r.outstanding_on) return [c.id, { ...base, outstanding: null, outstandingOn: null, outstandingAt: null, typedOutstanding: null, emailSpends: [] }];
-      const typed = r.outstanding ?? 0;
-      const live = liveOutstanding(typed, r.outstanding_at ?? null, spendsByCard.get(c.id) ?? []);
-      // The total is current as of the newest spend counted, so unbilled stays fresh.
-      const newest = live.since[0] ? todayIST(new Date(live.since[0].at)) : null;
-      return [c.id, {
-        ...base,
-        outstanding: live.amount,
-        outstandingOn: newest && newest > r.outstanding_on ? newest : r.outstanding_on,
-        // Amounts typed before email spends have a stand-in time (midnight the next day): not shown.
-        outstandingAt: live.since[0]?.at
-          ?? (r.outstanding_at && todayIST(new Date(r.outstanding_at)) === r.outstanding_on ? r.outstanding_at : null),
-        typedOutstanding: { amount: typed, on: r.outstanding_on, at: r.outstanding_at ?? null },
-        emailSpends: live.since,
-      }];
-    }));
+    const details = new Map(
+      featureRows.map((c) => [c.id, readCardBenefits(c.feature_details)]),
+    );
+    const dueDays = new Map(featureRows.map((c) => [c.id, c.due_day]));
+    const extra = new Map(
+      featureRows.map((c): [string, Partial<Card>] => {
+        const r = c as typeof c & {
+          color?: string | null;
+          outstanding?: number;
+          outstanding_on?: string | null;
+          outstanding_at?: string | null;
+          last4?: string | null;
+          addon_last4?: string | null;
+          lounge_allowances?: unknown;
+          sort_order?: number | null;
+          bank_spent?: number | null;
+          bank_spent_on?: string | null;
+        };
+        const base = {
+          color: r.color ?? null,
+          last4: r.last4 ?? null,
+          addonLast4: r.addon_last4 ?? null,
+          sortOrder: r.sort_order ?? null,
+          bankSpent:
+            r.bank_spent != null && r.bank_spent_on
+              ? { amount: r.bank_spent, on: r.bank_spent_on }
+              : null,
+          alertSpends: (spendsByCard.get(c.id) ?? [])
+            .filter((t) => t.kind === "spend")
+            .map((t) => ({ day: todayIST(new Date(t.at)), amount: t.amount })),
+          loungeAllowances: readAllowances(r.lounge_allowances),
+        };
+        if (!r.outstanding_on)
+          return [
+            c.id,
+            {
+              ...base,
+              outstanding: null,
+              outstandingOn: null,
+              outstandingAt: null,
+              typedOutstanding: null,
+              emailSpends: [],
+            },
+          ];
+        const typed = r.outstanding ?? 0;
+        const live = liveOutstanding(
+          typed,
+          r.outstanding_at ?? null,
+          spendsByCard.get(c.id) ?? [],
+        );
+        // The total is current as of the newest spend counted, so unbilled stays fresh.
+        const newest = live.since[0]
+          ? todayIST(new Date(live.since[0].at))
+          : null;
+        return [
+          c.id,
+          {
+            ...base,
+            outstanding: live.amount,
+            outstandingOn:
+              newest && newest > r.outstanding_on ? newest : r.outstanding_on,
+            // Amounts typed before email spends have a stand-in time (midnight the next day): not shown.
+            outstandingAt:
+              live.since[0]?.at ??
+              (r.outstanding_at &&
+              todayIST(new Date(r.outstanding_at)) === r.outstanding_on
+                ? r.outstanding_at
+                : null),
+            typedOutstanding: {
+              amount: typed,
+              on: r.outstanding_on,
+              at: r.outstanding_at ?? null,
+            },
+            emailSpends: live.since,
+          },
+        ];
+      }),
+    );
     const logs = check(visits);
     const cards = { data: snap.cards, error: null };
     const milestones = { data: snap.card_milestones, error: null };
@@ -427,45 +539,60 @@ export const loadCards = cache(
     const bs = check(bills);
     const today = todayIST();
     const list: Card[] = check(cards).map((c) => ({
-        id: c.id,
-        label: c.label,
-        featureDetails: details.get(c.id) ?? null,
-        loungeVisits: logs.filter(v=>v.card_id===c.id).map(v=>({id:v.id,ruleId:v.rule_id,date:v.visited_on,visits:v.visits})),
-        annualFee: c.annual_fee,
-        statementDay: c.statement_day,
-        dueDay: dueDays.get(c.id) ?? null,
-        ...(extra.get(c.id) ?? {}),
-        emisAhead: emisAhead(loans, c.id, today),
-        emiPurchases: loans.flatMap((l) =>
-          l.cardId === c.id && l.principal && l.emi && l.firstEmi && l.totalEmis
-            ? [{ principal: l.principal, emi: l.emi, firstEmi: l.firstEmi, totalEmis: l.totalEmis }]
-            : []),
-        yearStart: c.year_start,
-        rewards: c.rewards,
-        benefits: c.benefits ?? [],
-        bestFor: c.best_for ?? [],
-        milestones: ms
-          .filter((m) => m.card_id === c.id)
-          .map((m) => ({
-            id: m.id,
-            name: m.name,
-            target: m.target,
-            period: m.period as Period,
-            deadline: m.deadline,
-            reward: m.reward,
-            createdAt: m.created_at,
-          })),
-        bills: bs
-          .filter((b) => b.card_id === c.id)
-          .map((b) => ({
-            id: b.id,
-            month: b.month,
-            amount: b.amount,
-            dueDate: b.due_date,
-            paid: b.paid,
-            note: b.note,
-          })),
-      }));
+      id: c.id,
+      label: c.label,
+      featureDetails: details.get(c.id) ?? null,
+      loungeVisits: logs
+        .filter((v) => v.card_id === c.id)
+        .map((v) => ({
+          id: v.id,
+          ruleId: v.rule_id,
+          date: v.visited_on,
+          visits: v.visits,
+        })),
+      annualFee: c.annual_fee,
+      statementDay: c.statement_day,
+      dueDay: dueDays.get(c.id) ?? null,
+      ...(extra.get(c.id) ?? {}),
+      emisAhead: emisAhead(loans, c.id, today),
+      emiPurchases: loans.flatMap((l) =>
+        l.cardId === c.id && l.principal && l.emi && l.firstEmi && l.totalEmis
+          ? [
+              {
+                principal: l.principal,
+                emi: l.emi,
+                firstEmi: l.firstEmi,
+                totalEmis: l.totalEmis,
+              },
+            ]
+          : [],
+      ),
+      yearStart: c.year_start,
+      rewards: c.rewards,
+      benefits: c.benefits ?? [],
+      bestFor: c.best_for ?? [],
+      milestones: ms
+        .filter((m) => m.card_id === c.id)
+        .map((m) => ({
+          id: m.id,
+          name: m.name,
+          target: m.target,
+          period: m.period as Period,
+          deadline: m.deadline,
+          reward: m.reward,
+          createdAt: m.created_at,
+        })),
+      bills: bs
+        .filter((b) => b.card_id === c.id)
+        .map((b) => ({
+          id: b.id,
+          month: b.month,
+          amount: b.amount,
+          dueDate: b.due_date,
+          paid: b.paid,
+          note: b.note,
+        })),
+    }));
     // Your order first (sort_order), then busiest first. Colours stay with the card: a card without a picked
     // colour keeps the one from its place in the order you added them.
     const use = new Map(
@@ -551,8 +678,11 @@ const loadSavedSheet = cache(async () => {
     .select("plan")
     .eq("user_id", user.id)
     .maybeSingle();
-  if(error)throw Error("Your saved budget could not be loaded. Reload before planning SIPs.");
-  return data?.plan??null;
+  if (error)
+    throw Error(
+      "Your saved budget could not be loaded. Reload before planning SIPs.",
+    );
+  return data?.plan ?? null;
 });
 
 export const loadBudget = cache(async () => {
@@ -584,14 +714,14 @@ export const loadBudget = cache(async () => {
   // One source of truth: once a budget sheet is saved, its income and
   // expenses are what Your plan and Covered till salary use. Loan rows count
   // once, with the budget's confirmed inclusions. Older records are a fallback only before setup.
-  const fromSheet = savedBudgetInputs(await loadSavedSheet(),loanEmis);
+  const fromSheet = savedBudgetInputs(await loadSavedSheet(), loanEmis);
   return {
     /** The income and cost records, for filling a new budget sheet. */
     recordCosts: costRows,
     recordIncome: incomeRows
       .filter((i) => i.active)
       .reduce((s, i) => s + i.amount, 0),
-    budgetConfigured:!!fromSheet,
+    budgetConfigured: !!fromSheet,
     incomes: fromSheet?.incomes ?? incomeRows,
     costs: fromSheet?.costs ?? costRows,
     loanEmis,
@@ -605,7 +735,6 @@ export const loadBudget = cache(async () => {
     }),
   };
 });
-
 
 /** Net worth history rows from about five weeks back, for the change chip. */
 export const loadNetWorthHistory = cache(async (today: string) => {
@@ -645,7 +774,6 @@ export const loadCurrentNetWorth = cache(async () => {
   };
 });
 
-
 /** The bank balance typed on the Cards page, and the day it was set. */
 export const loadBank = cache(
   async (): Promise<{ balance: number | null; on: string | null }> => {
@@ -659,7 +787,10 @@ export const loadBank = cache(
     // page with no balance rather than failing.
     if (error?.code === "42703") return { balance: null, on: null };
     if (error) throw new Error(error.message);
-    return { balance: data?.bank_balance ?? null, on: data?.bank_balance_on ?? null };
+    return {
+      balance: data?.bank_balance ?? null,
+      on: data?.bank_balance_on ?? null,
+    };
   },
 );
 
@@ -701,7 +832,9 @@ export const loadSyncHealth = cache(async (): Promise<SyncHealth | null> => {
       last_unmatched: k.last_unmatched ?? [],
       script_url: k.script_url ?? null,
     },
-    spend ? { card: spend.credit_cards?.label ?? "a card", at: spend.happened_at } : null,
+    spend
+      ? { card: spend.credit_cards?.label ?? "a card", at: spend.happened_at }
+      : null,
     new Date().toISOString(),
   );
 });

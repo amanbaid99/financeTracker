@@ -895,7 +895,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   // Anything you count as yours (a friend owes you, a fund balance) adds to
-  // Credit and is updated or removed by tapping it; something else to pay
+  // Credit (and Overall, not This month) and is updated or removed by tapping it; something else to pay
   // adds to Debit and the tick removes the line.
   const left = 72810 - (toPay - 100000);
   await page.getByRole("button", { name: "Add to credit" }).click();
@@ -906,14 +906,15 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     credit.getByRole("list", { name: "Other credit" }),
   ).toContainText("₹5,000");
   await expect(credit).toContainText("₹77,810");
-  await expect(statusCard).toContainText(leftOrShort(left + 5000));
+  // Money owed to you shows in Credit but not in This month.
+  await expect(statusCard).toContainText(leftOrShort(left));
   await page.getByRole("button", { name: "Add a line to Debit" }).click();
   await page.getByLabel("What for").fill("Rent share");
   await page.getByLabel("Amount").fill("2000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   const rent = debit.getByRole("listitem").filter({ hasText: "Rent share" });
   await expect(rent).toContainText("₹2,000");
-  await expect(statusCard).toContainText(leftOrShort(left + 3000));
+  await expect(statusCard).toContainText(leftOrShort(left - 2000));
   await rent.getByRole("button", { name: "Mark Rent share paid" }).click();
   await expect(rent).toHaveCount(0);
   await credit.getByRole("button", { name: "Update Friend" }).click();

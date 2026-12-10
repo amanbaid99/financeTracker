@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { MoneyBoard } from "@/components/money-board";
-import { quietCards, quietWarning, syncWarning } from "@/lib/card-sync-health";
+import { syncWarning } from "@/lib/card-sync-health";
 import {
   loadBank,
   loadCards,
@@ -52,20 +52,7 @@ export default async function CardsPage({
         hasBank={bank.balance !== null}
         today={today}
         action={action ?? null}
-        syncWarning={
-          (health ? syncWarning(health) : null) ??
-          (health
-            ? quietWarning(
-                quietCards(
-                  cards.map((c) => ({
-                    label: c.label,
-                    days: c.emailSpendDays ?? [],
-                  })),
-                  today,
-                ),
-              )
-            : null)
-        }
+        syncWarning={health ? syncWarning(health) : null}
         canSyncNow={health?.canSyncNow ?? false}
       />
     </main>
