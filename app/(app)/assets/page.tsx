@@ -13,6 +13,7 @@ import {
   loadLoans,
   loadCurrentNetWorth,
   loadNetWorthHistory,
+  loadRepayments,
   loadSnapshot,
 } from "@/lib/data";
 import { todayIST } from "@/lib/dates";
@@ -43,14 +44,21 @@ export default async function PortfolioPage({
       ? category!
       : null;
   // One snapshot for everything here (shared with the layout).
-  const [{ investments, links, goals, today }, snap, worth, loans, history] =
-    await Promise.all([
-      loadGoals(),
-      loadSnapshot(),
-      loadCurrentNetWorth(),
-      loadLoans(),
-      loadNetWorthHistory(todayIST()),
-    ]);
+  const [
+    { investments, links, goals, today },
+    snap,
+    worth,
+    loans,
+    history,
+    repayments,
+  ] = await Promise.all([
+    loadGoals(),
+    loadSnapshot(),
+    loadCurrentNetWorth(),
+    loadLoans(),
+    loadNetWorthHistory(todayIST()),
+    loadRepayments(),
+  ]);
   // "Up ₹X since 10 Nov": recorded net worth now against about a month ago.
   const change = netWorthChange(history, today);
   const importHistory = { data: snap.settings, error: null };
@@ -171,7 +179,7 @@ export default async function PortfolioPage({
           />
         </section>
         <div className="empty:hidden lg:col-start-2 lg:row-start-2">
-          <OweList loans={loans} today={today} />
+          <OweList loans={loans} today={today} repayments={repayments} />
         </div>
         <div className="empty:hidden lg:col-start-2 lg:row-start-3">
           <UnallocatedMoney

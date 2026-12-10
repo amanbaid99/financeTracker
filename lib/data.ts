@@ -794,6 +794,37 @@ export const loadBank = cache(
   },
 );
 
+/** A payment logged on a loan with no EMI. */
+export interface Repayment {
+  id: string;
+  loanId: string;
+  amount: number;
+  date: string;
+  note: string | null;
+}
+
+/** Payments logged on loans with no EMI, newest first. */
+export const loadRepayments = cache(async (): Promise<Repayment[]> => {
+  const { supabase, user } = await requireUser();
+  const { data, error } = await supabase
+    .from("loan_payments")
+    .select("id,loan_id,amount,paid_on,note,created_at")
+    .eq("user_id", user.id)
+    .eq("kind", "repayment")
+    .order("paid_on", { ascending: false })
+    .order("created_at", { ascending: false });
+  // Until the repayments migration reaches the hosted database.
+  if (error?.code === "42703") return [];
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    loanId: r.loan_id,
+    amount: r.amount,
+    date: r.paid_on,
+    note: r.note,
+  }));
+});
+
 /** The day of the last backup download, or null. */
 export const loadBackupOn = cache(async (): Promise<string | null> => {
   const { supabase, user } = await requireUser();

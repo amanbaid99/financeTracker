@@ -1,6 +1,7 @@
 "use server";
 
 import { todayIST } from "@/lib/dates";
+import { formatINR } from "@/lib/format";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -222,6 +223,7 @@ export async function undoEmiPaid(
       .from("loan_payments")
       .select("id, due_date, prev_outstanding, prev_as_of")
       .eq("loan_id", v.loanId)
+      .eq("kind", "emi")
       .order("due_date", { ascending: false })
       .limit(1)
       .single();
@@ -236,6 +238,95 @@ export async function undoEmiPaid(
         balance_confirmed_on: null,
       })
       .eq("id", v.loanId)
+      .eq("user_id", userId);
+    if (upd) throw new Error(upd.message);
+    const { error: del } = await supabase
+      .from("loan_payments")
+      .delete()
+      .eq("id", p.id)
+      .eq("user_id", userId);
+    if (del) throw new Error(del.message);
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+const repaymentSchema = z.object({
+  loanId: uuid,
+  amount: z.number().int().min(1, "add an amount").max(1e11),
+  date: isoDate,
+  note: z.string().trim().max(200).nullable(),
+});
+
+/**
+ * Logs a payment on a loan with no EMI (money owed to someone, a credit
+ * line): any amount on any day, with an optional note. It comes off what's
+ * owed. Only after the owner presses Log payment.
+ */
+export async function logRepayment(
+  input: z.input<typeof repaymentSchema>,
+): Promise<Result> {
+  try {
+    const v = repaymentSchema.parse(input);
+    if (v.date > todayIST())
+      return { ok: false, error: "Pick today or an earlier day." };
+    const { supabase, userId } = await session();
+    const loan = await loadLoan(supabase, v.loanId);
+    if (loan.emi && loan.emi > 0)
+      return {
+        ok: false,
+        error: "This loan has an EMI. Mark EMIs paid instead.",
+      };
+    if (v.amount > loan.outstanding)
+      return {
+        ok: false,
+        error: `That's more than you owe (${formatINR(loan.outstanding)}).`,
+      };
+    const { error: payErr } = await supabase.from("loan_payments").insert({
+      user_id: userId,
+      loan_id: loan.id,
+      kind: "repayment",
+      due_date: v.date,
+      paid_on: v.date,
+      amount: v.amount,
+      note: v.note || null,
+      prev_outstanding: loan.outstanding,
+      prev_as_of: loan.asOf,
+    });
+    if (payErr) throw new Error(payErr.message);
+    const { error } = await supabase
+      .from("loans")
+      .update({
+        outstanding: loan.outstanding - v.amount,
+        outstanding_as_of: v.date > loan.asOf ? v.date : loan.asOf,
+      })
+      .eq("id", loan.id)
+      .eq("user_id", userId);
+    if (error) throw new Error(error.message);
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Removes a logged payment: its amount goes back onto what's owed. */
+export async function removeRepayment(id: string): Promise<Result> {
+  try {
+    const { supabase, userId } = await session();
+    const { data: p, error } = await supabase
+      .from("loan_payments")
+      .select("id, loan_id, amount")
+      .eq("id", uuid.parse(id))
+      .eq("user_id", userId)
+      .eq("kind", "repayment")
+      .single();
+    if (error) throw new Error("Could not find that payment.");
+    const loan = await loadLoan(supabase, p.loan_id);
+    const { error: upd } = await supabase
+      .from("loans")
+      .update({ outstanding: loan.outstanding + p.amount })
+      .eq("id", loan.id)
       .eq("user_id", userId);
     if (upd) throw new Error(upd.message);
     const { error: del } = await supabase

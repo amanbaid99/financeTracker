@@ -55,6 +55,20 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Log payments on a loan with no EMI, 10 Dec 2026
+
+- Net worth, What you owe, tap a no-EMI loan: a Payments section shows what's left and takes
+  Amount paid, Paid on (today or earlier) and an optional note. Log payment takes the amount off
+  what's owed. The log below lists each payment (date, amount, note) and the total paid; Remove
+  (tap twice) puts that amount back. Paying more than is owed is refused. At ₹0 the loan closes
+  and leaves the list, like any repaid loan. EMI loans don't show it (they use Mark paid).
+- Stored in `loan_payments` with new columns `kind` (`emi` or `repayment`) and `note`. The old
+  one-payment-per-due-date rule now applies to EMIs only (partial unique index), so two payments on
+  one day are fine. `undoEmiPaid` only looks at EMI payments. Actions `logRepayment` and
+  `removeRepayment` in `lib/loans-actions.ts`; `loadRepayments` in `lib/data.ts`.
+- Migration `20261210110000_loan_repayments.sql`. e2e logs, checks the balance and the over-pay
+  message, then removes it.
+
 ## Net worth: up or down since last month, 10 Dec 2026
 
 - The Net worth card shows "Up ₹X since 10 Nov" (or Down) under the number, from

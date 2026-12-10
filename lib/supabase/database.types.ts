@@ -892,7 +892,9 @@ export type Database = {
           created_at: string;
           due_date: string;
           id: string;
+          kind: string;
           loan_id: string;
+          note: string | null;
           paid_on: string;
           prev_as_of: string;
           prev_outstanding: number;
@@ -903,7 +905,9 @@ export type Database = {
           created_at?: string;
           due_date: string;
           id?: string;
+          kind?: string;
           loan_id: string;
+          note?: string | null;
           paid_on?: string;
           prev_as_of: string;
           prev_outstanding: number;
@@ -914,7 +918,9 @@ export type Database = {
           created_at?: string;
           due_date?: string;
           id?: string;
+          kind?: string;
           loan_id?: string;
+          note?: string | null;
           paid_on?: string;
           prev_as_of?: string;
           prev_outstanding?: number;

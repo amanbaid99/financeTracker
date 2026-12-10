@@ -1308,6 +1308,31 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Edit Friend loan EMI" }),
   ).toHaveCount(0);
+  // Its sheet logs payments (amount, day, note); each comes off what's owed
+  // and removing one puts it back.
+  await go("/assets");
+  await page.getByRole("button", { name: "Manage Friend loan" }).click();
+  await expect(
+    page.getByRole("region", { name: "Prepayment check" }),
+  ).toHaveCount(0);
+  const payments = page.getByRole("region", { name: "Payments" });
+  await expect(payments).toContainText("₹25,000 left");
+  await payments.getByLabel("Amount paid").fill("5000");
+  await payments.getByLabel("Note (optional)").fill("Paid by UPI");
+  await payments.getByRole("button", { name: "Log payment" }).click();
+  await expect(payments).toContainText("₹20,000 left");
+  const log = payments.getByRole("list", { name: "Payment log" });
+  await expect(log).toContainText("₹5,000");
+  await expect(log).toContainText("Paid by UPI");
+  await expect(payments.getByLabel("Note (optional)")).toHaveValue("");
+  await payments.getByLabel("Amount paid").fill("30000");
+  await payments.getByRole("button", { name: "Log payment" }).click();
+  await expect(payments).toContainText("That's more than you owe (₹20,000).");
+  await log.getByRole("button", { name: /^Remove the / }).click();
+  await log.getByRole("button", { name: /^Tap again to remove/ }).click();
+  await expect(payments).toContainText("₹25,000 left");
+  await expect(log).toHaveCount(0);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   // Goals show status only: no SIP lines.
   await page.goto("/goals");
   await page.getByRole("button", { name: /^House/ }).click();

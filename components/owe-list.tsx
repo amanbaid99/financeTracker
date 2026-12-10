@@ -3,10 +3,20 @@ import { LoanManagement } from "@/components/loan-management";
 import { Progress } from "@/components/ui/progress";
 import { formatINR, formatINRCompact } from "@/lib/format";
 import { monthYear } from "@/lib/goal-summary";
+import type { Repayment } from "@/lib/data";
 import { loanView, type Loan } from "@/lib/loans";
 
 /** What you owe: each loan's balance and how much is repaid. Tap one to manage the loan. */
-export function OweList({ loans, today }: { loans: Loan[]; today: string }) {
+export function OweList({
+  loans,
+  today,
+  repayments = [],
+}: {
+  loans: Loan[];
+  today: string;
+  /** Payments logged on loans with no EMI. */
+  repayments?: Repayment[];
+}) {
   const all = loans.map((l) => loanView(l, today));
   const views = all
     .filter((v) => !v.closed)
@@ -74,7 +84,13 @@ export function OweList({ loans, today }: { loans: Loan[]; today: string }) {
               );
               return (
                 <li key={v.loan.id} className="py-2">
-                  <LoanManagement loan={v.loan} today={today}>{content}</LoanManagement>
+                  <LoanManagement
+                    loan={v.loan}
+                    today={today}
+                    log={repayments.filter((r) => r.loanId === v.loan.id)}
+                  >
+                    {content}
+                  </LoanManagement>
                 </li>
               );
             })}
