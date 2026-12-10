@@ -1389,7 +1389,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByText("Time for this month's backup.")).toBeVisible();
   await page.goto("/settings");
   const backup = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Download backup" }).click();
+  await page.getByRole("button", { name: "Download backup" }).click();
   const file = await backup;
   expect(file.suggestedFilename()).toMatch(
     /^tracker-backup-\d{4}-\d{2}-\d{2}\.zip$/,

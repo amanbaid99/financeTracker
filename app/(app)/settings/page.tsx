@@ -7,6 +7,7 @@ import {
   ThemeSettings,
 } from "@/components/settings-forms";
 import { InviteSettings } from "@/components/invite-settings";
+import { BackupButton } from "@/components/backup-button";
 import { CardEmailSettings } from "@/components/card-email-settings";
 import { headers } from "next/headers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -109,13 +110,7 @@ export default async function SettingsPage() {
                 ? `Last backup ${formatDate(backupOn)}.`
                 : "No backup yet."}
             </p>
-            <a
-              href="/settings/backup"
-              download
-              className="press inline-flex min-h-11 w-full items-center justify-center rounded-xl border text-sm font-medium"
-            >
-              Download backup
-            </a>
+            <BackupButton />
           </CardContent>
         </Card>
         <Card>

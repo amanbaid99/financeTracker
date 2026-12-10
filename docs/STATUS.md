@@ -92,6 +92,9 @@ Safety and tidy-up
   `20261210100000_settings_backup_on.sql`). Status shows "Time for this month's backup." when
   there's none yet or the last is a month old. Applied to the hosted database 10 Dec 2026.
 - Picked a download over writing into a Google Sheet: no Google access or keys needed.
+- In the installed app on iPhone a plain file link opened a preview with no way back (owner saw
+  it). `components/backup-button.tsx` now fetches the zip and, on a phone, opens the share sheet
+  (Save to Files); elsewhere it downloads from a blob. The page never navigates away.
 - "Hide amounts" removed from the ideas list (owner, 10 Dec 2026).
 
 ## Removed old Home, radar and unused tables, 10 Dec 2026
