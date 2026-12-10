@@ -59,6 +59,15 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Tab bar stuck mid-screen, second fix, 10 Dec 2026
+
+Seen again on the iPhone home-screen app: the tab bar and + sat partway up Status with the page
+showing below them. The scroll nudge from 8 Dec wasn't enough. `AppTabs` now measures the gap
+between the layout bottom and the visible bottom (`visualViewport` height and offset against
+`innerHeight`) and moves both bars down by it through `--tabs-drop`. It never moves them up, so
+they don't ride on the keyboard. It re-checks on viewport resize and scroll, focus leaving a field,
+returning to the app and page show. Unconfirmed on a device. No migration.
+
 ## Bank balance from Kotak alert emails, 10 Dec 2026
 
 - The Gmail script now also sends Kotak's transaction alerts (`bankalerts@kotak.bank.in`). Money

@@ -45,26 +45,53 @@ export function AppTabs() {
     serverSnapshot,
   );
   const showAdd = hasQuickActions(path);
-  // iPhone home-screen apps: after the keyboard closes, iOS can leave the
-  // page shifted by the keyboard's height, so this bar floats mid-screen
-  // until you scroll. When the visible area grows back, nudge the scroll so
-  // iOS lays the fixed bars out again.
+  // iPhone home-screen apps: after the keyboard or a share sheet closes,
+  // iOS can keep the shorter layout height, so bottom: 0 sits mid-screen.
+  // Measure the gap between the layout bottom and what's really visible, and
+  // move the bars down by it (never up, so they don't ride on the keyboard).
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
+    const root = document.documentElement;
+    let frame = 0;
+    const fix = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const gap = Math.round(vv.height + vv.offsetTop - window.innerHeight);
+        root.style.setProperty("--tabs-drop", `${Math.max(0, gap)}px`);
+      });
+    };
     let last = vv.height;
     const onResize = () => {
       const grew = vv.height - last > 100;
       last = vv.height;
+      fix();
       if (!grew) return;
+      // Also nudge the scroll so iOS lays the fixed bars out again.
       requestAnimationFrame(() => {
         const y = window.scrollY;
         window.scrollTo(window.scrollX, y + 1);
         window.scrollTo(window.scrollX, y);
+        fix();
       });
     };
+    const later = () => setTimeout(fix, 350);
     vv.addEventListener("resize", onResize);
-    return () => vv.removeEventListener("resize", onResize);
+    vv.addEventListener("scroll", fix);
+    window.addEventListener("resize", fix);
+    window.addEventListener("focusout", later);
+    window.addEventListener("pageshow", fix);
+    document.addEventListener("visibilitychange", fix);
+    fix();
+    return () => {
+      cancelAnimationFrame(frame);
+      vv.removeEventListener("resize", onResize);
+      vv.removeEventListener("scroll", fix);
+      window.removeEventListener("resize", fix);
+      window.removeEventListener("focusout", later);
+      window.removeEventListener("pageshow", fix);
+      document.removeEventListener("visibilitychange", fix);
+    };
   }, []);
   // Keep viewport controls outside containers that can establish a fixed-position
   // containing block during page animations. Match server hydration before portalling.
@@ -72,13 +99,13 @@ export function AppTabs() {
   return createPortal(
     <>
       {showAdd && (
-        <div className="fixed z-30 right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:hidden">
+        <div className="fixed z-30 right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] translate-y-(--tabs-drop,0px) lg:hidden">
           <QuickAdd />
         </div>
       )}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t lg:hidden border-border/60 bg-card/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
+        className="fixed inset-x-0 bottom-0 z-30 translate-y-(--tabs-drop,0px) border-t lg:hidden border-border/60 bg-card/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
       >
         <ul className={cn("mx-auto grid max-w-3xl", "grid-cols-4")}>
           {TABS.map((t) => {
