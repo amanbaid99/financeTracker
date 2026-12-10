@@ -3,6 +3,7 @@ import { readAllowances } from "@/lib/card-lounges";
 import { budgetEssentials } from "./budget-sip-amount";
 import { readCardBenefits } from "./card-benefits";
 import { liveOutstanding, type EmailSpend } from "./card-alerts";
+import { bankCutoff, bankNow, type BankMove } from "./bank-alerts";
 import {
   syncHealth,
   type SyncHealth,
@@ -774,22 +775,82 @@ export const loadCurrentNetWorth = cache(async () => {
   };
 });
 
-/** The bank balance typed on the Cards page, and the day it was set. */
+/**
+ * The bank balance: the one typed on Status, minus money out and plus money
+ * in from the bank's alert emails since it was typed. `typed` and `on` are
+ * what was typed and when; `since` lists the emailed moves counted.
+ */
 export const loadBank = cache(
-  async (): Promise<{ balance: number | null; on: string | null }> => {
+  async (): Promise<{
+    balance: number | null;
+    on: string | null;
+    typed: number | null;
+    since: BankMove[];
+    out: number;
+    in: number;
+    /** A bank alert arrived in the last 14 days, so payments come from email. */
+    fromEmail: boolean;
+  }> => {
     const { supabase, user } = await requireUser();
-    const { data, error } = await supabase
-      .from("settings")
-      .select("bank_balance,bank_balance_on")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    // Until the bank_balance migration reaches the hosted database, show the
-    // page with no balance rather than failing.
-    if (error?.code === "42703") return { balance: null, on: null };
-    if (error) throw new Error(error.message);
+    const [settings, moves] = await Promise.all([
+      supabase
+        .from("settings")
+        .select("bank_balance,bank_balance_on,bank_balance_at")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("bank_transactions")
+        .select("id,amount,kind,party,happened_at")
+        .eq("user_id", user.id)
+        .gte("happened_at", new Date(Date.now() - 62 * 864e5).toISOString())
+        .order("happened_at", { ascending: false }),
+    ]);
+    const empty = { since: [], out: 0, in: 0, fromEmail: false };
+    // Until the bank migrations reach the hosted database, show the page
+    // with what's there rather than failing.
+    if (settings.error?.code === "42703") {
+      const old = await supabase
+        .from("settings")
+        .select("bank_balance,bank_balance_on")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (old.error?.code === "42703")
+        return { balance: null, on: null, typed: null, ...empty };
+      if (old.error) throw new Error(old.error.message);
+      const typed = old.data?.bank_balance ?? null;
+      return {
+        balance: typed,
+        on: old.data?.bank_balance_on ?? null,
+        typed,
+        ...empty,
+      };
+    }
+    if (settings.error) throw new Error(settings.error.message);
+    const typed = settings.data?.bank_balance ?? null;
+    const on = settings.data?.bank_balance_on ?? null;
+    const rows: BankMove[] = moves.error
+      ? []
+      : (moves.data ?? []).map((m) => ({
+          id: m.id,
+          amount: m.amount,
+          kind: m.kind as BankMove["kind"],
+          party: m.party,
+          at: new Date(m.happened_at).toISOString(),
+        }));
+    const now = bankNow(
+      typed,
+      bankCutoff(settings.data?.bank_balance_at ?? null, on),
+      rows,
+    );
+    const fortnight = new Date(Date.now() - 14 * 864e5).toISOString();
     return {
-      balance: data?.bank_balance ?? null,
-      on: data?.bank_balance_on ?? null,
+      balance: now.balance,
+      on,
+      typed,
+      since: now.since,
+      out: now.out,
+      in: now.in,
+      fromEmail: rows.some((m) => m.at >= fortnight),
     };
   },
 );

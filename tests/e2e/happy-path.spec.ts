@@ -901,6 +901,59 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(page.getByText("Bank balance put back.")).toBeVisible();
   await expect(credit).toContainText("₹72,810");
+  // Bank alert emails sent by the Gmail script move the bank balance until
+  // it's typed again: money out comes off, money in goes on.
+  {
+    const db = createClient(SUPABASE_URL, SECRET, {
+      auth: { persistSession: false },
+    });
+    const { data: users } = await db.auth.admin.listUsers({ perPage: 1000 });
+    const userId = users.users.find((u) => u.email === email)!.id;
+    const key = `e2e-bank-key-${Date.now()}-0123456789abcdef`;
+    const { createHash } = await import("node:crypto");
+    const { error } = await db.from("card_alert_keys").insert({
+      user_id: userId,
+      key_hash: createHash("sha256").update(key).digest("hex"),
+    });
+    if (error) throw error;
+    const date = new Date().toISOString();
+    const emails = [
+      {
+        id: `e2e-upi-${Date.now()}`,
+        from: "Kotak Bank <bankalerts@kotak.bank.in>",
+        subject: "Alert: UPI debit transaction successful",
+        date,
+        body: "Rs.102.00 has been successfully debited from your Kotak Bank Account ending 2077 on 10-12-26 to CORNER SHOP under UPI Reference Number (RRN) 331851083929.",
+      },
+      {
+        id: `e2e-neft-${Date.now()}`,
+        from: "bankalerts@kotak.bank.in",
+        subject: "Payment Received",
+        date,
+        body: "Rs. 500.00 has been credited to your Kotak Bank a/c XX2077 on 10-DEC-2026 08:05:11 via NEFT transaction from A FRIEND. Your Unique Transaction Reference Number (UTR) is: X1.",
+      },
+    ];
+    const sync = () =>
+      page.request.post("/sync/card-alerts", {
+        headers: { authorization: `Bearer ${key}` },
+        data: { emails },
+      });
+    expect(await (await sync()).json()).toMatchObject({ bankAdded: 2 });
+    // Sending the same emails again changes nothing.
+    expect(await (await sync()).json()).toMatchObject({ bankAdded: 0 });
+    await page.reload();
+    await expect(credit).toContainText("₹73,208");
+    await expect(credit).toContainText(/₹102 out, ₹500 in since/);
+    await credit.getByRole("button", { name: "Update bank balance" }).click();
+    const moves = page.getByRole("list", { name: "Bank payments from email" });
+    await expect(moves).toContainText("CORNER SHOP");
+    await expect(moves).toContainText("A FRIEND");
+    // Typing the balance again starts afresh from what was typed.
+    await page.getByLabel("Amount in the bank").fill("72810");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(credit).toContainText("₹72,810");
+    await expect(credit).not.toContainText("₹102 out");
+  }
   // Logging the same month again doesn't overwrite it.
   await page.getByRole("button", { name: "Add a card bill" }).click();
   await page.getByLabel("Statement month").fill("2026-09");

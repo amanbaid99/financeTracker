@@ -30,8 +30,10 @@ import { SyncNowButton } from "@/components/sync-now-button";
 import { Button } from "@/components/ui/button";
 import { useDayRefresh } from "@/components/use-day-refresh";
 import { saveBankBalance } from "@/lib/bank-actions";
+import type { BankMove } from "@/lib/bank-alerts";
 import type { Bill, Card } from "@/lib/cards";
 import { clearParam } from "@/lib/clear-param";
+import { todayIST } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
 import type { MoneyItem, MoneyStatus, Payable } from "@/lib/money-status";
 import { deleteMoneyItem, saveMoneyItem } from "@/lib/money-item-actions";
@@ -70,6 +72,7 @@ export function MoneyBoard({
   status,
   bankOn,
   hasBank,
+  bankEmail = { since: [], out: 0, in: 0, active: false },
   today,
   action,
   syncWarning = null,
@@ -80,6 +83,8 @@ export function MoneyBoard({
   status: MoneyStatus;
   bankOn: string | null;
   hasBank: boolean;
+  /** Money in and out from the bank's alert emails since the balance was typed. */
+  bankEmail?: { since: BankMove[]; out: number; in: number; active: boolean };
   today: string;
   action: string | null;
   /** Card spends from email need attention (script stopped, unknown card). */
@@ -203,7 +208,9 @@ export function MoneyBoard({
   );
 
   return (
-    <CreditPaymentProvider hasBank={hasBank}>
+    // With bank emails coming in, a bill payment already shows up as money
+    // out, so don't offer to take it off the bank again.
+    <CreditPaymentProvider hasBank={hasBank && !bankEmail.active}>
       <div className="space-y-5">
         {/* Laptop: the quick actions sit beside the title. */}
         <div className="flex items-center justify-between gap-4">
@@ -514,9 +521,11 @@ export function MoneyBoard({
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">Bank</span>
                   <span className="block text-xs text-muted-foreground">
-                    {hasBank && bankOn
-                      ? `Updated ${formatDate(bankOn)}`
-                      : "Not added yet"}
+                    {!hasBank || !bankOn
+                      ? "Not added yet"
+                      : bankEmail.since.length > 0
+                        ? bankSinceLine(bankEmail, bankOn)
+                        : `Updated ${formatDate(bankOn)}`}
                   </span>
                 </span>
                 <span
@@ -590,7 +599,7 @@ export function MoneyBoard({
           card={sheet.card}
           bill={sheet.bill}
           today={today}
-          bank={hasBank ? status.bank : null}
+          bank={hasBank && !bankEmail.active ? status.bank : null}
           onClose={close}
         />
       )}
@@ -602,7 +611,11 @@ export function MoneyBoard({
         />
       )}
       {sheet?.kind === "bank" && (
-        <BankSheet balance={hasBank ? status.bank : null} onClose={close} />
+        <BankSheet
+          balance={hasBank ? status.bank : null}
+          email={bankEmail}
+          onClose={close}
+        />
       )}
       {sheet?.kind === "pick" && (
         <Sheet title="Which card's bill?" onClose={close}>
@@ -628,11 +641,22 @@ export function MoneyBoard({
   );
 }
 
+/** "₹1,602 out, ₹1,000 in since 9 Dec" under Bank. */
+function bankSinceLine(e: { out: number; in: number }, on: string): string {
+  const parts = [
+    e.out ? `${formatINR(e.out)} out` : "",
+    e.in ? `${formatINR(e.in)} in` : "",
+  ].filter(Boolean);
+  return `${parts.join(", ")} since ${formatDate(on)}`;
+}
+
 function BankSheet({
   balance,
+  email,
   onClose,
 }: {
   balance: number | null;
+  email: { since: BankMove[] };
   onClose: () => void;
 }) {
   const [amount, setAmount] = useState<number | null>(balance);
@@ -659,12 +683,47 @@ function BankSheet({
         </label>
         <p className="text-xs text-muted-foreground">
           Not counted in net worth, because it goes in and out every month.
+          Payments from your bank&apos;s emails come off it until you type it
+          again.
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
       </form>
+      {email.since.length > 0 && (
+        <div className="mt-5 space-y-1">
+          <h3 className="text-sm font-semibold">
+            From your bank&apos;s emails
+          </h3>
+          <ul className="divide-y" aria-label="Bank payments from email">
+            {email.since.map((m) => (
+              <li
+                key={m.id}
+                className="flex items-baseline justify-between gap-3 py-2 text-sm"
+              >
+                <span className="min-w-0">
+                  <span className="block break-words">
+                    {m.party ?? (m.kind === "debit" ? "Paid" : "Received")}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {formatDate(todayIST(new Date(m.at)))}
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    "tabular shrink-0 font-medium",
+                    m.kind === "credit" && "text-success",
+                  )}
+                >
+                  {m.kind === "debit" ? "−" : "+"}
+                  {formatINR(m.amount)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </Sheet>
   );
 }

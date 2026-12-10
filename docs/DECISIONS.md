@@ -37,6 +37,14 @@ add on top of it, never replace it. Alerts are read in code, never by AI, so car
 merchants stay out of AI. Gmail access is a script in the owner's own Google account (no Google
 app review, no login that expires) rather than the server reading Gmail.
 
+## Bank payments from email save on their own too, 10 Dec 2026
+
+The owner asked for the bank balance to follow Kotak's transaction alerts the same way card
+spends follow card alerts: every payment comes off the bank (money in goes on) until the balance
+is typed again. Same limits as card spends: fixed patterns, known sender, no AI, the typed balance
+is the checkpoint and each saved row can be removed. While bank emails are active, the optional
+"take the bill off the bank" offer is hidden, because the bank's own alert already counts it.
+
 ## Milestones: unbilled spend and card EMIs count, 3 Dec 2026
 
 - Milestone spend is logged bills plus unbilled spend: Outstanding minus unpaid bills, never below

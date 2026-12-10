@@ -107,6 +107,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      bank_transactions: {
+        Row: {
+          account_last4: string | null;
+          amount: number;
+          created_at: string;
+          happened_at: string;
+          id: string;
+          kind: string;
+          party: string | null;
+          source_id: string;
+          user_id: string;
+        };
+        Insert: {
+          account_last4?: string | null;
+          amount: number;
+          created_at?: string;
+          happened_at: string;
+          id?: string;
+          kind: string;
+          party?: string | null;
+          source_id: string;
+          user_id: string;
+        };
+        Update: {
+          account_last4?: string | null;
+          amount?: number;
+          created_at?: string;
+          happened_at?: string;
+          id?: string;
+          kind?: string;
+          party?: string | null;
+          source_id?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       bill_status: {
         Row: {
           bill_key: string;
@@ -1404,6 +1440,7 @@ export type Database = {
       settings: {
         Row: {
           bank_balance: number | null;
+          bank_balance_at: string | null;
           backup_on: string | null;
           bank_balance_on: string | null;
           config_overrides: Json;
@@ -1416,6 +1453,7 @@ export type Database = {
         };
         Insert: {
           bank_balance?: number | null;
+          bank_balance_at?: string | null;
           backup_on?: string | null;
           bank_balance_on?: string | null;
           config_overrides?: Json;
@@ -1428,6 +1466,7 @@ export type Database = {
         };
         Update: {
           bank_balance?: number | null;
+          bank_balance_at?: string | null;
           backup_on?: string | null;
           bank_balance_on?: string | null;
           config_overrides?: Json;
@@ -1452,6 +1491,10 @@ export type Database = {
       save_goal_coverage: {
         Args: { p_goal: string; p_rows: Json };
         Returns: undefined;
+      };
+      ingest_bank_alerts: {
+        Args: { p_alerts: Json; p_key: string };
+        Returns: Json;
       };
       ingest_card_alerts: {
         Args: { p_key: string; p_alerts: Json };

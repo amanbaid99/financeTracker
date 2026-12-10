@@ -13,16 +13,23 @@ export async function saveBankBalance(amount: number): Promise<Result> {
   if (!parsed.success)
     return { ok: false, error: "Type a whole rupee amount." };
   const { supabase, user } = await requireUser();
-  const { error } = await supabase
+  // The moment it's typed: emailed payments after this come off it.
+  const older = {
+    user_id: user.id,
+    bank_balance: parsed.data,
+    bank_balance_on: todayIST(),
+  };
+  let { error } = await supabase
     .from("settings")
     .upsert(
-      {
-        user_id: user.id,
-        bank_balance: parsed.data,
-        bank_balance_on: todayIST(),
-      },
+      { ...older, bank_balance_at: new Date().toISOString() },
       { onConflict: "user_id" },
     );
+  // Before the bank alerts migration reaches the hosted database.
+  if (error?.code === "42703")
+    ({ error } = await supabase
+      .from("settings")
+      .upsert(older, { onConflict: "user_id" }));
   if (error) return { ok: false, error: "Could not save. Try again." };
   revalidatePath("/cards");
   return { ok: true };

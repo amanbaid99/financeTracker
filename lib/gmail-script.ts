@@ -1,19 +1,20 @@
+import { BANK_ALERT_SENDERS } from "./bank-alerts";
 import { ALERT_SENDERS } from "./card-alerts";
 
 /**
  * The Google Apps Script the owner pastes into script.google.com. It runs in
- * their own Google account every 4 hours, sends recent card alert emails
+ * their own Google account every 4 hours, sends recent card and bank alert emails
  * (Trash included, so a filter that deletes them is fine) to Tracker, and
  * labels the ones Tracker read. Published as a web app, it also runs when the
  * app's Sync now button asks it to (doPost). The app proves it's Tracker by
  * sending the SHA-256 of the key, which only Tracker's database holds.
  */
 export function gmailScript(url: string, key: string): string {
-  return `// Tracker: adds card spends from bank alert emails. Runs every 4 hours,
-// and when you press Sync now in Tracker.
+  return `// Tracker: adds card spends and bank payments from alert emails. Runs
+// every 4 hours, and when you press Sync now in Tracker.
 const TRACKER_URL = ${JSON.stringify(url)};
 const TRACKER_KEY = ${JSON.stringify(key)};
-const SENDERS = ${JSON.stringify(ALERT_SENDERS)};
+const SENDERS = ${JSON.stringify([...ALERT_SENDERS, ...BANK_ALERT_SENDERS])};
 const LABEL = "Tracker/Card alerts";
 
 function syncCardAlerts() {
@@ -51,9 +52,10 @@ function syncCardAlerts() {
   out.read.forEach(function (id) {
     if (threadOf[id]) threadOf[id].addLabel(label);
   });
-  console.log("Added " + out.added + ", already had " + out.repeats +
+  console.log("Added " + out.added + " card spends, " + (out.bankAdded || 0) +
+    " bank payments, already had " + out.repeats +
     (out.unmatched.length ? ", no card ending " + out.unmatched.join(", ") : ""));
-  return { added: out.added, repeats: out.repeats, unmatched: out.unmatched };
+  return { added: out.added + (out.bankAdded || 0), repeats: out.repeats, unmatched: out.unmatched };
 }
 
 // Sync now in Tracker calls this once the script is deployed as a web app.

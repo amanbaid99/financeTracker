@@ -60,6 +60,12 @@ export default async function CardsPage({
         })}
         bankOn={bank.on}
         hasBank={bank.balance !== null}
+        bankEmail={{
+          since: bank.since,
+          out: bank.out,
+          in: bank.in,
+          active: bank.fromEmail,
+        }}
         today={today}
         action={action ?? null}
         syncWarning={health ? syncWarning(health) : null}

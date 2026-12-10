@@ -55,6 +55,26 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Bank balance from Kotak alert emails, 10 Dec 2026
+
+- The Gmail script now also sends Kotak's transaction alerts (`bankalerts@kotak.bank.in`). Money
+  out (UPI debits) comes off the bank balance on Cards and money in (NEFT credits) goes on, until
+  the owner types the balance again: the typed balance is the checkpoint, like card outstanding.
+  AutoPay reminders and anything else unreadable are skipped. Saved on their own (owner, 10 Dec
+  2026), the second exception to confirm-before-save.
+- The Bank row shows "₹X out, ₹Y in since <date>"; the Bank sheet lists each one (who, when,
+  amount). While bank emails are coming in (any in the last 14 days), "Also take ₹X off the bank"
+  on a paid bill is hidden so a payment isn't counted twice.
+- Code: `lib/bank-alerts.ts` (`parseBankAlert`, `bankCutoff`, `bankNow`), the sync route reads
+  card alerts first, then bank ones, and calls `ingest_bank_alerts`. `loadBank` returns the live
+  balance. `saveBankBalance` stamps `settings.bank_balance_at`.
+- Migration `20261210120000_bank_alerts.sql` (table `bank_transactions`, `bank_balance_at`,
+  RPC `ingest_bank_alerts`). Hosted: pending owner's OK. RLS test and e2e (posts two Kotak emails
+  to the sync route, checks the balance and list, retypes it) added.
+- Owner setup: copy the script again from Settings, run `setUp`, redeploy as a New version.
+- Later: a daily balance email would set the balance on its own (needs a sample). Other Kotak
+  formats (IMPS, debit card, ATM) are skipped until a sample arrives.
+
 ## Log payments on a loan with no EMI, 10 Dec 2026
 
 - Net worth, What you owe, tap a no-EMI loan: a Payments section shows what's left and takes

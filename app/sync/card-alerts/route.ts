@@ -1,11 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { parseBankAlert, type BankAlert } from "@/lib/bank-alerts";
 import { parseCardAlert, type CardAlert } from "@/lib/card-alerts";
 import type { Database } from "@/lib/supabase/database.types";
 import { supabaseEnv } from "@/lib/supabase/env";
 
 // Called by the Gmail script in the owner's Google account with new card
-// alert emails. The key in the Authorization header says whose they are.
+// and bank alert emails. The key in the Authorization header says whose they are.
 // Emails are read here with fixed patterns; nothing goes to AI.
 
 const bodySchema = z.object({
@@ -35,10 +36,13 @@ export async function POST(request: Request) {
   }
 
   const alerts: CardAlert[] = [];
+  const bank: BankAlert[] = [];
   const unread: string[] = [];
   for (const e of parsed.emails) {
     const a = parseCardAlert(e);
+    const b = a ? null : parseBankAlert(e);
     if (a) alerts.push(a);
+    else if (b) bank.push(b);
     else unread.push(e.id);
   }
 
@@ -58,9 +62,22 @@ export async function POST(request: Request) {
       { status: bad ? 401 : 500 },
     );
   }
+  // Money in and out of the bank, saved the same way (same key).
+  let bankAdded = 0;
+  if (bank.length > 0) {
+    const b = await supabase.rpc("ingest_bank_alerts", {
+      p_key: key,
+      p_alerts:
+        bank as unknown as Database["public"]["Functions"]["ingest_bank_alerts"]["Args"]["p_alerts"],
+    });
+    if (b.error)
+      return Response.json({ error: "Couldn't save" }, { status: 500 });
+    bankAdded = (b.data as { added: number }).added;
+  }
   return Response.json({
     ...(res.data as object),
-    read: alerts.map((a) => a.source_id),
+    bankAdded,
+    read: [...alerts, ...bank].map((a) => a.source_id),
     unread,
   });
 }

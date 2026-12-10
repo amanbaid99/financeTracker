@@ -21,7 +21,10 @@ section wins.
   `lib/card-alert-key-actions.ts`) posts alert emails to `app/sync/card-alerts/route.ts`, which
   parses them (`lib/card-alerts.ts`) and calls the `ingest_card_alerts` RPC. `loadCards` adds
   `card_transactions` after `outstanding_at` to the typed outstanding (`liveOutstanding`), so
-  every page that reads `card.outstanding` sees the live total.
+  every page that reads `card.outstanding` sees the live total. Bank alerts (Kotak) go through
+  the same route: `lib/bank-alerts.ts` parses them, `ingest_bank_alerts` saves them in
+  `bank_transactions`, and `loadBank` applies the ones after `settings.bank_balance_at` to the
+  typed balance.
 - **Cards:** `lib/money-status.ts` (`moneyStatus`, `billDueDate`) builds Debit from unpaid card
   bills and this month's EMIs; Credit is `settings.bank_balance` (`loadBank`, `saveBankBalance` in
   `lib/bank-actions.ts`) plus open `owed_to_me` items. Typed items live in `runway_items`

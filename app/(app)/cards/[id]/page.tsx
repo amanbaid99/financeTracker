@@ -54,7 +54,7 @@ export default async function CardPage({
         nextId={next?.id ?? null}
         canSyncNow={health?.canSyncNow ?? false}
         emis={cardEmis(loans, id, today)}
-        bank={bank.balance}
+        bank={bank.fromEmail ? null : bank.balance}
       />
     </main>
   );

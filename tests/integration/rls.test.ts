@@ -561,6 +561,75 @@ describe("row level security", () => {
     expect((await a.from("card_transactions").delete().eq("id", addonSpend.data!.id).select("id")).data).toHaveLength(1);
   });
 
+  it("bank alert emails only save for whoever owns the key", async () => {
+    const keyA = `key-a-${run}-0123456789abcdef0123456789`;
+    const move = {
+      source_id: `bank-${run}`,
+      amount: 102,
+      kind: "debit",
+      party: "Shop",
+      account_last4: "2077",
+      happened_at: "2026-12-10T05:00:00Z",
+    };
+    const anon = createClient<Database>(url, anonKey, {
+      auth: { persistSession: false },
+    });
+    // Nobody writes bank rows directly.
+    expect(
+      (await a.from("bank_transactions").insert({ user_id: idA, ...move }))
+        .error,
+    ).toBeTruthy();
+    expect(
+      (
+        await anon.rpc("ingest_bank_alerts", {
+          p_key: "wrong-key-that-is-long-enough-000000",
+          p_alerts: [move],
+        })
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (await anon.rpc("ingest_bank_alerts", { p_key: keyA, p_alerts: [move] }))
+        .data,
+    ).toEqual({ added: 1, repeats: 0 });
+    expect(
+      (await anon.rpc("ingest_bank_alerts", { p_key: keyA, p_alerts: [move] }))
+        .data,
+    ).toEqual({ added: 0, repeats: 1 });
+    const own = await a
+      .from("bank_transactions")
+      .select("id,amount,kind")
+      .single();
+    expect(own.data).toMatchObject({ amount: 102, kind: "debit" });
+    expect((await b.from("bank_transactions").select("id")).data).toEqual([]);
+    expect(
+      (
+        await b
+          .from("bank_transactions")
+          .delete()
+          .eq("id", own.data!.id)
+          .select("id")
+      ).data,
+    ).toEqual([]);
+    expect(
+      (
+        await a
+          .from("bank_transactions")
+          .update({ amount: 1 })
+          .eq("id", own.data!.id)
+          .select("id")
+      ).data,
+    ).toEqual([]);
+    expect(
+      (
+        await a
+          .from("bank_transactions")
+          .delete()
+          .eq("id", own.data!.id)
+          .select("id")
+      ).data,
+    ).toHaveLength(1);
+  });
+
   it("user B cannot log a bill on user A's card", async () => {
     const { error } = await b.from("card_bills").insert({
       user_id: idB,
