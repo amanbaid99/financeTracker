@@ -35,6 +35,10 @@ Top picks
    on the day.
 4. **Warn when spends stop.** Done 5 Dec 2026 (see below).
 5. **"Up ₹X since last month" on Net worth.** Done 10 Dec 2026 (see below).
+6. **Auto CAS and investment reader** (owner, 10 Dec 2026). Read CAS statements and investment
+   emails on their own, so fund values update without uploading a statement.
+7. **Notifications for card and bank updates** (owner, 10 Dec 2026). A phone notification when a
+   card spend or bank payment is added from email. Shares web push with due-date reminders (3).
 
 Status and cards
 - Statement emails become a prefilled bill (above, item 2).
