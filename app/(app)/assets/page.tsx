@@ -12,8 +12,11 @@ import {
   loadGoals,
   loadLoans,
   loadCurrentNetWorth,
+  loadNetWorthHistory,
   loadSnapshot,
 } from "@/lib/data";
+import { todayIST } from "@/lib/dates";
+import { netWorthChange } from "@/lib/home";
 import { OweList } from "@/components/owe-list";
 import { NetWorthHero } from "@/components/net-worth-hero";
 // import { AI_CONSENT_VERSION } from "@/lib/legal";
@@ -40,13 +43,16 @@ export default async function PortfolioPage({
       ? category!
       : null;
   // One snapshot for everything here (shared with the layout).
-  const [{ investments, links, goals, today }, snap, worth, loans] =
+  const [{ investments, links, goals, today }, snap, worth, loans, history] =
     await Promise.all([
       loadGoals(),
       loadSnapshot(),
       loadCurrentNetWorth(),
       loadLoans(),
+      loadNetWorthHistory(todayIST()),
     ]);
+  // "Up ₹X since 10 Nov": recorded net worth now against about a month ago.
+  const change = netWorthChange(history, today);
   const importHistory = { data: snap.settings, error: null };
   // The AI portfolio review is hidden for now. To bring it back, uncomment
   // this (and the imports above) and pass review={reviewCard} below.
@@ -138,6 +144,7 @@ export default async function PortfolioPage({
             own={worth.assets}
             owe={worth.liabilities}
             label="Net worth summary"
+            change={change}
             hideTitle
             wide
           />

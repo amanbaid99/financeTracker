@@ -107,6 +107,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      bill_status: {
+        Row: {
+          bill_key: string;
+          id: string;
+          month: string;
+          paid: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          bill_key: string;
+          id?: string;
+          month: string;
+          paid?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          bill_key?: string;
+          id?: string;
+          month?: string;
+          paid?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       budget_ideas: {
         Row: {
           budget: Json;
@@ -713,6 +740,38 @@ export type Database = {
         };
         Relationships: [];
       };
+      income_entries: {
+        Row: {
+          amount: number;
+          id: string;
+          month: string;
+          stream_id: string;
+          user_id: string;
+        };
+        Insert: {
+          amount: number;
+          id?: string;
+          month: string;
+          stream_id: string;
+          user_id?: string;
+        };
+        Update: {
+          amount?: number;
+          id?: string;
+          month?: string;
+          stream_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "income_entries_stream_id_fkey";
+            columns: ["stream_id"];
+            isOneToOne: false;
+            referencedRelation: "income_streams";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       income_streams: {
         Row: {
           active: boolean;
@@ -748,6 +807,51 @@ export type Database = {
           is_primary?: boolean;
           label?: string;
           type?: Database["public"]["Enums"]["income_type"];
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      insurance_policies: {
+        Row: {
+          cover_amount: number;
+          covers: string;
+          debit_day: number | null;
+          id: string;
+          in_budget: boolean;
+          kind: Database["public"]["Enums"]["insurance_kind"];
+          premium: number | null;
+          premium_frequency: string;
+          renewal_date: string | null;
+          renewal_month: number | null;
+          source: Database["public"]["Enums"]["insurance_source"];
+          user_id: string;
+        };
+        Insert: {
+          cover_amount?: number;
+          covers?: string;
+          debit_day?: number | null;
+          id?: string;
+          in_budget?: boolean;
+          kind: Database["public"]["Enums"]["insurance_kind"];
+          premium?: number | null;
+          premium_frequency?: string;
+          renewal_date?: string | null;
+          renewal_month?: number | null;
+          source: Database["public"]["Enums"]["insurance_source"];
+          user_id?: string;
+        };
+        Update: {
+          cover_amount?: number;
+          covers?: string;
+          debit_day?: number | null;
+          id?: string;
+          in_budget?: boolean;
+          kind?: Database["public"]["Enums"]["insurance_kind"];
+          premium?: number | null;
+          premium_frequency?: string;
+          renewal_date?: string | null;
+          renewal_month?: number | null;
+          source?: Database["public"]["Enums"]["insurance_source"];
           user_id?: string;
         };
         Relationships: [];
@@ -903,6 +1007,53 @@ export type Database = {
           },
         ];
       };
+      month_bills: {
+        Row: {
+          amount: number | null;
+          card_id: string | null;
+          created_at: string;
+          due_day: number | null;
+          id: string;
+          label: string;
+          month: string;
+          recurring: boolean;
+          series_id: string;
+          user_id: string;
+        };
+        Insert: {
+          amount?: number | null;
+          card_id?: string | null;
+          created_at?: string;
+          due_day?: number | null;
+          id?: string;
+          label: string;
+          month: string;
+          recurring?: boolean;
+          series_id?: string;
+          user_id?: string;
+        };
+        Update: {
+          amount?: number | null;
+          card_id?: string | null;
+          created_at?: string;
+          due_day?: number | null;
+          id?: string;
+          label?: string;
+          month?: string;
+          recurring?: boolean;
+          series_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "month_bills_card_id_fkey";
+            columns: ["card_id"];
+            isOneToOne: false;
+            referencedRelation: "credit_cards";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       net_worth_history: {
         Row: {
           assets: number;
@@ -926,6 +1077,39 @@ export type Database = {
           day?: string;
           liabilities?: number;
           updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      planned_expenses: {
+        Row: {
+          amount: number;
+          created_at: string;
+          every_months: number;
+          id: string;
+          in_budget: boolean;
+          name: string;
+          next_due: string | null;
+          user_id: string;
+        };
+        Insert: {
+          amount: number;
+          created_at?: string;
+          every_months?: number;
+          id?: string;
+          in_budget?: boolean;
+          name: string;
+          next_due?: string | null;
+          user_id?: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          every_months?: number;
+          id?: string;
+          in_budget?: boolean;
+          name?: string;
+          next_due?: string | null;
           user_id?: string;
         };
         Relationships: [];
@@ -1043,6 +1227,140 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
+      };
+      radar_access: {
+        Row: {
+          user_id: string;
+        };
+        Insert: {
+          user_id: string;
+        };
+        Update: {
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      radar_snapshots: {
+        Row: {
+          analysis: Json;
+          candles: Json;
+          engine_version: string;
+          fetched_at: string;
+          id: string;
+          input_hash: string;
+          session_date: string | null;
+          source: string;
+          user_id: string;
+          watch_id: string;
+        };
+        Insert: {
+          analysis: Json;
+          candles: Json;
+          engine_version: string;
+          fetched_at?: string;
+          id?: string;
+          input_hash: string;
+          session_date?: string | null;
+          source: string;
+          user_id: string;
+          watch_id: string;
+        };
+        Update: {
+          analysis?: Json;
+          candles?: Json;
+          engine_version?: string;
+          fetched_at?: string;
+          id?: string;
+          input_hash?: string;
+          session_date?: string | null;
+          source?: string;
+          user_id?: string;
+          watch_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "radar_snapshots_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "radar_access";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "radar_snapshots_watch_id_user_id_fkey";
+            columns: ["watch_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "radar_watchlist";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      radar_watchlist: {
+        Row: {
+          asset_type: string;
+          created_at: string;
+          drawdown_pct: number | null;
+          exchange: string;
+          holding_confirmed: boolean;
+          holding_review: Json | null;
+          id: string;
+          isin: string | null;
+          name: string;
+          price_below: number | null;
+          rules_enabled: boolean;
+          rules_updated_at: string | null;
+          security_id: string;
+          sell_above: number | null;
+          sell_below: number | null;
+          symbol: string;
+          user_id: string;
+        };
+        Insert: {
+          asset_type: string;
+          created_at?: string;
+          drawdown_pct?: number | null;
+          exchange: string;
+          holding_confirmed?: boolean;
+          holding_review?: Json | null;
+          id?: string;
+          isin?: string | null;
+          name: string;
+          price_below?: number | null;
+          rules_enabled?: boolean;
+          rules_updated_at?: string | null;
+          security_id: string;
+          sell_above?: number | null;
+          sell_below?: number | null;
+          symbol: string;
+          user_id: string;
+        };
+        Update: {
+          asset_type?: string;
+          created_at?: string;
+          drawdown_pct?: number | null;
+          exchange?: string;
+          holding_confirmed?: boolean;
+          holding_review?: Json | null;
+          id?: string;
+          isin?: string | null;
+          name?: string;
+          price_below?: number | null;
+          rules_enabled?: boolean;
+          rules_updated_at?: string | null;
+          security_id?: string;
+          sell_above?: number | null;
+          sell_below?: number | null;
+          symbol?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "radar_watchlist_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "radar_access";
+            referencedColumns: ["user_id"];
+          },
+        ];
       };
       runway_items: {
         Row: {
@@ -1163,6 +1481,27 @@ export type Database = {
           joined: boolean;
           note: string;
         }[];
+      };
+      radar_latest_snapshots: {
+        Args: never;
+        Returns: {
+          analysis: Json;
+          candles: Json;
+          engine_version: string;
+          fetched_at: string;
+          id: string;
+          input_hash: string;
+          session_date: string | null;
+          source: string;
+          user_id: string;
+          watch_id: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "radar_snapshots";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       record_net_worth: { Args: { uid: string }; Returns: undefined };
       remove_invite: { Args: { p_email: string }; Returns: undefined };

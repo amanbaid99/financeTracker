@@ -34,13 +34,10 @@ Top picks
 3. **Due-date reminders.** Web push to the installed app 3 days before each card's due date and
    on the day.
 4. **Warn when spends stop.** Done 5 Dec 2026 (see below).
-5. **"Up ₹X since last month" on Net worth.** `net_worth_history`, `loadNetWorthHistory` and
-   `netWorthChange` exist; only the switched-off Home used them.
+5. **"Up ₹X since last month" on Net worth.** Done 10 Dec 2026 (see below).
 
 Status and cards
 - Statement emails become a prefilled bill (above, item 2).
-- Milestone pace on each card: "₹40,000 to go in 52 days, about ₹770 a day".
-- "Updated N days ago" next to Bank on Credit.
 - When marking a bill paid, an optional "Also take ₹X off the bank balance?". Done 10 Dec 2026
   (see below).
 
@@ -56,7 +53,18 @@ Once a month
 
 Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
-- Remove dead code and tables. Done 10 Dec 2026 (see below). Hosted migration pending.
+- Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
+
+## Net worth: up or down since last month, 10 Dec 2026
+
+- The Net worth card shows "Up ₹X since 10 Nov" (or Down) under the number, from
+  `net_worth_history`: the latest record against the last one on or before a month ago, or the
+  oldest if at least a week old. Nothing shows with too little history or no change. Uses the
+  existing `loadNetWorthHistory` and `netWorthChange` (unit tested in `home.test.ts`).
+- History records change only when holdings or loans are saved, so EMIs ticking down between saves
+  don't move the chip until the next update.
+- Owner: milestone pace on each card and "Updated N days ago" next to Bank aren't wanted; removed
+  from the ideas list.
 
 ## Monthly backup, 10 Dec 2026
 
@@ -79,14 +87,12 @@ Safety and tidy-up
   (`lib/radar`, `api/_radarfiling.py`, `scripts/radar`, its tests and fixtures), and orphans
   nothing imported (`forms/sheet-actions`, `lib/retirement-needs.ts`, `lib/statement/insights.ts`).
   The AMFI NAV reader that fund prices use moved to `lib/amfi-nav.ts` with its tests.
-- Migration `20261210090000_drop_unused_tables.sql` drops `radar_access`, `radar_watchlist`,
-  `radar_snapshots` (and `radar_latest_snapshots()`), `income_entries` (and its trigger function),
-  `insurance_policies`, `month_bills`, `bill_status` and `planned_expenses`. Nothing in the code or
-  in any database function used them. Types and the RLS test updated by hand.
+- Tables stay: the owner decided not to drop the unused ones (radar, `income_entries`,
+  `insurance_policies`, `month_bills`, `bill_status`, `planned_expenses`). A drop migration was
+  written and then removed the same day; types and the RLS test still cover them.
 - Kept on purpose: `runway_items` (it holds the Debit and Credit lines), `budget_ratio_plans`
   (the Budget), `allocation_plans`, `goal_allocations`, `expenses`, `income_streams` and
   `portfolio_reviews` (read by `app_snapshot` and goal coverage). The `/radar` redirect stays.
-- **Hosted database: not applied yet.** Needs the owner's OK (the backup migration too).
 
 ## Loan prepayment check, 10 Dec 2026
 

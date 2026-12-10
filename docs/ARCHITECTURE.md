@@ -290,7 +290,8 @@ All tables have `user_id` and RLS. Types are generated into `lib/supabase/databa
 `income_streams`, `expenses` and `liabilities` are from the first version and the app no longer
 reads them directly, but database functions (`app_snapshot`, plan revisions) still do, so they
 stay. `income_entries`, `insurance_policies`, `bill_status`, `planned_expenses`, `month_bills` and
-the radar tables were dropped on 10 Dec 2026. Fund prices from AMFI live in `lib/amfi-nav.ts`.
+the radar tables are unused but kept (owner, 10 Dec 2026: don't drop them). Fund prices from AMFI
+live in `lib/amfi-nav.ts`.
 
 ## Finance logic (pure functions)
 
