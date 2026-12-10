@@ -73,7 +73,7 @@ Safety and tidy-up
   card alerts first, then bank ones, and calls `ingest_bank_alerts`. `loadBank` returns the live
   balance. `saveBankBalance` stamps `settings.bank_balance_at`.
 - Migration `20261210120000_bank_alerts.sql` (table `bank_transactions`, `bank_balance_at`,
-  RPC `ingest_bank_alerts`). Hosted: pending owner's OK. RLS test and e2e (posts two Kotak emails
+  RPC `ingest_bank_alerts`). Applied to the hosted database 10 Dec 2026. RLS test and e2e (posts two Kotak emails
   to the sync route, checks the balance and list, retypes it) added.
 - Owner setup: copy the script again from Settings, run `setUp`, redeploy as a New version.
 - Later: a daily balance email would set the balance on its own (needs a sample). Other Kotak
