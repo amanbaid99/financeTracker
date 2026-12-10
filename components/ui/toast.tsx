@@ -15,10 +15,14 @@ export interface ToastInput {
   text: string;
   tone?: "success" | "danger" | "neutral";
   /** e.g. Undo. Runs once, then the toast closes. */
-  action?: { label: string; onClick: () => void | Promise<unknown> };
+  action?: ToastAction;
+  /** A second, optional step shown before the action, e.g. "Also take ₹X off bank". */
+  secondary?: ToastAction;
   /** How long it stays, in ms. Default 6s, or 10s with an action. */
   duration?: number;
 }
+
+type ToastAction = { label: string; onClick: () => void | Promise<unknown> };
 
 type Toast = ToastInput & { id: number };
 
@@ -44,7 +48,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(() => {
     if (!toast || busy) return;
-    const ms = toast.duration ?? (toast.action ? 10000 : 6000);
+    const ms =
+      toast.duration ?? (toast.action || toast.secondary ? 10000 : 6000);
     const timer = setTimeout(() => setToast(null), ms);
     return () => clearTimeout(timer);
   }, [toast, busy]);
@@ -60,30 +65,45 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={toast.id}
             role={toast.tone === "danger" ? "alert" : "status"}
             className={cn(
-              "toast-in pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-xl px-4 py-2 text-sm shadow-lg",
+              "toast-in pointer-events-auto flex w-full max-w-md flex-wrap items-center gap-x-2 rounded-xl px-4 py-2 text-sm shadow-lg",
               toast.tone === "danger"
                 ? "bg-danger text-white"
                 : "bg-foreground text-background",
             )}
           >
-            <span className="min-w-0 flex-1 py-1.5">{toast.text}</span>
-            {toast.action && (
-              <button
-                type="button"
-                disabled={busy}
-                className="min-h-11 shrink-0 px-2 font-semibold underline underline-offset-2"
-                onClick={async () => {
-                  setBusy(true);
-                  try {
-                    await toast.action!.onClick();
-                  } finally {
-                    setBusy(false);
-                    setToast(null);
-                  }
-                }}
-              >
-                {busy ? "…" : toast.action.label}
-              </button>
+            <span
+              className={cn(
+                "min-w-0 flex-1 py-1.5",
+                toast.secondary && "basis-[calc(100%-3rem)]",
+              )}
+            >
+              {toast.text}
+            </span>
+            {[toast.secondary, toast.action].map(
+              (a, i) =>
+                a && (
+                  <button
+                    key={i}
+                    type="button"
+                    disabled={busy}
+                    className={cn(
+                      "min-h-11 shrink-0 px-2 font-semibold underline underline-offset-2",
+                      toast.secondary && "order-last",
+                      i === 0 && "mr-auto -ml-2",
+                    )}
+                    onClick={async () => {
+                      setBusy(true);
+                      try {
+                        await a.onClick();
+                      } finally {
+                        setBusy(false);
+                        setToast((t) => (t?.id === toast.id ? null : t));
+                      }
+                    }}
+                  >
+                    {busy ? "…" : a.label}
+                  </button>
+                ),
             )}
             <button
               type="button"

@@ -8,35 +8,43 @@ import {
   useTransition,
 } from "react";
 import { useRouter } from "next/navigation";
+import { payBillFromBank } from "@/lib/bank-actions";
 import { setBillPaid } from "@/lib/cards-actions";
 import { markEmiPaid, undoEmiPaid } from "@/lib/loans-actions";
 import { setMoneyItemDone } from "@/lib/money-item-actions";
 import { Check } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { todayIST } from "@/lib/dates";
+import { formatINR } from "@/lib/format";
 import { monthYear } from "@/lib/goal-summary";
 import { cn } from "@/lib/utils";
 
 export type Payment =
-  | { kind: "bill"; id: string; label: string }
+  | { kind: "bill"; id: string; label: string; amount: number }
   | { kind: "emi"; id: string; date: string; label: string }
   | { kind: "item"; id: string; label: string; received?: boolean };
-type Result = { ok: boolean; error?: string };
+type Result = { ok: boolean; error?: string; balance?: number };
 const PaymentContext = createContext<{
   pending: boolean;
   pay: (payment: Payment) => void;
 } | null>(null);
 
-/** Payments confirm with a toast, which survives the paid row leaving. */
+/**
+ * Payments confirm with a toast, which survives the paid row leaving. With a
+ * bank balance saved, a paid card bill's toast also offers "Also take ₹X off
+ * bank" (nothing changes unless it's tapped).
+ */
 export function CreditPaymentProvider({
+  hasBank = false,
   children,
 }: {
+  hasBank?: boolean;
   children: React.ReactNode;
 }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
-  const run = (fn: () => Promise<Result>, after: () => void) =>
+  const run = (fn: () => Promise<Result>, after: (result: Result) => void) =>
     start(async () => {
       try {
         const result = await fn();
@@ -47,7 +55,7 @@ export function CreditPaymentProvider({
           });
           return;
         }
-        after();
+        after(result);
         router.refresh();
       } catch {
         toast({
@@ -68,6 +76,13 @@ export function CreditPaymentProvider({
         toast({
           text: `${p.label} marked ${p.kind === "item" && p.received ? "received" : "paid"}.`,
           tone: "success",
+          secondary:
+            p.kind === "bill" && hasBank && p.amount > 0
+              ? {
+                  label: `Also take ${formatINR(p.amount)} off bank`,
+                  onClick: () => fromBank(p.id),
+                }
+              : undefined,
           action: {
             label: "Undo",
             onClick: () =>
@@ -79,6 +94,23 @@ export function CreditPaymentProvider({
                       ? setMoneyItemDone({ id: p.id, done: false })
                       : undoEmiPaid({ loanId: p.id, dueDate: p.date }),
                 () => toast({ text: "Undone." }),
+              ),
+          },
+        }),
+    );
+  const fromBank = (billId: string) =>
+    run(
+      () => payBillFromBank({ billId }),
+      (r) =>
+        toast({
+          text: `Bank balance is now ${formatINR(r.balance ?? 0)}.`,
+          tone: "success",
+          action: {
+            label: "Undo",
+            onClick: () =>
+              run(
+                () => payBillFromBank({ billId, undo: true }),
+                () => toast({ text: "Bank balance put back." }),
               ),
           },
         }),

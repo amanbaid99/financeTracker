@@ -4,7 +4,7 @@ import { BackLink } from "@/components/back-link";
 import { CardSwitcher } from "@/components/card-switcher";
 import { CardDetail } from "@/components/card-detail";
 import { cardEmis } from "@/lib/card-emis";
-import { loadCards, loadLoans, loadSyncHealth } from "@/lib/data";
+import { loadBank, loadCards, loadLoans, loadSyncHealth } from "@/lib/data";
 import { moneyStatus } from "@/lib/money-status";
 
 export const metadata: Metadata = { title: "Card" };
@@ -15,11 +15,12 @@ export default async function CardPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const [{ id }, { cards, today }, health, loans] = await Promise.all([
+  const [{ id }, { cards, today }, health, loans, bank] = await Promise.all([
     params,
     loadCards(),
     loadSyncHealth(),
     loadLoans(),
+    loadBank(),
   ]);
   const index = cards.findIndex((c) => c.id === id);
   if (index < 0) notFound();
@@ -53,6 +54,7 @@ export default async function CardPage({
         nextId={next?.id ?? null}
         canSyncNow={health?.canSyncNow ?? false}
         emis={cardEmis(loans, id, today)}
+        bank={bank.balance}
       />
     </main>
   );

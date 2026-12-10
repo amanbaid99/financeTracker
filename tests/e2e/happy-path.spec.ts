@@ -885,6 +885,15 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(regalia).toHaveCount(0);
   await expect(statusCard).toContainText(leftOrShort(72810 - (toPay - 100000)));
   await expect(credit).toContainText("₹72,810");
+  // The toast offers to take the bill off the bank too; Undo puts it back.
+  await page
+    .getByRole("button", { name: "Also take ₹1,00,000 off bank" })
+    .click();
+  await expect(page.getByText(/Bank balance is now .*27,190\./)).toBeVisible();
+  await expect(credit).toContainText("27,190");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByText("Bank balance put back.")).toBeVisible();
+  await expect(credit).toContainText("₹72,810");
   // Logging the same month again doesn't overwrite it.
   await page.getByRole("button", { name: "Add a card bill" }).click();
   await page.getByLabel("Statement month").fill("2026-09");

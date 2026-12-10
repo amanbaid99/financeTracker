@@ -56,6 +56,7 @@ export function CardDetail({
   nextId = null,
   canSyncNow = false,
   emis = [],
+  bank = null,
 }: {
   card: Card;
   index: number;
@@ -69,6 +70,8 @@ export function CardDetail({
   canSyncNow?: boolean;
   /** EMIs still running on this card. */
   emis?: CardEmiView[];
+  /** The saved bank balance, or null. */
+  bank?: number | null;
 }) {
   useDayRefresh(today);
   const ahead = emis.reduce((s, v) => s + v.ahead, 0);
@@ -317,6 +320,7 @@ export function CardDetail({
           card={card}
           bill={sheet.bill}
           today={today}
+          bank={bank}
           onClose={close}
         />
       )}

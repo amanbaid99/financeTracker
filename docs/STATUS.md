@@ -48,7 +48,8 @@ Status and cards
 - Statement emails become a prefilled bill (above, item 2).
 - Milestone pace on each card: "₹40,000 to go in 52 days, about ₹770 a day".
 - "Updated N days ago" next to Bank on Credit.
-- When marking a bill paid, an optional "Also take ₹X off the bank balance?" (off by default).
+- When marking a bill paid, an optional "Also take ₹X off the bank balance?". Done 10 Dec 2026
+  (see below).
 
 Goals and Budget
 - One tap to fix the monthly gap: opens Budget with Save and invest raised by the gap and
@@ -65,6 +66,19 @@ Safety and tidy-up
 - Hide amounts: tap a hero card to blur numbers.
 - Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
   allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
+
+## Paying a card bill can lower the bank, 10 Dec 2026
+
+- When a card bill is marked paid (swipe or tick on Status), the toast now has a second button,
+  "Also take ₹X off bank", beside Undo. Nothing changes unless it's tapped. Tapping it shows
+  "Bank balance is now ₹Y." with its own Undo. Only offered once a bank balance is saved.
+- In Edit bill (Status and the card page), ticking Paid on an unpaid bill shows an unticked "Also
+  take ₹X off the bank balance (now ₹Y)". It applies after the bill saves.
+- New `payBillFromBank` in `lib/bank-actions.ts`: reads the saved bill's amount and the bank
+  balance, subtracts (or adds back with `undo`). The balance's date is left as it was, since it's
+  the app's sum, not a figure from the bank. Card bills only; EMIs and Debit lines don't offer it.
+- The toast takes an optional `secondary` action; with one, the buttons sit on a second row.
+- e2e taps the new button, checks the bank, then Undo. No database changes.
 
 ## This month counts only bank and what's due, 10 Dec 2026
 

@@ -200,7 +200,7 @@ export function MoneyBoard({
   );
 
   return (
-    <CreditPaymentProvider>
+    <CreditPaymentProvider hasBank={hasBank}>
       <div className="space-y-5">
         {/* Laptop: the quick actions sit beside the title. */}
         <div className="flex items-center justify-between gap-4">
@@ -382,7 +382,12 @@ export function MoneyBoard({
                     const d = dueText(p.due, today);
                     const payment: Payment =
                       p.kind === "bill"
-                        ? { kind: "bill", id: p.id, label: `${p.name} bill` }
+                        ? {
+                            kind: "bill",
+                            id: p.id,
+                            label: `${p.name} bill`,
+                            amount: p.amount,
+                          }
                         : p.kind === "item"
                           ? { kind: "item", id: p.id, label: p.name }
                           : {
@@ -573,6 +578,7 @@ export function MoneyBoard({
           card={sheet.card}
           bill={sheet.bill}
           today={today}
+          bank={hasBank ? status.bank : null}
           onClose={close}
         />
       )}
