@@ -16,15 +16,8 @@ Next to build, in this order:
 3. **Spends by category** (optional). Merchants are saved; fixed rules could show this month's
    spend by category on each card page.
 
-Waiting on the owner (not code):
-
-- Copy the new script from Settings (ICICI sender, Sync now `doPost`, every 4 hours), run
-  `setUp`, then Manage deployments, edit, New version so the saved web app link stays.
-- Gmail filter for ICICI: from `credit_cards@icici.bank.in`, subject `Transaction alert`, skip
-  inbox, label `Tracker/Card alerts` (statements come from the same sender and should stay).
-- Type the SBI outstanding again (₹92,876 on 4 Dec) if not done: two 3 Dec spends fall before
-  the old date-only cut-off.
-- Test: Sync now should add the ₹100 ICICI spend of 4 Dec 11:43 am to Amazon Pay ICICI.
+Owner setup (done 10 Dec 2026): new Gmail script copied and redeployed, ICICI filter added, SBI
+outstanding retyped, Sync now tested with the ICICI spend.
 
 Known limits: if a bank changes its alert wording, spends stop silently (Settings shows the
 latest spend, which is the only hint). HDFC's `alerts@` sender also sends non-card alerts; they
@@ -54,7 +47,7 @@ Status and cards
 Goals and Budget
 - One tap to fix the monthly gap: opens Budget with Save and invest raised by the gap and
   Personal lowered; owner presses Save.
-- Loan prepayment check: interest saved and months sooner for a typed prepayment, in code.
+- Loan prepayment check. Done 10 Dec 2026 (see below).
 - Card spends by category (fixed rules) beside Personal: plan against actual.
 
 Once a month
@@ -64,8 +57,30 @@ Once a month
 Safety and tidy-up
 - Monthly backup: CSV, or written into the owner's Google Sheet.
 - Hide amounts: tap a hero card to blur numbers.
-- Remove dead code and tables: old Home (`app/(app)/_home`), radar, insurance, ratio budgets,
-  allocation plans, runway items. Needs a hosted migration, only with the owner's OK.
+- Remove dead code and tables. Done 10 Dec 2026 (see below). Hosted migration pending.
+
+## Removed old Home, radar and unused tables, 10 Dec 2026
+
+- Deleted the old Home (`app/(app)/_home`, `home-sections`, `updates-due`), all of radar
+  (`lib/radar`, `api/_radarfiling.py`, `scripts/radar`, its tests and fixtures), and orphans
+  nothing imported (`forms/sheet-actions`, `lib/retirement-needs.ts`, `lib/statement/insights.ts`).
+  The AMFI NAV reader that fund prices use moved to `lib/amfi-nav.ts` with its tests.
+- Migration `20261210090000_drop_unused_tables.sql` drops `radar_access`, `radar_watchlist`,
+  `radar_snapshots` (and `radar_latest_snapshots()`), `income_entries` (and its trigger function),
+  `insurance_policies`, `month_bills`, `bill_status` and `planned_expenses`. Nothing in the code or
+  in any database function used them. Types and the RLS test updated by hand.
+- Kept on purpose: `runway_items` (it holds the Debit and Credit lines), `budget_ratio_plans`
+  (the Budget), `allocation_plans`, `goal_allocations`, `expenses`, `income_streams` and
+  `portfolio_reviews` (read by `app_snapshot` and goal coverage). The `/radar` redirect stays.
+- **Hosted database: not applied yet.** Needs the owner's OK.
+
+## Loan prepayment check, 10 Dec 2026
+
+- Each loan's sheet (Net worth, What you owe, tap a loan) has "If you prepay": type an amount to
+  see Interest saved and how many EMIs sooner it ends, with the new last EMI month. The EMI stays
+  the same. Nothing is saved. Loans with no EMI don't show it.
+- `prepayment(state, amount)` in `lib/loan.ts`, unit tested; e2e checks ₹2 lakh on the test loan
+  saves 34 EMIs.
 
 ## Paying a card bill can lower the bank, 10 Dec 2026
 

@@ -1,7 +1,7 @@
 // Values from market prices: units held × the latest NAV from AMFI, matched
 // by ISIN. Pure: the caller fetches the NAV file. Nothing is saved here.
 
-import { parseAmfiNav } from "./radar/etf-data";
+import { parseAmfiNav } from "./amfi-nav";
 
 export interface PriceHolding {
   id: string;

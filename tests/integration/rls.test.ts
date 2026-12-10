@@ -97,67 +97,6 @@ describe("invite list", () => {
 });
 
 // Runs before "row level security", whose last test deletes user A.
-describe("personal Radar", () => {
-  let watchId = "";
-  beforeAll(async () => {
-    const access = await admin.from("radar_access").insert({ user_id: idA });
-    if (access.error) throw access.error;
-    const watch = await a.from("radar_watchlist").insert({ user_id: idA, exchange: "NSE", security_id: "123", symbol: "SYNTHETIC", name: "Synthetic research instrument", asset_type: "equity" }).select("id").single();
-    if (watch.error) throw watch.error;
-    watchId = watch.data.id;
-    const snapshot = await a.from("radar_snapshots").insert({ user_id: idA, watch_id: watchId, source: "INDstocks", engine_version: "test", input_hash: "0".repeat(64), candles: [], analysis: {} });
-    if (snapshot.error) throw snapshot.error;
-  });
-  it("only the entitled owner can read or manage the personal watchlist", async () => {
-    expect((await a.from("radar_access").select("user_id")).data).toEqual([{ user_id: idA }]);
-    expect((await b.from("radar_access").select("user_id")).data).toEqual([]);
-    expect((await b.from("radar_access").insert({ user_id: idB })).error).toBeTruthy();
-    for (const table of ["radar_watchlist", "radar_snapshots"] as const) {
-      expect((await b.from(table).select("id")).data).toEqual([]);
-      expect((await a.from(table).select("id")).data?.length).toBeGreaterThan(0);
-    }
-    expect((await b.from("radar_watchlist").insert({ user_id: idB, exchange: "NSE", security_id: "321", symbol: "SYNTHETIC", name: "Synthetic", asset_type: "equity" })).error).toBeTruthy();
-    expect((await b.from("radar_watchlist").update({ name: "Changed" }).eq("id", watchId).select("id")).data).toEqual([]);
-    expect((await b.from("radar_watchlist").update({ holding_review: { targetSharePct: 100 } }).eq("id", watchId).select("id")).data).toEqual([]);
-    expect((await b.rpc("radar_latest_snapshots")).data).toEqual([]);
-    expect((await a.rpc("radar_latest_snapshots")).data?.length).toBe(1);
-  });
-  it("keeps rules opt-in and rejects invalid exit configurations", async () => {
-    const own = await a
-      .from("radar_watchlist")
-      .select("rules_enabled,holding_confirmed")
-      .eq("id", watchId)
-      .single();
-    expect(own.data).toEqual({
-      rules_enabled: false,
-      holding_confirmed: false,
-    });
-    expect(
-      (
-        await a
-          .from("radar_watchlist")
-          .update({ sell_above: 110 })
-          .eq("id", watchId)
-      ).error,
-    ).toBeTruthy();
-    expect(
-      (
-        await a
-          .from("radar_watchlist")
-          .update({ holding_confirmed: true, sell_above: 90, sell_below: 100 })
-          .eq("id", watchId)
-      ).error,
-    ).toBeTruthy();
-  });
-  it("prevents ownership reassignment and cross-owner snapshot parents", async () => {
-    await admin.from("radar_access").insert({ user_id: idB });
-    try {
-      expect((await a.from("radar_watchlist").update({ user_id: idB }).eq("id", watchId)).error).toBeTruthy();
-      expect((await b.from("radar_snapshots").insert({ user_id: idB, watch_id: watchId, source: "INDstocks", engine_version: "test", input_hash: "0".repeat(64), candles: [], analysis: {} })).error).toBeTruthy();
-    } finally { await admin.from("radar_access").delete().eq("user_id", idB); }
-  });
-});
-
 describe("personal ratio budget", () => {
   it("keeps each saved plan private and prevents changing its owner", async () => {
     const plan = { version: 1, salary: 100000, buckets: [] };
@@ -197,7 +136,6 @@ describe("budget ideas", () => {
 });
 
 describe("row level security", () => {
-  let streamA = "";
   let goalA = "";
   let holdingA = "";
   let cardA = "";
@@ -231,7 +169,7 @@ describe("row level security", () => {
       .select("id")
       .single();
     if (s.error || g.error || h.error) throw s.error ?? g.error ?? h.error;
-    streamA = s.data.id;
+
     goalA = g.data.id;
     holdingA = h.data.id;
     await a
@@ -240,22 +178,6 @@ describe("row level security", () => {
     await a
       .from("liabilities")
       .insert({ user_id: idA, kind: "credit_card", outstanding: 1000 });
-    await a
-      .from("insurance_policies")
-      .insert({
-        user_id: idA,
-        kind: "health",
-        source: "personal",
-        cover_amount: 1,
-      });
-    await a
-      .from("income_entries")
-      .insert({
-        user_id: idA,
-        stream_id: streamA,
-        month: "2026-09-01",
-        amount: 1,
-      });
     await a
       .from("goal_allocations")
       .insert({
@@ -290,25 +212,6 @@ describe("row level security", () => {
       month: "2026-09-01",
       amount: 12000,
     });
-    await a
-      .from("planned_expenses")
-      .insert({ user_id: idA, name: "Gym", amount: 12000, every_months: 12 });
-    await a
-      .from("bill_status")
-      .insert({
-        user_id: idA,
-        month: "2026-10-01",
-        bill_key: "card:x",
-        paid: true,
-      });
-    await a
-      .from("month_bills")
-      .insert({
-        user_id: idA,
-        month: "2026-10-01",
-        label: "Electricity",
-        amount: null,
-      });
   });
 
   beforeAll(async () => {
@@ -342,9 +245,7 @@ describe("row level security", () => {
     "settings",
     "consents",
     "income_streams",
-    "income_entries",
     "expenses",
-    "insurance_policies",
     "liabilities",
     "holdings",
     "goals",
@@ -354,9 +255,6 @@ describe("row level security", () => {
     "card_milestones",
     "card_bills",
     "card_lounge_visits",
-    "planned_expenses",
-    "bill_status",
-    "month_bills",
     "loans",
     "loan_payments",
     "net_worth_history",

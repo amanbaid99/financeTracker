@@ -8,8 +8,7 @@ Your plan, Covered till salary, guides and Help). Where they disagree with this 
 section wins.
 
 - **Tabs:** Cards (the first page: Status, Debit, Credit, your cards), Goals, Net worth, Budget
-  (with Your SIPs). Home is off: its page sits in the private `app/(app)/_home` folder and `/today`
-  redirects to `/cards`. Ask is hidden and opened from Settings.
+  (with Your SIPs). The old Home page was removed (10 Dec 2026); `/today` redirects to `/cards`. Ask is hidden and opened from Settings.
 - **Goals mapping:** `lib/goal-map.ts` (`mapGoals`) runs in `readGoals`: saved `goal_allocations`
   are the owner's links (`linkedBy: "you"`), and goals without any are filled from what's left
   (`linkedBy: "auto"`). `autoAllocate` is now only used by withdrawal previews (`lib/withdrawal-plan.ts`). `components/goal-list.tsx`
@@ -200,10 +199,6 @@ Optional rules in version-2 JSON store savings/investing basis and value. applyB
 
 The latest single-sheet budget supersedes the assisted wizard described below. BudgetRemainder owns an isolated editable proposal, keyed to the current draft so stale amounts cannot be accepted after another edit. suggestRemainingAllocation uses category amounts and largest-remainder rounding; assistedBudget validates and composes accepted additions. Explicit Save persists the draft through the existing action. Recorded costs, loan EMIs and SIPs fill fresh drafts; saved sheets feed loadBudget for the goal plan and salary coverage. The records route redirects to Budget.
 
-## Current overview
-
-The signed-in entry is `/today` (Home). It reads cached owner-scoped goals, cards, loans and recorded balances. `lib/home.ts` selects three unfinished goals and the next unfinished milestone without side effects. Portfolio accepts CAS imports and manual current-balance updates. Radar UI and price-refresh actions are removed; stored data and pure research libraries remain archived. No active route depends on broker tokens.
-
 ## Manual budget sheet
 
 `lib/budget-sheet.ts` validates version-2 row documents and derives amount/percentage values from the last-edited basis. `BudgetSheet` groups rows into Expenses, Savings and Investments with per-section totals. Amounts/percentages remain directly editable; typed add/edit sheets handle names, categories and removal. Panel changes update the draft, and explicit Save budget persists it. `saveBudgetSheet` validates ownership of loan-linked rows and upserts the signed-in user's existing `budget_ratio_plans` JSON document. Active EMIs are merged once as fixed expenses on read; deleted row IDs are excluded until restored. Saved version-1 allocations flatten into rows for review, avoiding duplicate debt. Reading never writes or rewrites existing records. The former ratio calculation helpers remain only for compatibility and tests. Recorded income/cost tools are at `/goals/budget/records`.
@@ -262,7 +257,7 @@ The signed-in entry is `/today` (Home). It reads cached owner-scoped goals, card
 | --------------------------- | ---------------------------------------------------------------------- |
 | `/login`, `/auth/callback`  | Sign in (invite list checked by a database trigger), privacy consent   |
 | `/consent`                  | Re-accept the privacy policy after `PRIVACY_VERSION` changes           |
-| `/today` | Redirects to `/cards` (Home is off; its page is in `app/(app)/_home`) |
+| `/today` | Redirects to `/cards` (the old Home page was removed) |
 | `/goals` | Goals: each goal's progress and the holdings that cover it |
 | `/goals/budget` | Budget tab (own tab, though under /goals): income, costs, EMIs and Your SIPs |
 | `/goals/new` | New goal |
@@ -292,9 +287,10 @@ All tables have `user_id` and RLS. Types are generated into `lib/supabase/databa
 | `ai_requests`                                   | Time, feature, model and tier of each AI call (never content), for limits               |                |
 | `allowed_emails`, `app_admins`                  | The invite list and who can manage it                                                   |                |
 
-Some tables from the first version (`income_streams`, `income_entries`, `expenses`,
-`liabilities`, `insurance_policies`, `bill_status`, `planned_expenses`, `month_bills`) are no longer
-read by the app. Leave them alone unless the owner asks to drop them.
+`income_streams`, `expenses` and `liabilities` are from the first version and the app no longer
+reads them directly, but database functions (`app_snapshot`, plan revisions) still do, so they
+stay. `income_entries`, `insurance_policies`, `bill_status`, `planned_expenses`, `month_bills` and
+the radar tables were dropped on 10 Dec 2026. Fund prices from AMFI live in `lib/amfi-nav.ts`.
 
 ## Finance logic (pure functions)
 
@@ -373,34 +369,3 @@ unit tests in `tests/unit/`.
 - `components/ui/`: button, card, badge, input, progress (shadcn style).
 - Theme: CSS tokens in `app/globals.css`; 10 accents, light and dark (`lib/theme.ts`). Accent
   changes need the `profiles_accent_check` constraint updated by a migration.
-
-## Personal Investment Radar
-
-/radar, /radar/[id] and /radar/setup use lib/radar/data.ts and authenticated server actions. Dedicated radar_access entitlement plus RLS restrict the feature to the owner. lib/radar/indmoney.ts is a fixed-host read-only market adapter; analysis.ts computes deterministic provisional indicators. Watchlists do not feed holdings or net worth. Immutable snapshots retain inputs, source and engine hash. Full balanced scoring, schedules, Telegram and backtesting are pending verification and implementation; no buying score is fabricated from prices alone.
-
-
-## Gold paper research, 17 Nov 2026
-
-lib/radar/gold-model.ts validates dated NAV/INR Gold benchmark evidence and evaluates explicit paper guardrails. It never enables production recommendations. Optional GoldSources belong to immutable ETF evidence, with no new database table. No current adapter populates them. Research derives readiness from the saved snapshot; paper calculations use the existing candle payload. lib/radar/paper-replay.ts compares model, monthly, immediate and simple-dip policies using next-open execution and actual signal availability. See investment-radar/DATA_REQUIREMENTS.md for the unconnected sources and uncompleted validation work.
-
-
-## Secondary NAV history
-
-lib/radar/etf-evidence.ts fetches official NAV and INDstocks depth concurrently. Once official same-session NAV is available, lib/radar/nav-history.ts requests the matching public MFapi scheme code, validates identity and reconciles the latest NAV. Separate EtfEvidence.navHistory data records provenance, dates and explicit unverified publication/adjustment status. A failure preserves the other evidence and never silently fills gaps. components/radar-nav-history.tsx draws an optional, labelled NAV chart. GoldSources stays unpopulated until model-grade publication and benchmark evidence is available. No schema change or automatic user-record rewrite is required.
-
-
-## History alignment and depth diagnostics
-
-lib/radar/history-alignment.ts compares ordered source dates and retains separate price-only, NAV-only and outside-window differences. It is derived from snapshots without rewriting hosted user data or inferring missing values. The expanded NAV history shows the audit. INDstocks depth now uses GET /market/quotes/mkt. Typed errors map to safe source diagnostics stored in optional EtfEvidence.depthStatus; legacy snapshots remain valid. Actual market timestamps are still not verified by the REST contract.
-
-
-## Multi-asset source routing
-
-collectMarketEvidence is shared by stocks and ETFs; stock snapshots retain analysis.market without requesting NAV. needsEtfEvidence uses derived instrument kind, so unsupported ETFs still receive available ETF data instead of being treated as stock fundamentals. Their analysis asset is other_etf and classification stays blocked. classificationLabel keeps legacy storage tags out of UI model labels. Manual entry guards also require a verified classification; a legacy equity tag cannot bypass ETF checks. No schema migration or live recommendation model is added by these routing changes.
-
-
-## Optional stock financial-source adapter
-
-lib/radar/stock-financials.ts supplies the fixed-host IndianFinancialProvider, strict ticker mapping, report parser and 24-hour reuse guard. The server-only data loader reads INDIANAPI_KEY without exporting it to clients. A verified stock refresh gathers depth and financials concurrently after price ingestion; errors remain independent. BSE mapping uses one same-ISIN NSE counterpart from the instrument master. Only the public canonical symbol is sent. Large raw profiles, analyst views, recommendations and news are discarded. Normalised annual/balance/cash-flow tables and source provenance live in optional analysis.financials; known errors live in analysis.financialsError. Both enter the snapshot input hash. Original retrieval times are retained on reuse.
-
-components/radar-stock-financials.tsx shows folded report coverage, not unverified-unit monetary figures. Fiscal period ends are never treated as filing/publication timestamps. All model-readiness, units, currency, consolidation and independent ISIN verification flags stay false. The adapter does not unlock stock scoring, change ETF models, read broker accounts or place orders.

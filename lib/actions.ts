@@ -7,7 +7,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { priceUpdates } from "@/lib/prices";
-import { NAV_SOURCE } from "@/lib/radar/etf-data";
+import { NAV_SOURCE } from "@/lib/amfi-nav";
 import { goalPlanningSchema, holdingPlanningSchema } from "./hybrid-settings";
 import { addMonths, lastEmiOnOrBefore, todayIST } from "@/lib/dates";
 import { GOAL_TYPES, type GoalType } from "@/lib/goal-types";
