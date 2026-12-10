@@ -76,8 +76,7 @@ Safety and tidy-up
   can't run as a formula). The zip is written in code (`lib/backup.ts`, stored, no library).
 - The download saves the day in `settings.backup_on` (migration
   `20261210100000_settings_backup_on.sql`). Status shows "Time for this month's backup." when
-  there's none yet or the last is a month old. Works before the hosted migration (no date shown,
-  the nudge stays).
+  there's none yet or the last is a month old. Applied to the hosted database 10 Dec 2026.
 - Picked a download over writing into a Google Sheet: no Google access or keys needed.
 - "Hide amounts" removed from the ideas list (owner, 10 Dec 2026).
 
