@@ -15,8 +15,7 @@ section wins.
   shows Goals and Loans to close; Choose investments calls `setGoalHoldings`.
 - **Status page** (`/cards`): `components/money-board.tsx` with `components/card-face.tsx` (faces
   coloured by `lib/card-colors.ts`); `/cards/[id]` is `components/card-detail.tsx` (outstanding via
-  `saveOutstanding`, quarterly lounges via `lib/card-lounges.ts` and `logQuarterVisit`, milestones
-  via `CardMilestones single`). `moneyStatus` also returns `bills`, `byCard` and `afterAll`.
+  `saveOutstanding`, milestones via `CardMilestones single`). `moneyStatus` also returns `bills`, `byCard` and `afterAll`.
 - **Card spends from email:** a Gmail Apps Script (`lib/gmail-script.ts`, key from
   `lib/card-alert-key-actions.ts`) posts alert emails to `app/sync/card-alerts/route.ts`, which
   parses them (`lib/card-alerts.ts`) and calls the `ingest_card_alerts` RPC. `loadCards` adds

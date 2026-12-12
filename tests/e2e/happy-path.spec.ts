@@ -1035,40 +1035,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     fullPage: true,
   });
 
-  // Each card has its own page: bills, outstanding, lounges, milestones.
+  // Each card has its own page: bills, outstanding, milestones.
   await page.getByRole("link", { name: "Status" }).first().click();
   await page.getByRole("link", { name: "Open Regalia Gold" }).click();
   await expect(
     page.getByRole("list", { name: "Bill history" }).getByRole("listitem"),
   ).toHaveCount(2);
-  // Lounges: free visits by type and period live on their own page; the card
-  // page shows what's left and logs a visit.
-  await page.getByRole("link", { name: /Add your free lounge visits/ }).click();
-  await page.getByRole("button", { name: "Edit free lounge visits" }).click();
-  await page.getByLabel("Domestic visits").fill("2");
-  await page.getByLabel("International visits").fill("1");
-  await page.getByLabel("Resets").last().selectOption("year");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Domestic: 2 of 2 left")).toBeVisible();
-  await expect(page.getByText("International: 1 of 1 left")).toBeVisible();
-  await page
-    .getByRole("button", { name: "Log an international lounge visit" })
-    .click();
-  await page.getByRole("button", { name: "Save visit" }).click();
-  await expect(page.getByText("International: 0 of 1 left")).toBeVisible();
-  await expect(
-    page.getByRole("list", { name: "Lounge visits" }).getByRole("listitem"),
-  ).toHaveCount(1);
-  await page.screenshot({
-    path: "test-results/lounges-375.png",
-    fullPage: true,
-  });
-  await page.goBack();
-  await page
-    .getByRole("button", { name: "Log a domestic lounge visit" })
-    .click();
-  await page.getByRole("button", { name: "Save visit" }).click();
-  await expect(page.getByText("Domestic: 1 of 2 left")).toBeVisible();
+  // Lounge visits were removed: no section on the card page.
+  await expect(page.getByText(/lounge/i)).toHaveCount(0);
   await page.getByRole("button", { name: "Outstanding", exact: true }).click();
   await page
     .getByLabel("Outstanding today, billed and unbilled")

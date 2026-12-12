@@ -122,7 +122,7 @@ export async function askQuestion(history: AskTurn[]): Promise<AskResult> {
     return {
       ok: false,
       error:
-        "Enable AI for broader questions. Basic card comparisons and lounge counts work without it.",
+        "Enable AI for broader questions. Basic card comparisons work without it.",
     };
 
   if (withdrawing !== null) {

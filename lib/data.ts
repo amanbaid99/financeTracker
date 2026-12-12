@@ -1,5 +1,4 @@
 import { withEmergencyTarget } from "./emergency-progress";
-import { readAllowances } from "@/lib/card-lounges";
 import { budgetEssentials } from "./budget-sip-amount";
 import { readCardBenefits } from "./card-benefits";
 import { liveOutstanding, type EmailSpend } from "./card-alerts";
@@ -399,11 +398,11 @@ export const loadCards = cache(
       requireUser(),
       loadLoans(),
     ]);
-    const [features, visits, txns] = await Promise.all([
+    const [features, txns] = await Promise.all([
       supabase
         .from("credit_cards")
         .select(
-          "id,feature_details,due_day,color,outstanding,outstanding_on,outstanding_at,last4,addon_last4,lounge_allowances,sort_order,bank_spent,bank_spent_on",
+          "id,feature_details,due_day,color,outstanding,outstanding_on,outstanding_at,last4,addon_last4,sort_order,bank_spent,bank_spent_on",
         )
         .eq("user_id", user.id)
         // Before the card migrations reach the hosted database.
@@ -412,7 +411,7 @@ export const loadCards = cache(
             ? await supabase
                 .from("credit_cards")
                 .select(
-                  "id,feature_details,due_day,color,outstanding,outstanding_on,lounges_per_quarter",
+                  "id,feature_details,due_day,color,outstanding,outstanding_on",
                 )
                 .eq("user_id", user.id)
             : r,
@@ -425,11 +424,6 @@ export const loadCards = cache(
                 .eq("user_id", user.id)
             : r,
         ),
-      supabase
-        .from("card_lounge_visits")
-        .select("id,card_id,rule_id,visited_on,visits")
-        .eq("user_id", user.id)
-        .order("visited_on", { ascending: false }),
       // Spends from alert emails in the last 120 days (none until the table exists).
       supabase
         .from("card_transactions")
@@ -467,7 +461,6 @@ export const loadCards = cache(
           outstanding_at?: string | null;
           last4?: string | null;
           addon_last4?: string | null;
-          lounge_allowances?: unknown;
           sort_order?: number | null;
           bank_spent?: number | null;
           bank_spent_on?: string | null;
@@ -484,7 +477,6 @@ export const loadCards = cache(
           alertSpends: (spendsByCard.get(c.id) ?? [])
             .filter((t) => t.kind === "spend")
             .map((t) => ({ day: todayIST(new Date(t.at)), amount: t.amount })),
-          loungeAllowances: readAllowances(r.lounge_allowances),
         };
         if (!r.outstanding_on)
           return [
@@ -532,7 +524,6 @@ export const loadCards = cache(
         ];
       }),
     );
-    const logs = check(visits);
     const cards = { data: snap.cards, error: null };
     const milestones = { data: snap.card_milestones, error: null };
     const bills = { data: snap.card_bills, error: null };
@@ -543,14 +534,6 @@ export const loadCards = cache(
       id: c.id,
       label: c.label,
       featureDetails: details.get(c.id) ?? null,
-      loungeVisits: logs
-        .filter((v) => v.card_id === c.id)
-        .map((v) => ({
-          id: v.id,
-          ruleId: v.rule_id,
-          date: v.visited_on,
-          visits: v.visits,
-        })),
       annualFee: c.annual_fee,
       statementDay: c.statement_day,
       dueDay: dueDays.get(c.id) ?? null,

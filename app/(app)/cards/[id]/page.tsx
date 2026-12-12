@@ -9,7 +9,7 @@ import { moneyStatus } from "@/lib/money-status";
 
 export const metadata: Metadata = { title: "Card" };
 
-/** One card: its face, outstanding, EMIs, bills, milestones and lounge visits. */
+/** One card: its face, outstanding, EMIs, bills and milestones. */
 export default async function CardPage({
   params,
 }: {

@@ -17,7 +17,6 @@ const STARTERS = [
 
 const CARD_STARTERS = [
   "Which card should I use for ₹5,000 on groceries?",
-  "How many lounge visits do I have left?",
   "What are my annual card fees?",
   "How do my card points and caps work?",
 ];
@@ -205,15 +204,14 @@ export function AskChat({
       </div>
       {localOnly && (
         <p className="text-xs text-muted-foreground">
-          Card comparisons and lounge counts use your saved terms. No AI is
-          needed.
+          Card comparisons use your saved terms. No AI is needed.
         </p>
       )}
       {messages.length === 0 && (
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
             {topic === "cards"
-              ? "Compare your cards, check lounge visits or understand a reward cap. Answers use your saved terms, and ask when something is missing."
+              ? "Compare your cards or understand a reward cap. Answers use your saved terms, and ask when something is missing."
               : "Ask about your goals, budget or investments. Calculations come from your data."}
           </p>
           <p className="text-xs font-medium text-muted-foreground">Try one</p>

@@ -1,6 +1,9 @@
 # Setup
 
-## Card benefits and lounge visits
+## Card benefits
+
+Lounge visits were removed on 12 Dec 2026 (`20261212100000_remove_lounges.sql` drops the table
+and columns below).
 
 Apply 20261125115736_card_benefits_lounges before deploying the reviewed-benefits UI. Installed on sbkpirchaaljlwzgntrf. Adds nullable credit_cards.feature_details and private card_lounge_visits with owner and parent checks. No financial records are migrated or seeded, and no new environment variables are needed. The CLI migration generator cannot write telemetry in this cloud filesystem; the migration was created manually, tested in PGlite and aligned with the hosted version.
 

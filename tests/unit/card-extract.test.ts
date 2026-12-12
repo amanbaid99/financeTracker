@@ -13,13 +13,13 @@ const DOC = `TravelOne Credit Card. Joining and annual fee: Rs 4,999 + GST.
 Annual fee waived on spends of Rs 8 lakh in a card year.
 Earn 4 reward points per Rs 100 spent on travel.
 Milestone: spend Rs 12,00,000 in a card year and get 10,000 bonus points.
-6 complimentary domestic lounge visits a year.`;
+6 complimentary movie tickets a year.`;
 
 const reading = (over: Partial<Extracted> = {}): Extracted => ({
   cardName: "TravelOne Credit Card",
   annualFee: 4999,
   rewards: "4 reward points per Rs 100 spent on travel",
-  benefits: ["6 complimentary domestic lounge visits a year"],
+  benefits: ["6 complimentary movie tickets a year"],
   milestones: [
     { name: "Annual fee waiver", target: 800000, period: "card_year", reward: "Annual fee waived" },
     { name: "Milestone bonus", target: 1200000, period: "card_year", reward: "10,000 bonus points" },
@@ -85,8 +85,8 @@ describe("combine", () => {
 
 describe("foundIn", () => {
   it("needs the same numbers", () => {
-    expect(foundIn("6 complimentary domestic lounge visits a year", DOC)).toBe(true);
-    expect(foundIn("8 complimentary domestic lounge visits a year", DOC)).toBe(false);
+    expect(foundIn("6 complimentary movie tickets a year", DOC)).toBe(true);
+    expect(foundIn("8 complimentary movie tickets a year", DOC)).toBe(false);
   });
 });
 

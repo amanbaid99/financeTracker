@@ -55,6 +55,12 @@ const nextConfig: NextConfig = {
       { source: "/today", destination: "/cards", permanent: false },
       // Milestones live on each card's own page now.
       { source: "/cards/milestones", destination: "/cards", permanent: false },
+      // Lounge visits were removed (12 Dec 2026).
+      {
+        source: "/cards/:id/lounges",
+        destination: "/cards/:id",
+        permanent: false,
+      },
       { source: "/liabilities", destination: "/goals", permanent: false },
       ...["/goals/plan", "/goals/order", "/goals/roadmap"].map((source) => ({
         source,

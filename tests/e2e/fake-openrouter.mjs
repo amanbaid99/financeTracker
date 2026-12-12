@@ -13,7 +13,7 @@ const CARD_READING = {
   card_name: "Regalia Gold",
   annual_fee: 2500,
   rewards: "4 reward points per Rs 150 spent",
-  benefits: ["12 complimentary lounge visits a year", "Free golf every month"],
+  benefits: ["12 complimentary movie tickets a year", "Free golf every month"],
   milestones: [
     {
       name: "Annual fee waiver",

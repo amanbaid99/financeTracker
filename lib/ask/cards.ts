@@ -3,7 +3,6 @@ import { milestoneState, PERIOD_LABELS } from "@/lib/cards";
 import {
   benefitsCurrent,
   compareCardRewards,
-  loungeAllowance,
   rewardLabel,
   rewardValueLabel,
   type SpendContext,
@@ -87,7 +86,7 @@ export interface CardAnswer {
   choices?: string[];
 }
 const cardWords =
-  /\b(cards?|cashback|points?|rewards?|lounges?|annual fees?|fee waiver)\b|\[C\d+\]/i;
+  /\b(cards?|cashback|points?|rewards?|annual fees?|fee waiver)\b|\[C\d+\]/i;
 export function isCardBenefitQuestion(
   history: { role: string; content: string }[],
 ): boolean {
@@ -140,7 +139,7 @@ export function answerCardQuestion(
   });
   if (!cards.length)
     return result(
-      "Add your cards first in Cards. A few basic reward and lounge details are enough to get started.",
+      "Add your cards first in Cards. A few basic reward details are enough to get started.",
     );
   const mentioned = sorted.filter(
     (c) =>
@@ -155,19 +154,6 @@ export function answerCardQuestion(
   const current = selected.filter(
     (c) => c.featureDetails && benefitsCurrent(c.featureDetails, today),
   );
-  if (/\blounges?\b/i.test(question)) {
-    const lines = current.flatMap((c) =>
-      c.featureDetails!.lounges.map((r) => {
-        const a = loungeAllowance(c, r, today);
-        return `- ${code.get(c.id)}: ${r.name}, ${a.conditional ? "conditional benefit, select after qualifying spend" : a.annualUnverified ? `${a.periodRemaining} this quarter; annual year reset not confirmed` : a.remaining === null ? "set the card-year start to count visits" : `${a.remaining} of ${r.visits} visits left`}. ${PERIOD_LABELS[r.period]}. ${r.conditions || "Access conditions are not recorded; check with your issuer."}`;
-      }),
-    );
-    return result(
-      lines.length
-        ? `${lines.join("\n")}\n\nRemaining visits come from your manual log. They do not confirm entry eligibility. Update visits in Cards → Lounges.`
-        : "No current lounge allowance is recorded. Add it in Cards → Edit benefits, including any spend condition.",
-    );
-  }
   if (/\b(milestone|waiver)\b/i.test(question)) {
     const lines = selected.flatMap((c) =>
       c.milestones.map((m) => {
@@ -223,7 +209,7 @@ export function answerCardQuestion(
       [
         "Which card for ₹5,000 on groceries?",
         "Which card for ₹2,000 on dining?",
-        "How many lounge visits do I have left?",
+        "Which card for ₹1,000 on fuel?",
       ],
     );
   const amount = cardSpendAmount(question);

@@ -59,6 +59,18 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Lounge visits removed, 12 Dec 2026
+
+The owner doesn't need them. Gone: the lounge section on each card page, `/cards/[id]/lounges`
+(now redirects to the card), free visit allowances, the visit log, lounge rules read from
+brochures (and the brochure prompt asking for them), Ask's lounge answers and starter question,
+the "Quarterly lounge unlock" milestone preset, and lounge visits in the backup.
+
+- Removed `lib/card-lounges.ts`, `components/card-lounges.tsx`, the lounge page and their tests.
+- Migration `20261212100000_remove_lounges.sql` drops `card_lounge_visits`,
+  `credit_cards.lounge_allowances` and `lounges_per_quarter`, and strips `lounges` from
+  `feature_details`. It deletes data, so it goes to the hosted database only once the owner says.
+
 ## Budget: where the salary goes, 12 Dec 2026
 
 - The Personal card on Budget now shows a split bar and three shares of salary: Expenses (fixed

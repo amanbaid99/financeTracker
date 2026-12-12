@@ -170,11 +170,6 @@ const PRESETS = [
     reward: "Annual fee waiver",
   },
   { name: "Milestone bonus", period: "card_year" as Period, reward: "" },
-  {
-    name: "Quarterly lounge unlock",
-    period: "quarter" as Period,
-    reward: "Lounge access next quarter",
-  },
   { name: "Welcome bonus", period: "once" as Period, reward: "" },
 ];
 

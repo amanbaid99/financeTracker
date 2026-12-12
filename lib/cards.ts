@@ -1,5 +1,4 @@
-import type { LoungeAllowances } from "./card-lounges";
-import type { CardBenefits, LoungeVisit } from "./card-benefits";
+import type { CardBenefits } from "./card-benefits";
 import type { EmailSpend } from "./card-alerts";
 import { addMonths } from "./dates";
 // Credit card milestones: which period counts now, how much is spent in it,
@@ -46,7 +45,6 @@ export interface Bill {
 
 export interface Card {
   featureDetails?: CardBenefits | null;
-  loungeVisits?: LoungeVisit[];
   /** Face colour you picked (CARD_COLORS key). */
   color?: string | null;
   /**
@@ -78,8 +76,6 @@ export interface Card {
   alertSpends?: { day: string; amount: number }[];
   /** Your order for cards, lowest first; null comes after, busiest first. */
   sortOrder?: number | null;
-  /** Free lounge visits by type and period. Null: not added; empty: no access. */
-  loungeAllowances?: LoungeAllowances | null;
   id: string;
   label: string;
   annualFee: number | null;

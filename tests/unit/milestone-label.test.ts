@@ -19,7 +19,7 @@ describe("milestone reward labels", () => {
   });
   it("preserves other benefit descriptions", () => {
     expect(
-      milestoneLabel({ name: "Lounge reward", reward: "4 lounge visits" }),
-    ).toBe("4 lounge visits");
+      milestoneLabel({ name: "Movie reward", reward: "4 movie tickets" }),
+    ).toBe("4 movie tickets");
   });
 });

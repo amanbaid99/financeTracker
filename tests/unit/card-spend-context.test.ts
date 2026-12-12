@@ -2,9 +2,7 @@ import { expect, it } from "vitest";
 import {
   compareCardRewards,
   emptyBenefits,
-  loungeAllowance,
   type RewardRule,
-  type LoungeRule,
 } from "@/lib/card-benefits";
 import {
   answerCardQuestion,
@@ -141,40 +139,6 @@ it("a specific accelerated bucket remains capped even when a base estimate would
     upperReward: 90000,
     rule: { id: "travel" },
   });
-});
-it("annual limits apply across calendar quarters and unknown reset periods stay unconfirmed", () => {
-  const c = card([]);
-  const r: LoungeRule = {
-    id: "l",
-    name: "Domestic",
-    visits: 1,
-    period: "quarter",
-    annualLimit: { visits: 4, period: "card_year" },
-    conditions: "One quarterly, four annually",
-    evidence: "Confirmed",
-  };
-  c.loungeVisits = ["2026-03-25", "2026-04-15", "2026-07-20", "2026-10-14"].map(
-    (date, i) => ({ id: String(i), ruleId: "l", date, visits: 1 }),
-  );
-  expect(loungeAllowance(c, r, "2027-01-05").remaining).toBe(0);
-  expect(
-    loungeAllowance(
-      c,
-      { ...r, annualLimit: { visits: 4, period: "unknown" } },
-      "2027-01-05",
-    ),
-  ).toMatchObject({
-    remaining: null,
-    annualUnverified: true,
-    periodRemaining: 1,
-  });
-  expect(
-    loungeAllowance(
-      c,
-      { ...r, annualLimit: undefined, conditional: true },
-      today,
-    ),
-  ).toMatchObject({ remaining: null, conditional: true });
 });
 it("Ask recognizes insurance before generic bills and keeps a payment-app name distinct from a store", () => {
   const c = card([

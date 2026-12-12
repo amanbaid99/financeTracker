@@ -3,11 +3,8 @@ import {
   benefitDraftSchema,
   compareCardRewards,
   emptyBenefits,
-  loungeAllowance,
   readCardBenefits,
-  preserveLoungeIds,
   type CardBenefits,
-  type LoungeRule,
 } from "@/lib/card-benefits";
 import { combine, parseExtraction } from "@/lib/card-extract";
 import { buildAskContext, codeAskText, restoreNames } from "@/lib/ask/context";
@@ -21,18 +18,9 @@ const reward = {
   conditions: "Selected merchants only; monthly cap",
   evidence: "5% online cashback, capped at ₹100 per month",
 };
-const lounge: LoungeRule = {
-  id: "l",
-  name: "Domestic",
-  visits: 2,
-  period: "quarter",
-  conditions: "Spend ₹20,000 last quarter",
-  evidence: "2 domestic visits per calendar quarter",
-};
 const details: CardBenefits = {
   ...emptyBenefits(),
   rewardRules: [reward],
-  lounges: [lounge],
   version: 1,
   reviewedAt: "2026-11-25T00:00:00Z",
 };
@@ -154,65 +142,14 @@ describe("verified card rules", () => {
   });
   it("extracts structured drafts without marking them human reviewed", () => {
     const parsed = parseExtraction(JSON.stringify({ feature_draft: details }));
-    expect(parsed?.featureDraft?.lounges[0].visits).toBe(2);
-    const review = combine([parsed!, parsed!], lounge.evidence);
+    expect(parsed?.featureDraft?.rewardRules[0].cashbackBps).toBe(500);
+    const review = combine([parsed!, parsed!], reward.evidence);
     expect(review.featureDraft?.rewardRules).toHaveLength(1);
     expect(readCardBenefits(review.featureDraft)).toBeNull();
     expect(parseExtraction("{}")?.featureDraft).toBeUndefined();
   });
 });
-describe("lounge allowances", () => {
-  const c = {
-    ...card(),
-    loungeVisits: [
-      { id: "1", ruleId: "l", date: "2026-10-01", visits: 1 },
-      { id: "2", ruleId: "l", date: "2026-09-30", visits: 1 },
-      { id: "3", ruleId: "other", date: today, visits: 1 },
-      { id: "4", ruleId: "l", date: "2026-11-26", visits: 1 },
-    ],
-  };
-  it("counts only the right allowance and period, excluding future visits", () => {
-    expect(loungeAllowance(c, lounge, today)).toEqual({
-      used: 1,
-      remaining: 1,
-      start: "2026-10-01",
-      end: "2026-12-31",
-    });
-    expect(loungeAllowance(c, lounge, "2027-01-01").remaining).toBe(2);
-  });
-  it("supports month, calendar year and anniversary reset without guessing card year", () => {
-    expect(
-      loungeAllowance(c, { ...lounge, period: "month" }, today).remaining,
-    ).toBe(2);
-    expect(
-      loungeAllowance(c, { ...lounge, period: "calendar_year" }, today)
-        .remaining,
-    ).toBe(0);
-    expect(
-      loungeAllowance(
-        { ...c, yearStart: null },
-        { ...lounge, period: "card_year" },
-        today,
-      ).remaining,
-    ).toBeNull();
-    expect(
-      loungeAllowance(c, { ...lounge, period: "card_year" }, today).end,
-    ).toBe("2027-04-30");
-  });
-  it("never reports a negative allowance when overused", () => {
-    expect(
-      loungeAllowance(
-        {
-          ...card(),
-          loungeVisits: [{ id: "x", ruleId: "l", date: today, visits: 4 }],
-        },
-        lounge,
-        today,
-      ).remaining,
-    ).toBe(0);
-  });
-});
-it("Ask uses coded human-reviewed card terms and computed lounge counts, without private labels", () => {
+it("Ask uses coded human-reviewed card terms, without private labels", () => {
   const c = card();
   c.label = "Private card label";
   c.featureDetails = {
@@ -229,27 +166,10 @@ it("Ask uses coded human-reviewed card terms and computed lounge counts, without
   });
   expect(ctx.facts).not.toContain("Private card label");
   expect(ctx.facts).not.toContain("a@b.test");
-  expect(ctx.facts).toContain('"remaining":2');
+  expect(ctx.facts).toContain('"cashbackPercent":5');
   expect(ctx.facts).toContain("no current human-reviewed terms");
   expect(codeAskText("Use Private card label?", ctx.names)).toBe("Use [C1]?");
   expect(restoreNames("Use [C1]", ctx.names)).toContain("Private card label");
-});
-
-it("rereading a brochure preserves the same lounge log but cannot reuse an unrelated allowance ID", () => {
-  const draft = {
-    ...details,
-    lounges: [{ ...lounge, id: "ai-generated", name: " DOMESTIC " }],
-  };
-  expect(preserveLoungeIds(draft, details, () => "fresh").lounges[0].id).toBe(
-    "l",
-  );
-  expect(
-    preserveLoungeIds(
-      { ...draft, lounges: [{ ...lounge, name: "International" }] },
-      details,
-      () => "fresh",
-    ).lounges[0].id,
-  ).toBe("fresh");
 });
 
 it("does not suggest a general reward rule for an explicitly excluded category", () => {

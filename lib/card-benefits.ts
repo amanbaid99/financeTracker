@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { cardStrategySchema } from "./card-strategy";
 import { SPEND_CATEGORY_KEYS, type SpendCategory } from "./card-advisor";
-import { periodBounds, type Card } from "./cards";
+import type { Card } from "./cards";
 
 export const PAYMENT_CHANNELS = {
   online: "Online",
@@ -59,21 +59,6 @@ export const rewardRuleSchema = z
         "Name the redemption this point value applies to, or leave the value blank.",
     },
   );
-export const loungeRuleSchema = z.object({
-  id: z.string().min(1).max(80),
-  name: z.string().trim().min(1).max(100),
-  visits: z.number().int().min(1).max(999),
-  period: benefitPeriod,
-  conditions: text,
-  evidence: text.min(1),
-  conditional: z.boolean().optional(),
-  annualLimit: z
-    .object({
-      visits: z.number().int().min(1).max(999),
-      period: z.enum(["calendar_year", "card_year", "unknown"]),
-    })
-    .optional(),
-});
 export const benefitDraftSchema = z
   .object({
     strategy: cardStrategySchema.optional(),
@@ -81,33 +66,23 @@ export const benefitDraftSchema = z
     validThrough: z.string().date().nullable(),
     details: z.string().trim().max(16000),
     rewardRules: z.array(rewardRuleSchema).max(16),
-    lounges: z.array(loungeRuleSchema).max(8),
   })
   .superRefine((v, ctx) => {
-    for (const key of ["rewardRules", "lounges"] as const)
-      if (new Set(v[key].map((r) => r.id)).size !== v[key].length)
-        ctx.addIssue({
-          code: "custom",
-          path: [key],
-          message: "Use unique benefit IDs",
-        });
+    if (new Set(v.rewardRules.map((r) => r.id)).size !== v.rewardRules.length)
+      ctx.addIssue({
+        code: "custom",
+        path: ["rewardRules"],
+        message: "Use unique benefit IDs",
+      });
   });
 export type BenefitDraft = z.infer<typeof benefitDraftSchema>;
 export type RewardRule = z.infer<typeof rewardRuleSchema>;
-export type LoungeRule = z.infer<typeof loungeRuleSchema>;
 export type CardBenefits = BenefitDraft & { reviewedAt: string; version: 1 };
-export interface LoungeVisit {
-  id: string;
-  ruleId: string;
-  date: string;
-  visits: number;
-}
 export const emptyBenefits = (): BenefitDraft => ({
   source: "Card brochure",
   validThrough: null,
   details: "",
   rewardRules: [],
-  lounges: [],
 });
 export function readCardBenefits(raw: unknown): CardBenefits | null {
   const parsed = benefitDraftSchema.safeParse(raw);
@@ -281,91 +256,4 @@ export function bestCardPerCategory(
     best:
       compareCardRewards(cards, category, amount, today, context)[0] ?? null,
   }));
-}
-export function loungeAllowance(card: Card, rule: LoungeRule, today: string) {
-  if (rule.period === "card_year" && !card.yearStart)
-    return { used: 0, remaining: null, start: null, end: null };
-  const { start, end } = periodBounds(rule.period, today, card.yearStart, null);
-  const used = (card.loungeVisits ?? [])
-    .filter(
-      (v) =>
-        v.ruleId === rule.id &&
-        v.date >= start! &&
-        v.date <= end! &&
-        v.date <= today,
-    )
-    .reduce((s, v) => s + v.visits, 0);
-  const remaining = Math.max(0, rule.visits - used);
-  if (rule.conditional)
-    return {
-      used,
-      remaining: null,
-      start,
-      end,
-      conditional: true,
-      periodRemaining: remaining,
-    };
-  if (rule.annualLimit) {
-    if (
-      rule.annualLimit.period === "unknown" ||
-      (rule.annualLimit.period === "card_year" && !card.yearStart)
-    )
-      return {
-        used,
-        remaining: remaining === 0 ? 0 : null,
-        start,
-        end,
-        annualUnverified: true,
-        periodRemaining: remaining,
-      };
-    const bounds = periodBounds(
-      rule.annualLimit.period,
-      today,
-      card.yearStart,
-      null,
-    );
-    const annualUsed = (card.loungeVisits ?? [])
-      .filter(
-        (v) =>
-          v.ruleId === rule.id &&
-          v.date >= bounds.start! &&
-          v.date <= bounds.end! &&
-          v.date <= today,
-      )
-      .reduce((s, v) => s + v.visits, 0);
-    return {
-      used,
-      remaining: Math.min(
-        remaining,
-        Math.max(0, rule.annualLimit.visits - annualUsed),
-      ),
-      start,
-      end,
-      annualUsed,
-    };
-  }
-  return { used, remaining, start, end };
-}
-
-/** Brochure rereads keep logs attached to the same allowance, never to a new pool with a reused AI ID. */
-export function preserveLoungeIds(
-  draft: BenefitDraft,
-  previous: CardBenefits | null | undefined,
-  newId: () => string,
-): BenefitDraft {
-  const used = new Set<string>();
-  const normal = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
-  return {
-    ...draft,
-    lounges: draft.lounges.map((rule) => {
-      const match = previous?.lounges.find(
-        (old) =>
-          !used.has(old.id) &&
-          normal(old.name) === normal(rule.name) &&
-          old.period === rule.period,
-      );
-      if (match) used.add(match.id);
-      return { ...rule, id: match?.id ?? newId() };
-    }),
-  };
 }

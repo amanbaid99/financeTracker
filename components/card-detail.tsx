@@ -16,7 +16,6 @@ import { SimpleCardSheet } from "@/components/simple-card-sheet";
 import { Button } from "@/components/ui/button";
 import { useDayRefresh } from "@/components/use-day-refresh";
 import type { CardEmiView } from "@/lib/card-emis";
-import { LoungeSummary } from "@/components/card-lounges";
 import { unbilledSpend, type Bill, type Card } from "@/lib/cards";
 import { deleteCardTransaction, saveOutstanding } from "@/lib/cards-actions";
 import { todayIST } from "@/lib/dates";
@@ -45,7 +44,7 @@ type SheetState =
   | { kind: "outstanding" }
   | null;
 
-/** A card's own page: face, outstanding, lounge visits, EMIs, bills, milestones. */
+/** A card's own page: face, outstanding, EMIs, bills, milestones. */
 export function CardDetail({
   card,
   index,
@@ -215,9 +214,6 @@ export function CardDetail({
             </ul>
           </section>
         )}
-
-        {/* No lounge access on this card: no section at all. */}
-        <LoungeSummary card={card} today={today} />
 
         <CardEmis card={card} emis={emis} today={today} />
 

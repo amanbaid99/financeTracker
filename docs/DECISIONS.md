@@ -70,8 +70,8 @@ is the checkpoint and each saved row can be removed. While bank emails are activ
 - Total outstanding per card is optional and typed by hand from the card app. After all card dues
   counts each card's outstanding (or its unpaid bills if higher, or if none typed), plus EMIs and
   other things to pay. Still not debt: net worth doesn't change.
-- Lounges: only the quarterly allowance the owner types counts (calendar quarters). The app never
-  fills in lounge benefits on its own.
+- Lounges: removed entirely (owner, 12 Dec 2026). No allowances, visit logs or lounge rules from
+  brochures, and Ask doesn't answer lounge questions.
 - Full card numbers, expiry and CVV are not stored (owner skipped card details for now).
 
 ## Budget is the owner's sheet, 3 Dec 2026

@@ -1,10 +1,6 @@
 "use server";
 
-import {
-  benefitDraftSchema,
-  readCardBenefits,
-  emptyBenefits,
-} from "@/lib/card-benefits";
+import { benefitDraftSchema, emptyBenefits } from "@/lib/card-benefits";
 import { cardStrategySchema } from "@/lib/card-strategy";
 import type { Json } from "@/lib/supabase/database.types";
 import { todayIST } from "@/lib/dates";
@@ -14,7 +10,6 @@ import { z } from "zod";
 import { SPEND_CATEGORY_KEYS } from "@/lib/card-advisor";
 import { createClient } from "@/lib/supabase/server";
 import { CARD_COLOR_KEYS, type CardColor } from "@/lib/card-colors";
-import { LOUNGE_KINDS, LOUNGE_PERIODS } from "@/lib/card-lounges";
 
 type Result = { ok: true; id?: string } | { ok: false; error: string };
 
@@ -305,65 +300,7 @@ export async function deleteBill(id: string): Promise<Result> {
   }
 }
 
-/** A confirmed visit log, not an automatic bank feed or eligibility check. */
-export async function logLoungeVisit(input: {
-  cardId: string;
-  ruleId: string;
-  date: string;
-  visits: number;
-}): Promise<Result> {
-  try {
-    const v = z
-      .object({
-        cardId: z.string().uuid(),
-        ruleId: z.string().min(1).max(80),
-        date: z.string().date(),
-        visits: z.number().int().min(1).max(99),
-      })
-      .parse(input);
-    if (v.date > todayIST()) throw new Error("Use today or a past visit date.");
-    const { supabase, userId } = await session();
-    const card = await supabase
-      .from("credit_cards")
-      .select("feature_details")
-      .eq("id", v.cardId)
-      .eq("user_id", userId)
-      .single();
-    if (card.error) throw new Error("Card not found.");
-    const b = readCardBenefits(card.data.feature_details);
-    if (!b?.lounges.some((r) => r.id === v.ruleId))
-      throw new Error("Review this lounge benefit first.");
-    const res = await supabase.from("card_lounge_visits").insert({
-      user_id: userId,
-      card_id: v.cardId,
-      rule_id: v.ruleId,
-      visited_on: v.date,
-      visits: v.visits,
-    });
-    if (res.error) throw new Error(res.error.message);
-    return done();
-  } catch (e) {
-    return fail(e);
-  }
-}
-export async function deleteLoungeVisit(id: string): Promise<Result> {
-  try {
-    const { supabase, userId } = await session();
-    const res = await supabase
-      .from("card_lounge_visits")
-      .delete()
-      .eq("id", z.string().uuid().parse(id))
-      .eq("user_id", userId)
-      .select("id")
-      .single();
-    if (res.error) throw new Error("Couldn't remove the visit. Try again.");
-    return done();
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-/** Change only a personal reminder, preserving issuer terms and lounge IDs. */
+/** Change only a personal reminder, preserving issuer terms. */
 export async function saveCardStrategy(input: {
   cardId: string;
   strategy: { useFor: string; remember: string };
@@ -442,84 +379,6 @@ export async function saveOutstanding(input: {
         outstanding_on: row.outstanding_on,
       });
     }
-    if (res.error) throw new Error("Couldn't save. Try again.");
-    return done();
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-/** One lounge visit (or more), domestic or international. */
-export async function logLounge(input: {
-  cardId: string;
-  kind: string;
-  date: string;
-  visits: number;
-}): Promise<Result> {
-  try {
-    const v = z
-      .object({
-        cardId: z.string().uuid(),
-        kind: z.enum(LOUNGE_KINDS),
-        date: z.string().date(),
-        visits: z.number().int().min(1).max(99),
-      })
-      .parse(input);
-    if (v.date > todayIST()) throw new Error("Use today or a past visit date.");
-    const { supabase, userId } = await session();
-    const res = await supabase.from("card_lounge_visits").insert({
-      user_id: userId,
-      card_id: v.cardId,
-      rule_id: v.kind,
-      visited_on: v.date,
-      visits: v.visits,
-    });
-    if (res.error) throw new Error("Couldn't save the visit. Try again.");
-    return done();
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-const allowance = z
-  .object({
-    count: z.number().int().min(1, "add how many").max(99),
-    per: z.enum(LOUNGE_PERIODS),
-  })
-  .nullable();
-
-/** Free visits by type. Both null with `none` false: not added. */
-export async function saveLoungeAllowances(input: {
-  cardId: string;
-  none: boolean;
-  domestic: { count: number; per: string } | null;
-  international: { count: number; per: string } | null;
-}): Promise<Result> {
-  try {
-    const v = z
-      .object({
-        cardId: z.string().uuid(),
-        none: z.boolean(),
-        domestic: allowance,
-        international: allowance,
-      })
-      .parse(input);
-    const value = v.none
-      ? {}
-      : v.domestic || v.international
-        ? {
-            ...(v.domestic ? { domestic: v.domestic } : {}),
-            ...(v.international ? { international: v.international } : {}),
-          }
-        : null;
-    const { supabase, userId } = await session();
-    const res = await supabase
-      .from("credit_cards")
-      .update({ lounge_allowances: value })
-      .eq("id", v.cardId)
-      .eq("user_id", userId)
-      .select("id")
-      .single();
     if (res.error) throw new Error("Couldn't save. Try again.");
     return done();
   } catch (e) {

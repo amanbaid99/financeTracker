@@ -18,12 +18,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/lib/dates", () => ({ todayIST: () => "2026-11-25" }));
-import {
-  saveCard,
-  saveCardStrategy,
-  logLoungeVisit,
-  deleteLoungeVisit,
-} from "@/lib/cards-actions";
+import { saveCard, saveCardStrategy } from "@/lib/cards-actions";
 const id = "00000000-0000-4000-8000-000000000001";
 const input = {
   id,
@@ -74,57 +69,6 @@ it("keeps existing reviewed terms during ordinary edits and timestamps confirmed
   expect(update.mock.calls[1][0].feature_details.reviewedAt).toMatch(/^\d{4}-/);
   expect(query.eq).toHaveBeenCalledWith("user_id", id);
 });
-it("rejects future visits and unreviewed lounge rules without inserting a log", async () => {
-  expect(
-    (
-      await logLoungeVisit({
-        cardId: id,
-        ruleId: "l",
-        date: "2026-11-26",
-        visits: 1,
-      })
-    ).ok,
-  ).toBe(false);
-  expect(mock.from).not.toHaveBeenCalled();
-  const q = {
-    select: vi.fn(),
-    eq: vi.fn(),
-    single: vi
-      .fn()
-      .mockResolvedValue({ data: { feature_details: null }, error: null }),
-  };
-  q.select.mockReturnValue(q);
-  q.eq.mockReturnValue(q);
-  mock.from.mockReturnValue(q);
-  expect(
-    (
-      await logLoungeVisit({
-        cardId: id,
-        ruleId: "l",
-        date: "2026-11-25",
-        visits: 1,
-      })
-    ).ok,
-  ).toBe(false);
-  expect(mock.from).toHaveBeenCalledTimes(1);
-});
-it("reports missing visit deletes instead of claiming success", async () => {
-  const q = {
-    delete: vi.fn(),
-    eq: vi.fn(),
-    select: vi.fn(),
-    single: vi
-      .fn()
-      .mockResolvedValue({ data: null, error: { message: "not found" } }),
-  };
-  q.delete.mockReturnValue(q);
-  q.eq.mockReturnValue(q);
-  q.select.mockReturnValue(q);
-  mock.from.mockReturnValue(q);
-  expect((await deleteLoungeVisit(id)).ok).toBe(false);
-  expect(q.eq).toHaveBeenCalledWith("user_id", id);
-});
-
 it("new card retries reuse the client ID under the authenticated owner", async () => {
   const upsert = vi.fn();
   const q = {
@@ -144,7 +88,7 @@ it("new card retries reuse the client ID under the authenticated owner", async (
 });
 
 it("updates only the owner reminder and guards concurrent changes without renewing issuer review", async () => {
-  const previous={...emptyBenefits(),version:1,reviewedAt:"2026-01-01T00:00:00Z",lounges:[{id:"kept",name:"Domestic",visits:1,period:"quarter",conditions:"",evidence:"Confirmed"}]};
+  const previous={...emptyBenefits(),version:1,reviewedAt:"2026-01-01T00:00:00Z"};
   const q={select:vi.fn(),eq:vi.fn(),update:vi.fn(),single:vi.fn()};
   q.select.mockReturnValue(q);q.eq.mockReturnValue(q);q.update.mockReturnValue(q);
   q.single.mockResolvedValueOnce({data:{feature_details:previous},error:null}).mockResolvedValueOnce({data:{id},error:null});
