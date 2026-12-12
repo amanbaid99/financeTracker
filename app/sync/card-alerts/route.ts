@@ -1,6 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { parseBankAlert, type BankAlert } from "@/lib/bank-alerts";
+import {
+  parseBankAlert,
+  parseBankBalance,
+  type BankAlert,
+  type BankBalance,
+} from "@/lib/bank-alerts";
 import { parseCardAlert, type CardAlert } from "@/lib/card-alerts";
 import type { Database } from "@/lib/supabase/database.types";
 import { supabaseEnv } from "@/lib/supabase/env";
@@ -37,12 +42,15 @@ export async function POST(request: Request) {
 
   const alerts: CardAlert[] = [];
   const bank: BankAlert[] = [];
+  const balances: BankBalance[] = [];
   const unread: string[] = [];
   for (const e of parsed.emails) {
     const a = parseCardAlert(e);
     const b = a ? null : parseBankAlert(e);
+    const d = a || b ? null : parseBankBalance(e);
     if (a) alerts.push(a);
     else if (b) bank.push(b);
+    else if (d) balances.push(d);
     else unread.push(e.id);
   }
 
@@ -74,10 +82,27 @@ export async function POST(request: Request) {
       return Response.json({ error: "Couldn't save" }, { status: 500 });
     bankAdded = (b.data as { added: number }).added;
   }
+  // The daily balance email: only the newest one counts, and only if it's
+  // newer than the balance already saved (the database checks).
+  const latest = balances.sort((x, y) => y.at.localeCompare(x.at))[0];
+  let balancesRead = balances;
+  if (latest) {
+    const d = await supabase.rpc("ingest_bank_balance", {
+      p_key: key,
+      p_balance:
+        latest as unknown as Database["public"]["Functions"]["ingest_bank_balance"]["Args"]["p_balance"],
+    });
+    // Not fatal: card spends and payments are already saved. Leave the
+    // balance emails unread so the next run tries again.
+    if (d.error) {
+      unread.push(...balances.map((x) => x.source_id));
+      balancesRead = [];
+    }
+  }
   return Response.json({
     ...(res.data as object),
     bankAdded,
-    read: [...alerts, ...bank].map((a) => a.source_id),
+    read: [...alerts, ...bank, ...balancesRead].map((a) => a.source_id),
     unread,
   });
 }

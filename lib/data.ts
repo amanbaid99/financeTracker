@@ -790,14 +790,23 @@ export const loadBank = cache(
     in: number;
     /** A bank alert arrived in the last 14 days, so payments come from email. */
     fromEmail: boolean;
+    /** The balance came from the bank's daily balance email. */
+    emailed: boolean;
   }> => {
     const { supabase, user } = await requireUser();
-    const [settings, moves] = await Promise.all([
+    const pick = (cols: string) =>
       supabase
         .from("settings")
-        .select("bank_balance,bank_balance_on,bank_balance_at")
+        .select(cols)
         .eq("user_id", user.id)
-        .maybeSingle(),
+        .maybeSingle<{
+          bank_balance: number | null;
+          bank_balance_on: string | null;
+          bank_balance_at: string | null;
+          bank_balance_emailed?: boolean;
+        }>();
+    const [first, moves] = await Promise.all([
+      pick("bank_balance,bank_balance_on,bank_balance_at,bank_balance_emailed"),
       supabase
         .from("bank_transactions")
         .select("id,amount,kind,party,happened_at")
@@ -805,7 +814,18 @@ export const loadBank = cache(
         .gte("happened_at", new Date(Date.now() - 62 * 864e5).toISOString())
         .order("happened_at", { ascending: false }),
     ]);
-    const empty = { since: [], out: 0, in: 0, fromEmail: false };
+    // Until the balance email migration reaches the hosted database.
+    const settings =
+      first.error?.code === "42703"
+        ? await pick("bank_balance,bank_balance_on,bank_balance_at")
+        : first;
+    const empty = {
+      since: [],
+      out: 0,
+      in: 0,
+      fromEmail: false,
+      emailed: false,
+    };
     // Until the bank migrations reach the hosted database, show the page
     // with what's there rather than failing.
     if (settings.error?.code === "42703") {
@@ -851,6 +871,7 @@ export const loadBank = cache(
       out: now.out,
       in: now.in,
       fromEmail: rows.some((m) => m.at >= fortnight),
+      emailed: settings.data?.bank_balance_emailed === true,
     };
   },
 );

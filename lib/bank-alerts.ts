@@ -42,6 +42,19 @@ const PATTERNS: Pattern[] = [
     party: 3,
   },
   {
+    // "Rs.1200.00 has been successfully credited to your Kotak Bank Account
+    // ending 2077 on 11-12-26 from DEEPAK KUMAR under UPI Reference Number"
+    senders: ["@kotak.bank.in", "@kotak.com"],
+    kind: "credit",
+    re: new RegExp(
+      `Rs\\.?\\s*${AMOUNT} has been successfully credited to your Kotak Bank Account ending (\\d{4}) on \\S+ from (.+?) under`,
+      "i",
+    ),
+    amount: 1,
+    last4: 2,
+    party: 3,
+  },
+  {
     // "Rs. 189736.54 has been credited to your Kotak Bank a/c XX2077 on
     // 08-DEC-2026 08:05:11 via NEFT transaction from DSP MUTUAL FUND
     // REDEMPTION AC. Your Unique Transaction Reference Number"
@@ -92,6 +105,60 @@ export function parseBankAlert(email: AlertEmail): BankAlert | null {
   return null;
 }
 
+export interface BankBalance {
+  source_id: string;
+  /** Integer rupees, rounded: the combined balance when the email has one. */
+  balance: number;
+  account_last4: string | null;
+  /** The day the bank says it's for (yyyy-mm-dd). */
+  on: string;
+  /** When the email was sent: payments after this come off it. */
+  at: string;
+}
+
+const MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
+
+/**
+ * Kotak's "Account Balance - Daily" email, sent about 6 AM IST. The balance
+ * in it already counts payments made before it was sent (checked against
+ * the alerts on 11 and 12 Dec 2026), so it replaces the bank balance as of
+ * the email's time. Uses "Combined Available Balance" (the account plus
+ * money swept into deposits), or "Available Balance" if that's missing.
+ */
+export function parseBankBalance(email: AlertEmail): BankBalance | null {
+  const from = address(email.from);
+  if (!from.endsWith("@kotak.bank.in") && !from.endsWith("@kotak.com"))
+    return null;
+  const text = flatten(email.body);
+  const head = text.match(
+    /balance in your account X*(\d{4}) as on (\d{2})-([A-Z]{3})-(\d{4}) is/i,
+  );
+  if (!head) return null;
+  const combined = text.match(
+    new RegExp(
+      `Combined Available Balance:? (?:INR|Rs\\.?) ?(-?${AMOUNT})`,
+      "i",
+    ),
+  );
+  const available = text.match(
+    new RegExp(`Available Balance:? (?:INR|Rs\\.?) ?(-?${AMOUNT})`, "i"),
+  );
+  const raw = (combined ?? available)?.[1];
+  if (!raw) return null;
+  const balance = Math.round(Number(raw.replace(/,/g, "")));
+  const month = MONTHS.indexOf(head[3].toUpperCase()) + 1;
+  const at = new Date(email.date);
+  if (!Number.isFinite(balance) || month === 0 || Number.isNaN(at.getTime()))
+    return null;
+  return {
+    source_id: email.id,
+    balance,
+    account_last4: head[1],
+    on: `${head[4]}-${String(month).padStart(2, "0")}-${head[2]}`,
+    at: at.toISOString(),
+  };
+}
+
 export interface BankMove {
   id: string;
   amount: number;
@@ -115,7 +182,7 @@ export function bankCutoff(
 }
 
 /**
- * The bank balance now: the typed one, minus money out and plus money in
+ * The bank balance now: the typed (or emailed) one, minus money out and plus money in
  * from alerts after the cutoff. Also returns those moves, newest first.
  */
 export function bankNow(

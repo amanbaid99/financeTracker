@@ -65,6 +65,7 @@ export default async function CardsPage({
           out: bank.out,
           in: bank.in,
           active: bank.fromEmail,
+          emailed: bank.emailed,
         }}
         today={today}
         action={action ?? null}

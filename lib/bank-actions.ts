@@ -19,17 +19,24 @@ export async function saveBankBalance(amount: number): Promise<Result> {
     bank_balance: parsed.data,
     bank_balance_on: todayIST(),
   };
-  let { error } = await supabase
-    .from("settings")
-    .upsert(
-      { ...older, bank_balance_at: new Date().toISOString() },
-      { onConflict: "user_id" },
-    );
-  // Before the bank alerts migration reaches the hosted database.
-  if (error?.code === "42703")
+  // Newest columns first; older ones until the bank migrations reach the
+  // hosted database.
+  const tries = [
+    {
+      ...older,
+      bank_balance_at: new Date().toISOString(),
+      bank_balance_emailed: false,
+    },
+    { ...older, bank_balance_at: new Date().toISOString() },
+    older,
+  ];
+  let error: { code?: string } | null = null;
+  for (const row of tries) {
     ({ error } = await supabase
       .from("settings")
-      .upsert(older, { onConflict: "user_id" }));
+      .upsert(row, { onConflict: "user_id" }));
+    if (error?.code !== "42703" && error?.code !== "PGRST204") break;
+  }
   if (error) return { ok: false, error: "Could not save. Try again." };
   revalidatePath("/cards");
   return { ok: true };

@@ -628,6 +628,51 @@ describe("row level security", () => {
           .select("id")
       ).data,
     ).toHaveLength(1);
+
+    // The daily balance email sets user A's balance, only if it's newer.
+    const day = {
+      source_id: `bal-${run}`,
+      balance: 190064,
+      account_last4: "2077",
+      on: "2099-01-02",
+      at: "2099-01-02T00:30:00Z",
+    };
+    expect(
+      (
+        await anon.rpc("ingest_bank_balance", {
+          p_key: "wrong-key-that-is-long-enough-000000",
+          p_balance: day,
+        })
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (await anon.rpc("ingest_bank_balance", { p_key: keyA, p_balance: day }))
+        .error?.code,
+    ).toBe("22023"); // too far in the future
+    const now = new Date().toISOString();
+    const today = { ...day, at: now, on: now.slice(0, 10) };
+    expect(
+      (await anon.rpc("ingest_bank_balance", { p_key: keyA, p_balance: today }))
+        .data,
+    ).toEqual({ updated: true });
+    expect(
+      (
+        await anon.rpc("ingest_bank_balance", {
+          p_key: keyA,
+          p_balance: { ...today, balance: 1, at: "2020-01-01T00:00:00Z" },
+        })
+      ).data,
+    ).toEqual({ updated: false });
+    const mine = await a
+      .from("settings")
+      .select("bank_balance,bank_balance_emailed")
+      .single();
+    expect(mine.data).toEqual({
+      bank_balance: 190064,
+      bank_balance_emailed: true,
+    });
+    const theirs = await b.from("settings").select("bank_balance").single();
+    expect(theirs.data?.bank_balance).not.toBe(190064);
   });
 
   it("user B cannot log a bill on user A's card", async () => {

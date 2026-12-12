@@ -72,7 +72,7 @@ export function MoneyBoard({
   status,
   bankOn,
   hasBank,
-  bankEmail = { since: [], out: 0, in: 0, active: false },
+  bankEmail = { since: [], out: 0, in: 0, active: false, emailed: false },
   today,
   action,
   syncWarning = null,
@@ -84,7 +84,14 @@ export function MoneyBoard({
   bankOn: string | null;
   hasBank: boolean;
   /** Money in and out from the bank's alert emails since the balance was typed. */
-  bankEmail?: { since: BankMove[]; out: number; in: number; active: boolean };
+  bankEmail?: {
+    since: BankMove[];
+    out: number;
+    in: number;
+    active: boolean;
+    /** The balance itself came from the bank's daily balance email. */
+    emailed: boolean;
+  };
   today: string;
   action: string | null;
   /** Card spends from email need attention (script stopped, unknown card). */
@@ -525,7 +532,9 @@ export function MoneyBoard({
                       ? "Not added yet"
                       : bankEmail.since.length > 0
                         ? bankSinceLine(bankEmail, bankOn)
-                        : `Updated ${formatDate(bankOn)}`}
+                        : bankEmail.emailed
+                          ? `From the bank's email, ${formatDate(bankOn)}`
+                          : `Updated ${formatDate(bankOn)}`}
                   </span>
                 </span>
                 <span
@@ -682,9 +691,9 @@ function BankSheet({
           />
         </label>
         <p className="text-xs text-muted-foreground">
-          Not counted in net worth, because it goes in and out every month.
-          Payments from your bank&apos;s emails come off it until you type it
-          again.
+          Not counted in net worth, because it goes in and out every month. Your
+          bank&apos;s daily balance email sets it each morning (the combined
+          balance), and payments from its emails come off it in between.
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>

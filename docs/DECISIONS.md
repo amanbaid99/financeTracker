@@ -37,6 +37,15 @@ add on top of it, never replace it. Alerts are read in code, never by AI, so car
 merchants stay out of AI. Gmail access is a script in the owner's own Google account (no Google
 app review, no login that expires) rather than the server reading Gmail.
 
+## Kotak's daily balance email sets the bank balance, 12 Dec 2026
+
+The owner asked for the "Account Balance - Daily" email to set the bank balance on its own, using
+the **Combined Available Balance** (the account plus money swept into deposits), not the plain
+Available Balance. It counts from the moment the email was sent (about 6 AM IST): checked against
+the 11 and 12 Dec emails, the balance already includes a payment made at 00:51 IST that morning.
+Payment alerts after that come off it as before. A balance typed after the email wins until the
+next email. Same limits as the other bank alerts: fixed patterns, known sender, no AI.
+
 ## Bank payments from email save on their own too, 10 Dec 2026
 
 The owner asked for the bank balance to follow Kotak's transaction alerts the same way card

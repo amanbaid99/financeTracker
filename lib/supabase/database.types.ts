@@ -1441,6 +1441,7 @@ export type Database = {
         Row: {
           bank_balance: number | null;
           bank_balance_at: string | null;
+          bank_balance_emailed: boolean;
           backup_on: string | null;
           bank_balance_on: string | null;
           config_overrides: Json;
@@ -1454,6 +1455,7 @@ export type Database = {
         Insert: {
           bank_balance?: number | null;
           bank_balance_at?: string | null;
+          bank_balance_emailed?: boolean;
           backup_on?: string | null;
           bank_balance_on?: string | null;
           config_overrides?: Json;
@@ -1467,6 +1469,7 @@ export type Database = {
         Update: {
           bank_balance?: number | null;
           bank_balance_at?: string | null;
+          bank_balance_emailed?: boolean;
           backup_on?: string | null;
           bank_balance_on?: string | null;
           config_overrides?: Json;
@@ -1494,6 +1497,10 @@ export type Database = {
       };
       ingest_bank_alerts: {
         Args: { p_alerts: Json; p_key: string };
+        Returns: Json;
+      };
+      ingest_bank_balance: {
+        Args: { p_balance: Json; p_key: string };
         Returns: Json;
       };
       ingest_card_alerts: {

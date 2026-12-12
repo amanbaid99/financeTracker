@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { bankCutoff, bankNow, parseBankAlert } from "@/lib/bank-alerts";
+import {
+  bankCutoff,
+  bankNow,
+  parseBankAlert,
+  parseBankBalance,
+} from "@/lib/bank-alerts";
 
 // Real Kotak wording (10 Dec 2026), with layout spaces as the email has them.
 const upi = {
@@ -40,7 +45,57 @@ const autopay = {
   body: "Dear Customer,\n\nAmount of INR. 19530.00 for ICICI Credit card is scheduled for payment on 14-Dec-2026.",
 };
 
+const upiIn = {
+  id: "m4",
+  from: "Kotak Bank <bankalerts@kotak.bank.in>",
+  subject: "UPI credit received successfully.Check your transaction details.",
+  date: "2026-12-11T10:19:33Z",
+  body: `        Preheader text here
+
+                          Transaction Alert
+
+                          Dear Customer,
+
+                          Rs.1200.00 has been successfully credited to your Kotak Bank Account ending 2077 on
+                          11-12-26 from DEEPAK KUMAR under UPI Reference Number (RRN) 671127731236.
+
+                          Need assistance?`,
+};
+// Real wording (12 Dec 2026), name changed.
+const daily = {
+  id: "m5",
+  from: "Kotak Bank <bankalerts@kotak.bank.in>",
+  subject: "Account Balance - Daily",
+  date: "2026-12-12T00:30:10Z",
+  body: `            Dear CUSTOMER,
+
+            We wish to advise you that balance in your account XXXX2077 as on 12-DEC-2026 is
+
+            Available Balance: INR 45063.81
+
+            Combined Available Balance: INR 190063.81
+
+            Warm Regards,
+
+            Kotak Mahindra Bank Ltd`,
+};
+
 describe("bank alert emails", () => {
+  it("reads a UPI credit as money in", () => {
+    expect(parseBankAlert(upiIn)).toMatchObject({
+      amount: 1200,
+      kind: "credit",
+      party: "DEEPAK KUMAR",
+      account_last4: "2077",
+    });
+  });
+
+  it("isn't fooled by the daily balance email", () => {
+    expect(parseBankAlert(daily)).toBeNull();
+    expect(parseBankBalance(upi)).toBeNull();
+    expect(parseBankBalance(autopay)).toBeNull();
+  });
+
   it("reads a UPI payment as money out", () => {
     expect(parseBankAlert(upi)).toEqual({
       source_id: "m1",
@@ -64,6 +119,55 @@ describe("bank alert emails", () => {
   it("skips AutoPay reminders and other senders", () => {
     expect(parseBankAlert(autopay)).toBeNull();
     expect(parseBankAlert({ ...upi, from: "alerts@example.com" })).toBeNull();
+  });
+});
+
+describe("daily balance email", () => {
+  it("reads the combined balance, as of when it was sent", () => {
+    expect(parseBankBalance(daily)).toEqual({
+      source_id: "m5",
+      balance: 190064,
+      account_last4: "2077",
+      on: "2026-12-12",
+      at: "2026-12-12T00:30:10.000Z",
+    });
+  });
+
+  it("falls back to the available balance", () => {
+    const body = daily.body.replace(/Combined.*\n/, "");
+    expect(parseBankBalance({ ...daily, body })?.balance).toBe(45064);
+  });
+
+  it("skips other senders", () => {
+    expect(
+      parseBankBalance({ ...daily, from: "alerts@example.com" }),
+    ).toBeNull();
+  });
+
+  it("matches the real 11 and 12 Dec emails with the payments between", () => {
+    // 11 Dec email said 1,95,564; then +1,200 (11 Dec) and -6,700 at
+    // 00:51 IST on 12 Dec, before the 12 Dec email at 06:00 IST.
+    const at11 = "2026-12-11T00:20:21.000Z";
+    const moves = [
+      {
+        id: "in",
+        amount: 1200,
+        kind: "credit" as const,
+        party: null,
+        at: "2026-12-11T10:19:33.000Z",
+      },
+      {
+        id: "out",
+        amount: 6700,
+        kind: "debit" as const,
+        party: null,
+        at: "2026-12-11T19:21:21.000Z",
+      },
+    ];
+    expect(bankNow(195564, at11, moves).balance).toBe(190064);
+    expect(bankNow(190064, parseBankBalance(daily)!.at, moves).since).toEqual(
+      [],
+    );
   });
 });
 

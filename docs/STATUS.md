@@ -59,6 +59,19 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Bank balance from Kotak's daily balance email, 12 Dec 2026
+
+- Kotak's "Account Balance - Daily" email now sets the bank balance each morning, using the
+  combined available balance (`parseBankBalance` in `lib/bank-alerts.ts`, saved by the
+  `ingest_bank_balance` function only when it's newer than the saved balance). Payments after
+  the email's time come off it. Under Bank it says "From the bank's email" with the date.
+- UPI money in ("successfully credited ... from ...") is now read too. It was missed before, so
+  the balance was short by those amounts.
+- No Gmail script change: the script already sends every email from Kotak's alert sender.
+- Migration `20261212090000_bank_balance_email.sql` (adds `settings.bank_balance_emailed` and
+  `ingest_bank_balance`) must be applied to the hosted database. Until it is, the app works as
+  before and the daily email is left unlabelled and tried again on the next run.
+
 ## Tab bar stuck mid-screen, second fix, 10 Dec 2026
 
 Seen again on the iPhone home-screen app: the tab bar and + sat partway up Status with the page
