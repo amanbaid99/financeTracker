@@ -69,8 +69,7 @@ Safety and tidy-up
   the balance was short by those amounts.
 - No Gmail script change: the script already sends every email from Kotak's alert sender.
 - Migration `20261212090000_bank_balance_email.sql` (adds `settings.bank_balance_emailed` and
-  `ingest_bank_balance`) must be applied to the hosted database. Until it is, the app works as
-  before and the daily email is left unlabelled and tried again on the next run.
+  `ingest_bank_balance`) is on the hosted database (applied 12 Dec 2026).
 
 ## Tab bar stuck mid-screen, second fix, 10 Dec 2026
 
