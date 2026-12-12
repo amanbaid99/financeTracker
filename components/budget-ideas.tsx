@@ -81,24 +81,15 @@ export function BudgetIdeas({
       {active && (
         <section
           aria-label="About this idea"
-          className="space-y-3 rounded-2xl border border-primary/30 bg-primary/5 p-4"
+          className="flex flex-wrap items-center gap-x-3 rounded-xl border border-primary/30 bg-primary/5 py-1 pl-3 pr-1 text-sm"
         >
-          <div className="flex items-start gap-3">
-            <Lightbulb
-              className="mt-0.5 size-5 shrink-0 text-primary"
-              aria-hidden
-            />
-            <div className="min-w-0 flex-1 text-sm">
-              <p className="font-medium">
-                Just an idea. Changes here don&apos;t touch your budget.
-              </p>
-              <p className="mt-0.5 text-muted-foreground">
-                {diff === 0
-                  ? "Personal is the same as in your budget."
-                  : `Personal is ${formatINR(Math.abs(diff))} ${diff > 0 ? "more" : "less"} a month than in your budget.`}
-              </p>
-            </div>
-          </div>
+          <Lightbulb className="size-4 shrink-0 text-primary" aria-hidden />
+          <p className="min-w-[13rem] flex-1 py-2 text-muted-foreground">
+            <span className="font-medium text-foreground">Idea:</span>{" "}
+            {diff === 0
+              ? "Personal same as your budget"
+              : `Personal ${diff > 0 ? "+" : "−"}${formatINR(Math.abs(diff))} a month`}
+          </p>
           <IdeaActions idea={active} onEdit={() => setSheet("edit")} />
         </section>
       )}
@@ -151,35 +142,36 @@ function IdeaActions({
   const [confirm, setConfirm] = useState(false);
   const { pending, run, errorText } = useRun(() => router.replace(PAGE));
   return (
-    <div className="space-y-2">
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          className="min-h-11 flex-1"
-          variant={confirm ? "default" : "outline"}
-          disabled={pending}
-          onClick={() =>
-            confirm
-              ? run(() => adoptBudgetIdea({ id: idea.id }))
-              : setConfirm(true)
-          }
-        >
-          {pending
-            ? "Saving…"
-            : confirm
-              ? "Tap again to replace your budget"
-              : "Use this budget"}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          className="min-h-11"
-          disabled={pending}
-          onClick={onEdit}
-        >
-          Rename
-        </Button>
-      </div>
+    <div className="flex items-center">
+      <Button
+        type="button"
+        size="sm"
+        variant={confirm ? "default" : "ghost"}
+        className="min-h-11 text-primary data-[confirm=true]:text-primary-foreground"
+        data-confirm={confirm}
+        disabled={pending}
+        onClick={() =>
+          confirm
+            ? run(() => adoptBudgetIdea({ id: idea.id }))
+            : setConfirm(true)
+        }
+      >
+        {pending
+          ? "Saving…"
+          : confirm
+            ? "Tap again to replace your budget"
+            : "Use this budget"}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        className="min-h-11"
+        disabled={pending}
+        onClick={onEdit}
+      >
+        Rename
+      </Button>
       {errorText}
     </div>
   );

@@ -133,3 +133,44 @@ export function budgetView(b: SimpleBudget, emis: Emi[]) {
     funds: b.fundIds.map((id, i) => ({ id, amount: split[i] })),
   };
 }
+
+export interface BudgetShare {
+  key: "expenses" | "save" | "personal";
+  amount: number;
+  /** Whole percent of salary; the three add up to 100 when nothing's over. */
+  pct: number;
+}
+
+/**
+ * Where the salary goes: all expenses (fixed costs and EMIs), Save and
+ * invest, and Personal (what's left), as whole percents of salary. Rounded
+ * so they add up to 100 (largest remainder). Over budget, Personal is
+ * negative and the percents are plain rounding.
+ */
+export function budgetShares(
+  salary: number,
+  expenses: number,
+  save: number,
+): BudgetShare[] {
+  const personal = salary - expenses - save;
+  const parts = [
+    { key: "expenses" as const, amount: expenses },
+    { key: "save" as const, amount: save },
+    { key: "personal" as const, amount: personal },
+  ];
+  if (salary <= 0) return parts.map((p) => ({ ...p, pct: 0 }));
+  const raw = parts.map((p) => (p.amount / salary) * 100);
+  if (personal < 0 || expenses < 0 || save < 0)
+    return parts.map((p, i) => ({ ...p, pct: Math.round(raw[i]) }));
+  const pct = raw.map(Math.floor);
+  let left = 100 - pct.reduce((s, n) => s + n, 0);
+  const order = raw
+    .map((r, i) => ({ i, rest: r - Math.floor(r) }))
+    .sort((a, b) => b.rest - a.rest);
+  for (const { i } of order) {
+    if (left <= 0) break;
+    pct[i] += 1;
+    left -= 1;
+  }
+  return parts.map((p, i) => ({ ...p, pct: pct[i] }));
+}

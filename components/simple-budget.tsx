@@ -13,7 +13,9 @@ import { saveBudgetIdea } from "@/lib/budget-idea-actions";
 import { saveSimpleBudget } from "@/lib/simple-budget-actions";
 import {
   budgetEmis,
+  budgetShares,
   budgetView,
+  type BudgetShare,
   type Emi,
   type FixedLine,
   type SaveLine,
@@ -72,6 +74,11 @@ export function SimpleBudgetBoard({
   const v = budgetView(budget, emis);
   const goalName = (id: string | null) => goals.find((g) => g.id === id)?.label;
   const over = v.personal < 0;
+  const shares = budgetShares(
+    budget.salary,
+    v.fixedTotal + v.emiTotal,
+    budget.save,
+  );
 
   if (budget.salary <= 0 && sheet === null)
     return (
@@ -96,38 +103,33 @@ export function SimpleBudgetBoard({
       <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
         <section
           aria-label="Personal"
-          className="hero-card rounded-[28px] p-5 lg:col-span-2 lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:p-7"
+          className="hero-card rounded-[28px] p-5 lg:col-span-2 lg:p-7"
         >
-          <div>
-            <p className="text-sm text-hero-muted">Personal</p>
-            <p
-              className={cn(
-                "tabular mt-1 text-4xl font-semibold tracking-tight lg:text-5xl",
-                over ? "text-hero-danger" : "text-hero-accent",
-              )}
-            >
-              {signed(v.personal)}
-            </p>
-            <p className="mt-2 text-sm text-hero-muted">
-              {over
-                ? "Over your salary. Lower a cost or Save and invest."
-                : "Left for you each month"}
-            </p>
-          </div>
-          <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-3 lg:mt-0 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-            <div>
-              <dt className="text-xs text-hero-muted">Salary</dt>
-              <dd className="tabular text-lg font-semibold">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm text-hero-muted">Personal</p>
+              <p
+                className={cn(
+                  "tabular mt-1 text-4xl font-semibold tracking-tight lg:text-5xl",
+                  over ? "text-hero-danger" : "text-hero-accent",
+                )}
+              >
+                {signed(v.personal)}
+              </p>
+              <p className="mt-1.5 text-sm text-hero-muted">
+                {over
+                  ? "Over your salary. Lower a cost or Save and invest."
+                  : "Left for you each month"}
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-xs text-hero-muted">Salary</p>
+              <p className="tabular mt-0.5 text-base font-semibold lg:text-lg">
                 {formatINR(budget.salary)}
-              </dd>
+              </p>
             </div>
-            <div className="text-right">
-              <dt className="text-xs text-hero-muted">Save and invest</dt>
-              <dd className="tabular text-lg font-semibold">
-                {formatINR(budget.save)}
-              </dd>
-            </div>
-          </dl>
+          </div>
+          <SplitBar shares={shares} />
         </section>
         <section aria-labelledby="month-title" className="space-y-2">
           <h2 id="month-title" className="text-lg font-semibold">
@@ -651,5 +653,84 @@ function FundsSheet({
         </Button>
       </form>
     </Sheet>
+  );
+}
+
+const SHARE = {
+  expenses: { label: "Expenses", short: null, bar: "bg-hero-muted/45" },
+  save: {
+    label: "Save and invest",
+    short: "Savings",
+    bar: "bg-hero-foreground",
+  },
+  personal: { label: "Personal", short: null, bar: "bg-hero-accent" },
+} as const;
+
+/**
+ * Where the salary goes, as one bar and three figures: all expenses (fixed
+ * costs and EMIs), Save and invest, and Personal, each with its share.
+ */
+function SplitBar({ shares }: { shares: BudgetShare[] }) {
+  const whole = Math.max(
+    1,
+    shares.reduce((s, x) => s + Math.max(0, x.amount), 0),
+  );
+  return (
+    <div className="mt-5 border-t border-white/10 pt-4 lg:mt-6 lg:pt-5">
+      <div
+        className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-hero-chip"
+        aria-hidden
+      >
+        {shares.map((x) =>
+          x.amount > 0 ? (
+            <span
+              key={x.key}
+              className={cn(
+                "h-full first:rounded-l-full last:rounded-r-full",
+                SHARE[x.key].bar,
+              )}
+              style={{ width: `${(x.amount / whole) * 100}%` }}
+            />
+          ) : null,
+        )}
+      </div>
+      <dl className="mt-3 grid grid-cols-3 gap-2 lg:mt-4 lg:gap-6">
+        {shares.map((x) => (
+          <div key={x.key} className="min-w-0">
+            <dt className="flex items-center gap-1.5 text-xs text-hero-muted">
+              <span
+                className={cn("size-2 shrink-0 rounded-full", SHARE[x.key].bar)}
+                aria-hidden
+              />
+              {SHARE[x.key].short ? (
+                <>
+                  <span className="truncate lg:hidden">
+                    {SHARE[x.key].short}
+                  </span>
+                  <span className="hidden truncate lg:inline">
+                    {SHARE[x.key].label}
+                  </span>
+                </>
+              ) : (
+                <span className="truncate">{SHARE[x.key].label}</span>
+              )}
+            </dt>
+            <dd className="mt-1">
+              <span
+                className={cn(
+                  "tabular block text-lg font-semibold lg:text-xl",
+                  x.amount < 0 && "text-hero-danger",
+                )}
+              >
+                {x.pct}%
+              </span>
+              <span className="tabular block truncate text-xs text-hero-muted">
+                {signed(x.amount)}
+              </span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

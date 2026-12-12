@@ -59,6 +59,15 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Budget: where the salary goes, 12 Dec 2026
+
+- The Personal card on Budget now shows a split bar and three shares of salary: Expenses (fixed
+  costs and EMIs), Save and invest ("Savings" on phones) and Personal, each as a percent and an
+  amount. Percents add up to 100 (`budgetShares` in `lib/simple-budget.ts`). Salary sits top
+  right.
+- The big "Just an idea" card on a budget idea is now one slim line: "Idea: Personal +₹X a
+  month" with Use this budget and Rename.
+
 ## Bank balance from Kotak's daily balance email, 12 Dec 2026
 
 - Kotak's "Account Balance - Daily" email now sets the bank balance each morning, using the

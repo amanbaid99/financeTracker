@@ -1273,6 +1273,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(personal).toContainText(
     signedINR(200000 - 23000 - emis - 50000),
   );
+  // Where the salary goes, as shares that add up to 100.
+  await expect(personal).toContainText("Expenses");
+  await expect(personal).toContainText(/\d+%/);
   // Save and invest lines are fixed amounts, each can be for a goal; mutual
   // funds take what's left, split equally across the funds you pick.
   await page.getByRole("button", { name: "Add a line" }).click();
@@ -1316,22 +1319,28 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     "aria-current",
     "page",
   );
-  await expect(page.getByText("Just an idea.")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "About this idea" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Edit Salary" }).click();
   await page.getByLabel("Salary in hand, a month").fill("230000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(personal).toContainText(signedINR(budgetPersonal + 30000));
-  await expect(page.getByText("₹30,000 more a month")).toBeVisible();
+  await expect(page.getByText("Personal +₹30,000 a month")).toBeVisible();
   await page.screenshot({ path: "test-results/budget-idea-375.png" });
   await ideas.getByRole("link", { name: "Your budget" }).click();
-  await expect(page.getByText("Just an idea.")).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "About this idea" }),
+  ).toHaveCount(0);
   await expect(personal).toContainText(signedINR(budgetPersonal));
   await ideas.getByRole("link", { name: "New job" }).click();
   await page.getByRole("button", { name: "Use this budget" }).click();
   await page
     .getByRole("button", { name: "Tap again to replace your budget" })
     .click();
-  await expect(page.getByText("Just an idea.")).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "About this idea" }),
+  ).toHaveCount(0);
   await expect(personal).toContainText(signedINR(budgetPersonal + 30000));
   await ideas.getByRole("link", { name: "New job" }).click();
   await page.getByRole("button", { name: "Rename" }).click();
@@ -1513,4 +1522,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   expect(creditBox!.x).toBeGreaterThan(debitBox!.x + debitBox!.width);
   expect(Math.abs(creditBox!.y - debitBox!.y)).toBeLessThan(4);
   await page.screenshot({ path: "test-results/status-1280.png" });
+  // Budget: where the salary goes, across the top.
+  await page.goto("/goals/budget");
+  await expect(
+    page.getByRole("region", { name: "Personal" }).getByText("Save and invest"),
+  ).toBeVisible();
+  await page.screenshot({ path: "test-results/budget-1280.png" });
 });

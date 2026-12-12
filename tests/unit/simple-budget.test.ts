@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readBudgetSheet } from "@/lib/budget-sheet";
 import {
+  budgetShares,
   budgetView,
   equalSplit,
   readSimpleBudget,
@@ -130,5 +131,30 @@ describe("simple budget", () => {
       5102, 9913,
     ]);
     expect(readSimpleBudget(read)).toEqual(edited);
+  });
+});
+
+describe("budget shares", () => {
+  it("splits salary into whole percents that add up to 100", () => {
+    const s = budgetShares(162000, 87524, 50000);
+    expect(s.map((x) => [x.key, x.amount, x.pct])).toEqual([
+      ["expenses", 87524, 54],
+      ["save", 50000, 31],
+      ["personal", 24476, 15],
+    ]);
+    // 33.3 each: the rounding still adds up to 100.
+    expect(budgetShares(300, 100, 100).reduce((n, x) => n + x.pct, 0)).toBe(
+      100,
+    );
+  });
+
+  it("shows Personal below zero when over", () => {
+    expect(budgetShares(100000, 80000, 30000).map((x) => x.pct)).toEqual([
+      80, 30, -10,
+    ]);
+  });
+
+  it("is all zero with no salary", () => {
+    expect(budgetShares(0, 0, 0).map((x) => x.pct)).toEqual([0, 0, 0]);
   });
 });
