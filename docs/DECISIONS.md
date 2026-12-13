@@ -1,5 +1,12 @@
 # Product decisions
 
+## Extra money: emergency fund, bills, then by date; the rest to the furthest goal, 13 Dec 2026
+
+The owner wants extra money split by goal dates: the emergency fund and bills first, then each goal
+by date, nearest first, each getting what it needs. Anything left goes to the goal with the
+furthest date instead of staying unassigned. This order applies only to I have extra money (and
+Ask's amount answers); the Goals page keeps its own order.
+
 ## Card EMIs: Overall leaves out what isn't billed yet, 6 Dec 2026
 
 - The card app's outstanding includes all the EMI principal still to pay, and each bill moves one

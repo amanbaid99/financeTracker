@@ -214,11 +214,11 @@ describe("real goal list", () => {
   });
 
   it("the split doesn't pour everything into the bills fund", () => {
-    const plan = splitAmount(tracked, 65000, "monthly", TODAY);
+    const plan = splitAmount(tracked, 65000, "monthly");
     const job = plan.parts.find((p) => p.goal.id === "job")!;
     // Its ₹3,151 a month, rounded up to ₹500.
     expect(job.amount).toBe(3500);
-    // The rest reaches other goals in the Goals order.
+    // The rest reaches other goals: emergency fund, bills, then by date.
     expect(plan.parts.find((p) => p.goal.id === "ef1")?.amount).toBeGreaterThan(0);
     expect(plan.parts.find((p) => p.goal.id === "trv")?.amount).toBeGreaterThan(0);
     expect(plan.parts.reduce((t, p) => t + p.amount, 0) + plan.left).toBe(65000);

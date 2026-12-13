@@ -18,7 +18,7 @@ export function GoalsOverview(props: {
   useDayRefresh(props.today);
   return (
     <>
-      <ExtraMoney goals={props.goals} today={props.today} autoOpen={props.autoExtra} />
+      <ExtraMoney goals={props.goals} autoOpen={props.autoExtra} />
       <div id="your-goals" className="scroll-mt-20">
         <GoalList {...props} />
       </div>

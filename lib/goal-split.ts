@@ -4,11 +4,13 @@
 // callers pass today. Suggestions only; nothing here saves anything.
 
 import { goalRequiredSip, roundUpToStep } from "./goal-required-sip";
-import { orderGoals } from "./goal-order";
+import { horizonDate } from "./goal-status";
 import { projectedValue, type TrackedGoal } from "./tracker";
 
 const done = (g: TrackedGoal) =>
-  g.status === "reached" || !!g.completed || !!(g.loanState && g.emisCloseFirst);
+  g.status === "reached" ||
+  !!g.completed ||
+  !!(g.loanState && g.emisCloseFirst);
 
 /** How much a goal will be short on its date at today's pace, in rupees. */
 export function goalShort(g: TrackedGoal): number {
@@ -24,7 +26,10 @@ export function goalShort(g: TrackedGoal): number {
  * or the SIPs on its holdings when there's no Budget plan).
  * Once: the one-time amount today that closes its shortfall.
  */
-export function goalNeed(g: TrackedGoal, frequency: "once" | "monthly"): number {
+export function goalNeed(
+  g: TrackedGoal,
+  frequency: "once" | "monthly",
+): number {
   if (done(g)) return 0;
   if (frequency === "monthly") {
     const required = goalRequiredSip(g);
@@ -41,29 +46,69 @@ export function goalNeed(g: TrackedGoal, frequency: "once" | "monthly"): number 
 export interface SplitPart {
   goal: TrackedGoal;
   amount: number;
+  /** Part of `amount` beyond what the goal needs: the leftover. */
+  extra: number;
 }
 
 /**
- * Splits an amount across goals in the Goals order: each goal gets what it
- * still needs before the next one gets anything. What no goal needs is left
- * over; `stillShort` is what goals need beyond the amount.
+ * The extra-money order (owner's rule, 13 Dec 2026): the emergency fund,
+ * then bills funds, then every other goal by date, nearest first. Goals
+ * with no date come last.
+ */
+export function extraOrder(goals: TrackedGoal[]): TrackedGoal[] {
+  const rank = (g: TrackedGoal) =>
+    g.type === "emergency_fund" ? 0 : g.billsFund ? 1 : 2;
+  return goals
+    .filter((g) => !done(g))
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        (horizonDate(a) ?? "9999").localeCompare(horizonDate(b) ?? "9999") ||
+        a.id.localeCompare(b.id),
+    );
+}
+
+/** The goal with the furthest date: it takes whatever is left over. */
+export function furthestGoal(goals: TrackedGoal[]): TrackedGoal | null {
+  const dated = extraOrder(goals).filter(
+    (g) => g.type !== "emergency_fund" && !g.billsFund && horizonDate(g),
+  );
+  return dated.at(-1) ?? null;
+}
+
+/**
+ * Splits an amount across goals: the emergency fund, then bills funds, then
+ * the rest by date. Each goal gets what it still needs before the next one
+ * gets anything. Whatever is left after every goal is covered goes to the
+ * goal with the furthest date. `left` is only above zero when there is no
+ * dated goal to take it. `stillShort` is what goals need beyond the amount.
  */
 export function splitAmount(
   goals: TrackedGoal[],
   amount: number,
   frequency: "once" | "monthly",
-  today: string,
 ): { parts: SplitPart[]; left: number; stillShort: number } {
   let left = Math.max(0, Math.floor(amount));
   let stillShort = 0;
   const parts: SplitPart[] = [];
-  for (const goal of orderGoals(goals, today)) {
+  for (const goal of extraOrder(goals)) {
     const need = goalNeed(goal, frequency);
     if (!need) continue;
     const give = Math.min(left, need);
-    if (give > 0) parts.push({ goal, amount: give });
+    if (give > 0) parts.push({ goal, amount: give, extra: 0 });
     left -= give;
     stillShort += need - give;
+  }
+  const last = left > 0 ? furthestGoal(goals) : null;
+  if (last) {
+    const part = parts.find((p) => p.goal.id === last.id);
+    if (part) {
+      part.amount += left;
+      part.extra = left;
+    } else {
+      parts.push({ goal: last, amount: left, extra: left });
+    }
+    left = 0;
   }
   return { parts, left, stillShort };
 }

@@ -15,17 +15,15 @@ import { cn } from "@/lib/utils";
 type Frequency = "once" | "monthly";
 
 /**
- * "I have extra money": where an amount helps most, in the same priority
- * order as Goals. Each goal gets what it needs next before the one after it
- * gets anything. A suggestion only; nothing is saved.
+ * "I have extra money": the emergency fund, then bills, then goals by date.
+ * Each goal gets what it needs next before the one after it gets anything;
+ * the rest goes to the furthest goal. A suggestion only; nothing is saved.
  */
 export function ExtraMoney({
   goals,
-  today,
   autoOpen = false,
 }: {
   goals: TrackedGoal[];
-  today: string;
   autoOpen?: boolean;
 }) {
   const [open, setOpen] = useState(autoOpen);
@@ -40,7 +38,7 @@ export function ExtraMoney({
     setOpen(false);
     clearParam("do");
   };
-  const split = amount ? splitAmount(goals, amount, frequency, today) : null;
+  const split = amount ? splitAmount(goals, amount, frequency) : null;
   const per = frequency === "monthly" ? " a month" : "";
   return (
     <Sheet title="I have extra money" onClose={close}>
@@ -48,7 +46,11 @@ export function ExtraMoney({
         <Field label="How much?" htmlFor="extra-amount">
           <MoneyInput id="extra-amount" value={amount} onChange={setAmount} />
         </Field>
-        <div role="group" aria-label="How often" className="grid grid-cols-2 gap-2">
+        <div
+          role="group"
+          aria-label="How often"
+          className="grid grid-cols-2 gap-2"
+        >
           {(["once", "monthly"] as const).map((f) => (
             <button
               key={f}
@@ -69,18 +71,28 @@ export function ExtraMoney({
         {split && (
           <div className="space-y-3" aria-live="polite">
             {split.parts.length > 0 ? (
-              <ul aria-label="Where it goes" className="divide-y rounded-2xl border px-3">
-                {split.parts.map(({ goal, amount: give }) => {
+              <ul
+                aria-label="Where it goes"
+                className="divide-y rounded-2xl border px-3"
+              >
+                {split.parts.map(({ goal, amount: give, extra }) => {
                   const need = goalNeed(goal, frequency);
                   return (
                     <li key={goal.id} className="flex items-center gap-3 py-3">
-                      <GoalIcon type={goal.type} className="size-9 rounded-xl" />
+                      <GoalIcon
+                        type={goal.type}
+                        className="size-9 rounded-xl"
+                      />
                       <div className="min-w-0 flex-1">
-                        <p className="break-words text-sm font-medium">{goal.name}</p>
+                        <p className="break-words text-sm font-medium">
+                          {goal.name}
+                        </p>
                         <p className="tabular text-xs text-muted-foreground">
-                          {give >= need
-                            ? `Covers what it needs${per}`
-                            : `Needs ${formatINR(need)}${per}`}
+                          {extra > 0
+                            ? `Furthest goal: gets the rest`
+                            : give >= need
+                              ? `Covers what it needs${per}`
+                              : `Needs ${formatINR(need)}${per}`}
                         </p>
                       </div>
                       <p className="tabular shrink-0 text-sm font-semibold">
@@ -92,13 +104,15 @@ export function ExtraMoney({
               </ul>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Your goals don&apos;t need {frequency === "once" ? "a one-time amount" : "more a month"} right now.
+                Your goals don&apos;t need{" "}
+                {frequency === "once" ? "a one-time amount" : "more a month"}{" "}
+                right now.
               </p>
             )}
             {split.left > 0 && split.parts.length > 0 && (
               <p className="text-sm text-muted-foreground">
                 {formatINR(split.left)}
-                {per} is left over: no goal needs it right now.
+                {per} is left over: add a goal with a date to give it a home.
               </p>
             )}
             {split.stillShort > 0 && (
@@ -108,10 +122,10 @@ export function ExtraMoney({
               </p>
             )}
             <p className="text-xs text-muted-foreground">
-              Goals are filled in the order on Goals: the emergency fund and
-              upcoming payments first, then the nearest dates. A suggestion
-              only. Nothing is saved; add the money to a holding when you
-              invest it.
+              The emergency fund and bills come first, then each goal by date,
+              nearest first. Whatever is left goes to your furthest goal. A
+              suggestion only. Nothing is saved; add the money to a holding when
+              you invest it.
             </p>
           </div>
         )}

@@ -59,6 +59,13 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## I have extra money: date order, the rest to the furthest goal, 13 Dec 2026
+
+- New order for extra money (`splitAmount` in `lib/goal-split.ts`): the emergency fund, then bills funds, then every other goal by date, nearest first. Goals with no date come last. Each goal gets what it still needs before the next one gets anything. The Goals page order is unchanged.
+- Whatever is left after every goal is covered goes to the goal with the furthest date (`furthestGoal`), even if it is already on pace. Reached goals and goals with no date never take the rest. The sheet labels that goal "Furthest goal: gets the rest". Money is only left unassigned when no dated goal exists.
+- Ask's amount answers use the same split and say which part is the rest.
+- Verification: lint, typecheck, 428 unit tests, 21 Python tests and the e2e happy path pass.
+
 ## Lounge visits removed, 12 Dec 2026
 
 The owner doesn't need them. Gone: the lounge section on each card page, `/cards/[id]/lounges`

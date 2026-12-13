@@ -93,15 +93,15 @@ export function splitFacts(opts: {
   codeOf: Record<string, string>;
   availableMonthlySavings?: number;
 }): Split {
-  const { q, goals, todayISO, codeOf } = opts;
+  const { q, goals, codeOf } = opts;
   const cap =
     q.frequency === "monthly" && opts.availableMonthlySavings !== undefined
       ? Math.min(q.amount, opts.availableMonthlySavings)
       : q.amount;
-  const plan = splitAmount(goals, cap, q.frequency, todayISO);
+  const plan = splitAmount(goals, cap, q.frequency);
   const what = q.frequency === "once" ? "" : " a month";
   const lines = [
-    `The app's split for ${formatINR(q.amount)} ${q.frequency === "once" ? "as a one-time amount" : "a month"} (worked out by the app; explain it, don't change it). Goals are filled in priority order, each up to what it still needs:`,
+    `The app's split for ${formatINR(q.amount)} ${q.frequency === "once" ? "as a one-time amount" : "a month"} (worked out by the app; explain it, don't change it). The emergency fund and bills come first, then goals by date, each up to what it still needs; whatever is left goes to the goal with the furthest date:`,
   ];
   const numbers = [q.amount];
   if (cap < q.amount) {
@@ -112,7 +112,12 @@ export function splitFacts(opts: {
   }
   for (const part of plan.parts) {
     numbers.push(part.amount);
-    lines.push(`- ${formatINR(part.amount)}${what} for ${codeOf[part.goal.id]}.`);
+    lines.push(
+      part.extra > 0
+        ? `- ${formatINR(part.amount)}${what} for ${codeOf[part.goal.id]}, the furthest goal (${formatINR(part.extra)} of it is the rest, beyond what it needs).`
+        : `- ${formatINR(part.amount)}${what} for ${codeOf[part.goal.id]}.`,
+    );
+    if (part.extra > 0) numbers.push(part.extra);
   }
   for (const part of plan.parts) {
     const after = afterLine(part.goal);
