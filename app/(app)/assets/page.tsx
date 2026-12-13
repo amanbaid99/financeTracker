@@ -168,6 +168,8 @@ export default async function PortfolioPage({
             portfolio={p}
             investments={investments}
             links={links}
+            goals={goals}
+            today={today}
             review={null}
             lastImportAt={
               importHistory.error

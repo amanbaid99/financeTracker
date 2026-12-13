@@ -27,6 +27,7 @@ import {
   type AssetClass,
 } from "@/lib/portfolio";
 import type { Investment, Link } from "@/lib/tracker";
+import { cn } from "@/lib/utils";
 
 const slotOf = (key: string) =>
   ASSET_CLASSES.find((c) => c.key === key)?.slot ?? 7;
@@ -43,12 +44,21 @@ const ICONS: Record<AssetClass, LucideIcon> = {
 };
 
 /** A soft circle in the asset class colour, with an icon for the kind. */
-function HoldingIcon({ assetClass }: { assetClass: AssetClass }) {
+export function HoldingIcon({
+  assetClass,
+  className,
+}: {
+  assetClass: AssetClass;
+  className?: string;
+}) {
   const Icon = ICONS[assetClass] ?? Shapes;
   const colour = `var(--series-${slotOf(assetClass)})`;
   return (
     <span
-      className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl"
+      className={cn(
+        "inline-flex size-10 shrink-0 items-center justify-center rounded-2xl",
+        className,
+      )}
       style={{
         background: `color-mix(in srgb, ${colour} 16%, transparent)`,
         color: colour,

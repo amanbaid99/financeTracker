@@ -1,5 +1,11 @@
 # Product decisions
 
+## Net worth is goal based first, 13 Dec 2026
+
+The owner wants to see money by goal, not by instrument: each goal with the holdings under it,
+editable on tap. Net worth's What you own opens on Goals; Asset stays as the second view and the
+Instrument view is removed.
+
 ## Extra money: emergency fund, bills, then by date; the rest to the furthest goal, 13 Dec 2026
 
 The owner wants extra money split by goal dates: the emergency fund and bills first, then each goal

@@ -317,7 +317,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
 
   // Update the fund on Net worth; the goal follows.
   await page.goto("/assets");
-  await page.getByRole("button", { name: "Edit Index SIP" }).click();
+  // Goals view: tap the fund under its goal.
+  await page.getByRole("button", { name: "Edit Index SIP in House" }).click();
   await page.getByLabel("Value today").fill("400000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -644,6 +645,15 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("heading", { name: "What you own" }),
   ).toBeVisible();
   await expect(page.getByText("Where your money is")).toBeVisible();
+  // Goals view first: each goal with the holdings under it.
+  await expect(page.getByRole("tab", { name: "Goals" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(
+    page.getByRole("list", { name: "Goals and their investments" }),
+  ).toContainText("Index SIP");
+  await page.getByRole("tab", { name: "Asset" }).click();
   await expect(
     page
       .getByRole("group", { name: "Where your money is" })

@@ -59,6 +59,14 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Net worth: Goals view instead of Instrument, 13 Dec 2026
+
+- What you own opens on **Goals** (switch: Goals | Asset; Instrument is gone). The bar and its rows split the money by goal, plus Not linked to a goal; tapping one shows only that goal below.
+- Below, **By goal** (`components/goal-holdings.tsx`) lists each goal in the Goals order as a card: icon, money on it, a progress bar, "X% of ₹Y · ₹Z/mo" and its status chip. Under it are the holdings paying for it with that goal's share of value and SIP ("50% of it" when shared). Tap a holding to edit it and its share for that goal (Remove from goal is there too); "Add to <goal>" adds a new or existing holding. Each goal card folds on tap.
+- Not linked money stays in the page's own Not linked section (with Link); the list shows it only when that part of the bar is picked.
+- Grouping is `goalHoldings` in `lib/goal-holdings.ts`. Finished goals and loans their EMIs close are left out unless money is linked. No database change.
+- Verification: lint, typecheck, 432 unit tests, 21 Python tests and the e2e happy path pass (it now edits Index SIP from under its goal). Checked at 375px and 1280px with no overflow.
+
 ## Repaid bar for loans with no EMI, 13 Dec 2026
 
 - A loan with no EMI has no amount borrowed saved, so What you owe showed only "No EMI" and no bar. Now, once a payment is logged, the bar counts from what was owed before the first logged payment (today's balance plus logged payments): "₹2.1K repaid of ₹67K". Loans with an amount borrowed are unchanged. Code: `repaidBar` in `lib/loans.ts`, used by `components/owe-list.tsx`. No database change.
