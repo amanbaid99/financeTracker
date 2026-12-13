@@ -3,6 +3,7 @@
 
 import { goalAim, isReached } from "./goal-aim";
 import { orderGoals } from "./goal-order";
+import { employerMonthly, goalRequiredSip } from "./goal-required-sip";
 import type { Investment, TrackedGoal } from "./tracker";
 
 export interface GoalHoldingRow {
@@ -23,6 +24,13 @@ export interface GoalHoldingGroup {
   aim: number | null;
   /** Saved share of the aim, 0 to 1 (null for loans). */
   progress: number | null;
+  /**
+   * Required a month from your own saving (the goal card's Required line),
+   * or null when it can't be worked out (no date, date passed).
+   */
+  required: number | null;
+  /** Your own SIPs on this goal a month (employer-paid ones left out). */
+  ownMonthly: number;
 }
 
 const share = (amount: number, percent: number) =>
@@ -63,11 +71,14 @@ export function goalHoldings(
     if (!rows.length && idle) continue;
     const aim = goal.loanState ? null : goalAim(goal);
     const value = rows.reduce((s, r) => s + r.value, 0);
+    const monthlySip = rows.reduce((s, r) => s + r.monthlySip, 0);
     groups.push({
       goal,
       rows,
       value,
-      monthlySip: rows.reduce((s, r) => s + r.monthlySip, 0),
+      monthlySip,
+      required: goalRequiredSip(goal),
+      ownMonthly: Math.max(0, monthlySip - Math.round(employerMonthly(goal))),
       aim,
       progress:
         aim === null ? null : aim > 0 ? Math.min(1, goal.current / aim) : 1,

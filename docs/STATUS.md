@@ -59,6 +59,12 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Net worth Goals view: required a month, 13 Dec 2026
+
+- Each goal card in By goal shows "Required a month" (the same `goalRequiredSip` number as the goal card: rounded up to ₹500, employer-paid EPF/NPS taken off) beside "Your SIPs" (that goal's share of your own SIPs). Under it, in amber "₹X more", or in green "Covered" / "₹X extra". Goals with no date say to add one. Loans their EMIs close show nothing.
+- Fields `required` and `ownMonthly` on `goalHoldings` groups. No database change.
+- Verification: lint, typecheck, 433 unit tests, 21 Python tests and the e2e happy path pass. Checked at 375px with no overflow.
+
 ## Net worth: Goals view instead of Instrument, 13 Dec 2026
 
 - What you own opens on **Goals** (switch: Goals | Asset; Instrument is gone). The bar and its rows split the money by goal, plus Not linked to a goal; tapping one shows only that goal below.

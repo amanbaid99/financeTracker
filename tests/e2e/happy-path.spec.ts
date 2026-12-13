@@ -653,6 +653,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("list", { name: "Goals and their investments" }),
   ).toContainText("Index SIP");
+  await expect(
+    page.getByLabel("House required a month", { exact: true }),
+  ).toContainText("Required a month");
   await page.getByRole("tab", { name: "Asset" }).click();
   await expect(
     page
