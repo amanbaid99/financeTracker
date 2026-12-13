@@ -4,7 +4,7 @@ import { Progress } from "@/components/ui/progress";
 import { formatINR, formatINRCompact } from "@/lib/format";
 import { monthYear } from "@/lib/goal-summary";
 import type { Repayment } from "@/lib/data";
-import { loanView, type Loan } from "@/lib/loans";
+import { loanView, repaidBar, type Loan } from "@/lib/loans";
 
 /** What you owe: each loan's balance and how much is repaid. Tap one to manage the loan. */
 export function OweList({
@@ -40,6 +40,7 @@ export function OweList({
         ) : (
           <ul className="divide-y">
             {views.map((v) => {
+              const bar = repaidBar(v, repayments);
               const content = (
                 <>
                   <span
@@ -57,17 +58,17 @@ export function OweList({
                         {formatINR(v.state.balance)}
                       </span>
                     </span>
-                    {v.repaid !== null && v.loan.principal ? (
+                    {bar ? (
                       <Progress
                         className="h-1.5"
-                        value={v.progress * 100}
+                        value={(bar.repaid / bar.of) * 100}
                         tone="neutral"
                         label={`${v.loan.name} repaid`}
                       />
                     ) : null}
                     <span className="tabular block text-xs text-muted-foreground">
-                      {v.repaid !== null && v.loan.principal
-                        ? `${formatINRCompact(v.repaid)} repaid of ${formatINRCompact(v.loan.principal)}`
+                      {bar
+                        ? `${formatINRCompact(bar.repaid)} repaid of ${formatINRCompact(bar.of)}`
                         : v.state.emi > 0
                           ? `${formatINR(v.state.emi)} a month`
                           : "No EMI"}

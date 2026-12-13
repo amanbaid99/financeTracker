@@ -59,6 +59,11 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Repaid bar for loans with no EMI, 13 Dec 2026
+
+- A loan with no EMI has no amount borrowed saved, so What you owe showed only "No EMI" and no bar. Now, once a payment is logged, the bar counts from what was owed before the first logged payment (today's balance plus logged payments): "₹2.1K repaid of ₹67K". Loans with an amount borrowed are unchanged. Code: `repaidBar` in `lib/loans.ts`, used by `components/owe-list.tsx`. No database change.
+- Verification: lint, typecheck, 430 unit tests, 21 Python tests and the e2e happy path pass.
+
 ## I have extra money: date order, the rest to the furthest goal, 13 Dec 2026
 
 - New order for extra money (`splitAmount` in `lib/goal-split.ts`): the emergency fund, then bills funds, then every other goal by date, nearest first. Goals with no date come last. Each goal gets what it still needs before the next one gets anything. The Goals page order is unchanged.

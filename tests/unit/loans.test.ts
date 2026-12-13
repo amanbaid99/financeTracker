@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { debtOverview, afterPayment, loanTotals, loanView, type Loan } from "@/lib/loans";
+import {
+  debtOverview,
+  afterPayment,
+  loanTotals,
+  loanView,
+  type Loan,
+} from "@/lib/loans";
 
 const TODAY = "2026-10-31";
 const loan = (over: Partial<Loan> = {}): Loan => ({
@@ -89,13 +95,61 @@ describe("loan view", () => {
   });
 });
 
-it("Home debt progress is an estimate and never changes confirmed balances",()=>{
- const l=loan({principal:100000,outstanding:80000,ratePct:0,emi:5000,asOf:"2026-01-01",confirmedOn:"2026-01-01",emiDay:10});
- const original=JSON.stringify(l);const d=debtOverview([l],"2026-03-11")!;
- expect(d.expected).toBe(65000);expect(d.recorded).toBe(80000);expect(d.progress).toBe(0.35);
- expect(JSON.stringify(l)).toBe(original);expect(loanView(l,"2026-03-11").state.balance).toBe(80000);
+it("Home debt progress is an estimate and never changes confirmed balances", () => {
+  const l = loan({
+    principal: 100000,
+    outstanding: 80000,
+    ratePct: 0,
+    emi: 5000,
+    asOf: "2026-01-01",
+    confirmedOn: "2026-01-01",
+    emiDay: 10,
+  });
+  const original = JSON.stringify(l);
+  const d = debtOverview([l], "2026-03-11")!;
+  expect(d.expected).toBe(65000);
+  expect(d.recorded).toBe(80000);
+  expect(d.progress).toBe(0.35);
+  expect(JSON.stringify(l)).toBe(original);
+  expect(loanView(l, "2026-03-11").state.balance).toBe(80000);
 });
-it("does not invent a debt percentage or payoff date with missing data",()=>{
- const d=debtOverview([loan({principal:null,emi:0,monthsLeft:null})],TODAY)!;
- expect(d.progress).toBeNull();expect(d.debtFree).toBeNull();expect(debtOverview([],TODAY)).toBeNull();
+it("does not invent a debt percentage or payoff date with missing data", () => {
+  const d = debtOverview(
+    [loan({ principal: null, emi: 0, monthsLeft: null })],
+    TODAY,
+  )!;
+  expect(d.progress).toBeNull();
+  expect(d.debtFree).toBeNull();
+  expect(debtOverview([], TODAY)).toBeNull();
+});
+
+describe("repaid bar", () => {
+  it("uses the amount borrowed when it's saved", async () => {
+    const { repaidBar } = await import("@/lib/loans");
+    const v = loanView(loan(), TODAY);
+    expect(repaidBar(v, [])).toEqual({ repaid: v.repaid, of: 300000 });
+  });
+
+  it("a loan with no EMI counts from the balance before its logged payments", async () => {
+    const { repaidBar } = await import("@/lib/loans");
+    const v = loanView(
+      loan({
+        principal: null,
+        emi: null,
+        totalEmis: null,
+        ratePct: 0,
+        outstanding: 64881,
+        asOf: TODAY,
+      }),
+      TODAY,
+    );
+    const paid = [
+      { loanId: "l1", amount: 2000 },
+      { loanId: "l1", amount: 119 },
+      { loanId: "other", amount: 5000 },
+    ];
+    expect(repaidBar(v, paid)).toEqual({ repaid: 2119, of: 67000 });
+    // Nothing logged yet: no bar.
+    expect(repaidBar(v, [])).toBeNull();
+  });
 });
