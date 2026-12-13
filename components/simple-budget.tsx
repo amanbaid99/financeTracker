@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import { GoalNeeds, type GoalNeed } from "@/components/goal-needs";
 import { createContext, useContext, useState } from "react";
 import { useRun } from "@/components/bill-sheet";
 import { Field } from "@/components/forms/field";
@@ -38,7 +39,7 @@ export interface Option {
 type SheetState =
   | { kind: "salary" }
   | { kind: "fixed"; line: FixedLine | null }
-  | { kind: "save" }
+  | { kind: "save"; value?: number }
   | { kind: "line"; line: SaveLine | null }
   | { kind: "funds" }
   | { kind: "emi"; emi: Emi }
@@ -55,9 +56,12 @@ export function SimpleBudgetBoard({
   emis,
   goals,
   funds,
+  needs = [],
   ideaId,
 }: {
   budget: SimpleBudget;
+  /** What each goal needs a month, beside your SIPs. */
+  needs?: GoalNeed[];
   emis: Emi[];
   /** Goals a Save and invest line can be for. */
   goals: Option[];
@@ -237,6 +241,11 @@ export function SimpleBudgetBoard({
             </p>
           </div>
         </section>
+        <GoalNeeds
+          needs={needs}
+          save={budget.save}
+          onUseTotal={(total) => setSheet({ kind: "save", value: total })}
+        />
       </div>
 
       {sheet?.kind === "salary" && (
@@ -252,7 +261,7 @@ export function SimpleBudgetBoard({
         <AmountSheet
           title="Save and invest"
           label="Save and invest, a month"
-          value={budget.save}
+          value={sheet.value ?? budget.save}
           apply={(n) => ({ ...budget, save: n })}
           onClose={close}
         />

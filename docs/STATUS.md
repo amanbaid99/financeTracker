@@ -59,6 +59,12 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Budget: What your goals need, 13 Dec 2026
+
+- New section under Save and invest (`components/goal-needs.tsx`): Goals need (total Required a month), Your SIPs and Save and invest side by side; a line saying whether Save and invest covers it; then each goal with Required a month, Your SIPs and "₹X more" / "₹X extra" / "Covered". Same numbers as Net worth's goal cards (`goalHoldings`). Goals with no date and loans their EMIs close are left out.
+- When Save and invest is short, "Set to ₹X" opens the Save and invest sheet filled with the total; nothing changes until Save. Tapping a goal opens Net worth to change its SIPs.
+- Verification: lint, typecheck, 433 unit tests, 21 Python tests and the e2e happy path pass. Checked at 375px with no overflow.
+
 ## Net worth Goals view: required a month, 13 Dec 2026
 
 - Each goal card in By goal shows "Required a month" (the same `goalRequiredSip` number as the goal card: rounded up to ₹500, employer-paid EPF/NPS taken off) beside "Your SIPs" (that goal's share of your own SIPs). Under it, in amber "₹X more", or in green "Covered" / "₹X extra". Goals with no date say to add one. Loans their EMIs close show nothing.

@@ -1231,6 +1231,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Edit Rent" })).toContainText(
     "₹23,000",
   );
+  // The same Required a month as Net worth's goal cards, beside your SIPs.
+  await expect(
+    page.getByRole("heading", { name: "What your goals need" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "What each goal needs" }),
+  ).toContainText("Your SIPs");
   // EMIs come from your loans but can be changed for the budget, and reset.
   const emiRow = page.getByRole("button", { name: "Edit Close my loan EMI" });
   await expect(emiRow).not.toContainText("Changed by you");

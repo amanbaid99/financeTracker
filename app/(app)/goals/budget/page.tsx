@@ -3,6 +3,7 @@ import { BudgetIdeas } from "@/components/budget-ideas";
 import { SimpleBudgetBoard } from "@/components/simple-budget";
 import { loadBudgetSheet } from "@/lib/budget-ratio-data";
 import { loadBudget, loadGoals, requireUser } from "@/lib/data";
+import { goalHoldings } from "@/lib/goal-holdings";
 import { holdingLabel } from "@/lib/holding-label";
 import {
   budgetView,
@@ -47,6 +48,21 @@ export default async function BudgetPage({
   const real = readSimpleBudget(sheet.plan);
   const idea = loaded.ideas.find((i) => i.id === ideaId) ?? null;
   const shown = idea?.budget ?? real;
+  // The same Required a month and Your SIPs as Net worth's goal cards.
+  const needs = goalHoldings(g.goals, g.investments, g.today).groups.flatMap(
+    ({ goal, required, ownMonthly }) =>
+      required === null || (goal.loanState && goal.emisCloseFirst)
+        ? []
+        : [
+            {
+              id: goal.id,
+              name: goal.name,
+              type: goal.type,
+              required,
+              ownMonthly,
+            },
+          ],
+  );
   return (
     <main className="page-wide space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Budget</h1>
@@ -79,6 +95,7 @@ export default async function BudgetPage({
             budget={shown}
             ideaId={idea?.id}
             emis={loanEmis}
+            needs={needs}
             goals={g.goals
               .filter((x) => !x.completed && !x.loanState)
               .map((x) => ({ id: x.id, label: x.name }))}
