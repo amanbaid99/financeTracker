@@ -756,7 +756,9 @@ function GoalSplitRow({
       {folds && open && (
         <ul
           id={`split-${g.id}`}
-          className="expand-in divide-y pb-1 pl-12 pr-7 text-sm"
+          // pr-10: the arrow (size-8, -mr-1) plus the gap-3 before it, so
+          // these amounts end where the goal's total does.
+          className="expand-in divide-y pb-1 pl-12 pr-10 text-sm"
           aria-label={`${g.name} investments`}
         >
           {holdings.map((l) => (

@@ -63,7 +63,8 @@ Safety and tidy-up
 
 In Save and invest, only a goal with two or more investments has the arrow and opens to show
 them. With one (or none) the row is just name, need and the underlined total (tap to edit); an
-empty space keeps the amounts lined up.
+empty space keeps the amounts lined up. Opened, the investment amounts end exactly under the
+goal's total (e2e checks the right edges match).
 
 ## Extra money covers what Status is short first, 14 Dec 2026
 

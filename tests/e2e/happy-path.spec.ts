@@ -1287,6 +1287,18 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(houseRow).toHaveAttribute("aria-expanded", "true");
   const houseSplit = page.getByRole("list", { name: "House investments" });
   await expect(houseSplit).toContainText("Index SIP");
+  // The amounts under a goal end where the goal's total does.
+  const rightOf = async (l: import("@playwright/test").Locator) => {
+    const b = (await l.boundingBox())!;
+    return Math.round(b.x + b.width);
+  };
+  expect(
+    await rightOf(
+      houseSplit.getByRole("button", { name: "Edit Index SIP in House" }),
+    ),
+  ).toBe(
+    await rightOf(page.getByRole("button", { name: "Edit House amounts" })),
+  );
   await expect(houseSplit).toContainText("Bank FD");
   const total = page
     .getByRole("region", { name: "Save and invest" })
