@@ -1242,13 +1242,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Edit Rent" })).toContainText(
     "₹23,000",
   );
-  // The same Required a month as the goal cards on Goals, beside your SIPs.
+  // No What your goals need section on Budget (owner removed it).
   await expect(
     page.getByRole("heading", { name: "What your goals need" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("list", { name: "What each goal needs" }),
-  ).toContainText("Your SIPs");
+  ).toHaveCount(0);
   // EMIs come from your loans but can be changed for the budget, and reset.
   const emiRow = page.getByRole("button", { name: "Edit Close my loan EMI" });
   await expect(emiRow).not.toContainText("Changed by you");
@@ -1264,7 +1261,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await emiRow.click();
   await page.getByRole("button", { name: /^Use the loan's EMI/ }).click();
   await expect(emiRow).not.toContainText("Changed by you");
-  // Personal is editable too: Save and invest changes to match.
+  // Personal is what you set; Save and invest gets the rest.
   await page.getByRole("button", { name: "Edit Personal" }).click();
   await page.getByLabel("Personal, a month").fill("100000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -1350,8 +1347,11 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Edit Salary" }).click();
   await page.getByLabel("Salary in hand, a month").fill("230000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(personal).toContainText(signedINR(budgetPersonal + 30000));
-  await expect(page.getByText("Personal +₹30,000 a month")).toBeVisible();
+  // A raise goes to Save and invest; Personal stays what you set.
+  await expect(personal).toContainText(signedINR(budgetPersonal));
+  await expect(
+    page.getByText("Save and invest +₹30,000 a month"),
+  ).toBeVisible();
   await page.screenshot({ path: "test-results/budget-idea-375.png" });
   // A Save and invest line can be deleted inside an idea.
   await page.getByRole("button", { name: "Edit Emergency" }).click();
@@ -1374,7 +1374,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("region", { name: "About this idea" }),
   ).toHaveCount(0);
-  await expect(personal).toContainText(signedINR(budgetPersonal + 30000));
+  await expect(personal).toContainText(signedINR(budgetPersonal));
+  await expect(
+    page.getByRole("button", { name: "Edit Save and invest" }),
+  ).toContainText("₹80,000");
   await ideas.getByRole("link", { name: "New job" }).click();
   await page.getByRole("button", { name: "Rename" }).click();
   await page.getByRole("button", { name: "Delete idea" }).click();

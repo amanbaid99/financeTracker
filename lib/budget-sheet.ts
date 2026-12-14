@@ -53,6 +53,8 @@ export const budgetSheetSchema = z.object({
   emiOverrides: z.record(z.string().uuid(), z.number().int().min(0).max(1e9)).optional(),
   /** Mutual funds that share what's left of Save and invest equally. */
   mfFundIds: z.array(z.string().uuid()).max(50).optional(),
+  /** Personal spending you set; Save and invest takes the rest. */
+  personal: z.number().int().min(-1e9).max(1e9).optional(),
 }).superRefine((plan, ctx) => {
   if (plan.salary <= 0 && !plan.noSalary) ctx.addIssue({ code: "custom", message: "Enter your monthly take-home income." });
   if (new TextEncoder().encode(JSON.stringify(plan)).byteLength > 50000) ctx.addIssue({ code: "custom", message: "This budget is too large. Shorten item names or remove some rows." });

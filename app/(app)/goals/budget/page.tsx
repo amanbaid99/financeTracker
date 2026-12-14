@@ -9,6 +9,7 @@ import { holdingLabel } from "@/lib/holding-label";
 import {
   budgetView,
   readSimpleBudget,
+  settle,
   type SimpleBudget,
 } from "@/lib/simple-budget";
 import { simpleBudgetSchema } from "@/lib/simple-budget-check";
@@ -46,9 +47,10 @@ export default async function BudgetPage({
   const [{ idea: ideaId }, { loanEmis, recordIncome }, g, loaded] =
     await Promise.all([searchParams, loadBudget(), loadGoals(), loadIdeas()]);
   const sheet = await loadBudgetSheet(recordIncome, loanEmis);
-  const real = readSimpleBudget(sheet.plan);
+  // Personal stays what you set; Save and invest takes the rest.
+  const real = settle(readSimpleBudget(sheet.plan), loanEmis);
   const idea = loaded.ideas.find((i) => i.id === ideaId) ?? null;
-  const shown = idea?.budget ?? real;
+  const shown = idea ? settle(idea.budget, loanEmis) : real;
   // The same Required a month and Your SIPs as the goal cards, in the order
   // Goals shows them (Fill from goals gives money in this order).
   const rank = new Map(
@@ -97,6 +99,8 @@ export default async function BudgetPage({
             shown={shown}
             personal={budgetView(shown, loanEmis).personal}
             budgetPersonal={budgetView(real, loanEmis).personal}
+            save={shown.save}
+            budgetSave={real.save}
           />
           <SimpleBudgetBoard
             key={idea?.id ?? "budget"}

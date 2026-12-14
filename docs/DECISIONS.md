@@ -1,5 +1,12 @@
 # Product decisions
 
+## Personal is fixed; Save and invest is what's left, 14 Dec 2026
+
+The owner set Personal to ₹20,000 and raised the salary; the extra went to Personal. They want
+the opposite: Personal stays what they set and any extra goes to Save and invest. Setting Save and
+invest directly still works and moves Personal to match. Supersedes the earlier rule where
+Personal was what's left.
+
 ## Goals show when your SIPs reach them; holdings stay on one goal, 14 Dec 2026
 
 The owner wants to pick only holdings that no goal has yet, so one holding never pays for two

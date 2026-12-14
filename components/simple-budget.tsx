@@ -1,7 +1,6 @@
 "use client";
 
 import { Plus, Sparkles } from "lucide-react";
-import { GoalNeeds, type GoalNeed } from "@/components/goal-needs";
 import { createContext, useContext, useState } from "react";
 import { useRun } from "@/components/bill-sheet";
 import { Field } from "@/components/forms/field";
@@ -17,6 +16,7 @@ import {
   budgetShares,
   budgetView,
   fillFromGoals,
+  settle,
   type BudgetShare,
   type Emi,
   type FixedLine,
@@ -31,6 +31,17 @@ const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 10)}`;
 type Saver = (b: SimpleBudget) => Promise<{ ok: boolean; error?: string }>;
 /** Where edits go: the budget, or the idea you're looking at. */
 const SaveTo = createContext<Saver>(saveSimpleBudget);
+
+/** What a goal needs a month, in the Goals order. Used by Fill from goals. */
+export interface GoalNeed {
+  id: string;
+  name: string;
+  type: string;
+  /** Required a month from your own saving. */
+  required: number;
+  /** Your own SIPs on this goal a month. */
+  ownMonthly: number;
+}
 
 export interface Option {
   id: string;
@@ -54,7 +65,7 @@ type SheetState =
  * lines, with mutual funds taking the rest, split equally.
  */
 export function SimpleBudgetBoard({
-  budget,
+  budget: given,
   emis,
   goals,
   funds,
@@ -72,9 +83,12 @@ export function SimpleBudgetBoard({
   /** Looking at a budget idea: edits save to it, not to the budget. */
   ideaId?: string;
 }) {
-  const save: Saver = ideaId
-    ? (b) => saveBudgetIdea({ id: ideaId, budget: b })
-    : saveSimpleBudget;
+  // Personal stays what you set; Save and invest takes the rest (settle).
+  const budget = settle(given, emis);
+  const save: Saver = (b) =>
+    ideaId
+      ? saveBudgetIdea({ id: ideaId, budget: settle(b, emis) })
+      : saveSimpleBudget(settle(b, emis));
   const [sheet, setSheet] = useState<SheetState>(null);
   const close = () => setSheet(null);
   const v = budgetView(budget, emis);
@@ -250,11 +264,6 @@ export function SimpleBudgetBoard({
             </p>
           </div>
         </section>
-        <GoalNeeds
-          needs={needs}
-          save={budget.save}
-          onUseTotal={(total) => setSheet({ kind: "save", value: total })}
-        />
       </div>
 
       {sheet?.kind === "salary" && (
@@ -271,7 +280,9 @@ export function SimpleBudgetBoard({
           title="Save and invest"
           label="Save and invest, a month"
           value={sheet.value ?? budget.save}
-          apply={(n) => ({ ...budget, save: n })}
+          // Setting it directly moves Personal to match.
+          apply={(n) => ({ ...budget, save: n, personal: undefined })}
+          hint="Personal changes to match, and stays there."
           onClose={close}
         />
       )}
@@ -308,16 +319,13 @@ export function SimpleBudgetBoard({
           title="Personal"
           label="Personal, a month"
           value={Math.max(0, v.personal)}
-          apply={(n) => ({
-            ...budget,
-            save: budget.salary - v.fixedTotal - v.emiTotal - n,
-          })}
+          apply={(n) => ({ ...budget, personal: n })}
           check={(n) =>
             budget.salary - v.fixedTotal - v.emiTotal - n < 0
               ? "That's more than what's left after fixed costs and EMIs."
               : null
           }
-          hint="Save and invest changes to match."
+          hint="Personal stays at this. Save and invest gets the rest, so a raise goes to it."
           onClose={close}
         />
       )}
@@ -813,7 +821,8 @@ function FillSheet({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          run(() => persist(next));
+          // Save and invest is set here, so Personal moves to match.
+          run(() => persist({ ...next, personal: undefined }));
         }}
       >
         <p className="text-sm text-muted-foreground">

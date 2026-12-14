@@ -118,10 +118,15 @@ function ChooseSheet({
       .filter((l) => yours.has(l.goalId))
       .map((l) => [l.investmentId, l.goalId]),
   );
+  // Start from what's on the goal now, picked by you or by the app.
   const [picked, setPicked] = useState<Set<string>>(
     () =>
       new Set(
-        [...owner].filter(([, gid]) => gid === goal.id).map(([iid]) => iid),
+        goal.linkedBy === "you"
+          ? [...owner].filter(([, gid]) => gid === goal.id).map(([iid]) => iid)
+          : goal.lines
+              .map((l) => l.investment.id)
+              .filter((id) => !owner.has(id)),
       ),
   );
   const [error, setError] = useState("");
@@ -152,6 +157,8 @@ function ChooseSheet({
         <p className="text-sm text-muted-foreground">
           Tick what pays for this goal. Each one goes wholly to it, and the app
           won&apos;t move it.
+          {goal.linkedBy === "auto" &&
+            " Ticked: what the app picked for now. Save to keep them."}
           {hidden > 0 &&
             ` ${hidden} already on other ${hidden === 1 ? "goal is" : "goals are"} not shown.`}
         </p>

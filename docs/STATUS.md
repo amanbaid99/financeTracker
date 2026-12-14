@@ -59,6 +59,23 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Personal is fixed, Save and invest takes the rest; Goals card tidied, 14 Dec 2026
+
+- Budget: Personal is now the number you set (`personal` in the sheet and in ideas). Save and
+  invest is salary less fixed costs, EMIs and Personal (`settle` in `lib/simple-budget.ts`), so a
+  raise, a cheaper cost or a closed loan goes to Save and invest. Setting Save and invest (or Fill
+  from goals) moves Personal to match, and it stays there. Older budgets work out Personal from
+  their Save and invest on first read. Save and invest never goes below zero. Stored Save and
+  invest is updated on every save, so other pages follow after the next edit.
+- Budget ideas compare Save and invest as well as Personal ("Save and invest +₹X a month").
+- Removed What your goals need from Budget (`goal-needs.tsx` deleted). Fill from goals still uses
+  each goal's Required a month.
+- Goals card: two halves of the same shape, Net worth (own and owe bar) and Saved for your goals
+  (progress bar, % of target, reached count). Side by side on a laptop, stacked on a phone. The
+  "Down ₹X since" line is gone, so Goals no longer loads net worth history.
+- Choose investments: when the app picked a goal's holdings, they start ticked, with a note to
+  Save to keep them. Before, they showed unticked, which looked like nothing was on the goal.
+
 ## Budget: Fill from goals, 14 Dec 2026
 
 - Save and invest has "Fill from goals". One amount (your Save and invest, or if that's ₹0, what

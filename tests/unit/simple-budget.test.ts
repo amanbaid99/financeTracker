@@ -6,6 +6,7 @@ import {
   equalSplit,
   fillFromGoals,
   readSimpleBudget,
+  settle,
   toSheet,
   type SimpleBudget,
 } from "@/lib/simple-budget";
@@ -212,5 +213,45 @@ describe("fill Save and invest from goals", () => {
       "Gold",
       "US stocks",
     ]);
+  });
+});
+
+describe("Personal stays put, Save and invest takes the rest", () => {
+  const emi = [
+    { id: "00000000-0000-4000-8000-000000000009", name: "Car", emi: 7700 },
+  ];
+  const base: SimpleBudget = {
+    salary: 70000,
+    fixed: [{ id: "rent", name: "Rent", amount: 40000 }],
+    save: 0,
+    lines: [],
+    fundIds: [],
+    emiOverrides: {},
+    personal: 20000,
+  };
+
+  it("sends a raise to Save and invest, not Personal", () => {
+    const before = settle(base, emi);
+    expect(before.save).toBe(2300);
+    expect(budgetView(before, emi).personal).toBe(20000);
+    const after = settle({ ...before, salary: 77000 }, emi);
+    expect(after.save).toBe(9300);
+    expect(budgetView(after, emi).personal).toBe(20000);
+  });
+
+  it("works Personal out from Save and invest on an older budget", () => {
+    const old = { ...base, personal: undefined, save: 5000 };
+    const b = settle(old, emi);
+    expect(b.personal).toBe(17300);
+    expect(b.save).toBe(5000);
+  });
+
+  it("never takes Save and invest below zero", () => {
+    expect(settle({ ...base, salary: 60000 }, emi).save).toBe(0);
+  });
+
+  it("keeps Personal through a save and a read", () => {
+    const b = settle(base, emi);
+    expect(readSimpleBudget(toSheet(b)).personal).toBe(20000);
   });
 });

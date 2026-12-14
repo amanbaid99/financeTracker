@@ -37,6 +37,8 @@ export function BudgetIdeas({
   shown,
   personal,
   budgetPersonal,
+  save,
+  budgetSave,
 }: {
   ideas: IdeaSummary[];
   /** The idea on screen, or null for your budget. */
@@ -46,10 +48,20 @@ export function BudgetIdeas({
   /** Personal a month in the idea, and in your budget. */
   personal: number;
   budgetPersonal: number;
+  /** Save and invest a month in the idea, and in your budget. */
+  save?: number;
+  budgetSave?: number;
 }) {
   const [sheet, setSheet] = useState<"new" | "edit" | null>(null);
   const close = () => setSheet(null);
-  const diff = personal - budgetPersonal;
+  const change = (label: string, d: number) =>
+    d === 0
+      ? null
+      : `${label} ${d > 0 ? "+" : "−"}${formatINR(Math.abs(d))} a month`;
+  const changes = [
+    change("Save and invest", (save ?? 0) - (budgetSave ?? 0)),
+    change("Personal", personal - budgetPersonal),
+  ].filter(Boolean);
   return (
     <>
       <nav
@@ -86,9 +98,7 @@ export function BudgetIdeas({
           <Lightbulb className="size-4 shrink-0 text-primary" aria-hidden />
           <p className="min-w-[13rem] flex-1 py-2 text-muted-foreground">
             <span className="font-medium text-foreground">Idea:</span>{" "}
-            {diff === 0
-              ? "Personal same as your budget"
-              : `Personal ${diff > 0 ? "+" : "−"}${formatINR(Math.abs(diff))} a month`}
+            {changes.length ? changes.join(", ") : "Same as your budget"}
           </p>
           <IdeaActions idea={active} onEdit={() => setSheet("edit")} />
         </section>

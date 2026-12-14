@@ -28,6 +28,12 @@ export interface SimpleBudget {
   fundIds: string[];
   /** EMIs you changed by hand, by loan id. */
   emiOverrides: Record<string, number>;
+  /**
+   * Personal spending you set, a month (owner, 14 Dec 2026). It stays put;
+   * Save and invest is what's left. Older budgets don't have it: it's worked
+   * out from their Save and invest.
+   */
+  personal?: number;
 }
 export interface Emi {
   id: string;
@@ -68,6 +74,7 @@ export function readSimpleBudget(sheet: BudgetSheet | null): SimpleBudget {
     lines: (sheet.saveLines ?? []).map((l) => ({ ...l })),
     fundIds: [...(sheet.mfFundIds ?? [])],
     emiOverrides: { ...(sheet.emiOverrides ?? {}) },
+    ...(sheet.personal !== undefined ? { personal: sheet.personal } : {}),
   };
 }
 
@@ -95,7 +102,22 @@ export function toSheet(b: SimpleBudget): BudgetSheet {
     saveLines: b.lines,
     mfFundIds: b.fundIds,
     emiOverrides: b.emiOverrides,
+    ...(b.personal !== undefined ? { personal: b.personal } : {}),
   };
+}
+
+/**
+ * Personal stays what you set; Save and invest takes the rest of the salary
+ * after fixed costs and EMIs. So a raise goes to Save and invest, not to
+ * Personal. Save and invest never goes below zero. With no Personal set
+ * yet, it's worked out from the current Save and invest.
+ */
+export function settle(b: SimpleBudget, emis: Emi[]): SimpleBudget {
+  const fixed = b.fixed.reduce((s, f) => s + f.amount, 0);
+  const emi = budgetEmis(b, emis).reduce((s, e) => s + e.amount, 0);
+  const free = b.salary - fixed - emi;
+  const personal = b.personal ?? free - b.save;
+  return { ...b, personal, save: Math.max(0, free - personal) };
 }
 
 /** `total` in whole rupees across `n` funds; the last takes the remainder. */

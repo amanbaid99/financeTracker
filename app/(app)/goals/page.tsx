@@ -14,13 +14,10 @@ import {
   loadCurrentNetWorth,
   loadGoals,
   loadLoans,
-  loadNetWorthHistory,
   loadRepayments,
   loadSnapshot,
 } from "@/lib/data";
-import { todayIST } from "@/lib/dates";
 import { sortGoals } from "@/lib/goal-summary";
-import { netWorthChange } from "@/lib/home";
 import { buildPortfolio } from "@/lib/portfolio";
 
 export const metadata: Metadata = { title: "Goals" };
@@ -46,23 +43,14 @@ export default async function GoalsPage({
   const { open, do: action, category } = await searchParams;
   // Planning lives in Budget's Your SIPs now.
   if (action === "plan") redirect("/goals/budget");
-  const [
-    { goals, investments, links, today },
-    snap,
-    worth,
-    loans,
-    repayments,
-    history,
-  ] = await Promise.all([
-    loadGoals(),
-    loadSnapshot(),
-    loadCurrentNetWorth(),
-    loadLoans(),
-    loadRepayments(),
-    loadNetWorthHistory(todayIST()),
-  ]);
-  // "Up ₹X since 10 Nov": recorded net worth now against about a month ago.
-  const change = netWorthChange(history, today);
+  const [{ goals, investments, links, today }, snap, worth, loans, repayments] =
+    await Promise.all([
+      loadGoals(),
+      loadSnapshot(),
+      loadCurrentNetWorth(),
+      loadLoans(),
+      loadRepayments(),
+    ]);
   const initialCategory =
     action === "add" && PREFILL.includes(category ?? "") ? category! : null;
   const portfolio = buildPortfolio(investments);
@@ -123,7 +111,6 @@ export default async function GoalsPage({
             netWorth={{
               own: worth.assets,
               owe: worth.liabilities,
-              change,
             }}
           />
           {goals.length > 0 && (
