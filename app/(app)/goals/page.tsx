@@ -1,26 +1,71 @@
 import { redirect } from "next/navigation";
-import { Plus } from "lucide-react";
+import { FileUp, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GoalsActions } from "@/components/goals-actions";
 import { GoalsHero } from "@/components/goals-hero";
 import { GoalsOverview } from "@/components/goals-overview";
+import { OweList } from "@/components/owe-list";
+import { PortfolioOverview } from "@/components/portfolio-overview";
+import { UnallocatedMoney } from "@/components/unallocated-money";
 import { UpdateButton } from "@/components/update-values";
 import { buttonVariants } from "@/components/ui/button";
-import { loadGoals } from "@/lib/data";
+import {
+  loadCurrentNetWorth,
+  loadGoals,
+  loadLoans,
+  loadNetWorthHistory,
+  loadRepayments,
+  loadSnapshot,
+} from "@/lib/data";
+import { todayIST } from "@/lib/dates";
 import { sortGoals } from "@/lib/goal-summary";
+import { netWorthChange } from "@/lib/home";
+import { buildPortfolio } from "@/lib/portfolio";
 
 export const metadata: Metadata = { title: "Goals" };
 
+/** Fund kinds a link can prefill when adding a holding (`?do=add&category=`). */
+const PREFILL = [
+  "liquid_fund",
+  "short_debt_fund",
+  "balanced_advantage",
+  "equity_index",
+];
+
+/**
+ * Goals and net worth on one page (owner, 14 Dec 2026): net worth and goal
+ * progress at the top, each goal with the money under it, then what you own
+ * by asset, what you owe, and money not linked to a goal.
+ */
 export default async function GoalsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ open?: string; do?: string }>;
+  searchParams: Promise<{ open?: string; do?: string; category?: string }>;
 }) {
-  const { open, do: action } = await searchParams;
+  const { open, do: action, category } = await searchParams;
   // Planning lives in Budget's Your SIPs now.
   if (action === "plan") redirect("/goals/budget");
-  const { goals, investments, links, today } = await loadGoals();
+  const [
+    { goals, investments, links, today },
+    snap,
+    worth,
+    loans,
+    repayments,
+    history,
+  ] = await Promise.all([
+    loadGoals(),
+    loadSnapshot(),
+    loadCurrentNetWorth(),
+    loadLoans(),
+    loadRepayments(),
+    loadNetWorthHistory(todayIST()),
+  ]);
+  // "Up ₹X since 10 Nov": recorded net worth now against about a month ago.
+  const change = netWorthChange(history, today);
+  const initialCategory =
+    action === "add" && PREFILL.includes(category ?? "") ? category! : null;
+  const portfolio = buildPortfolio(investments);
   // Every investment remains updatable from the + menu.
   const goalNames = new Map(goals.map((g) => [g.id, g.name]));
   const updatable = investments.map((i) => ({
@@ -29,6 +74,7 @@ export default async function GoalsPage({
       .filter((l) => l.investmentId === i.id)
       .map((l) => goalNames.get(l.goalId) ?? ""),
   }));
+  const lastImportAt = snap.settings?.last_cas_import_at ?? null;
 
   return (
     <main className="page-wide space-y-5">
@@ -51,32 +97,89 @@ export default async function GoalsPage({
         />
       )}
 
-      {goals.length === 0 ? (
+      {goals.length === 0 && investments.length === 0 ? (
         <div className="space-y-3 rounded-2xl border bg-card p-6 text-center lg:mx-auto lg:max-w-xl">
           <p className="text-lg font-semibold">What are you saving for?</p>
           <p className="text-sm text-muted-foreground">
             Add a goal and your investments, and the app shows if you&apos;ll
             get there on time.
           </p>
-          <Link href="/goals/new" className={buttonVariants()}>
-            <Plus /> Add your first goal
-          </Link>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link href="/goals/new" className={buttonVariants()}>
+              <Plus /> Add your first goal
+            </Link>
+            <Link
+              href="/import"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <FileUp /> Import a CAS statement
+            </Link>
+          </div>
         </div>
       ) : (
         <>
-          <GoalsHero goals={goals} />
-          <GoalsActions
-            canUpdate={updatable.length > 0}
-            className="lg:hidden"
+          <GoalsHero
+            goals={goals}
+            netWorth={{
+              own: worth.assets,
+              owe: worth.liabilities,
+              change,
+            }}
           />
-          <GoalsOverview
-            goals={sortGoals(goals)}
-            investments={investments}
-            links={links}
-            today={today}
-            initialOpen={open ?? null}
-            autoExtra={action === "extra"}
-          />
+          {goals.length > 0 && (
+            <GoalsActions
+              canUpdate={updatable.length > 0}
+              className="lg:hidden"
+            />
+          )}
+          {/* Phone: one column. Laptop: goals on the left (the main thing
+              here), what you own, owe and haven't linked on the right. */}
+          <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-6 lg:space-y-0">
+            <div className="space-y-5">
+              {goals.length > 0 ? (
+                <GoalsOverview
+                  goals={sortGoals(goals)}
+                  investments={investments}
+                  links={links}
+                  today={today}
+                  initialOpen={open ?? null}
+                  autoExtra={action === "extra"}
+                />
+              ) : (
+                <div className="space-y-3 rounded-2xl border bg-card p-6 text-center">
+                  <p className="font-semibold">No goals yet</p>
+                  <Link href="/goals/new" className={buttonVariants()}>
+                    <Plus /> Add a goal
+                  </Link>
+                </div>
+              )}
+            </div>
+            <div className="space-y-5">
+              <section aria-labelledby="own-h" className="space-y-2">
+                <h2 id="own-h" className="px-1 text-lg font-semibold">
+                  What you own
+                </h2>
+                <PortfolioOverview
+                  portfolio={portfolio}
+                  investments={investments}
+                  links={links}
+                  lastImportAt={lastImportAt}
+                  autoAdd={action === "add"}
+                  initialCategory={initialCategory}
+                />
+              </section>
+              <div className="empty:hidden">
+                <OweList loans={loans} today={today} repayments={repayments} />
+              </div>
+              <div className="empty:hidden">
+                <UnallocatedMoney
+                  investments={investments}
+                  links={links}
+                  goals={goals}
+                />
+              </div>
+            </div>
+          </div>
         </>
       )}
     </main>

@@ -4,16 +4,8 @@ import { ImportFlow } from "@/components/import-flow";
 
 export const metadata: Metadata = { title: "Import statement" };
 
-export default async function ImportPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ from?: string }>;
-}) {
-  // Back to where you came from: Portfolio, or Goals by default.
-  const back =
-    (await searchParams).from === "portfolio"
-      ? { href: "/assets", label: "Net worth" }
-      : { href: "/goals", label: "Your goals" };
+export default function ImportPage() {
+  const back = { href: "/goals", label: "Your goals" };
   return (
     <main className="space-y-4">
       <BackLink fallback={back.href} label={back.label} />

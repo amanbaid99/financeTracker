@@ -5,13 +5,19 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 import { DeleteGoalButton, EditGoalButton } from "@/components/goal-actions";
 import { GoalIcon } from "@/components/goal-icon";
-import { investmentSub, investmentTitle } from "@/components/investment-sheet";
+import { RequiredLine } from "@/components/goal-holdings";
+import {
+  InvestmentSheet,
+  investmentSub,
+  investmentTitle,
+} from "@/components/investment-sheet";
 import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { setGoalHoldings } from "@/lib/actions";
 import { formatDate, formatINR, formatINRCompact, pct } from "@/lib/format";
 import { goalAim, isReached } from "@/lib/goal-aim";
+import { goalHoldings } from "@/lib/goal-holdings";
 import { orderGoals } from "@/lib/goal-order";
 import { monthYear } from "@/lib/goal-summary";
 import type { Investment, Link, TrackedGoal } from "@/lib/tracker";
@@ -214,6 +220,16 @@ export function GoalList({
   const [open, setOpen] = useState<string | null>(initialOpen);
   const [choosing, setChoosing] = useState<TrackedGoal | null>(null);
   const closeChoose = useCallback(() => setChoosing(null), []);
+  const [editing, setEditing] = useState<{
+    goal: TrackedGoal;
+    investment: Investment;
+    percent: number;
+  } | null>(null);
+  const closeEdit = useCallback(() => setEditing(null), []);
+  // Required a month beside your own SIPs, the same numbers as Budget.
+  const needs = new Map(
+    goalHoldings(goals, investments, today).groups.map((g) => [g.goal.id, g]),
+  );
   const ordered = orderGoals(goals, today);
   const saving = ordered.filter((g) => !g.loanState && !isReached(g));
   const reachedGoals = ordered.filter((g) => !g.loanState && isReached(g));
@@ -297,6 +313,9 @@ export function GoalList({
                 years.
               </p>
             )}
+            {!reached && needs.get(g.id) && (
+              <RequiredLine group={needs.get(g.id)!} />
+            )}
             <section className="space-y-1" aria-label={`${g.name} money`}>
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-sm font-semibold">
@@ -323,24 +342,34 @@ export function GoalList({
               {g.lines.length > 0 && (
                 <ul className="divide-y">
                   {g.lines.map((l) => (
-                    <li
-                      key={l.investment.id}
-                      className="flex items-center gap-3 py-2"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">
-                          {investmentTitle(l.investment)}
+                    <li key={l.investment.id}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditing({
+                            goal: g,
+                            investment: l.investment,
+                            percent: Math.round(l.percent * 100) / 100,
+                          })
+                        }
+                        aria-label={`Edit ${investmentTitle(l.investment)} in ${g.name}`}
+                        className="press -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">
+                            {investmentTitle(l.investment)}
+                          </span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {investmentSub(l.investment)}
+                            {l.percent < 99.5
+                              ? ` · ${Math.max(1, Math.round(l.percent))}% of it`
+                              : ""}
+                          </span>
                         </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {investmentSub(l.investment)}
-                          {l.percent < 99.5
-                            ? ` · ${Math.max(1, Math.round(l.percent))}% of it`
-                            : ""}
+                        <span className="tabular shrink-0 text-sm">
+                          {formatINR(l.value)}
                         </span>
-                      </span>
-                      <span className="tabular shrink-0 text-sm">
-                        {formatINR(l.value)}
-                      </span>
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -438,6 +467,21 @@ export function GoalList({
             </ul>
           )}
         </section>
+      )}
+      {editing && (
+        <InvestmentSheet
+          goalId={editing.goal.id}
+          goalName={editing.goal.name}
+          linkedIds={links
+            .filter((l) => l.goalId === editing.goal.id)
+            .map((l) => l.investmentId)}
+          investment={editing.investment}
+          percent={editing.percent}
+          investments={investments}
+          links={links}
+          onClose={closeEdit}
+          fromPlan={false}
+        />
       )}
       {choosing && (
         <ChooseSheet

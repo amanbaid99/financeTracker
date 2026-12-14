@@ -95,14 +95,6 @@ const ACTIONS = [
   },
 ];
 
-/** Where an action goes from this page: updates stay on Portfolio, and Import comes back to it. */
-function hrefFor(href: string, path: string): string {
-  if (path !== "/assets" && path !== "/cards") return href;
-  if (href === "/goals?do=update") return "/assets?do=update";
-  if (href === "/import") return "/import?from=portfolio";
-  return href;
-}
-
 export function hasQuickActions(path: string): boolean {
   return !["/ask", "/settings", "/goals/new", "/import"].some((prefix) =>
     path.startsWith(prefix),
@@ -117,10 +109,10 @@ export function QuickAdd({ variant = "fab" }: { variant?: "fab" | "side" }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const actions =
-    path === "/assets"
+    path === "/goals"
       ? [
           {
-            href: "/assets?do=add",
+            href: "/goals?do=add",
             label: "Add an investment or saving",
             hint: "Track something you hold",
             icon: Wallet,
@@ -162,12 +154,12 @@ export function QuickAdd({ variant = "fab" }: { variant?: "fab" | "side" }) {
             {actions.map((a) => (
               <li key={a.href}>
                 <Link
-                  href={hrefFor(a.href, path)}
+                  href={a.href}
                   transitionTypes={["tab"]}
                   onClick={(e) => {
                     close();
                     // Already on that page: open it in place, keeping what's open.
-                    const href = hrefFor(a.href, path);
+                    const href = a.href;
                     const [to, query] = href.split("?");
                     const action = new URLSearchParams(query).get("do");
                     if (action && to === path) {

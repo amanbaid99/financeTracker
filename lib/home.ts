@@ -73,7 +73,7 @@ export function upcomingPayments(
         date: next.date,
         kind: "emi",
         overdue: false,
-        href: "/assets",
+        href: "/goals",
       });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));

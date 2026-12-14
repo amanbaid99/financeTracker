@@ -7,7 +7,7 @@ screens that have since been removed (the hybrid engine, `allocate`, `sip-plan`,
 Your plan, Covered till salary, guides and Help). Where they disagree with this section, this
 section wins.
 
-- **Tabs:** Cards (the first page: Status, Debit, Credit, your cards), Goals, Net worth, Budget
+- **Tabs:** Cards (the first page: Status, Debit, Credit, your cards), Goals (with net worth), Budget
   (with Your SIPs). The old Home page was removed (10 Dec 2026); `/today` redirects to `/cards`. Ask is hidden and opened from Settings.
 - **Goals mapping:** `lib/goal-map.ts` (`mapGoals`) runs in `readGoals`: saved `goal_allocations`
   are the owner's links (`linkedBy: "you"`), and goals without any are filled from what's left
@@ -155,7 +155,7 @@ sip-plan adds a pooled strategy without changing legacy strategies. investment-p
 
 ## Focused actions and editable spending, 21 Nov 2026
 
-CardList owns the Cards header and visible milestone rows with expanded audit details. PlanView renders MoneyPlanCard in concise full mode, followed by folded allocation details. QuickAdd routes SIP planning to /goals/sip, whose server loader uses a saved budget only as a reviewable initial amount. OweList wraps each active loan row in LoanManagement; updates use an allowlisted Net worth return destination. BudgetExperience materialises a combined future target when Personal spending changes and validates exact requested spending and existing target gaps before save. The salary route redirects to Budget; old data and calculation helpers remain available without a salary-coverage UI.
+CardList owns the Cards header and visible milestone rows with expanded audit details. PlanView renders MoneyPlanCard in concise full mode, followed by folded allocation details. QuickAdd routes SIP planning to /goals/sip, whose server loader uses a saved budget only as a reviewable initial amount. OweList wraps each active loan row in LoanManagement; loan balance updates return to Goals. BudgetExperience materialises a combined future target when Personal spending changes and validates exact requested spending and existing target gaps before save. The salary route redirects to Budget; old data and calculation helpers remain available without a salary-coverage UI.
 
 ## Goals and Budget presentation simplification
 
@@ -233,7 +233,7 @@ The latest single-sheet budget supersedes the assisted wizard described below. B
 
 1. `proxy.ts` (Next 16's middleware) refreshes the Supabase session cookie on every request.
 2. `app/(app)/layout.tsx` is the signed-in shell: slim header (logo, settings), page content in a
-   `ViewTransition`, and the bottom tabs (`AppTabs`: Status, Goals, Net worth, Budget, with the
+   `ViewTransition`, and the bottom tabs (`AppTabs`: Status, Goals, Budget, with the
    floating + (`QuickAdd`)). From 1024px (`lg`) a sidebar (`components/side-nav.tsx`) replaces
    the header, tabs and floating +: an icon rail at 1024px, labels from 1280px (`xl`), with an
    "Add or update" button and Settings. Content is up to `max-w-6xl` there; a page's `<main>`
@@ -260,11 +260,10 @@ The latest single-sheet budget supersedes the assisted wizard described below. B
 | `/login`, `/auth/callback`  | Sign in (invite list checked by a database trigger), privacy consent   |
 | `/consent`                  | Re-accept the privacy policy after `PRIVACY_VERSION` changes           |
 | `/today` | Redirects to `/cards` (the old Home page was removed) |
-| `/goals` | Goals: each goal's progress and the holdings that cover it |
+| `/goals` | Goals: net worth at the top, each goal with the holdings that cover it (tap one to edit), what you own by asset, what you owe, money not linked to a goal |
 | `/goals/budget` | Budget tab (own tab, though under /goals): income, costs, EMIs and Your SIPs |
 | `/goals/new` | New goal |
-| `/assets`                   | Net worth tab: net worth today, what you owe (loans), what you own (total, allocation, holdings) |
-| `/assets/net-worth`         | Net worth, what you own and what you owe over time, by asset class and by loan |
+| `/assets`, `/assets/net-worth` | Redirect to `/goals` (Net worth joined Goals, 14 Dec 2026). `/assets/withdraw` is Plan a withdrawal |
 | `/cards` | The first page: Status, Debit (unpaid bills, EMIs this month), Credit (bank), your cards |
 | `/ask`                      | Private Q&A about your own numbers (AI, opt-in), linked from Settings  |
 | `/import`                   | CAS statement import with a review step                                |

@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /** Tabs laid out in two columns on a laptop. */
-const WIDE = ["Cards", "Goals", "Net worth", "Budget", "Settings"];
+const WIDE = ["Cards", "Goals", "Budget", "Settings"];
 
 /** Shown the moment a tab is tapped, while its content loads. */
 export function PageSkeleton({

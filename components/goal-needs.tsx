@@ -16,9 +16,9 @@ export interface GoalNeed {
 }
 
 /**
- * Budget's view of the same numbers as Net worth's goal cards: what each
+ * Budget's view of the same numbers as the goal cards on Goals: what each
  * goal needs a month beside what your SIPs put in, and the total against
- * Save and invest. Tapping a goal opens it on Net worth to change its SIPs.
+ * Save and invest. Tapping a goal opens it on Goals to change its SIPs.
  */
 export function GoalNeeds({
   needs,
@@ -78,7 +78,7 @@ export function GoalNeeds({
             return (
               <li key={n.id}>
                 <Link
-                  href="/assets"
+                  href={`/goals?open=${n.id}`}
                   aria-label={`${n.name}: needs ${formatINR(n.required)} a month`}
                   className="press flex items-center gap-3 py-3"
                 >

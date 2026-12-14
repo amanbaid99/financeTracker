@@ -1,5 +1,12 @@
 # Product decisions
 
+## Net worth joins Goals, 14 Dec 2026
+
+The owner asked whether both tabs were needed. After goal based Net worth (13 Dec) the two showed
+the same thing twice, which is friction. One Goals tab now has the net worth total at the top and
+what you own, owe and haven't linked below the goals. Three tabs: Status, Goals, Budget.
+Supersedes "Net worth is goal based first" (13 Dec).
+
 ## Paying a card bill takes it off the outstanding, 14 Dec 2026
 
 ICICI sends no payment email. Marking a bill paid is the owner's confirmation, so it also takes

@@ -61,7 +61,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     }
   };
   const addHolding = async (fill: () => Promise<void>) => {
-    await go("/assets");
+    await go("/goals");
     await page.waitForLoadState("networkidle");
     await page.evaluate(() => window.scrollTo(0, 0)); // + hides while scrolling down
     await page
@@ -120,7 +120,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .click();
   await expect(
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveCount(4);
+  ).toHaveCount(3);
+  // Status, Goals and Budget: Net worth joined Goals (14 Dec 2026).
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Guide:/ })).toHaveCount(0);
   // Ask is hidden from the header; it lives in Settings.
@@ -183,13 +184,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Create goal" }).click();
   // Back on the list with the new goal expanded.
   await expect(page).toHaveURL(/\/goals\?open=/);
+  const houseId = new URL(page.url()).searchParams.get("open")!;
   await expect(page.getByRole("button", { name: /^House/ })).toHaveAttribute(
     "aria-expanded",
     "true",
   );
   // Goal details stay focused on actual investments; planning lives in SIP planning.
   await expect(page.getByText("How to save for it")).toHaveCount(0);
-  // A goal picks from what you hold. New investments are added on Net worth.
+  // A goal picks from what you hold. New investments are added under What you own.
   await expect(
     page.getByRole("button", { name: "Add investment" }),
   ).toHaveCount(0);
@@ -315,9 +317,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     fullPage: true,
   });
 
-  // Update the fund on Net worth; the goal follows.
-  await page.goto("/assets");
-  // Goals view: tap the fund under its goal.
+  // Update the fund from its goal; the goal follows.
+  await page.goto("/goals?open=" + houseId);
   await page.getByRole("button", { name: "Edit Index SIP in House" }).click();
   await page.getByLabel("Value today").fill("400000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -625,12 +626,11 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Yes, save" })).toBeEnabled();
   await page.getByRole("button", { name: "Go back" }).click();
 
-  // Portfolio: everything held, split by asset class.
-  await tab("Net worth").click();
-  await expect(
-    page.getByRole("heading", { name: "Net worth", exact: true }),
-  ).toBeVisible();
-  // Net worth shows both sides: what you own and what you owe on loans.
+  // Net worth joined Goals: the total at the top, then what you own and owe.
+  await tab("Goals").click();
+  await expect(page.getByRole("group", { name: "Net worth" })).toContainText(
+    "Owe",
+  );
   await expect(
     page.getByRole("region", { name: "What you owe" }),
   ).toBeVisible();
@@ -645,18 +645,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("heading", { name: "What you own" }),
   ).toBeVisible();
   await expect(page.getByText("Where your money is")).toBeVisible();
-  // Goals view first: each goal with the holdings under it.
-  await expect(page.getByRole("tab", { name: "Goals" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  // An open goal shows the holdings under it and its Required a month.
+  await page.getByRole("button", { name: /^House/ }).click();
   await expect(
-    page.getByRole("list", { name: "Goals and their investments" }),
-  ).toContainText("Index SIP");
+    page.getByRole("button", { name: "Edit Index SIP in House" }),
+  ).toBeVisible();
   await expect(
     page.getByLabel("House required a month", { exact: true }),
   ).toContainText("Required a month");
-  await page.getByRole("tab", { name: "Asset" }).click();
   await expect(
     page
       .getByRole("group", { name: "Where your money is" })
@@ -683,12 +679,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
-  expect(o, "/assets overflows at 375px").toBeLessThanOrEqual(0);
+  expect(o, "/goals overflows at 375px").toBeLessThanOrEqual(0);
   // Edit, update or import right from Portfolio.
   await expect(
     page.getByRole("link", { name: "Import CAS", exact: true }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Edit Index SIP" }).click();
+  await page
+    .getByRole("button", { name: "Edit Index SIP", exact: true })
+    .click();
   await expect(page.getByRole("dialog", { name: "Index SIP" })).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, 0)); // + hides while scrolling down
@@ -782,7 +780,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   }
   expect(sent).toContain("[G1] house goal");
   // The AI portfolio review is hidden for now.
-  await tab("Net worth").click();
+  await tab("Goals").click();
   await expect(
     page.getByRole("region", { name: "Portfolio overview" }),
   ).toBeVisible();
@@ -1231,7 +1229,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Edit Rent" })).toContainText(
     "₹23,000",
   );
-  // The same Required a month as Net worth's goal cards, beside your SIPs.
+  // The same Required a month as the goal cards on Goals, beside your SIPs.
   await expect(
     page.getByRole("heading", { name: "What your goals need" }),
   ).toBeVisible();
@@ -1366,7 +1364,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toHaveCount(0);
   // Its sheet logs payments (amount, day, note); each comes off what's owed
   // and removing one puts it back.
-  await go("/assets");
+  await go("/goals");
   await page.getByRole("button", { name: "Manage Friend loan" }).click();
   await expect(
     page.getByRole("region", { name: "Prepayment check" }),
@@ -1420,21 +1418,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page).toHaveURL(/\/goals\/budget$/);
   await expect(page.getByText(/^Covered till salary/)).toHaveCount(0);
 
-  // Portfolio starts with net worth: holdings minus loans.
-  await tab("Net worth").click();
-  await expect(
-    page
-      .getByRole("region", { name: "Net worth summary" })
-      .getByText("You owe", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: /See progress over time/ }),
-  ).toHaveCount(0);
-  await page.goto("/assets/net-worth");
-  await expect(page).toHaveURL(/\/assets$/);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Net worth" }),
-  ).toBeVisible();
+  // Net worth's old links go to Goals.
+  for (const old of ["/assets", "/assets/net-worth", "/portfolio"]) {
+    await page.goto(old);
+    await expect(page).toHaveURL(/\/goals$/);
+  }
+  await expect(page.getByRole("group", { name: "Net worth" })).toBeVisible();
   await expect(
     page.getByRole("region", { name: "What you owe" }),
   ).toBeVisible();
@@ -1492,7 +1481,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(sidebar).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveCount(4);
+  ).toHaveCount(3);
   await expect(sidebar.getByRole("link", { name: "Status" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -1522,4 +1511,18 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("region", { name: "Personal" }).getByText("Save and invest"),
   ).toBeVisible();
   await page.screenshot({ path: "test-results/budget-1280.png" });
+  // Goals: net worth on top, goals on the left, what you own on the right.
+  await page.goto("/goals");
+  await expect(page.getByRole("group", { name: "Net worth" })).toBeVisible();
+  const goalsBox = await page
+    .getByRole("heading", { name: "Goals", level: 2 })
+    .boundingBox();
+  const ownBox = await page
+    .getByRole("heading", { name: "What you own" })
+    .boundingBox();
+  expect(ownBox!.x).toBeGreaterThan(goalsBox!.x + goalsBox!.width);
+  await page.screenshot({
+    path: "test-results/goals-1280.png",
+    fullPage: true,
+  });
 });

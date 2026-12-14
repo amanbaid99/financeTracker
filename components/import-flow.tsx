@@ -211,18 +211,13 @@ export function ImportFlow({
             Your goals now use the values from this statement.
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => router.push("/assets")}
-          >
-            See Net worth
-          </Button>
-          <Button type="button" onClick={() => router.push(back.href)}>
-            Back to {back.label.toLowerCase()}
-          </Button>
-        </div>
+        <Button
+          type="button"
+          className="w-full"
+          onClick={() => router.push(back.href)}
+        >
+          Back to {back.label.toLowerCase()}
+        </Button>
       </div>
     );
   }

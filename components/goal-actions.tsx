@@ -45,7 +45,13 @@ export function EditGoalButton({
   );
 }
 
-export function DeleteGoalButton({ id, loanId }: { id: string; loanId?: string | null }) {
+export function DeleteGoalButton({
+  id,
+  loanId,
+}: {
+  id: string;
+  loanId?: string | null;
+}) {
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
   const [pending, start] = useTransition();
@@ -71,7 +77,9 @@ export function DeleteGoalButton({ id, loanId }: { id: string; loanId?: string |
       </Button>
       {confirm && (
         <p className="text-xs text-muted-foreground">
-          Its investments stay; they&apos;re just unlinked. {loanId&&"The loan remains active. To record repayment or foreclosure, use Manage loan in Net worth."}
+          Its investments stay; they&apos;re just unlinked.{" "}
+          {loanId &&
+            "The loan remains active. To record repayment or foreclosure, tap the loan under What you owe."}
         </p>
       )}
     </div>

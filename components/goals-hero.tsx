@@ -1,16 +1,27 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
-import { formatINR, formatINRCompact, pct } from "@/lib/format";
+import { formatDate, formatINR, formatINRCompact, pct } from "@/lib/format";
+import type { NetWorthChange } from "@/lib/home";
 import { goalsTotals } from "@/lib/goal-aim";
 import { goalsPulse } from "@/lib/goal-summary";
 import type { TrackedGoal } from "@/lib/tracker";
 
+/** "−₹1,79,483" for a negative amount. */
+const signed = (n: number) => `${n < 0 ? "−" : ""}${formatINR(Math.abs(n))}`;
+
 /**
- * The dark card on Goals: saved of target and a bar, then what goes in each
+ * The dark card on Goals: net worth (what you own less what you owe), then
+ * saved of target and a bar, then what goes in each
  * month and the gap (taps through to Budget), how many goals are on track or
  * have been reached (taps down to the list), and loans.
  */
-export function GoalsHero({ goals }: { goals: TrackedGoal[] }) {
+export function GoalsHero({
+  goals,
+  netWorth = null,
+}: {
+  goals: TrackedGoal[];
+  netWorth?: { own: number; owe: number; change: NetWorthChange | null } | null;
+}) {
   const t = goalsTotals(goals);
   const p = goalsPulse(goals);
   const hasMoney = p.monthlyIn > 0 || p.monthlyGap > 0;
@@ -24,8 +35,46 @@ export function GoalsHero({ goals }: { goals: TrackedGoal[] }) {
   return (
     <section
       aria-label="Goals summary"
-      className="hero-card rounded-[28px] p-5 lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:p-7"
+      className="hero-card rounded-[28px] p-5 lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-10 lg:gap-y-5 lg:p-7"
     >
+      {netWorth && (
+        <div
+          role="group"
+          aria-label="Net worth"
+          className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-b border-white/10 pb-4 lg:col-span-2 lg:mb-0"
+        >
+          <div>
+            <p className="text-sm text-hero-muted">Net worth</p>
+            <p className="tabular mt-0.5 text-2xl font-semibold tracking-tight">
+              {signed(netWorth.own - netWorth.owe)}
+            </p>
+          </div>
+          <div className="tabular text-right text-xs text-hero-muted">
+            <p>
+              Own {formatINRCompact(netWorth.own)} · Owe{" "}
+              {formatINRCompact(netWorth.owe)}
+            </p>
+            {netWorth.change && (
+              <p className="mt-0.5 inline-flex items-center gap-1">
+                {netWorth.change.amount > 0 ? (
+                  <TrendingUp
+                    className="size-3.5 text-hero-accent"
+                    aria-hidden
+                  />
+                ) : (
+                  <TrendingDown
+                    className="size-3.5 text-hero-danger"
+                    aria-hidden
+                  />
+                )}
+                {netWorth.change.amount > 0 ? "Up" : "Down"}{" "}
+                {formatINR(Math.abs(netWorth.change.amount))} since{" "}
+                {formatDate(netWorth.change.since).replace(/ \d{4}$/, "")}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
       {/* Laptop: the amount on the left, progress and counts on the right. */}
       <div>
         <p className="text-sm text-hero-muted">Saved for your goals</p>

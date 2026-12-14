@@ -18,16 +18,19 @@ const nextConfig: NextConfig = {
       "/onboarding",
     ];
     return [
-      { source: "/radar/:path*", destination: "/assets", permanent: false },
+      { source: "/radar/:path*", destination: "/goals", permanent: false },
+      // 14 Dec 2026: Net worth joined Goals. Plan a withdrawal stays at
+      // /assets/withdraw.
+      { source: "/assets", destination: "/goals", permanent: false },
       {
         source: "/assets/net-worth/:path*",
-        destination: "/assets",
+        destination: "/goals",
         permanent: false,
       },
       // 16 Nov 2026: Portfolio became Assets and Roadmap joined Your plan.
       // 17 Nov 2026: Liabilities was removed; loans live in goals, cards
       // are back at /cards and Covered till salary is under Goals.
-      { source: "/portfolio", destination: "/assets", permanent: false },
+      { source: "/portfolio", destination: "/goals", permanent: false },
       {
         source: "/portfolio/:rest*",
         destination: "/assets/:rest*",

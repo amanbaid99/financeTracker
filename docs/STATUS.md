@@ -59,6 +59,20 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Net worth joined Goals: three tabs, 14 Dec 2026
+
+- Tabs are Status, Goals and Budget. Goals now holds everything Net worth had: the dark card
+  shows net worth (own, owe, change in the last month) above Saved for your goals; then the goal
+  list; then What you own (by asset, every holding, add one), What you owe and Not linked to a goal.
+  Laptop: goals on the left, the rest on the right.
+- An open goal shows Required a month beside your SIPs (`RequiredLine`, moved from the old Goals
+  view) and each holding under it is a button that opens it to edit (`Edit <holding> in <goal>`).
+- `/assets`, `/assets/net-worth` and `/portfolio` redirect to `/goals`; `/assets/withdraw` stays.
+  The + menu on Goals has Add an investment or saving (`/goals?do=add`). Removed: the assets page,
+  `NetWorthHero`, the Goals/Asset toggle and `GoalHoldings`, and the `from=portfolio` / `from=networth`
+  return links.
+- e2e updated and passing (375px and 1280px).
+
 ## Money: three cards at a time on a laptop, 14 Dec 2026
 
 From 1024px, Your cards shows three card faces in one row. With more than three, arrows on the

@@ -101,7 +101,7 @@ describe("updates due", () => {
     // A later manual edit pushes it back.
     expect(updatesDue({...base,hasFunds:true,today:"2026-11-05",lastCas:"2026-10-05T10:00:00Z",lastBalances:"2026-10-20T10:00:00Z"})).toEqual([]);
     // No funds: update amounts by hand instead of a CAS.
-    expect(updatesDue({...base,hasHoldings:true,today:"2026-11-05"})[0].href).toBe("/assets?do=update");
+    expect(updatesDue({...base,hasHoldings:true,today:"2026-11-05"})[0].href).toBe("/goals?do=update");
     expect(updatesDue({...base,hasFunds:false})).toEqual([]);
   });
   it("review keys remain stable across month boundaries",()=>{

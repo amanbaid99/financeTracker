@@ -1,6 +1,6 @@
 "use client";
 
-import { CreditCard, PieChart, Target, Wallet } from "lucide-react";
+import { CreditCard, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useSyncExternalStore } from "react";
@@ -21,11 +21,11 @@ export const TABS = [
     href: "/goals",
     label: "Goals",
     icon: Target,
-    match: ["/goals", "/import"],
+    // Net worth joined Goals; Plan a withdrawal still sits under /assets.
+    match: ["/goals", "/import", "/assets"],
     // Budget pages sit under /goals but have their own tab.
     not: BUDGET,
   },
-  { href: "/assets", label: "Net worth", icon: PieChart, match: ["/assets"] },
   { href: "/goals/budget", label: "Budget", icon: Wallet, match: BUDGET },
 ];
 
@@ -107,7 +107,7 @@ export function AppTabs() {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 translate-y-(--tabs-drop,0px) border-t lg:hidden border-border/60 bg-card/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
       >
-        <ul className={cn("mx-auto grid max-w-3xl", "grid-cols-4")}>
+        <ul className={cn("mx-auto grid max-w-3xl", "grid-cols-3")}>
           {TABS.map((t) => {
             const active = isActiveTab(t, path);
             return (

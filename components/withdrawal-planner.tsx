@@ -27,6 +27,6 @@ export function WithdrawalPlanner({goals,investments,today,initialAmount=null,in
  {plan.impacts.some(i=>goals.some(g=>g.id===i.goalId&&["emergency_fund","bills_fund"].includes(g.type)))&&<p role="alert" className="text-sm text-warning">This preview increases a shortfall in your emergency or bill reserves. Review the effect on goals before withdrawing.</p>}
  <details><summary className="min-h-10 cursor-pointer text-sm font-medium">Effect on goals</summary><p className="text-xs text-muted-foreground">Compares the lower balances with your current targets unchanged. Completing a goal is a separate update. Shortfalls are estimates at each goal’s date.</p>{plan.impacts.length?<ul className="space-y-2 pt-2">{plan.impacts.map(i=><li key={i.goalId} className="text-sm">{goals.find(g=>g.id===i.goalId)?.name}: {formatINR(i.extraShortfall)} more to fund</li>)}</ul>:<p className="text-sm">No additional funding shortfall in the current goal model.</p>}</details>
  <p className="text-xs text-muted-foreground">Planning assumes all holdings are withdrawable. Check actual redemption availability with your provider before moving money.</p>
- <Link href="/assets?do=update" className="inline-flex min-h-11 items-center text-sm text-primary">Update balances after withdrawing</Link>
+ <Link href="/goals?do=update" className="inline-flex min-h-11 items-center text-sm text-primary">Update balances after withdrawing</Link>
  </div>}</section>;
 }

@@ -66,7 +66,7 @@ export function updatesDue({
   if((hasFunds||hasHoldings)&&(!dueOn||today>=dueOn))items.push({
     key:`balances:${dueOn??"initial"}`,title:"Update your balances",actionLabel:hasFunds?"Upload CAS":"Update amounts",
     detail:hasFunds?"Upload this month's CAS for your funds, then update EPF, bank and other amounts.":"Update EPF, bank and other amounts so your goals show where you are.",
-    href:hasFunds?"/import":"/assets?do=update"});
+    href:hasFunds?"/import":"/goals?do=update"});
   return items.filter(
     (i) =>
       typeof snoozes[i.key] !== "string" || (snoozes[i.key] as string) <= today,

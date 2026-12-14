@@ -47,7 +47,7 @@ export function GoalIcon({
 }: {
   type: string;
   className?: string;
-  /** A soft square in the type's chart colour, like Net worth's holdings. */
+  /** A soft square in the type's chart colour, like the holdings on Goals. */
   tinted?: boolean;
 }) {
   const Icon = ICONS[type] ?? Target;
