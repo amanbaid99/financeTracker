@@ -48,6 +48,7 @@ export const budgetSheetSchema = z.object({
     name: z.string().trim().min(1, "Name each line.").max(60),
     amount: z.number().int().min(0).max(1e9),
     goalId: z.string().uuid().nullable(),
+    holdingId: z.string().uuid().nullable().optional(),
   })).max(30).optional(),
   /** EMIs you changed by hand, by loan id. Others follow the loan. */
   emiOverrides: z.record(z.string().uuid(), z.number().int().min(0).max(1e9)).optional(),

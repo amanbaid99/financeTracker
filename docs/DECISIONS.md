@@ -1,5 +1,13 @@
 # Product decisions
 
+## Save and invest is split by goal, automatically, 14 Dec 2026
+
+The owner wants Save and invest to show only their goals with the investments under each, filled
+for them and adjustable by tap, instead of a button. Rule: Goals order, each goal up to its
+Required a month, equal across its holdings, the rest to the last goal, rounded to ₹100 with the
+last amount taking the remainder. Amounts the owner sets stay put. Supersedes Fill from goals and
+the Mutual funds remainder.
+
 ## Personal is fixed; Save and invest is what's left, 14 Dec 2026
 
 The owner set Personal to ₹20,000 and raised the salary; the extra went to Personal. They want

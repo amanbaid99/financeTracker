@@ -1278,51 +1278,29 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // Where the salary goes, as shares that add up to 100.
   await expect(personal).toContainText("Expenses");
   await expect(personal).toContainText(/\d+%/);
-  // Save and invest lines are fixed amounts, each can be for a goal; mutual
-  // funds take what's left, split equally across the funds you pick.
-  await page.getByRole("button", { name: "Add a line" }).click();
-  await page.getByLabel("Name").fill("Emergency");
-  await page.getByLabel("Amount a month").fill("30000");
-  await page
-    .getByLabel("For a goal (optional)")
-    .selectOption({ label: "House" });
+  // Save and invest is split by goal, in the Goals order, with the holdings
+  // linked to each goal under it. Amounts round to ₹100; the total is exact.
+  const byGoal = page.getByRole("list", { name: "Save and invest by goal" });
+  await expect(byGoal.getByRole("listitem").first()).toContainText(
+    "Bills fund",
+  );
+  const houseSplit = page.getByRole("list", { name: "House investments" });
+  await expect(houseSplit).toContainText("Index SIP");
+  await expect(houseSplit).toContainText("Bank FD");
+  const total = page
+    .getByRole("region", { name: "Save and invest" })
+    .getByText("Total");
+  await expect(total.locator("..")).toContainText("₹50,000");
+  // Tap a holding to set its amount; it stays, the rest fills around it.
+  await houseSplit
+    .getByRole("button", { name: "Edit Index SIP", exact: true })
+    .click();
+  await page.getByLabel("For House, a month").fill("7000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Edit Emergency" }),
-  ).toContainText("For House");
-  const mf = page.getByRole("listitem").filter({ hasText: /^Mutual funds/ });
-  await expect(mf).toContainText("₹20,000");
-  await page.getByRole("button", { name: "Edit Mutual funds" }).click();
-  const pick = page.getByRole("dialog", { name: "Mutual funds to split" });
-  await pick.getByLabel("Index SIP").check();
-  await pick.getByLabel("Planned index fund").check();
-  await pick.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(pick).toHaveCount(0);
-  // Just the total: no split or note under Mutual funds.
-  await expect(mf).toContainText("₹20,000");
-  await expect(
-    page.getByRole("list", { name: "Mutual fund split" }),
-  ).toHaveCount(0);
-  // Fill from goals: each goal gets what it needs, in the Goals order, and
-  // the rest goes to mutual funds. Shown first, saved on Save.
-  await page.getByRole("button", { name: "Fill from goals" }).click();
-  const fill = page.getByRole("dialog", { name: "Fill from goals" });
-  await expect(fill.getByLabel("Save and invest, a month")).toHaveValue(
-    "50,000",
-  );
-  const filled = fill.getByRole("list", {
-    name: "Save and invest after filling",
-  });
-  // Same order as Goals: the bills fund first, then House.
-  await expect(filled.getByRole("listitem").first()).toContainText(
-    /Bills fund\s*For Bills fund · needs ₹4,000/,
-  );
-  await expect(filled).toContainText(/Emergency\s*For House · needs ₹/);
-  await fill.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(fill).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Edit Emergency" }),
-  ).toContainText("For House");
+    houseSplit.getByRole("button", { name: "Edit Index SIP", exact: true }),
+  ).toContainText(/Set by you\s*₹7,000/);
+  await expect(total.locator("..")).toContainText("₹50,000");
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
@@ -1353,14 +1331,15 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByText("Save and invest +₹30,000 a month"),
   ).toBeVisible();
   await page.screenshot({ path: "test-results/budget-idea-375.png" });
-  // A Save and invest line can be deleted inside an idea.
-  await page.getByRole("button", { name: "Edit Emergency" }).click();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
-  await page.getByRole("button", { name: "Tap again to delete" }).click();
+  // Inside an idea too: hand an amount back to the app.
+  await houseSplit
+    .getByRole("button", { name: "Edit Index SIP", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Let the app set this" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Edit Emergency" }),
-  ).toHaveCount(0);
+    houseSplit.getByRole("button", { name: "Edit Index SIP", exact: true }),
+  ).not.toContainText("Set by you");
   await ideas.getByRole("link", { name: "Your budget" }).click();
   await expect(
     page.getByRole("region", { name: "About this idea" }),

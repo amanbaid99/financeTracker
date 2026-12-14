@@ -24,6 +24,7 @@ export const simpleBudgetSchema = z.object({
         name: z.string().trim().min(1, "Name each line.").max(60),
         amount: z.number().int().min(0).max(1e9),
         goalId: z.string().uuid().nullable(),
+        holdingId: z.string().uuid().nullable().optional(),
       }),
     )
     .max(30),
@@ -52,7 +53,12 @@ export async function checkSimpleBudget(input: unknown): Promise<Checked> {
   const goalIds = [
     ...new Set(parsed.data.lines.flatMap((l) => (l.goalId ? [l.goalId] : []))),
   ];
-  const fundIds = [...new Set(parsed.data.fundIds)];
+  const fundIds = [
+    ...new Set([
+      ...parsed.data.fundIds,
+      ...parsed.data.lines.flatMap((l) => (l.holdingId ? [l.holdingId] : [])),
+    ]),
+  ];
   const loanIds = Object.keys(parsed.data.emiOverrides);
   const owned = (table: "goals" | "holdings" | "loans", ids: string[]) =>
     ids.length
@@ -72,10 +78,17 @@ export async function checkSimpleBudget(input: unknown): Promise<Checked> {
   const ownLoans = ids(loans.data);
   const budget: SimpleBudget = {
     ...parsed.data,
-    lines: parsed.data.lines.map((l) =>
-      l.goalId && !ownGoals.has(l.goalId) ? { ...l, goalId: null } : l,
-    ),
-    fundIds: fundIds.filter((id) => ownFunds.has(id)),
+    lines: parsed.data.lines
+      // An amount set on a holding that's gone, or under a goal that's gone.
+      .filter(
+        (l) =>
+          !l.holdingId ||
+          (ownFunds.has(l.holdingId) && !!l.goalId && ownGoals.has(l.goalId)),
+      )
+      .map((l) =>
+        l.goalId && !ownGoals.has(l.goalId) ? { ...l, goalId: null } : l,
+      ),
+    fundIds: parsed.data.fundIds.filter((id) => ownFunds.has(id)),
     emiOverrides: Object.fromEntries(
       Object.entries(parsed.data.emiOverrides).filter(([id]) =>
         ownLoans.has(id),

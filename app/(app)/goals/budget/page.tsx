@@ -51,8 +51,9 @@ export default async function BudgetPage({
   const real = settle(readSimpleBudget(sheet.plan), loanEmis);
   const idea = loaded.ideas.find((i) => i.id === ideaId) ?? null;
   const shown = idea ? settle(idea.budget, loanEmis) : real;
-  // The same Required a month and Your SIPs as the goal cards, in the order
-  // Goals shows them (Fill from goals gives money in this order).
+  // Save and invest is split by goal, in the order Goals shows them, using
+  // the same Required a month as the goal cards. Under each goal: the
+  // holdings linked to it that can take new money.
   const rank = new Map(
     orderGoals(g.goals, g.today).map((x, i) => [x.id, i] as const),
   );
@@ -60,19 +61,29 @@ export default async function BudgetPage({
     .groups.toSorted(
       (a, b) => (rank.get(a.goal.id) ?? 0) - (rank.get(b.goal.id) ?? 0),
     )
-    .flatMap(({ goal, required, ownMonthly }) =>
-      required === null || (goal.loanState && goal.emisCloseFirst)
-        ? []
-        : [
-            {
-              id: goal.id,
-              name: goal.name,
-              type: goal.type,
-              required,
-              ownMonthly,
-            },
-          ],
-    );
+    .flatMap(({ goal, required, rows }) => {
+      if (required === null || (goal.loanState && goal.emisCloseFirst))
+        return [];
+      // A goal with nothing to put in shows only if you set an amount on it.
+      const pinned = shown.lines.some(
+        (l) => l.goalId === goal.id && l.holdingId,
+      );
+      if (required <= 0 && !pinned) return [];
+      return [
+        {
+          id: goal.id,
+          name: goal.name,
+          type: goal.type,
+          required,
+          holdings: rows
+            .filter((r) => !r.investment.noNewMoney)
+            .map((r) => ({
+              id: r.investment.id,
+              name: holdingLabel(r.investment),
+            })),
+        },
+      ];
+    });
   return (
     <main className="page-wide space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Budget</h1>
@@ -107,13 +118,7 @@ export default async function BudgetPage({
             budget={shown}
             ideaId={idea?.id}
             emis={loanEmis}
-            needs={needs}
-            goals={g.goals
-              .filter((x) => !x.completed && !x.loanState)
-              .map((x) => ({ id: x.id, label: x.name }))}
-            funds={g.investments
-              .filter((i) => i.kind === "mutual_fund" && !i.noNewMoney)
-              .map((i) => ({ id: i.id, label: holdingLabel(i) }))}
+            goals={needs}
           />
         </>
       )}

@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { pinKey, splitSave, type SplitGoalInput } from "@/lib/save-split";
+
+const goals: SplitGoalInput[] = [
+  {
+    id: "em",
+    name: "Emergency fund",
+    type: "emergency_fund",
+    required: 21000,
+    holdings: [{ id: "liquid", name: "Liquid fund" }],
+  },
+  {
+    id: "travel",
+    name: "Travel",
+    type: "travel",
+    required: 8500,
+    holdings: [
+      { id: "fd", name: "Travel FD" },
+      { id: "idx", name: "Index fund" },
+    ],
+  },
+  {
+    id: "retire",
+    name: "Retirement",
+    type: "retirement",
+    required: 89000,
+    holdings: [
+      { id: "nps", name: "NPS" },
+      { id: "flexi", name: "Flexi cap" },
+    ],
+  },
+];
+const amounts = (r: ReturnType<typeof splitSave>) =>
+  r.goals.flatMap((g) => g.leaves.map((l) => [l.name, l.amount]));
+const sum = (r: ReturnType<typeof splitSave>) =>
+  r.goals.reduce((s, g) => s + g.amount, 0);
+
+describe("Save and invest split by goal", () => {
+  it("fills goals in order, rounds to ₹100, the last takes the rest", () => {
+    const r = splitSave(59476, goals, new Map());
+    expect(amounts(r)).toEqual([
+      ["Liquid fund", 21000],
+      ["Travel FD", 4300],
+      ["Index fund", 4200],
+      ["NPS", 15000],
+      ["Flexi cap", 14976],
+    ]);
+    expect(sum(r)).toBe(59476);
+    expect(r.goals.map((g) => g.amount)).toEqual([21000, 8500, 29976]);
+  });
+
+  it("keeps amounts you set and fills around them", () => {
+    const r = splitSave(
+      59476,
+      goals,
+      new Map([[pinKey("travel", "fd"), 8500]]),
+    );
+    const travel = r.goals[1].leaves;
+    expect(travel).toEqual([
+      expect.objectContaining({
+        name: "Travel FD",
+        amount: 8500,
+        pinned: true,
+      }),
+      expect.objectContaining({ name: "Index fund", amount: 0, pinned: false }),
+    ]);
+    expect(sum(r)).toBe(59476);
+  });
+
+  it("gives what's left after every goal to the last goal", () => {
+    const small = goals.map((g) => ({ ...g, required: 1000 }));
+    const r = splitSave(10000, small, new Map());
+    expect(r.goals.map((g) => g.amount)).toEqual([1000, 1000, 8000]);
+  });
+
+  it("puts money on a goal with no holding yet", () => {
+    const r = splitSave(5000, [{ ...goals[0], holdings: [] }], new Map());
+    expect(r.goals[0].leaves).toEqual([
+      expect.objectContaining({ holdingId: null, amount: 5000 }),
+    ]);
+  });
+
+  it("says how far amounts you set go over Save and invest", () => {
+    const r = splitSave(5000, goals, new Map([[pinKey("em", "liquid"), 7000]]));
+    expect(r.over).toBe(2000);
+    expect(sum(r)).toBe(7000);
+  });
+});

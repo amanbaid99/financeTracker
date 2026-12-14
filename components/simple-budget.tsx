@@ -1,6 +1,8 @@
 "use client";
 
-import { Plus, Sparkles } from "lucide-react";
+import { Plus } from "lucide-react";
+import Link from "next/link";
+import { GoalIcon } from "@/components/goal-icon";
 import { createContext, useContext, useState } from "react";
 import { useRun } from "@/components/bill-sheet";
 import { Field } from "@/components/forms/field";
@@ -15,7 +17,6 @@ import {
   budgetEmis,
   budgetShares,
   budgetView,
-  fillFromGoals,
   settle,
   type BudgetShare,
   type Emi,
@@ -23,6 +24,12 @@ import {
   type SaveLine,
   type SimpleBudget,
 } from "@/lib/simple-budget";
+import {
+  pinKey,
+  splitSave,
+  type SplitGoalInput,
+  type SplitLeaf,
+} from "@/lib/save-split";
 import { cn, EDITABLE } from "@/lib/utils";
 
 const signed = (n: number) => `${n < 0 ? "−" : ""}${formatINR(Math.abs(n))}`;
@@ -31,17 +38,6 @@ const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 10)}`;
 type Saver = (b: SimpleBudget) => Promise<{ ok: boolean; error?: string }>;
 /** Where edits go: the budget, or the idea you're looking at. */
 const SaveTo = createContext<Saver>(saveSimpleBudget);
-
-/** What a goal needs a month, in the Goals order. Used by Fill from goals. */
-export interface GoalNeed {
-  id: string;
-  name: string;
-  type: string;
-  /** Required a month from your own saving. */
-  required: number;
-  /** Your own SIPs on this goal a month. */
-  ownMonthly: number;
-}
 
 export interface Option {
   id: string;
@@ -52,47 +48,49 @@ type SheetState =
   | { kind: "salary" }
   | { kind: "fixed"; line: FixedLine | null }
   | { kind: "save"; value?: number }
-  | { kind: "line"; line: SaveLine | null }
-  | { kind: "funds" }
+  | { kind: "leaf"; leaf: SplitLeaf; goal: string }
   | { kind: "emi"; emi: Emi }
   | { kind: "personal" }
-  | { kind: "fill" }
   | null;
 
 /**
  * Budget, like the owner's sheet: salary, fixed costs, EMIs from loans,
- * Save and invest, and Personal is what's left. Then the Save and invest
- * lines, with mutual funds taking the rest, split equally.
+ * Personal (what you set) and Save and invest (the rest). Then Save and
+ * invest split by goal, with the holdings under each (lib/save-split.ts).
  */
 export function SimpleBudgetBoard({
   budget: given,
   emis,
   goals,
-  funds,
-  needs = [],
   ideaId,
 }: {
   budget: SimpleBudget;
-  /** What each goal needs a month, beside your SIPs. */
-  needs?: GoalNeed[];
   emis: Emi[];
-  /** Goals a Save and invest line can be for. */
-  goals: Option[];
-  /** Mutual funds you hold. */
-  funds: Option[];
+  /** Goals in the Goals order, each with what it needs and its holdings. */
+  goals: SplitGoalInput[];
   /** Looking at a budget idea: edits save to it, not to the budget. */
   ideaId?: string;
 }) {
   // Personal stays what you set; Save and invest takes the rest (settle).
   const budget = settle(given, emis);
+  // Only amounts you set on a holding are kept; older lines are dropped.
+  const tidy = (b: SimpleBudget) =>
+    settle({ ...b, lines: b.lines.filter((l) => l.holdingId) }, emis);
   const save: Saver = (b) =>
     ideaId
-      ? saveBudgetIdea({ id: ideaId, budget: settle(b, emis) })
-      : saveSimpleBudget(settle(b, emis));
+      ? saveBudgetIdea({ id: ideaId, budget: tidy(b) })
+      : saveSimpleBudget(tidy(b));
   const [sheet, setSheet] = useState<SheetState>(null);
   const close = () => setSheet(null);
   const v = budgetView(budget, emis);
-  const goalName = (id: string | null) => goals.find((g) => g.id === id)?.label;
+  const pins = new Map(
+    budget.lines.flatMap((l) =>
+      l.goalId && l.holdingId
+        ? [[pinKey(l.goalId, l.holdingId), l.amount] as const]
+        : [],
+    ),
+  );
+  const split = splitSave(budget.save, goals, pins);
   const over = v.personal < 0;
   const shares = budgetShares(
     budget.salary,
@@ -208,61 +206,88 @@ export function SimpleBudgetBoard({
               {formatINR(budget.save)} a month
             </span>
           </div>
-          <div className="rounded-2xl border bg-card px-4">
-            <ul className="divide-y" aria-label="Save and invest lines">
-              {budget.lines.map((l) => (
-                <Row
-                  key={l.id}
-                  label={l.name}
-                  detail={
-                    goalName(l.goalId) ? `For ${goalName(l.goalId)}` : undefined
-                  }
-                  amount={l.amount}
-                  onEdit={() => setSheet({ kind: "line", line: l })}
-                />
-              ))}
-              <li>
-                <button
-                  type="button"
-                  aria-label="Edit Mutual funds"
-                  disabled={funds.length === 0}
-                  onClick={() => setSheet({ kind: "funds" })}
-                  className="press block w-full py-3 text-left"
-                >
-                  <span className="flex items-center gap-3">
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium">
-                        Mutual funds
-                      </span>
-                    </span>
-                    <span
-                      className={cn(
-                        "tabular shrink-0 text-sm font-semibold",
-                        v.mutualFunds < 0 && "text-danger",
-                      )}
-                    >
-                      {signed(v.mutualFunds)}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            </ul>
-            {needs.length > 0 && (
-              <AddRow
-                text="Fill from goals"
-                icon={Sparkles}
-                onClick={() => setSheet({ kind: "fill" })}
-              />
-            )}
-            <AddRow
-              text="Add a line"
-              onClick={() => setSheet({ kind: "line", line: null })}
-            />
-            <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
-              <span>Total</span>
-              <span>{formatINR(budget.save)}</span>
+          {split.over > 0 && (
+            <p
+              role="alert"
+              className="rounded-lg bg-warning-soft p-2 text-sm text-warning"
+            >
+              Amounts you set are {formatINR(split.over)} more than Save and
+              invest.
             </p>
-          </div>
+          )}
+          {split.goals.length === 0 ? (
+            <p className="rounded-2xl border bg-card p-4 text-sm text-muted-foreground">
+              Add a goal with a date to split Save and invest by goal.
+            </p>
+          ) : (
+            <div className="rounded-2xl border bg-card px-4">
+              <ul className="divide-y" aria-label="Save and invest by goal">
+                {split.goals.map((g) => (
+                  <li key={g.id} className="py-3">
+                    <div className="flex items-center gap-3">
+                      <GoalIcon
+                        type={g.type}
+                        tinted
+                        className="size-9 rounded-xl"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words text-sm font-semibold">
+                          {g.name}
+                        </span>
+                        <span className="tabular block text-xs text-muted-foreground">
+                          Needs {formatINR(g.required)} a month
+                        </span>
+                      </span>
+                      <span
+                        className={cn(
+                          "tabular shrink-0 text-sm font-semibold",
+                          g.amount < g.required && "text-warning",
+                        )}
+                      >
+                        {formatINR(g.amount)}
+                      </span>
+                    </div>
+                    <ul
+                      className="mt-1 pl-12"
+                      aria-label={`${g.name} investments`}
+                    >
+                      {g.leaves.map((l) =>
+                        l.holdingId ? (
+                          <Row
+                            key={l.holdingId}
+                            label={l.name}
+                            detail={l.pinned ? "Set by you" : undefined}
+                            amount={l.amount}
+                            onEdit={() =>
+                              setSheet({ kind: "leaf", leaf: l, goal: g.name })
+                            }
+                          />
+                        ) : (
+                          <li
+                            key="none"
+                            className="flex items-center justify-between gap-3 py-2 text-xs text-muted-foreground"
+                          >
+                            <Link
+                              href={`/goals?open=${g.id}`}
+                              className="text-primary"
+                            >
+                              No investment yet. Pick one on Goals.
+                            </Link>
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+              <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
+                <span>Total</span>
+                <span>
+                  {formatINR(split.goals.reduce((s, g) => s + g.amount, 0))}
+                </span>
+              </p>
+            </div>
+          )}
         </section>
       </div>
 
@@ -358,34 +383,23 @@ export function SimpleBudgetBoard({
           onClose={close}
         />
       )}
-      {sheet?.kind === "line" && (
-        <LineSheet
-          title={sheet.line ? `Edit ${sheet.line.name}` : "Add a line"}
-          line={sheet.line}
-          budget={budget}
-          goals={goals}
-          save={(b, l) =>
-            l === null
-              ? { ...b, lines: b.lines.filter((x) => x.id !== sheet.line!.id) }
-              : sheet.line
-                ? { ...b, lines: b.lines.map((x) => (x.id === l.id ? l : x)) }
-                : { ...b, lines: [...b.lines, { ...l, id: newId("line") }] }
+      {sheet?.kind === "leaf" && sheet.leaf.holdingId && (
+        <AmountSheet
+          title={sheet.leaf.name}
+          label={`For ${sheet.goal}, a month`}
+          value={sheet.leaf.amount}
+          apply={(n) => setPin(budget, sheet.leaf, n)}
+          reset={
+            sheet.leaf.pinned
+              ? {
+                  text: "Let the app set this",
+                  budget: setPin(budget, sheet.leaf, null),
+                }
+              : undefined
           }
-          placeholder="e.g. Emergency"
+          hint="This amount stays put. The app fills the rest around it."
           onClose={close}
         />
-      )}
-      {sheet?.kind === "fill" && (
-        <FillSheet
-          budget={budget}
-          needs={needs}
-          free={budget.salary - v.fixedTotal - v.emiTotal}
-          goalName={goalName}
-          onClose={close}
-        />
-      )}
-      {sheet?.kind === "funds" && (
-        <FundsSheet budget={budget} funds={funds} onClose={close} />
       )}
     </SaveTo.Provider>
   );
@@ -641,64 +655,6 @@ function LineSheet({
   );
 }
 
-function FundsSheet({
-  budget,
-  funds,
-  onClose,
-}: {
-  budget: SimpleBudget;
-  funds: Option[];
-  onClose: () => void;
-}) {
-  const [picked, setPicked] = useState(() => new Set(budget.fundIds));
-  const persist = useContext(SaveTo);
-  const { pending, run, errorText } = useRun(onClose);
-  return (
-    <Sheet title="Mutual funds to split" onClose={onClose}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(() =>
-            persist({
-              ...budget,
-              fundIds: funds.filter((f) => picked.has(f.id)).map((f) => f.id),
-            }),
-          );
-        }}
-      >
-        <p className="text-sm text-muted-foreground">
-          What&apos;s left of Save and invest is split equally across these.
-        </p>
-        <ul className="divide-y rounded-xl border px-3">
-          {funds.map((f) => (
-            <li key={f.id}>
-              <label className="flex min-h-11 items-center gap-3 py-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="size-4"
-                  checked={picked.has(f.id)}
-                  onChange={(e) => {
-                    const next = new Set(picked);
-                    if (e.target.checked) next.add(f.id);
-                    else next.delete(f.id);
-                    setPicked(next);
-                  }}
-                />
-                <span className="min-w-0 break-words">{f.label}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
-        {errorText}
-        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
-          {pending ? "Saving…" : "Save"}
-        </Button>
-      </form>
-    </Sheet>
-  );
-}
-
 const SHARE = {
   expenses: { label: "Expenses", short: null, bar: "bg-hero-muted/45" },
   save: {
@@ -778,116 +734,29 @@ function SplitBar({ shares }: { shares: BudgetShare[] }) {
   );
 }
 
-/**
- * Fill from goals: one amount for Save and invest, given to each goal in the
- * Goals order up to what it needs, then your other lines, then mutual funds.
- * Shows the result first; nothing changes until Save.
- */
-function FillSheet({
-  budget,
-  needs,
-  free,
-  goalName,
-  onClose,
-}: {
-  budget: SimpleBudget;
-  needs: GoalNeed[];
-  /** Salary less fixed costs and EMIs: the most Save and invest can be. */
-  free: number;
-  goalName: (id: string | null) => string | undefined;
-  onClose: () => void;
-}) {
-  const goals = needs.map((n) => ({
-    id: n.id,
-    name: n.name,
-    required: n.required,
-  }));
-  const wanted =
-    goals.reduce((s, g) => s + g.required, 0) +
-    budget.lines
-      .filter((l) => !l.goalId || !goals.some((g) => g.id === l.goalId))
-      .reduce((s, l) => s + l.amount, 0);
-  const [amount, setAmount] = useState<number | null>(
-    budget.save > 0 ? budget.save : Math.max(0, Math.min(wanted, free)) || null,
+/** The budget with an amount you set on a holding, or without it (null). */
+function setPin(
+  b: SimpleBudget,
+  leaf: SplitLeaf,
+  amount: number | null,
+): SimpleBudget {
+  const others = b.lines.filter(
+    (l) => !(l.goalId === leaf.goalId && l.holdingId === leaf.holdingId),
   );
-  const persist = useContext(SaveTo);
-  const { pending, run, errorText } = useRun(onClose);
-  const next = fillFromGoals(budget, amount ?? 0, goals);
-  const rest = budgetView(next, []).mutualFunds;
-  const over = (amount ?? 0) > free;
-  return (
-    <Sheet title="Fill from goals" onClose={onClose}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          // Save and invest is set here, so Personal moves to match.
-          run(() => persist({ ...next, personal: undefined }));
-        }}
-      >
-        <p className="text-sm text-muted-foreground">
-          Each goal gets all it needs a month, in the order on Goals. Then your
-          other lines, and the rest goes to mutual funds. Change any line after.
-        </p>
-        <Field label="Save and invest, a month" htmlFor="fill-amount">
-          <MoneyInput
-            id="fill-amount"
-            value={amount}
-            onChange={setAmount}
-            required
-          />
-        </Field>
-        {over && (
-          <p className="text-xs text-warning">
-            That&apos;s more than the {formatINR(Math.max(0, free))} left after
-            fixed costs and EMIs, so Personal goes below zero.
-          </p>
-        )}
-        <ul
-          className="divide-y rounded-xl border px-3"
-          aria-label="Save and invest after filling"
-        >
-          {next.lines.map((l) => {
-            const need = needs.find((n) => n.id === l.goalId);
-            return (
-              <li
-                key={l.id}
-                className="flex items-center justify-between gap-3 py-2.5 text-sm"
-              >
-                <span className="min-w-0">
-                  <span className="block break-words font-medium">
-                    {l.name}
-                  </span>
-                  {need ? (
-                    <span className="tabular block text-xs text-muted-foreground">
-                      For {goalName(l.goalId) ?? need.name} · needs{" "}
-                      {formatINR(need.required)}
-                    </span>
-                  ) : null}
-                </span>
-                <span
-                  className={cn(
-                    "tabular shrink-0 font-semibold",
-                    need && l.amount < need.required && "text-warning",
-                  )}
-                >
-                  {formatINR(l.amount)}
-                </span>
-              </li>
-            );
-          })}
-          <li className="flex items-center justify-between gap-3 py-2.5 text-sm">
-            <span className="font-medium">Mutual funds</span>
-            <span className="tabular shrink-0 font-semibold">
-              {formatINR(Math.max(0, rest))}
-            </span>
-          </li>
-        </ul>
-        {errorText}
-        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
-          {pending ? "Saving…" : "Save"}
-        </Button>
-      </form>
-    </Sheet>
-  );
+  return {
+    ...b,
+    lines:
+      amount === null
+        ? others
+        : [
+            ...others,
+            {
+              id: `pin-${leaf.goalId}-${leaf.holdingId}`,
+              name: leaf.name.slice(0, 60),
+              amount,
+              goalId: leaf.goalId,
+              holdingId: leaf.holdingId,
+            },
+          ],
+  };
 }

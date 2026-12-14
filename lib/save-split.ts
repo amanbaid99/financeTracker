@@ -1,0 +1,151 @@
+// Save and invest, split by goal (owner, 14 Dec 2026). Pure.
+//
+// Each goal, in the Goals order, gets up to what it needs a month, shared
+// equally by the holdings linked to it. Amounts you set by hand on a holding
+// stay as they are and count toward that goal first. Anything left goes to
+// the last goal. Every amount is rounded to the nearest ₹100; the last one
+// takes the remaining digits, so the total is exactly Save and invest.
+
+export interface SplitGoalInput {
+  id: string;
+  name: string;
+  type: string;
+  /** Required a month. */
+  required: number;
+  /** Holdings linked to this goal that can take new money, in order. */
+  holdings: { id: string; name: string }[];
+}
+
+export interface SplitLeaf {
+  goalId: string;
+  /** Null when the goal has no holding yet: the money sits on the goal. */
+  holdingId: string | null;
+  name: string;
+  amount: number;
+  /** Set by you; the app fills around it. */
+  pinned: boolean;
+}
+
+export interface SplitGoal {
+  id: string;
+  name: string;
+  type: string;
+  required: number;
+  amount: number;
+  leaves: SplitLeaf[];
+}
+
+/** Key of an amount you set: the goal and the holding under it. */
+export const pinKey = (goalId: string, holdingId: string) =>
+  `${goalId}:${holdingId}`;
+
+const round100 = (n: number) => Math.round(n / 100) * 100;
+
+export function splitSave(
+  save: number,
+  goals: SplitGoalInput[],
+  pins: Map<string, number>,
+): {
+  goals: SplitGoal[];
+  /** Set by you beyond Save and invest. */ over: number;
+} {
+  const total = Math.max(0, save);
+  // Leaves in order, with what each would get before rounding.
+  const leaves = goals.flatMap((g): (SplitLeaf & { raw: number })[] =>
+    g.holdings.length
+      ? g.holdings.map((h) => {
+          const pin = pins.get(pinKey(g.id, h.id));
+          return {
+            goalId: g.id,
+            holdingId: h.id,
+            name: h.name,
+            amount: pin ?? 0,
+            raw: pin ?? 0,
+            pinned: pin !== undefined,
+          };
+        })
+      : [
+          {
+            goalId: g.id,
+            holdingId: null,
+            name: g.name,
+            amount: 0,
+            raw: 0,
+            pinned: false,
+          },
+        ],
+  );
+  const pinned = leaves
+    .filter((l) => l.pinned)
+    .reduce((s, l) => s + l.amount, 0);
+  let left = Math.max(0, total - pinned);
+  const open = (goalId: string) =>
+    leaves.filter((l) => l.goalId === goalId && !l.pinned);
+  for (const g of goals) {
+    const mine = open(g.id);
+    if (!mine.length) continue;
+    const pinnedHere = leaves
+      .filter((l) => l.goalId === g.id && l.pinned)
+      .reduce((s, l) => s + l.amount, 0);
+    const give = Math.min(Math.max(0, g.required - pinnedHere), left);
+    left -= give;
+    for (const l of mine) l.raw += give / mine.length;
+  }
+  // What's left goes to the last goal that the app fills.
+  const last = [...goals].reverse().find((g) => open(g.id).length);
+  if (left > 0 && last) {
+    const mine = open(last.id);
+    for (const l of mine) l.raw += left / mine.length;
+  }
+  // Round to ₹100, first each goal, then each holding inside it. At both
+  // levels the last one takes the remaining digits.
+  const spread = (items: { raw: number }[], target: number) => {
+    const set = (step: (n: number) => number) => {
+      let used = 0;
+      return items.map((it, i) => {
+        const n = i === items.length - 1 ? target - used : step(it.raw);
+        used += n;
+        return n;
+      });
+    };
+    const out = set(round100);
+    return out.length && out[out.length - 1] < 0
+      ? set((n) => Math.floor(n / 100) * 100)
+      : out;
+  };
+  const filled = goals
+    .map((g) => ({ g, mine: open(g.id) }))
+    .filter((x) => x.mine.length)
+    .map((x) => ({ ...x, raw: x.mine.reduce((s, l) => s + l.raw, 0) }));
+  const goalAmounts = spread(
+    filled,
+    Math.round(filled.reduce((s, x) => s + x.raw, 0)),
+  );
+  filled.forEach((x, i) =>
+    spread(x.mine, goalAmounts[i]).forEach((n, j) => {
+      x.mine[j].amount = n;
+    }),
+  );
+  return {
+    goals: goals.map((g) => {
+      const mine = leaves
+        .filter((l) => l.goalId === g.id)
+        .map((l) => ({
+          goalId: l.goalId,
+          holdingId: l.holdingId,
+          name: l.name,
+          amount: l.amount,
+          pinned: l.pinned,
+        }));
+      return {
+        id: g.id,
+        name: g.name,
+        type: g.type,
+        required: g.required,
+        amount: mine.reduce((s, l) => s + l.amount, 0),
+        leaves: mine,
+      };
+    }),
+    over: Math.max(0, pinned - total),
+  };
+}

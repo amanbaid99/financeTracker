@@ -59,6 +59,20 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Budget: Save and invest split by goal, 14 Dec 2026
+
+- Save and invest now shows only your goals, in the Goals order, each with the holdings linked to
+  it on Goals (not ones marked no new money). It fills itself (`splitSave` in
+  `lib/save-split.ts`): each goal gets up to its Required a month, shared equally by its
+  holdings; anything left goes to the last goal. Amounts round to ₹100, first per goal, then per
+  holding; the last one takes the remaining digits, so the total is exactly Save and invest.
+- Tap a holding to set its amount (a sheet): it stays ("Set by you") and the rest fills around
+  it. "Let the app set this" hands it back. Amounts you set are stored as save lines with a
+  `holdingId`; the server checks the holding and goal are yours and drops them if either is gone.
+- A goal with no holding shows "No investment yet. Pick one on Goals."
+- Removed: free-form Save and invest lines (Add a line), the Mutual funds row and its fund
+  picker, and Fill from goals. Old lines aren't shown and are dropped on the next save.
+
 ## Personal is fixed, Save and invest takes the rest; Goals card tidied, 14 Dec 2026
 
 - Budget: Personal is now the number you set (`personal` in the sheet and in ideas). Save and
