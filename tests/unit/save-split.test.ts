@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { pinKey, splitSave, type SplitGoalInput } from "@/lib/save-split";
+import {
+  ON_GOAL,
+  pinKey,
+  splitSave,
+  type SplitGoalInput,
+} from "@/lib/save-split";
 
 const goals: SplitGoalInput[] = [
   {
@@ -99,5 +104,28 @@ describe("Save and invest split by goal", () => {
     expect(two.goals[0].amount).toBe(7000);
     expect(two.goals[2].leaves[0].amount).toBe(2000);
     expect(sum(two)).toBe(9000);
+  });
+});
+
+describe("amounts set on a goal with no holding", () => {
+  it("keeps an amount you set on the goal itself", () => {
+    const r = splitSave(
+      30000,
+      [
+        { id: "a", name: "A", type: "car", required: 20000, holdings: [] },
+        {
+          id: "b",
+          name: "B",
+          type: "travel",
+          required: 20000,
+          holdings: [{ id: "h", name: "H" }],
+        },
+      ],
+      new Map([[pinKey("a", ON_GOAL), 5000]]),
+    );
+    expect(r.goals.map((g) => [g.amount, g.pinned])).toEqual([
+      [5000, true],
+      [25000, false],
+    ]);
   });
 });

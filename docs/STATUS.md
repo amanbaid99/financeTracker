@@ -66,12 +66,13 @@ Safety and tidy-up
   `lib/save-split.ts`): each goal gets up to its Required a month, shared equally by its
   holdings; anything left goes to the last goal. Amounts round to ₹100, first per goal, then per
   holding; the last one takes the remaining digits, so the total is exactly Save and invest.
-- Tap a holding to set its amount (a sheet): it stays ("Set by you") and the rest fills around
-  it. "Let the app set this" hands it back. Amounts you set are stored as save lines with a
+- Each goal is folded to its name, need and total; tap to see its investments and one Edit
+  button. Edit opens one sheet with every amount under that goal; what you save stays ("Set by
+  you") and the rest fills around it. "Let the app set this" hands the goal back. A goal with no
+  holding has a single amount, stored as a line with `wholeGoal` (key `ON_GOAL`). Amounts you set are stored as save lines with a
   `holdingId`; the server checks the holding and goal are yours and drops them if either is gone.
 - When Save and invest drops below the amounts you set (a salary cut), they're cut from the last
   goal backwards until they fit, with a note saying by how much. Nothing goes negative.
-- A goal with no holding shows "No investment yet. Pick one on Goals."
 - Removed: free-form Save and invest lines (Add a line), the Mutual funds row and its fund
   picker, and Fill from goals. Old lines aren't shown and are dropped on the next save.
 

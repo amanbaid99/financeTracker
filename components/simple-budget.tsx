@@ -1,7 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
-import Link from "next/link";
+import { ChevronDown, Pencil, Plus } from "lucide-react";
 import { GoalIcon } from "@/components/goal-icon";
 import { createContext, useContext, useState } from "react";
 import { useRun } from "@/components/bill-sheet";
@@ -25,10 +24,11 @@ import {
   type SimpleBudget,
 } from "@/lib/simple-budget";
 import {
+  ON_GOAL,
   pinKey,
   splitSave,
+  type SplitGoal,
   type SplitGoalInput,
-  type SplitLeaf,
 } from "@/lib/save-split";
 import { cn, EDITABLE } from "@/lib/utils";
 
@@ -48,7 +48,7 @@ type SheetState =
   | { kind: "salary" }
   | { kind: "fixed"; line: FixedLine | null }
   | { kind: "save"; value?: number }
-  | { kind: "leaf"; leaf: SplitLeaf; goal: string }
+  | { kind: "goal"; goal: SplitGoal }
   | { kind: "emi"; emi: Emi }
   | { kind: "personal" }
   | null;
@@ -75,7 +75,10 @@ export function SimpleBudgetBoard({
   const budget = settle(given, emis);
   // Only amounts you set on a holding are kept; older lines are dropped.
   const tidy = (b: SimpleBudget) =>
-    settle({ ...b, lines: b.lines.filter((l) => l.holdingId) }, emis);
+    settle(
+      { ...b, lines: b.lines.filter((l) => l.holdingId || l.wholeGoal) },
+      emis,
+    );
   const save: Saver = (b) =>
     ideaId
       ? saveBudgetIdea({ id: ideaId, budget: tidy(b) })
@@ -85,8 +88,8 @@ export function SimpleBudgetBoard({
   const v = budgetView(budget, emis);
   const pins = new Map(
     budget.lines.flatMap((l) =>
-      l.goalId && l.holdingId
-        ? [[pinKey(l.goalId, l.holdingId), l.amount] as const]
+      l.goalId && (l.holdingId || l.wholeGoal)
+        ? [[pinKey(l.goalId, l.holdingId ?? ON_GOAL), l.amount] as const]
         : [],
     ),
   );
@@ -223,61 +226,11 @@ export function SimpleBudgetBoard({
             <div className="rounded-2xl border bg-card px-4">
               <ul className="divide-y" aria-label="Save and invest by goal">
                 {split.goals.map((g) => (
-                  <li key={g.id} className="py-3">
-                    <div className="flex items-center gap-3">
-                      <GoalIcon
-                        type={g.type}
-                        tinted
-                        className="size-9 rounded-xl"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block break-words text-sm font-semibold">
-                          {g.name}
-                        </span>
-                        <span className="tabular block text-xs text-muted-foreground">
-                          Needs {formatINR(g.required)} a month
-                        </span>
-                      </span>
-                      <span
-                        className={cn(
-                          "tabular shrink-0 text-sm font-semibold",
-                          g.amount < g.required && "text-warning",
-                        )}
-                      >
-                        {formatINR(g.amount)}
-                      </span>
-                    </div>
-                    <ul
-                      className="mt-1 pl-12"
-                      aria-label={`${g.name} investments`}
-                    >
-                      {g.leaves.map((l) =>
-                        l.holdingId ? (
-                          <Row
-                            key={l.holdingId}
-                            label={l.name}
-                            detail={l.pinned ? "Set by you" : undefined}
-                            amount={l.amount}
-                            onEdit={() =>
-                              setSheet({ kind: "leaf", leaf: l, goal: g.name })
-                            }
-                          />
-                        ) : (
-                          <li
-                            key="none"
-                            className="flex items-center justify-between gap-3 py-2 text-xs text-muted-foreground"
-                          >
-                            <Link
-                              href={`/goals?open=${g.id}`}
-                              className="text-primary"
-                            >
-                              No investment yet. Pick one on Goals.
-                            </Link>
-                          </li>
-                        ),
-                      )}
-                    </ul>
-                  </li>
+                  <GoalSplitRow
+                    key={g.id}
+                    goal={g}
+                    onEdit={() => setSheet({ kind: "goal", goal: g })}
+                  />
                 ))}
               </ul>
               <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
@@ -383,23 +336,8 @@ export function SimpleBudgetBoard({
           onClose={close}
         />
       )}
-      {sheet?.kind === "leaf" && sheet.leaf.holdingId && (
-        <AmountSheet
-          title={sheet.leaf.name}
-          label={`For ${sheet.goal}, a month`}
-          value={sheet.leaf.amount}
-          apply={(n) => setPin(budget, sheet.leaf, n)}
-          reset={
-            sheet.leaf.pinned
-              ? {
-                  text: "Let the app set this",
-                  budget: setPin(budget, sheet.leaf, null),
-                }
-              : undefined
-          }
-          hint="This amount stays put. The app fills the rest around it."
-          onClose={close}
-        />
+      {sheet?.kind === "goal" && (
+        <GoalAmountsSheet budget={budget} goal={sheet.goal} onClose={close} />
       )}
     </SaveTo.Provider>
   );
@@ -734,29 +672,180 @@ function SplitBar({ shares }: { shares: BudgetShare[] }) {
   );
 }
 
-/** The budget with an amount you set on a holding, or without it (null). */
-function setPin(
-  b: SimpleBudget,
-  leaf: SplitLeaf,
-  amount: number | null,
-): SimpleBudget {
-  const others = b.lines.filter(
-    (l) => !(l.goalId === leaf.goalId && l.holdingId === leaf.holdingId),
+/**
+ * One goal in Save and invest: folded to its name and total; open, the
+ * investments under it and one Edit button for all of them.
+ */
+function GoalSplitRow({
+  goal: g,
+  onEdit,
+}: {
+  goal: SplitGoal;
+  onEdit: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const holdings = g.leaves.filter((l) => l.holdingId);
+  return (
+    <li className="py-1">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={`split-${g.id}`}
+        onClick={() => setOpen((o) => !o)}
+        className="press flex min-h-11 w-full items-center gap-3 py-2 text-left"
+      >
+        <GoalIcon type={g.type} tinted className="size-9 rounded-xl" />
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-sm font-semibold">
+            {g.name}
+          </span>
+          <span className="tabular block text-xs text-muted-foreground">
+            Needs {formatINR(g.required)} a month
+            {g.pinned ? " · Set by you" : ""}
+          </span>
+        </span>
+        <span
+          className={cn(
+            "tabular shrink-0 text-sm font-semibold",
+            g.amount < g.required && "text-warning",
+          )}
+        >
+          {formatINR(g.amount)}
+        </span>
+        <ChevronDown
+          className={cn(
+            "size-4 shrink-0 text-muted-foreground transition-transform",
+            open && "rotate-180",
+          )}
+          aria-hidden
+        />
+      </button>
+      {open && (
+        <div id={`split-${g.id}`} className="expand-in pb-2 pl-12">
+          {holdings.length > 0 && (
+            <ul
+              className="divide-y text-sm"
+              aria-label={`${g.name} investments`}
+            >
+              {holdings.map((l) => (
+                <li
+                  key={l.holdingId}
+                  className="flex items-center justify-between gap-3 py-2"
+                >
+                  <span className="min-w-0 break-words">{l.name}</span>
+                  <span className="tabular shrink-0">
+                    {formatINR(l.amount)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-2 min-h-11 w-full"
+            onClick={onEdit}
+            aria-label={`Edit ${g.name} amounts`}
+          >
+            <Pencil className="size-4" aria-hidden />
+            Edit
+          </Button>
+        </div>
+      )}
+    </li>
   );
-  return {
-    ...b,
-    lines:
-      amount === null
-        ? others
-        : [
-            ...others,
-            {
-              id: `pin-${leaf.goalId}-${leaf.holdingId}`,
-              name: leaf.name.slice(0, 60),
-              amount,
-              goalId: leaf.goalId,
-              holdingId: leaf.holdingId,
-            },
-          ],
-  };
+}
+
+/**
+ * Edit every amount under a goal at once. What you type stays put; the app
+ * fills the other goals around it. "Let the app set this" hands them back.
+ */
+function GoalAmountsSheet({
+  budget,
+  goal: g,
+  onClose,
+}: {
+  budget: SimpleBudget;
+  goal: SplitGoal;
+  onClose: () => void;
+}) {
+  const [values, setValues] = useState<(number | null)[]>(() =>
+    g.leaves.map((l) => l.amount),
+  );
+  const persist = useContext(SaveTo);
+  const { pending, run, errorText } = useRun(onClose);
+  const total = values.reduce<number>((s, n) => s + (n ?? 0), 0);
+  const without = budget.lines.filter(
+    (l) => l.goalId !== g.id || (!l.holdingId && !l.wholeGoal),
+  );
+  const single = g.leaves.length === 1;
+  return (
+    <Sheet title={g.name} onClose={onClose}>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(() =>
+            persist({
+              ...budget,
+              lines: [
+                ...without,
+                ...g.leaves.map((l, i) => ({
+                  id: `pin-${g.id}-${l.holdingId ?? ON_GOAL}`,
+                  name: l.name.slice(0, 60),
+                  amount: values[i] ?? 0,
+                  goalId: g.id,
+                  holdingId: l.holdingId,
+                  ...(l.holdingId ? {} : { wholeGoal: true }),
+                })),
+              ],
+            }),
+          );
+        }}
+      >
+        <p className="text-sm text-muted-foreground">
+          Needs {formatINR(g.required)} a month. What you set stays put; the app
+          fills the other goals around it.
+        </p>
+        {g.leaves.map((l, i) => (
+          <Field
+            key={l.holdingId ?? ON_GOAL}
+            label={single && !l.holdingId ? "Amount a month" : l.name}
+            htmlFor={`amt-${i}`}
+          >
+            <MoneyInput
+              id={`amt-${i}`}
+              value={values[i]}
+              onChange={(n) =>
+                setValues((v) => v.map((x, j) => (j === i ? n : x)))
+              }
+            />
+          </Field>
+        ))}
+        {!single && (
+          <p className="tabular flex justify-between text-sm font-semibold">
+            <span>Total</span>
+            <span>{formatINR(total)}</span>
+          </p>
+        )}
+        {errorText}
+        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+        {g.pinned && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 w-full"
+            disabled={pending}
+            onClick={() => run(() => persist({ ...budget, lines: without }))}
+          >
+            Let the app set this
+          </Button>
+        )}
+      </form>
+    </Sheet>
+  );
 }

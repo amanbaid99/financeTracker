@@ -32,12 +32,17 @@ export interface SplitGoal {
   type: string;
   required: number;
   amount: number;
+  /** Any amount here was set by you. */
+  pinned: boolean;
   leaves: SplitLeaf[];
 }
 
 /** Key of an amount you set: the goal and the holding under it. */
 export const pinKey = (goalId: string, holdingId: string) =>
   `${goalId}:${holdingId}`;
+
+/** Pin key part for a goal with no holding: the amount sits on the goal. */
+export const ON_GOAL = "goal";
 
 const round100 = (n: number) => Math.round(n / 100) * 100;
 
@@ -65,16 +70,19 @@ export function splitSave(
             pinned: pin !== undefined,
           };
         })
-      : [
-          {
-            goalId: g.id,
-            holdingId: null,
-            name: g.name,
-            amount: 0,
-            raw: 0,
-            pinned: false,
-          },
-        ],
+      : (() => {
+          const pin = pins.get(pinKey(g.id, ON_GOAL));
+          return [
+            {
+              goalId: g.id,
+              holdingId: null,
+              name: g.name,
+              amount: pin ?? 0,
+              raw: pin ?? 0,
+              pinned: pin !== undefined,
+            },
+          ];
+        })(),
   );
   // Amounts you set never add up to more than Save and invest: when the
   // salary drops, they're cut from the last goal backwards until they fit.
@@ -155,6 +163,7 @@ export function splitSave(
         type: g.type,
         required: g.required,
         amount: mine.reduce((s, l) => s + l.amount, 0),
+        pinned: mine.some((l) => l.pinned),
         leaves: mine,
       };
     }),

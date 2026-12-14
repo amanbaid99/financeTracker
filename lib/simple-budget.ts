@@ -24,6 +24,8 @@ export interface SaveLine {
    * shown and are dropped on the next save.
    */
   holdingId?: string | null;
+  /** An amount you set on a goal that has no holding yet. */
+  wholeGoal?: boolean;
 }
 export interface SimpleBudget {
   salary: number;

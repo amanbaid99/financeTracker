@@ -25,6 +25,7 @@ export const simpleBudgetSchema = z.object({
         amount: z.number().int().min(0).max(1e9),
         goalId: z.string().uuid().nullable(),
         holdingId: z.string().uuid().nullable().optional(),
+        wholeGoal: z.boolean().optional(),
       }),
     )
     .max(30),
@@ -82,8 +83,10 @@ export async function checkSimpleBudget(input: unknown): Promise<Checked> {
       // An amount set on a holding that's gone, or under a goal that's gone.
       .filter(
         (l) =>
-          !l.holdingId ||
-          (ownFunds.has(l.holdingId) && !!l.goalId && ownGoals.has(l.goalId)),
+          (!l.holdingId && !l.wholeGoal) ||
+          ((!l.holdingId || ownFunds.has(l.holdingId)) &&
+            !!l.goalId &&
+            ownGoals.has(l.goalId)),
       )
       .map((l) =>
         l.goalId && !ownGoals.has(l.goalId) ? { ...l, goalId: null } : l,
