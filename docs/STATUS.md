@@ -59,6 +59,17 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Budget: Fill from goals, 14 Dec 2026
+
+- Save and invest has "Fill from goals". One amount (your Save and invest, or if that's ₹0, what
+  goals and other lines want, capped at what's left after fixed costs and EMIs) goes to each goal
+  in the Goals order, up to its Required a month; then your other lines up to what they had; the
+  rest is Mutual funds. Goal lines move to the top; a goal with no line gets one named after it.
+  The sheet shows the result and saves on Save (works inside a budget idea too).
+- `fillFromGoals` in `lib/simple-budget.ts`, tested. What your goals need on Budget now lists
+  goals in the Goals order too.
+- Deleting a Save and invest line inside an idea is now covered by e2e; it worked in testing.
+
 ## Goals: choose only unassigned holdings, and a reach date from your SIPs, 14 Dec 2026
 
 - Choose investments lists only holdings on no other goal (plus ones already on this goal), and

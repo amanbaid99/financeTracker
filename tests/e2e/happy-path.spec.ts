@@ -1306,6 +1306,26 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("list", { name: "Mutual fund split" }),
   ).toHaveCount(0);
+  // Fill from goals: each goal gets what it needs, in the Goals order, and
+  // the rest goes to mutual funds. Shown first, saved on Save.
+  await page.getByRole("button", { name: "Fill from goals" }).click();
+  const fill = page.getByRole("dialog", { name: "Fill from goals" });
+  await expect(fill.getByLabel("Save and invest, a month")).toHaveValue(
+    "50,000",
+  );
+  const filled = fill.getByRole("list", {
+    name: "Save and invest after filling",
+  });
+  // Same order as Goals: the bills fund first, then House.
+  await expect(filled.getByRole("listitem").first()).toContainText(
+    /Bills fund\s*For Bills fund · needs ₹4,000/,
+  );
+  await expect(filled).toContainText(/Emergency\s*For House · needs ₹/);
+  await fill.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(fill).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Edit Emergency" }),
+  ).toContainText("For House");
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
@@ -1333,6 +1353,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(personal).toContainText(signedINR(budgetPersonal + 30000));
   await expect(page.getByText("Personal +₹30,000 a month")).toBeVisible();
   await page.screenshot({ path: "test-results/budget-idea-375.png" });
+  // A Save and invest line can be deleted inside an idea.
+  await page.getByRole("button", { name: "Edit Emergency" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Tap again to delete" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Edit Emergency" }),
+  ).toHaveCount(0);
   await ideas.getByRole("link", { name: "Your budget" }).click();
   await expect(
     page.getByRole("region", { name: "About this idea" }),

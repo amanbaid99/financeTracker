@@ -4,6 +4,7 @@ import {
   budgetShares,
   budgetView,
   equalSplit,
+  fillFromGoals,
   readSimpleBudget,
   toSheet,
   type SimpleBudget,
@@ -156,5 +157,60 @@ describe("budget shares", () => {
 
   it("is all zero with no salary", () => {
     expect(budgetShares(0, 0, 0).map((x) => x.pct)).toEqual([0, 0, 0]);
+  });
+});
+
+describe("fill Save and invest from goals", () => {
+  const ga = "00000000-0000-4000-8000-0000000000a1";
+  const gb = "00000000-0000-4000-8000-0000000000b2";
+  const gc = "00000000-0000-4000-8000-0000000000c3";
+  const base: SimpleBudget = {
+    salary: 100000,
+    fixed: [],
+    save: 0,
+    lines: [
+      { id: "gold", name: "Gold", amount: 5000, goalId: null },
+      { id: "em", name: "Emergency", amount: 1000, goalId: ga },
+      { id: "us", name: "US stocks", amount: 5000, goalId: null },
+    ],
+    fundIds: [],
+    emiOverrides: {},
+  };
+  const goals = [
+    { id: ga, name: "Emergency fund", required: 20000 },
+    { id: gb, name: "Travel", required: 15000 },
+    { id: gc, name: "Car", required: 30000 },
+  ];
+
+  it("gives each goal all it needs in order, then the other lines", () => {
+    const b = fillFromGoals(base, 45000, goals);
+    expect(b.save).toBe(45000);
+    expect(b.lines.map((l) => [l.name, l.amount, l.goalId])).toEqual([
+      ["Emergency", 20000, ga],
+      ["Travel", 15000, gb],
+      ["Car", 10000, gc],
+      ["Gold", 0, null],
+      ["US stocks", 0, null],
+    ]);
+    expect(budgetView(b, []).mutualFunds).toBe(0);
+  });
+
+  it("keeps other lines and leaves the rest for mutual funds", () => {
+    const b = fillFromGoals(base, 72000, goals);
+    expect(b.lines.map((l) => l.amount)).toEqual([
+      20000, 15000, 30000, 5000, 2000,
+    ]);
+    expect(budgetView(b, []).mutualFunds).toBe(0);
+    const more = fillFromGoals(base, 90000, goals);
+    expect(budgetView(more, []).mutualFunds).toBe(15000);
+  });
+
+  it("adds no line for a goal it can't reach", () => {
+    const b = fillFromGoals(base, 20000, goals);
+    expect(b.lines.map((l) => l.name)).toEqual([
+      "Emergency",
+      "Gold",
+      "US stocks",
+    ]);
   });
 });

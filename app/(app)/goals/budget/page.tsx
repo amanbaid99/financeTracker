@@ -4,6 +4,7 @@ import { SimpleBudgetBoard } from "@/components/simple-budget";
 import { loadBudgetSheet } from "@/lib/budget-ratio-data";
 import { loadBudget, loadGoals, requireUser } from "@/lib/data";
 import { goalHoldings } from "@/lib/goal-holdings";
+import { orderGoals } from "@/lib/goal-order";
 import { holdingLabel } from "@/lib/holding-label";
 import {
   budgetView,
@@ -48,9 +49,16 @@ export default async function BudgetPage({
   const real = readSimpleBudget(sheet.plan);
   const idea = loaded.ideas.find((i) => i.id === ideaId) ?? null;
   const shown = idea?.budget ?? real;
-  // The same Required a month and Your SIPs as Net worth's goal cards.
-  const needs = goalHoldings(g.goals, g.investments, g.today).groups.flatMap(
-    ({ goal, required, ownMonthly }) =>
+  // The same Required a month and Your SIPs as the goal cards, in the order
+  // Goals shows them (Fill from goals gives money in this order).
+  const rank = new Map(
+    orderGoals(g.goals, g.today).map((x, i) => [x.id, i] as const),
+  );
+  const needs = goalHoldings(g.goals, g.investments, g.today)
+    .groups.toSorted(
+      (a, b) => (rank.get(a.goal.id) ?? 0) - (rank.get(b.goal.id) ?? 0),
+    )
+    .flatMap(({ goal, required, ownMonthly }) =>
       required === null || (goal.loanState && goal.emisCloseFirst)
         ? []
         : [
@@ -62,7 +70,7 @@ export default async function BudgetPage({
               ownMonthly,
             },
           ],
-  );
+    );
   return (
     <main className="page-wide space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Budget</h1>

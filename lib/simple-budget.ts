@@ -174,3 +174,51 @@ export function budgetShares(
   }
   return parts.map((p, i) => ({ ...p, pct: pct[i] }));
 }
+
+/** A goal's monthly need, in the order the Goals page shows them. */
+export interface GoalFill {
+  id: string;
+  name: string;
+  /** Required a month. */
+  required: number;
+}
+
+/**
+ * Fills Save and invest from your goals (owner, 14 Dec 2026): `amount` goes
+ * to each goal in turn, in the Goals order, up to what it needs a month;
+ * then to your other lines, up to what they had; the rest is left for
+ * mutual funds. Goal lines come first. A goal with no line gets one, named
+ * after the goal. Nothing is saved here: the sheet shows it first.
+ */
+export function fillFromGoals(
+  b: SimpleBudget,
+  amount: number,
+  goals: GoalFill[],
+): SimpleBudget {
+  let left = Math.max(0, amount);
+  const take = (want: number) => {
+    const n = Math.min(Math.max(0, want), left);
+    left -= n;
+    return n;
+  };
+  const ids = new Set(goals.map((g) => g.id));
+  const goalLines: SaveLine[] = goals.flatMap((g) => {
+    const mine = b.lines.filter((l) => l.goalId === g.id);
+    const amountFor = take(g.required);
+    const first = mine[0] ?? {
+      id: `goal-${g.id}`,
+      name: g.name.slice(0, 60),
+      goalId: g.id,
+    };
+    if (!mine.length && amountFor === 0) return [];
+    // A goal with two lines keeps them; the first gets the money.
+    return [
+      { ...first, amount: amountFor },
+      ...mine.slice(1).map((l) => ({ ...l, amount: 0 })),
+    ];
+  });
+  const others = b.lines
+    .filter((l) => !l.goalId || !ids.has(l.goalId))
+    .map((l) => ({ ...l, amount: take(l.amount) }));
+  return { ...b, save: Math.max(0, amount), lines: [...goalLines, ...others] };
+}

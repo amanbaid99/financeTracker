@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { GoalNeeds, type GoalNeed } from "@/components/goal-needs";
 import { createContext, useContext, useState } from "react";
 import { useRun } from "@/components/bill-sheet";
@@ -16,6 +16,7 @@ import {
   budgetEmis,
   budgetShares,
   budgetView,
+  fillFromGoals,
   type BudgetShare,
   type Emi,
   type FixedLine,
@@ -44,6 +45,7 @@ type SheetState =
   | { kind: "funds" }
   | { kind: "emi"; emi: Emi }
   | { kind: "personal" }
+  | { kind: "fill" }
   | null;
 
 /**
@@ -231,6 +233,13 @@ export function SimpleBudgetBoard({
                 </button>
               </li>
             </ul>
+            {needs.length > 0 && (
+              <AddRow
+                text="Fill from goals"
+                icon={Sparkles}
+                onClick={() => setSheet({ kind: "fill" })}
+              />
+            )}
             <AddRow
               text="Add a line"
               onClick={() => setSheet({ kind: "line", line: null })}
@@ -358,6 +367,15 @@ export function SimpleBudgetBoard({
           onClose={close}
         />
       )}
+      {sheet?.kind === "fill" && (
+        <FillSheet
+          budget={budget}
+          needs={needs}
+          free={budget.salary - v.fixedTotal - v.emiTotal}
+          goalName={goalName}
+          onClose={close}
+        />
+      )}
       {sheet?.kind === "funds" && (
         <FundsSheet budget={budget} funds={funds} onClose={close} />
       )}
@@ -417,14 +435,22 @@ function Row({
   );
 }
 
-function AddRow({ text, onClick }: { text: string; onClick: () => void }) {
+function AddRow({
+  text,
+  onClick,
+  icon: Icon = Plus,
+}: {
+  text: string;
+  onClick: () => void;
+  icon?: typeof Plus;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       className="press flex min-h-11 w-full items-center gap-2 border-t py-2 text-sm font-medium text-primary"
     >
-      <Plus className="size-4" aria-hidden />
+      <Icon className="size-4" aria-hidden />
       {text}
     </button>
   );
@@ -741,5 +767,118 @@ function SplitBar({ shares }: { shares: BudgetShare[] }) {
         ))}
       </dl>
     </div>
+  );
+}
+
+/**
+ * Fill from goals: one amount for Save and invest, given to each goal in the
+ * Goals order up to what it needs, then your other lines, then mutual funds.
+ * Shows the result first; nothing changes until Save.
+ */
+function FillSheet({
+  budget,
+  needs,
+  free,
+  goalName,
+  onClose,
+}: {
+  budget: SimpleBudget;
+  needs: GoalNeed[];
+  /** Salary less fixed costs and EMIs: the most Save and invest can be. */
+  free: number;
+  goalName: (id: string | null) => string | undefined;
+  onClose: () => void;
+}) {
+  const goals = needs.map((n) => ({
+    id: n.id,
+    name: n.name,
+    required: n.required,
+  }));
+  const wanted =
+    goals.reduce((s, g) => s + g.required, 0) +
+    budget.lines
+      .filter((l) => !l.goalId || !goals.some((g) => g.id === l.goalId))
+      .reduce((s, l) => s + l.amount, 0);
+  const [amount, setAmount] = useState<number | null>(
+    budget.save > 0 ? budget.save : Math.max(0, Math.min(wanted, free)) || null,
+  );
+  const persist = useContext(SaveTo);
+  const { pending, run, errorText } = useRun(onClose);
+  const next = fillFromGoals(budget, amount ?? 0, goals);
+  const rest = budgetView(next, []).mutualFunds;
+  const over = (amount ?? 0) > free;
+  return (
+    <Sheet title="Fill from goals" onClose={onClose}>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(() => persist(next));
+        }}
+      >
+        <p className="text-sm text-muted-foreground">
+          Each goal gets all it needs a month, in the order on Goals. Then your
+          other lines, and the rest goes to mutual funds. Change any line after.
+        </p>
+        <Field label="Save and invest, a month" htmlFor="fill-amount">
+          <MoneyInput
+            id="fill-amount"
+            value={amount}
+            onChange={setAmount}
+            required
+          />
+        </Field>
+        {over && (
+          <p className="text-xs text-warning">
+            That&apos;s more than the {formatINR(Math.max(0, free))} left after
+            fixed costs and EMIs, so Personal goes below zero.
+          </p>
+        )}
+        <ul
+          className="divide-y rounded-xl border px-3"
+          aria-label="Save and invest after filling"
+        >
+          {next.lines.map((l) => {
+            const need = needs.find((n) => n.id === l.goalId);
+            return (
+              <li
+                key={l.id}
+                className="flex items-center justify-between gap-3 py-2.5 text-sm"
+              >
+                <span className="min-w-0">
+                  <span className="block break-words font-medium">
+                    {l.name}
+                  </span>
+                  {need ? (
+                    <span className="tabular block text-xs text-muted-foreground">
+                      For {goalName(l.goalId) ?? need.name} · needs{" "}
+                      {formatINR(need.required)}
+                    </span>
+                  ) : null}
+                </span>
+                <span
+                  className={cn(
+                    "tabular shrink-0 font-semibold",
+                    need && l.amount < need.required && "text-warning",
+                  )}
+                >
+                  {formatINR(l.amount)}
+                </span>
+              </li>
+            );
+          })}
+          <li className="flex items-center justify-between gap-3 py-2.5 text-sm">
+            <span className="font-medium">Mutual funds</span>
+            <span className="tabular shrink-0 font-semibold">
+              {formatINR(Math.max(0, rest))}
+            </span>
+          </li>
+        </ul>
+        {errorText}
+        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+      </form>
+    </Sheet>
   );
 }
