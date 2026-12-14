@@ -69,6 +69,8 @@ Safety and tidy-up
 - Tap a holding to set its amount (a sheet): it stays ("Set by you") and the rest fills around
   it. "Let the app set this" hands it back. Amounts you set are stored as save lines with a
   `holdingId`; the server checks the holding and goal are yours and drops them if either is gone.
+- When Save and invest drops below the amounts you set (a salary cut), they're cut from the last
+  goal backwards until they fit, with a note saying by how much. Nothing goes negative.
 - A goal with no holding shows "No investment yet. Pick one on Goals."
 - Removed: free-form Save and invest lines (Add a line), the Mutual funds row and its fund
   picker, and Fill from goals. Old lines aren't shown and are dropped on the next save.

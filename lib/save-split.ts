@@ -47,7 +47,8 @@ export function splitSave(
   pins: Map<string, number>,
 ): {
   goals: SplitGoal[];
-  /** Set by you beyond Save and invest. */ over: number;
+  /** How much the amounts you set were cut to fit Save and invest. */
+  over: number;
 } {
   const total = Math.max(0, save);
   // Leaves in order, with what each would get before rounding.
@@ -75,9 +76,20 @@ export function splitSave(
           },
         ],
   );
-  const pinned = leaves
-    .filter((l) => l.pinned)
-    .reduce((s, l) => s + l.amount, 0);
+  // Amounts you set never add up to more than Save and invest: when the
+  // salary drops, they're cut from the last goal backwards until they fit.
+  let pinned = leaves.filter((l) => l.pinned).reduce((s, l) => s + l.amount, 0);
+  const over = Math.max(0, pinned - total);
+  let cut = over;
+  for (const l of [...leaves].reverse()) {
+    if (cut <= 0) break;
+    if (!l.pinned) continue;
+    const take = Math.min(l.amount, cut);
+    l.amount -= take;
+    l.raw -= take;
+    cut -= take;
+  }
+  pinned -= over;
   let left = Math.max(0, total - pinned);
   const open = (goalId: string) =>
     leaves.filter((l) => l.goalId === goalId && !l.pinned);
@@ -146,6 +158,6 @@ export function splitSave(
         leaves: mine,
       };
     }),
-    over: Math.max(0, pinned - total),
+    over,
   };
 }

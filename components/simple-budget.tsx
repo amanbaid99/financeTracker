@@ -211,8 +211,8 @@ export function SimpleBudgetBoard({
               role="alert"
               className="rounded-lg bg-warning-soft p-2 text-sm text-warning"
             >
-              Amounts you set are {formatINR(split.over)} more than Save and
-              invest.
+              Save and invest is {formatINR(split.over)} less than the amounts
+              you set, so the last ones were cut to fit.
             </p>
           )}
           {split.goals.length === 0 ? (

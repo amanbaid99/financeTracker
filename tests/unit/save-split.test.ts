@@ -80,9 +80,24 @@ describe("Save and invest split by goal", () => {
     ]);
   });
 
-  it("says how far amounts you set go over Save and invest", () => {
+  it("cuts amounts you set to fit when Save and invest drops", () => {
     const r = splitSave(5000, goals, new Map([[pinKey("em", "liquid"), 7000]]));
     expect(r.over).toBe(2000);
-    expect(sum(r)).toBe(7000);
+    expect(sum(r)).toBe(5000);
+    expect(r.goals[0].leaves[0]).toEqual(
+      expect.objectContaining({ amount: 5000, pinned: true }),
+    );
+    const two = splitSave(
+      9000,
+      goals,
+      new Map([
+        [pinKey("em", "liquid"), 7000],
+        [pinKey("retire", "nps"), 5000],
+      ]),
+    );
+    // The last goal's amount is cut first.
+    expect(two.goals[0].amount).toBe(7000);
+    expect(two.goals[2].leaves[0].amount).toBe(2000);
+    expect(sum(two)).toBe(9000);
   });
 });
