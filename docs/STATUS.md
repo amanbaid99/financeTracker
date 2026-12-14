@@ -61,7 +61,7 @@ Safety and tidy-up
 
 ## Marking a card bill paid takes it off the outstanding, 14 Dec 2026
 
-- ICICI sends no payment email, so payments can't come from email. Instead `setBillPaid` (`lib/cards-actions.ts`) adds a "Bill paid" credit for the bill's amount to that card (`card_transactions`, kind credit, `source_id` `bill-paid:<bill id>`), dated now. The live outstanding already subtracts credits after the typed amount, so it drops at once. Undo removes the credit. A double tap still adds one credit. If the credit can't be saved, the tick is put back.
+- ICICI sends no payment email, so payments can't come from email. Instead `setBillPaid` (`lib/cards-actions.ts`) adds a "Bill paid" credit for the bill's amount to that card (`card_transactions`, kind credit, `source_id` `bill-paid:<bill id>`), dated now. The live outstanding already subtracts credits after the typed amount, so it drops at once. Undo removes the credit. A double tap still adds one credit. If the credit can't be saved, the tick is put back. Until the migration is on the hosted database (insert refused with 42501), Mark paid works as before without the credit.
 - Credits never count toward milestones (they only count spends). The credit shows in the card's email list as "Bill paid".
 - A bill paid before the outstanding was last typed doesn't count (the typed amount already reflects it).
 - Migration `20261214090000_bill_paid_credit.sql`: an insert policy that lets the owner add only a credit whose `source_id` is one of their own bills on that card. Spends still only come from the email function. RLS cases added.
