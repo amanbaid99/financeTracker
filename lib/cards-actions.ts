@@ -304,7 +304,9 @@ export async function setBillPaid(input: {
           .delete()
           .eq("user_id", userId)
           .eq("source_id", sourceId);
-    if (credit.error) {
+    // 42501: the hosted database doesn't have the bill-paid rule yet
+    // (20261214090000_bill_paid_credit). Mark paid as before, without the credit.
+    if (credit.error && credit.error.code !== "42501") {
       // Keep the bill and the outstanding in step: put the tick back.
       await supabase
         .from("card_bills")
