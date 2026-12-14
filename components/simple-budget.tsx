@@ -673,9 +673,10 @@ function SplitBar({ shares }: { shares: BudgetShare[] }) {
 }
 
 /**
- * One goal in Save and invest: folded to its name and total; open, the
- * investments under it. Every amount is underlined: tap one to edit all of
- * the goal's amounts in one sheet.
+ * One goal in Save and invest: its name, need and total. With two or more
+ * investments it folds open to show each one; with one (or none) there's
+ * nothing more to see, so no arrow. Every amount is underlined: tap one to
+ * edit all of the goal's amounts in one sheet.
  */
 function GoalSplitRow({
   goal: g,
@@ -686,28 +687,40 @@ function GoalSplitRow({
 }) {
   const [open, setOpen] = useState(false);
   const holdings = g.leaves.filter((l) => l.holdingId);
+  const folds = holdings.length > 1;
   const toggle = () => setOpen((o) => !o);
+  const heading = (
+    <>
+      <GoalIcon type={g.type} tinted className="size-9 rounded-xl" />
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-sm font-semibold">
+          {g.name}
+        </span>
+        <span className="tabular block text-xs text-muted-foreground">
+          Needs {formatINR(g.required)} a month
+          {g.pinned ? " · Set by you" : ""}
+        </span>
+      </span>
+    </>
+  );
   return (
     <li className="py-1">
       <div className="flex items-center gap-3">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={`split-${g.id}`}
-          onClick={toggle}
-          className="press flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 text-left"
-        >
-          <GoalIcon type={g.type} tinted className="size-9 rounded-xl" />
-          <span className="min-w-0 flex-1">
-            <span className="block break-words text-sm font-semibold">
-              {g.name}
-            </span>
-            <span className="tabular block text-xs text-muted-foreground">
-              Needs {formatINR(g.required)} a month
-              {g.pinned ? " · Set by you" : ""}
-            </span>
-          </span>
-        </button>
+        {folds ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={`split-${g.id}`}
+            onClick={toggle}
+            className="press flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 text-left"
+          >
+            {heading}
+          </button>
+        ) : (
+          <div className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2">
+            {heading}
+          </div>
+        )}
         <button
           type="button"
           onClick={onEdit}
@@ -720,22 +733,27 @@ function GoalSplitRow({
         >
           {formatINR(g.amount)}
         </button>
-        <button
-          type="button"
-          onClick={toggle}
-          tabIndex={-1}
-          aria-hidden
-          className="press -mr-1 flex size-8 shrink-0 items-center justify-center"
-        >
-          <ChevronDown
-            className={cn(
-              "size-4 text-muted-foreground transition-transform",
-              open && "rotate-180",
-            )}
-          />
-        </button>
+        {folds ? (
+          <button
+            type="button"
+            onClick={toggle}
+            tabIndex={-1}
+            aria-hidden
+            className="press -mr-1 flex size-8 shrink-0 items-center justify-center"
+          >
+            <ChevronDown
+              className={cn(
+                "size-4 text-muted-foreground transition-transform",
+                open && "rotate-180",
+              )}
+            />
+          </button>
+        ) : (
+          // Keeps amounts lined up with goals that have the arrow.
+          <span className="-mr-1 size-8 shrink-0" aria-hidden />
+        )}
       </div>
-      {open && holdings.length > 0 && (
+      {folds && open && (
         <ul
           id={`split-${g.id}`}
           className="expand-in divide-y pb-1 pl-12 pr-7 text-sm"

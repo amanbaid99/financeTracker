@@ -1277,7 +1277,11 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(byGoal.getByRole("listitem").first()).toContainText(
     "Bills fund",
   );
-  // Each goal is folded; tap it to see the investments under it.
+  // A goal with one investment doesn't fold: nothing more to show.
+  await expect(byGoal.getByRole("button", { name: /^Bills fund/ })).toHaveCount(
+    0,
+  );
+  // With two or more it's folded; tap it to see the investments under it.
   const houseRow = byGoal.getByRole("button", { name: /^House/ });
   await houseRow.click();
   await expect(houseRow).toHaveAttribute("aria-expanded", "true");

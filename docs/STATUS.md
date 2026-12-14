@@ -59,6 +59,12 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Budget: goals with one investment don't fold, 14 Dec 2026
+
+In Save and invest, only a goal with two or more investments has the arrow and opens to show
+them. With one (or none) the row is just name, need and the underlined total (tap to edit); an
+empty space keeps the amounts lined up.
+
 ## Extra money covers what Status is short first, 14 Dec 2026
 
 - A one-time amount in I have extra money first fills what Status is short ("Keep in the bank",
