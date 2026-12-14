@@ -65,6 +65,8 @@ Safety and tidy-up
   `bankFirst` in `lib/goal-split.ts`); the rest goes to goals in the usual order. Short is the
   Overall figure (EMIs not billed yet left out), or This month until a card has an outstanding
   typed. Monthly amounts skip this: they're SIPs on Budget. Nothing is saved.
+- The sheet no longer shows "Goals still need ₹X more after this" or the explanation paragraph
+  under the split (owner removed them).
 
 ## Status: three quick buttons, 14 Dec 2026
 

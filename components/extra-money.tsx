@@ -143,20 +143,6 @@ export function ExtraMoney({
                 {per} is left over: add a goal with a date to give it a home.
               </p>
             )}
-            {split.stillShort > 0 && (
-              <p className="text-sm text-muted-foreground">
-                Goals still need {formatINR(split.stillShort)}
-                {per} more after this.
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              {short > 0 && frequency === "once"
-                ? "What Status is short comes first, so card bills are paid in full. Then the emergency fund and bills, then each goal by date,"
-                : "The emergency fund and bills come first, then each goal by date,"}{" "}
-              nearest first. Whatever is left goes to your furthest goal. A
-              suggestion only. Nothing is saved; add the money to a holding when
-              you invest it.
-            </p>
           </div>
         )}
       </div>
