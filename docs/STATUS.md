@@ -59,6 +59,16 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Goals: choose only unassigned holdings, and a reach date from your SIPs, 14 Dec 2026
+
+- Choose investments lists only holdings on no other goal (plus ones already on this goal), and
+  says how many are hidden. Nothing moves from one goal to another from this sheet any more.
+  `setGoalHoldings` still moves a holding if asked; only the sheet filters.
+- Each saving goal has one line under its bar: "At ₹X a month, you reach it by Mon YYYY", then
+  "on time" (green) or "N years M months late" (amber) for dated goals. ₹X is the SIPs on that
+  goal; the goal's expected return is used. No SIP: "No SIP on this goal yet". Loans, bills
+  funds and reached goals show nothing. `lib/goal-reach.ts`, tested in `goal-reach.test.ts`.
+
 ## Goals card: no monthly gap or loans line, 14 Dec 2026
 
 The owner removed "₹X a month going in / Needs ₹Y more a month" and "₹Z left on N loans" from the

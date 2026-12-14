@@ -236,8 +236,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Picked by you" }),
   ).toBeVisible();
-  // Status only: no SIP maths or Behind on goals.
+  // No status words, but one line on when your SIPs get you there.
   await expect(house).not.toContainText(/Required:|Behind|On track/);
+  await expect(house).toContainText(/At ₹10,000 a month, you reach it by/);
   await page.screenshot({
     path: "test-results/goal-house-375.png",
     fullPage: true,
@@ -305,6 +306,18 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Choose investments", exact: true }),
   ).toBeVisible();
+  // Holdings already on House aren't offered to another goal.
+  await page
+    .getByRole("button", { name: "Choose investments", exact: true })
+    .click();
+  const chooseLoan = page.getByRole("dialog", { name: /^Money for / });
+  await expect(chooseLoan).toContainText(
+    "2 already on other goals are not shown.",
+  );
+  await expect(
+    chooseLoan.getByRole("checkbox", { name: /Index SIP/ }),
+  ).toHaveCount(0);
+  await chooseLoan.getByRole("button", { name: "Close", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Loans to close" }),
   ).toBeVisible();

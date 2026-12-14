@@ -18,8 +18,9 @@ import { setGoalHoldings } from "@/lib/actions";
 import { formatDate, formatINR, formatINRCompact, pct } from "@/lib/format";
 import { goalAim, isReached } from "@/lib/goal-aim";
 import { goalHoldings } from "@/lib/goal-holdings";
+import { reachEstimate } from "@/lib/goal-reach";
 import { orderGoals } from "@/lib/goal-order";
-import { monthYear } from "@/lib/goal-summary";
+import { monthYear, type Tone } from "@/lib/goal-summary";
 import type { Investment, Link, TrackedGoal } from "@/lib/tracker";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +54,13 @@ function loanRepaid(g: TrackedGoal, logged: number): number | null {
   );
 }
 
+const REACH: Record<Tone, string> = {
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-danger",
+  muted: "text-muted-foreground",
+};
+
 /** Saved share of what a goal aims for. */
 function savedShare(g: TrackedGoal): number {
   const aim = goalAim(g);
@@ -83,7 +91,10 @@ function moneyLine(g: TrackedGoal): string {
     .join(" · ");
 }
 
-/** Pick the holdings that pay for a goal. Each goes wholly to it. */
+/**
+ * Pick the holdings that pay for a goal. Each goes wholly to it. Only
+ * holdings on no other goal are listed (owner, 14 Dec 2026).
+ */
 function ChooseSheet({
   goal,
   goals,
@@ -107,7 +118,6 @@ function ChooseSheet({
       .filter((l) => yours.has(l.goalId))
       .map((l) => [l.investmentId, l.goalId]),
   );
-  const names = new Map(goals.map((g) => [g.id, g.name]));
   const [picked, setPicked] = useState<Set<string>>(
     () =>
       new Set(
@@ -128,18 +138,32 @@ function ChooseSheet({
         setError("Could not save. Check your connection and try again.");
       }
     });
-  const sorted = [...investments].sort((a, b) => b.value - a.value);
+  const free = (id: string) => {
+    const gid = owner.get(id);
+    return !gid || gid === goal.id;
+  };
+  const sorted = investments
+    .filter((i) => free(i.id))
+    .sort((a, b) => b.value - a.value);
+  const hidden = investments.length - sorted.length;
   return (
     <Sheet title={`Money for ${goal.name}`} onClose={onClose}>
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
           Tick what pays for this goal. Each one goes wholly to it, and the app
           won&apos;t move it.
+          {hidden > 0 &&
+            ` ${hidden} already on other ${hidden === 1 ? "goal is" : "goals are"} not shown.`}
         </p>
-        <ul className="divide-y rounded-2xl border px-3">
+        {sorted.length === 0 && (
+          <p className="rounded-2xl bg-muted/60 p-3 text-sm text-muted-foreground">
+            Everything you hold is on another goal. Add an investment under What
+            you own first.
+          </p>
+        )}
+        <ul className="divide-y rounded-2xl border px-3 empty:hidden">
           {sorted.map((i) => {
             const on = picked.has(i.id);
-            const other = owner.get(i.id);
             return (
               <li key={i.id}>
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2.5">
@@ -162,11 +186,6 @@ function ChooseSheet({
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">
                       {investmentSub(i)}
-                      {other && other !== goal.id
-                        ? on
-                          ? ` · moves from ${names.get(other)}`
-                          : ` · on ${names.get(other)}`
-                        : ""}
                     </span>
                   </span>
                   <span className="tabular shrink-0 text-sm">
@@ -260,6 +279,7 @@ export function GoalList({
         )
       : savedShare(g);
     const reached = !g.loanState && isReached(g);
+    const reach = reachEstimate(g, today);
     return (
       <li key={g.id} className={cn(isOpen && "bg-muted/40")}>
         <button
@@ -298,6 +318,11 @@ export function GoalList({
             <p className="tabular text-xs text-muted-foreground">
               {moneyLine(g)}
             </p>
+            {reach && (
+              <p className={cn("tabular text-xs", REACH[reach.tone])}>
+                {reach.text}
+              </p>
+            )}
             {g.loanState && g.current > 0 && (
               <p className="tabular text-xs text-muted-foreground">
                 {formatINRCompact(g.current)} saved to close it early

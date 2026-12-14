@@ -1,5 +1,12 @@
 # Product decisions
 
+## Goals show when your SIPs reach them; holdings stay on one goal, 14 Dec 2026
+
+The owner wants to pick only holdings that no goal has yet, so one holding never pays for two
+goals by accident. Each saving goal now also says when its current SIPs reach it and whether
+that's on time. This is the one bit of SIP maths on the goal row; it's a rough guide (a dated
+goal aims for its target on that date).
+
 ## Net worth joins Goals, 14 Dec 2026
 
 The owner asked whether both tabs were needed. After goal based Net worth (13 Dec) the two showed
