@@ -59,6 +59,16 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Extra money on Status; cards snap to the page gutter, 14 Dec 2026
+
+- I have extra money is a fifth quick button on Status ("Extra"), opening the same sheet.
+  `/goals?do=extra` and `/goals/budget?do=extra` forward to `/cards?do=extra`. Budget no longer
+  has it.
+- Your cards on a phone: the row runs to the screen edges so cards peek in, but with no snap
+  padding the browser snapped the first card flush against the left edge. `scroll-px-4` makes
+  cards snap 16px in, the page gutter. e2e adds a second card and checks the first lands at 16px
+  (it was 0 before the fix).
+
 ## No + button; Plan a withdrawal removed, 14 Dec 2026
 
 - The + button is gone (phone and laptop sidebar). Every action is on its page: Status has Add
@@ -66,8 +76,7 @@ Safety and tidy-up
   Budget button that repeated the tab) plus Add an investment or saving under What you own.
   `components/quick-add.tsx` now only holds the `useQuickAction` event plumbing; `?do=...` links
   still open sheets.
-- I have extra money moved to Budget, at the bottom of Save and invest. `/goals?do=extra`
-  forwards to `/goals/budget?do=extra`.
+- I have extra money moved off Goals (now on Status, see above).
 - Plan a withdrawal is removed with all its parts: the `/assets/withdraw` page (redirects to
   Goals), `withdrawal-planner.tsx`, `lib/withdrawal-plan.ts`, `lib/holding-access.ts`, Ask's
   withdrawal answer and starter, and their tests. `lib/withdrawal.ts` stays: it keeps the

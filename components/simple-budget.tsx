@@ -1,7 +1,6 @@
 "use client";
 
-import { ChevronDown, Coins, Plus } from "lucide-react";
-import { QUICK_ACTION } from "@/components/quick-add";
+import { ChevronDown, Plus } from "lucide-react";
 import { GoalIcon } from "@/components/goal-icon";
 import { createContext, useContext, useState } from "react";
 import { useRun } from "@/components/bill-sheet";
@@ -234,15 +233,6 @@ export function SimpleBudgetBoard({
                   />
                 ))}
               </ul>
-              <AddRow
-                text="I have extra money"
-                icon={Coins}
-                onClick={() =>
-                  window.dispatchEvent(
-                    new CustomEvent(QUICK_ACTION, { detail: "extra" }),
-                  )
-                }
-              />
               <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
                 <span>Total</span>
                 <span>

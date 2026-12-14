@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { ExtraMoney } from "@/components/extra-money";
 import { MoneyBoard } from "@/components/money-board";
+import { sortGoals } from "@/lib/goal-summary";
 import { syncWarning } from "@/lib/card-sync-health";
 import { backupDue } from "@/lib/backup";
 import {
   loadBackupOn,
   loadBank,
   loadCards,
+  loadGoals,
   loadLoans,
   loadSnapshot,
   loadSyncHealth,
@@ -28,6 +31,7 @@ export default async function CardsPage({
     health,
     { do: action },
     backupOn,
+    { goals },
   ] = await Promise.all([
     loadCards(),
     loadLoans(),
@@ -36,6 +40,7 @@ export default async function CardsPage({
     loadSyncHealth(),
     searchParams,
     loadBackupOn(),
+    loadGoals(),
   ]);
   // Money owed to you and other things to pay, typed on this page.
   const items: MoneyItem[] = (snap.runway_items ?? [])
@@ -49,6 +54,8 @@ export default async function CardsPage({
     }));
   return (
     <main className="page-wide">
+      {/* I have extra money: which goal needs it next (Extra button). */}
+      <ExtraMoney goals={sortGoals(goals)} autoOpen={action === "extra"} />
       <MoneyBoard
         cards={cards}
         status={moneyStatus({

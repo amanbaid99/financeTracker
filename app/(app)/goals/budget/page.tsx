@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { BudgetIdeas } from "@/components/budget-ideas";
-import { ExtraMoney } from "@/components/extra-money";
 import { SimpleBudgetBoard } from "@/components/simple-budget";
-import { sortGoals } from "@/lib/goal-summary";
 import { loadBudgetSheet } from "@/lib/budget-ratio-data";
 import { loadBudget, loadGoals, requireUser } from "@/lib/data";
 import { goalHoldings } from "@/lib/goal-holdings";
@@ -48,6 +47,8 @@ export default async function BudgetPage({
 }) {
   const [{ idea: ideaId, do: action }, { loanEmis, recordIncome }, g, loaded] =
     await Promise.all([searchParams, loadBudget(), loadGoals(), loadIdeas()]);
+  // I have extra money lives on Status now.
+  if (action === "extra") redirect("/cards?do=extra");
   const sheet = await loadBudgetSheet(recordIncome, loanEmis);
   // Personal stays what you set; Save and invest takes the rest.
   const real = settle(readSimpleBudget(sheet.plan), loanEmis);
@@ -114,10 +115,6 @@ export default async function BudgetPage({
             budgetPersonal={budgetView(real, loanEmis).personal}
             save={shown.save}
             budgetSave={real.save}
-          />
-          <ExtraMoney
-            goals={sortGoals(g.goals)}
-            autoOpen={action === "extra"}
           />
           <SimpleBudgetBoard
             key={idea?.id ?? "budget"}

@@ -389,9 +389,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     0,
   );
   // Extra money: split in the Goals order, nothing saved.
-  // It lives on Budget; the old Goals link forwards there.
+  // It lives on Status; old Goals and Budget links forward there.
   await page.goto("/goals?do=extra");
-  await expect(page).toHaveURL(/\/goals\/budget\?do=extra/);
+  await expect(page).toHaveURL(/\/cards\?do=extra/);
   const extra = page.getByRole("dialog", { name: "I have extra money" });
   await extra.getByLabel("How much?").fill("50000");
   await expect(
@@ -996,7 +996,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   );
   await expect(statusCard).toContainText(leftOrShort(left));
   await page.screenshot({ path: "test-results/cards-375.png", fullPage: true });
-
   // Milestones are on the card's own page; paid and unpaid bills both count.
   // Status has no separate milestones link.
   await expect(
@@ -1147,6 +1146,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     fullPage: true,
   });
 
+  // Status has I have extra money among its quick buttons.
+  await go("/cards");
+  await page.getByRole("button", { name: "I have extra money" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "I have extra money" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   // Status opens its sheets from links too (?do=...), as its buttons do.
   await go("/cards?do=bill");
   await expect(
@@ -1260,12 +1266,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const total = page
     .getByRole("region", { name: "Save and invest" })
     .getByText("Total");
-  // I have extra money sits at the bottom of Save and invest.
-  await page.getByRole("button", { name: "I have extra money" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "I have extra money" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(total.locator("..")).toContainText("₹50,000");
   // One Edit for the whole goal; what you set stays, the rest fills around it.
   await page.getByRole("button", { name: "Edit House amounts" }).click();
@@ -1470,6 +1470,34 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     path: "test-results/settings-375.png",
     fullPage: true,
   });
+
+  // A second card, to swipe between.
+  await go("/cards");
+  await page.getByRole("button", { name: "Add a card", exact: true }).click();
+  await page.getByLabel("Card name").fill("Second card");
+  await page.getByLabel("Bill day").fill("5");
+  await page.getByLabel("Due day").fill("25");
+  await page.getByRole("button", { name: "Save card", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Open Second card" }),
+  ).toBeVisible();
+  // Swiping back to the start: the first card snaps 16px in from the edge,
+  // the page's gutter, not flush against the screen.
+  const faces = page.getByRole("list", { name: "Card faces" });
+  await expect(faces.getByRole("listitem")).toHaveCount(2);
+  await faces.evaluate((el) => {
+    el.scrollLeft = 40;
+  });
+  await page.waitForTimeout(400);
+  await faces.evaluate((el) => {
+    el.scrollLeft = 6;
+  });
+  await page.waitForTimeout(600);
+  const firstLeft = await faces
+    .getByRole("listitem")
+    .first()
+    .evaluate((e) => Math.round(e.getBoundingClientRect().left));
+  expect(firstLeft).toBe(16);
 
   // Laptop: a sidebar replaces the bottom tab bar, and Status spreads out.
   await page.setViewportSize({ width: 1280, height: 800 });

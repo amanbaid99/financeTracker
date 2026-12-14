@@ -43,8 +43,8 @@ export default async function GoalsPage({
   const { open, do: action, category } = await searchParams;
   // Planning lives in Budget's Your SIPs now.
   if (action === "plan") redirect("/goals/budget");
-  // I have extra money lives on Budget now.
-  if (action === "extra") redirect("/goals/budget?do=extra");
+  // I have extra money lives on Status now.
+  if (action === "extra") redirect("/cards?do=extra");
   const [{ goals, investments, links, today }, snap, worth, loans, repayments] =
     await Promise.all([
       loadGoals(),

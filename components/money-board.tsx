@@ -2,6 +2,7 @@
 
 import {
   ArrowUpRight,
+  Coins,
   Banknote,
   ChevronLeft,
   ChevronRight,
@@ -24,7 +25,7 @@ import {
   CreditPaymentProvider,
 } from "@/components/credit-payment";
 import { MoneyInput } from "@/components/money-input";
-import { useQuickAction } from "@/components/quick-add";
+import { QUICK_ACTION, useQuickAction } from "@/components/quick-add";
 import { QuickButton } from "@/components/quick-button";
 import { Sheet } from "@/components/sheet";
 import { SimpleCardSheet } from "@/components/simple-card-sheet";
@@ -177,7 +178,7 @@ export function MoneyBoard({
     if (card && bill) setSheet({ kind: "bill", card, bill });
   };
 
-  // The same four actions: round buttons under the summary on a phone, small
+  // The same five actions: round buttons under the summary on a phone, small
   // buttons beside the title on a laptop.
   const quickActions = (compact: boolean) => (
     <>
@@ -211,6 +212,17 @@ export function MoneyBoard({
         label="Add something to pay"
         onClick={() =>
           setSheet({ kind: "item", itemKind: "to_pay", item: null })
+        }
+      />
+      <QuickButton
+        compact={compact}
+        icon={Coins}
+        text="Extra"
+        label="I have extra money"
+        onClick={() =>
+          window.dispatchEvent(
+            new CustomEvent(QUICK_ACTION, { detail: "extra" }),
+          )
         }
       />
     </>
@@ -310,7 +322,7 @@ export function MoneyBoard({
           {/* Quick actions, instead of add rows in each list. */}
           <nav
             aria-label="Quick actions"
-            className="grid grid-cols-4 gap-2 lg:hidden"
+            className="grid grid-cols-5 gap-1.5 lg:hidden"
           >
             {quickActions(false)}
           </nav>
@@ -905,7 +917,7 @@ function CardRail({
         ref={rail}
         aria-label="Card faces"
         onScroll={onScroll}
-        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:px-0"
+        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:scroll-px-0 lg:px-0"
       >
         {children}
       </ul>

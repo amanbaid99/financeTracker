@@ -3,7 +3,7 @@
 ## Each page has its own buttons; no + menu, no withdrawal planner, 14 Dec 2026
 
 The owner found the + menu repeated what the pages already offer, and didn't use Plan a
-withdrawal. Both are removed. I have extra money sits on Budget; Import got a button on Goals,
+withdrawal. Both are removed. I have extra money sits on Status (the owner moved it from Budget the same day); Import got a button on Goals,
 the only action that was only in the menu.
 
 ## Save and invest is split by goal, automatically, 14 Dec 2026
