@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Pencil, Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { GoalIcon } from "@/components/goal-icon";
 import { createContext, useContext, useState } from "react";
 import { useRun } from "@/components/bill-sheet";
@@ -674,7 +674,8 @@ function SplitBar({ shares }: { shares: BudgetShare[] }) {
 
 /**
  * One goal in Save and invest: folded to its name and total; open, the
- * investments under it and one Edit button for all of them.
+ * investments under it. Every amount is underlined: tap one to edit all of
+ * the goal's amounts in one sheet.
  */
 function GoalSplitRow({
   goal: g,
@@ -685,73 +686,78 @@ function GoalSplitRow({
 }) {
   const [open, setOpen] = useState(false);
   const holdings = g.leaves.filter((l) => l.holdingId);
+  const toggle = () => setOpen((o) => !o);
   return (
     <li className="py-1">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={`split-${g.id}`}
-        onClick={() => setOpen((o) => !o)}
-        className="press flex min-h-11 w-full items-center gap-3 py-2 text-left"
-      >
-        <GoalIcon type={g.type} tinted className="size-9 rounded-xl" />
-        <span className="min-w-0 flex-1">
-          <span className="block break-words text-sm font-semibold">
-            {g.name}
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={`split-${g.id}`}
+          onClick={toggle}
+          className="press flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 text-left"
+        >
+          <GoalIcon type={g.type} tinted className="size-9 rounded-xl" />
+          <span className="min-w-0 flex-1">
+            <span className="block break-words text-sm font-semibold">
+              {g.name}
+            </span>
+            <span className="tabular block text-xs text-muted-foreground">
+              Needs {formatINR(g.required)} a month
+              {g.pinned ? " · Set by you" : ""}
+            </span>
           </span>
-          <span className="tabular block text-xs text-muted-foreground">
-            Needs {formatINR(g.required)} a month
-            {g.pinned ? " · Set by you" : ""}
-          </span>
-        </span>
-        <span
+        </button>
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={`Edit ${g.name} amounts`}
           className={cn(
-            "tabular shrink-0 text-sm font-semibold",
+            "press tabular min-h-11 shrink-0 text-sm font-semibold",
+            EDITABLE,
             g.amount < g.required && "text-warning",
           )}
         >
           {formatINR(g.amount)}
-        </span>
-        <ChevronDown
-          className={cn(
-            "size-4 shrink-0 text-muted-foreground transition-transform",
-            open && "rotate-180",
-          )}
+        </button>
+        <button
+          type="button"
+          onClick={toggle}
+          tabIndex={-1}
           aria-hidden
-        />
-      </button>
-      {open && (
-        <div id={`split-${g.id}`} className="expand-in pb-2 pl-12">
-          {holdings.length > 0 && (
-            <ul
-              className="divide-y text-sm"
-              aria-label={`${g.name} investments`}
+          className="press -mr-1 flex size-8 shrink-0 items-center justify-center"
+        >
+          <ChevronDown
+            className={cn(
+              "size-4 text-muted-foreground transition-transform",
+              open && "rotate-180",
+            )}
+          />
+        </button>
+      </div>
+      {open && holdings.length > 0 && (
+        <ul
+          id={`split-${g.id}`}
+          className="expand-in divide-y pb-1 pl-12 pr-7 text-sm"
+          aria-label={`${g.name} investments`}
+        >
+          {holdings.map((l) => (
+            <li
+              key={l.holdingId}
+              className="flex items-center justify-between gap-3 py-1"
             >
-              {holdings.map((l) => (
-                <li
-                  key={l.holdingId}
-                  className="flex items-center justify-between gap-3 py-2"
-                >
-                  <span className="min-w-0 break-words">{l.name}</span>
-                  <span className="tabular shrink-0">
-                    {formatINR(l.amount)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="mt-2 min-h-11 w-full"
-            onClick={onEdit}
-            aria-label={`Edit ${g.name} amounts`}
-          >
-            <Pencil className="size-4" aria-hidden />
-            Edit
-          </Button>
-        </div>
+              <span className="min-w-0 break-words">{l.name}</span>
+              <button
+                type="button"
+                onClick={onEdit}
+                aria-label={`Edit ${l.name} in ${g.name}`}
+                className={cn("press tabular min-h-11 shrink-0", EDITABLE)}
+              >
+                {formatINR(l.amount)}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
     </li>
   );
