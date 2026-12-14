@@ -59,6 +59,13 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Budget saves when a linked goal was deleted, 14 Dec 2026
+
+Saving any budget row failed with "A goal, fund or loan has changed" because a Save and invest
+line still pointed at a deleted goal. `checkSimpleBudget` now unlinks deleted goals and drops
+deleted funds and loan EMI overrides instead of refusing. Ownership is still checked: only ids
+that are yours are kept.
+
 ## Marking a card bill paid takes it off the outstanding, 14 Dec 2026
 
 - ICICI sends no payment email, so payments can't come from email. Instead `setBillPaid` (`lib/cards-actions.ts`) adds a "Bill paid" credit for the bill's amount to that card (`card_transactions`, kind credit, `source_id` `bill-paid:<bill id>`), dated now. The live outstanding already subtracts credits after the typed amount, so it drops at once. Undo removes the credit. A double tap still adds one credit. If the credit can't be saved, the tick is put back. Until the migration is on the hosted database (insert refused with 42501), Mark paid works as before without the credit.

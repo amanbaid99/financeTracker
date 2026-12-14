@@ -37,7 +37,8 @@ type Checked =
 
 /**
  * Checks a budget from the browser: amounts, and that every goal, fund and
- * loan it names is yours. Used by the budget and by budget ideas.
+ * loan it names is yours. Used by the budget and by budget ideas. A goal,
+ * fund or loan that was deleted since is dropped: the line stays, unlinked.
  */
 export async function checkSimpleBudget(input: unknown): Promise<Checked> {
   const parsed = simpleBudgetSchema.safeParse(input);
@@ -45,12 +46,6 @@ export async function checkSimpleBudget(input: unknown): Promise<Checked> {
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Check the amounts.",
-    };
-  const sheet = budgetSheetSchema.safeParse(toSheet(parsed.data));
-  if (!sheet.success)
-    return {
-      ok: false,
-      error: sheet.error.issues[0]?.message ?? "Check the amounts.",
     };
   const { supabase, user } = await requireUser();
   const goalIds = [
@@ -67,17 +62,30 @@ export async function checkSimpleBudget(input: unknown): Promise<Checked> {
     owned("holdings", fundIds),
     owned("loans", loanIds),
   ]);
-  if (
-    goals.error ||
-    funds.error ||
-    loans.error ||
-    goals.data?.length !== goalIds.length ||
-    funds.data?.length !== fundIds.length ||
-    loans.data?.length !== loanIds.length
-  )
+  if (goals.error || funds.error || loans.error)
+    return { ok: false, error: "Could not check your budget. Try again." };
+  const ids = (rows: { id: string }[] | null) =>
+    new Set((rows ?? []).map((r) => r.id));
+  const ownGoals = ids(goals.data);
+  const ownFunds = ids(funds.data);
+  const ownLoans = ids(loans.data);
+  const budget: SimpleBudget = {
+    ...parsed.data,
+    lines: parsed.data.lines.map((l) =>
+      l.goalId && !ownGoals.has(l.goalId) ? { ...l, goalId: null } : l,
+    ),
+    fundIds: fundIds.filter((id) => ownFunds.has(id)),
+    emiOverrides: Object.fromEntries(
+      Object.entries(parsed.data.emiOverrides).filter(([id]) =>
+        ownLoans.has(id),
+      ),
+    ),
+  };
+  const sheet = budgetSheetSchema.safeParse(toSheet(budget));
+  if (!sheet.success)
     return {
       ok: false,
-      error: "A goal, fund or loan has changed. Reload and try again.",
+      error: sheet.error.issues[0]?.message ?? "Check the amounts.",
     };
-  return { ok: true, budget: parsed.data, sheet: sheet.data };
+  return { ok: true, budget, sheet: sheet.data };
 }
