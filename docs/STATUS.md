@@ -65,6 +65,7 @@ Safety and tidy-up
 - Credits never count toward milestones (they only count spends). The credit shows in the card's email list as "Bill paid".
 - A bill paid before the outstanding was last typed doesn't count (the typed amount already reflects it).
 - Migration `20261214090000_bill_paid_credit.sql`: an insert policy that lets the owner add only a credit whose `source_id` is one of their own bills on that card. Spends still only come from the email function. RLS cases added.
+- Hosted: migration applied 14 Dec 2026 (owner agreed). The November Amazon Pay ICICI bill, marked paid before this existed, got its ₹19,530 credit by hand; the card's live outstanding went from ₹19,630 to ₹100.
 - Verification: lint, typecheck, 433 unit tests, 21 Python tests, 74 RLS tests and the e2e happy path pass.
 
 ## Budget: What your goals need, 13 Dec 2026
