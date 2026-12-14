@@ -143,6 +143,7 @@ export default async function GoalsPage({
                   links={links}
                   today={today}
                   initialOpen={open ?? null}
+                  repayments={repayments}
                   autoExtra={action === "extra"}
                 />
               ) : (

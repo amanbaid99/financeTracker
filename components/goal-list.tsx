@@ -36,10 +36,17 @@ function when(g: TrackedGoal): string {
 const percentText = (p: number) =>
   p > 0 && p < 0.0001 ? "<0.01%" : pct(p, p > 0 && p < 0.01 ? 2 : 0);
 
-/** Share of a loan repaid, when the amount borrowed is known. */
-function loanRepaid(g: TrackedGoal): number | null {
+/**
+ * Share of a loan repaid: against the amount borrowed when it's known, else
+ * from logged payments (what's left plus what's paid), like What you owe.
+ */
+function loanRepaid(g: TrackedGoal, logged: number): number | null {
   const principal = g.loan?.principal ?? null;
-  if (!principal || principal <= 0) return null;
+  if (!principal || principal <= 0) {
+    if (logged <= 0) return null;
+    const left = Math.max(0, g.loanState!.balance);
+    return logged / (left + logged);
+  }
   return (
     Math.max(0, Math.min(principal, principal - g.loanState!.balance)) /
     principal
@@ -210,12 +217,15 @@ export function GoalList({
   links,
   today,
   initialOpen,
+  repayments = [],
 }: {
   goals: TrackedGoal[];
   investments: Investment[];
   links: Link[];
   today: string;
   initialOpen: string | null;
+  /** Payments logged on loans with no EMI, for their repaid bar. */
+  repayments?: { loanId: string; amount: number }[];
 }) {
   const [open, setOpen] = useState<string | null>(initialOpen);
   const [choosing, setChoosing] = useState<TrackedGoal | null>(null);
@@ -241,7 +251,14 @@ export function GoalList({
   const row = (g: TrackedGoal) => {
     const isOpen = open === g.id;
     const panelId = `goal-${g.id}`;
-    const share = g.loanState ? loanRepaid(g) : savedShare(g);
+    const share = g.loanState
+      ? loanRepaid(
+          g,
+          repayments
+            .filter((r) => r.loanId === g.loanId)
+            .reduce((s, r) => s + r.amount, 0),
+        )
+      : savedShare(g);
     const reached = !g.loanState && isReached(g);
     return (
       <li key={g.id} className={cn(isOpen && "bg-muted/40")}>

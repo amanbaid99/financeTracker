@@ -59,6 +59,12 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Repaid bar on loans with no amount borrowed, 14 Dec 2026
+
+Loans to close on Goals showed no bar when the amount borrowed wasn't recorded (like a family
+loan). They now use logged payments, the same rule as What you owe: paid out of what's left plus
+what's paid (`loanRepaid` in `components/goal-list.tsx`). No payments logged, still no bar.
+
 ## Net worth joined Goals: three tabs, 14 Dec 2026
 
 - Tabs are Status, Goals and Budget. Goals now holds everything Net worth had: the dark card

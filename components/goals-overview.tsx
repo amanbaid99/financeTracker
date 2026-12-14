@@ -12,6 +12,7 @@ export function GoalsOverview(props: {
   links: Link[];
   today: string;
   initialOpen: string | null;
+  repayments?: { loanId: string; amount: number }[];
   /** Opened from the + menu's "I have extra money". */
   autoExtra?: boolean;
 }) {
