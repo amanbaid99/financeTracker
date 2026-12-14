@@ -1412,6 +1412,20 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const log = payments.getByRole("list", { name: "Payment log" });
   await expect(log).toContainText("₹5,000");
   await expect(log).toContainText("Paid by UPI");
+  // What it was for, then the date; the amount and the bin sit on one line.
+  const row = log.getByRole("listitem").first();
+  await expect(row).toContainText(/Paid by UPI\s*\d{1,2} \w{3} \d{4}/);
+  const mid = async (l: import("@playwright/test").Locator) => {
+    const b = (await l.boundingBox())!;
+    return b.y + b.height / 2;
+  };
+  expect(
+    Math.abs(
+      (await mid(row.getByText("₹5,000"))) -
+        (await mid(row.getByRole("button", { name: /^Remove the / }))),
+    ),
+  ).toBeLessThan(3);
+  await row.screenshot({ path: "test-results/loan-payment-375.png" });
   await expect(payments.getByLabel("Note (optional)")).toHaveValue("");
   await payments.getByLabel("Amount paid").fill("30000");
   await payments.getByRole("button", { name: "Log payment" }).click();

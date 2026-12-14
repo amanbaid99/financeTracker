@@ -59,6 +59,12 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Loan payment log: tidier rows, 15 Dec 2026
+
+Each logged payment shows what it was for (the note, or the date without one) with the date in
+small type under it, then the amount and a bin icon on one line on the right. First tap on the
+bin turns it into a red Remove; the second removes. e2e checks the amount and bin line up.
+
 ## Budget: goals with one investment don't fold, 14 Dec 2026
 
 In Save and invest, only a goal with two or more investments has the arrow and opens to show

@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useRun } from "@/components/bill-sheet";
 import { Field } from "@/components/forms/field";
@@ -108,25 +109,29 @@ export function LoanRepayments({
           </p>
           <ul className="divide-y" aria-label="Payment log">
             {log.map((p) => (
-              <li key={p.id} className="flex items-center gap-2 py-2">
+              <li key={p.id} className="flex items-center gap-3 py-2">
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-2 text-sm">
-                    <span>{formatDate(p.date)}</span>
-                    <span className="tabular font-medium">
-                      {formatINR(p.amount)}
-                    </span>
+                  <span className="block break-words text-sm">
+                    {p.note ?? formatDate(p.date)}
                   </span>
                   {p.note && (
-                    <span className="block break-words text-xs text-muted-foreground">
-                      {p.note}
+                    <span className="block text-xs text-muted-foreground">
+                      {formatDate(p.date)}
                     </span>
                   )}
+                </span>
+                <span className="tabular shrink-0 text-sm font-medium">
+                  {formatINR(p.amount)}
                 </span>
                 <Button
                   type="button"
                   size="sm"
                   variant={confirmId === p.id ? "destructive" : "ghost"}
-                  className="min-h-11 shrink-0"
+                  className={
+                    confirmId === p.id
+                      ? "min-h-11 shrink-0"
+                      : "-mr-2 size-11 shrink-0 p-0 text-muted-foreground"
+                  }
                   disabled={pending}
                   aria-label={
                     confirmId === p.id
@@ -139,7 +144,11 @@ export function LoanRepayments({
                       : setConfirmId(p.id)
                   }
                 >
-                  {confirmId === p.id ? "Tap again" : "Remove"}
+                  {confirmId === p.id ? (
+                    "Remove"
+                  ) : (
+                    <Trash2 className="size-4" aria-hidden />
+                  )}
                 </Button>
               </li>
             ))}
