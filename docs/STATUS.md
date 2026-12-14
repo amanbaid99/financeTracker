@@ -59,6 +59,12 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Goals card: no monthly gap or loans line, 14 Dec 2026
+
+The owner removed "₹X a month going in / Needs ₹Y more a month" and "₹Z left on N loans" from the
+dark card on Goals. The monthly gap stays on Budget (What your goals need) and loans under Loans
+to close and What you owe. The card keeps net worth, saved for your goals and the on track count.
+
 ## Repaid bar on loans with no amount borrowed, 14 Dec 2026
 
 Loans to close on Goals showed no bar when the amount borrowed wasn't recorded (like a family

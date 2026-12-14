@@ -1,5 +1,4 @@
-import { ChevronRight, TrendingDown, TrendingUp } from "lucide-react";
-import Link from "next/link";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import { formatDate, formatINR, formatINRCompact, pct } from "@/lib/format";
 import type { NetWorthChange } from "@/lib/home";
 import { goalsTotals } from "@/lib/goal-aim";
@@ -11,9 +10,8 @@ const signed = (n: number) => `${n < 0 ? "−" : ""}${formatINR(Math.abs(n))}`;
 
 /**
  * The dark card on Goals: net worth (what you own less what you owe), then
- * saved of target and a bar, then what goes in each
- * month and the gap (taps through to Budget), how many goals are on track or
- * have been reached (taps down to the list), and loans.
+ * saved of target and a bar, then how many goals are on track or have been
+ * reached (taps down to the list). The monthly gap lives on Budget.
  */
 export function GoalsHero({
   goals,
@@ -24,14 +22,10 @@ export function GoalsHero({
 }) {
   const t = goalsTotals(goals);
   const p = goalsPulse(goals);
-  const hasMoney = p.monthlyIn > 0 || p.monthlyGap > 0;
   const counts = [
     p.onTrack > 0 && `${p.onTrack} on track`,
     p.reached > 0 && `${p.reached} reached`,
   ].filter(Boolean) as string[];
-  const loans =
-    t.loans > 0 &&
-    `${formatINRCompact(t.loansLeft)} left on ${t.loans === 1 ? "your loan" : `${t.loans} loans`}`;
   return (
     <section
       aria-label="Goals summary"
@@ -99,38 +93,8 @@ export function GoalsHero({
             />
           </div>
         )}
-        {(hasMoney || counts.length > 0 || loans) && (
+        {counts.length > 0 && (
           <ul className="mt-4 space-y-1.5 border-t border-white/10 pt-3 text-sm lg:mt-3 lg:border-t-0 lg:pt-0">
-            {hasMoney && (
-              <li>
-                <Link
-                  href="/goals/budget"
-                  aria-label="Monthly amounts, open Budget"
-                  className="press tabular flex items-center justify-between gap-2"
-                >
-                  <span className="min-w-0">
-                    <span className="block">
-                      {p.monthlyIn > 0
-                        ? `${formatINR(p.monthlyIn)} a month going in`
-                        : "Nothing going in yet"}
-                    </span>
-                    {p.monthlyGap > 0 ? (
-                      <span className="block font-semibold text-amber-300">
-                        Needs {formatINR(p.monthlyGap)} more a month
-                      </span>
-                    ) : (
-                      <span className="block font-semibold text-hero-accent">
-                        Enough for every goal
-                      </span>
-                    )}
-                  </span>
-                  <ChevronRight
-                    className="size-4 shrink-0 text-hero-muted"
-                    aria-hidden
-                  />
-                </Link>
-              </li>
-            )}
             {counts.length > 0 && (
               <li>
                 <a
@@ -142,7 +106,6 @@ export function GoalsHero({
                 </a>
               </li>
             )}
-            {loans && <li className="tabular">{loans}</li>}
           </ul>
         )}
       </div>
