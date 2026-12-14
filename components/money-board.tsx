@@ -3,6 +3,8 @@
 import {
   ArrowUpRight,
   Banknote,
+  ChevronLeft,
+  ChevronRight,
   CreditCard,
   HandCoins,
   Landmark,
@@ -12,7 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { CardFace } from "@/components/card-face";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { BillSheet, useRun } from "@/components/bill-sheet";
 import {
   CreditPaymentButton,
@@ -345,10 +347,7 @@ export function MoneyBoard({
                 </p>
               </div>
             ) : (
-              <ul
-                aria-label="Card faces"
-                className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] lg:overflow-visible lg:px-0 lg:pb-0"
-              >
+              <CardRail count={cards.length}>
                 {cards.map((c, i) => {
                   const mine = status.byCard[c.id] ?? {
                     unpaid: 0,
@@ -357,7 +356,7 @@ export function MoneyBoard({
                   return (
                     <li
                       key={c.id}
-                      className="w-[80%] max-w-80 shrink-0 snap-start lg:w-auto lg:max-w-none"
+                      className="w-[80%] max-w-80 shrink-0 snap-start lg:w-[calc((100%-1.5rem)/3)] lg:max-w-none"
                     >
                       <CardFace
                         card={c}
@@ -369,7 +368,7 @@ export function MoneyBoard({
                     </li>
                   );
                 })}
-              </ul>
+              </CardRail>
             )}
           </section>
 
@@ -871,5 +870,81 @@ function StatusAmount({
         {value < 0 ? "short" : "left"}
       </span>
     </p>
+  );
+}
+
+/**
+ * The card faces in one row you slide through. On a phone you swipe; from
+ * 1024px three fit side by side, with arrows to slide to the rest.
+ */
+function CardRail({
+  count,
+  children,
+}: {
+  count: number;
+  children: React.ReactNode;
+}) {
+  const rail = useRef<HTMLUListElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: count <= 3 });
+  const onScroll = () => {
+    const el = rail.current;
+    if (!el) return;
+    setEdge({
+      start: el.scrollLeft <= 4,
+      end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4,
+    });
+  };
+  const slide = (dir: 1 | -1) =>
+    rail.current?.scrollBy({
+      left: dir * rail.current.clientWidth,
+      behavior: "smooth",
+    });
+  return (
+    <div className="relative">
+      <ul
+        ref={rail}
+        aria-label="Card faces"
+        onScroll={onScroll}
+        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:px-0"
+      >
+        {children}
+      </ul>
+      {count > 3 && (
+        <>
+          <RailArrow
+            side="left"
+            hidden={edge.start}
+            onClick={() => slide(-1)}
+          />
+          <RailArrow side="right" hidden={edge.end} onClick={() => slide(1)} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function RailArrow({
+  side,
+  hidden,
+  onClick,
+}: {
+  side: "left" | "right";
+  hidden: boolean;
+  onClick: () => void;
+}) {
+  const Icon = side === "left" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      aria-label={side === "left" ? "Earlier cards" : "More cards"}
+      onClick={onClick}
+      tabIndex={hidden ? -1 : 0}
+      aria-hidden={hidden}
+      className={`absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-md transition-opacity hover:bg-muted lg:flex ${
+        side === "left" ? "-left-5" : "-right-5"
+      } ${hidden ? "pointer-events-none opacity-0" : "opacity-100"}`}
+    >
+      <Icon className="size-5" aria-hidden />
+    </button>
   );
 }

@@ -59,6 +59,11 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Money: three cards at a time on a laptop, 14 Dec 2026
+
+From 1024px, Your cards shows three card faces in one row. With more than three, arrows on the
+sides slide to the rest (`CardRail` in `components/money-board.tsx`). Phones still swipe.
+
 ## Budget saves when a linked goal was deleted, 14 Dec 2026
 
 Saving any budget row failed with "A goal, fund or loan has changed" because a Save and invest
