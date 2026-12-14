@@ -19,9 +19,9 @@ const nextConfig: NextConfig = {
     ];
     return [
       { source: "/radar/:path*", destination: "/goals", permanent: false },
-      // 14 Dec 2026: Net worth joined Goals. Plan a withdrawal stays at
-      // /assets/withdraw.
+      // 14 Dec 2026: Net worth joined Goals, and Plan a withdrawal was removed.
       { source: "/assets", destination: "/goals", permanent: false },
+      { source: "/assets/withdraw", destination: "/goals", permanent: false },
       {
         source: "/assets/net-worth/:path*",
         destination: "/goals",

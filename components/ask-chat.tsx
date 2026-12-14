@@ -9,7 +9,6 @@ import { askQuestion, setAskEnabled, type AskTurn } from "@/lib/ask/actions";
 import { cn } from "@/lib/utils";
 
 const STARTERS = [
-  "Where could I withdraw ₹10,000 from?",
   "Am I on track for my goals?",
   "Should I prepay my loan or invest more?",
   "Where should my next ₹10,000 go?",
@@ -30,16 +29,13 @@ interface Message {
   choices?: string[];
   plan?: { amount: number; frequency: "once" | "monthly" };
   unchecked?: string[];
-  withdrawalHref?: string;
 }
 
 /** Adds an answer's split to the money plan, so This month shows the steps. */
 function AddToPlan({ plan }: { plan: NonNullable<Message["plan"]> }) {
   return (
     <Link
-      href={
-        plan.frequency === "monthly" ? "/goals/budget" : "/goals?do=extra"
-      }
+      href={plan.frequency === "monthly" ? "/goals/budget" : "/goals?do=extra"}
       className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary"
     >
       Review in planner
@@ -147,7 +143,6 @@ export function AskChat({
             choices: res.choices,
             plan: res.plan,
             unchecked: res.unchecked,
-            withdrawalHref: res.withdrawalHref,
           },
         ]);
       } catch {
@@ -254,14 +249,6 @@ export function AskChat({
                   data. Treat {m.unchecked.length === 1 ? "it" : "them"} with
                   care.
                 </p>
-              )}
-              {m.withdrawalHref && (
-                <Link
-                  href={m.withdrawalHref}
-                  className="mt-2 inline-flex min-h-11 items-center font-medium text-primary underline"
-                >
-                  Review withdrawal
-                </Link>
               )}
               {m.plan && <AddToPlan plan={m.plan} />}
               {m.choices && i === messages.length - 1 && (

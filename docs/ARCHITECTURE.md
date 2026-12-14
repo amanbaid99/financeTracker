@@ -11,7 +11,7 @@ section wins.
   (with Your SIPs). The old Home page was removed (10 Dec 2026); `/today` redirects to `/cards`. Ask is hidden and opened from Settings.
 - **Goals mapping:** `lib/goal-map.ts` (`mapGoals`) runs in `readGoals`: saved `goal_allocations`
   are the owner's links (`linkedBy: "you"`), and goals without any are filled from what's left
-  (`linkedBy: "auto"`). `autoAllocate` is now only used by withdrawal previews (`lib/withdrawal-plan.ts`). `components/goal-list.tsx`
+  (`linkedBy: "auto"`). `autoAllocate` has no caller since withdrawal previews were removed (14 Dec 2026); `poolOf` and `poolsFor` are still used by `lib/goal-map.ts`. `components/goal-list.tsx`
   shows Goals and Loans to close; Choose investments calls `setGoalHoldings`.
 - **Status page** (`/cards`): `components/money-board.tsx` with `components/card-face.tsx` (faces
   coloured by `lib/card-colors.ts`); `/cards/[id]` is `components/card-detail.tsx` (outstanding via
@@ -233,10 +233,9 @@ The latest single-sheet budget supersedes the assisted wizard described below. B
 
 1. `proxy.ts` (Next 16's middleware) refreshes the Supabase session cookie on every request.
 2. `app/(app)/layout.tsx` is the signed-in shell: slim header (logo, settings), page content in a
-   `ViewTransition`, and the bottom tabs (`AppTabs`: Status, Goals, Budget, with the
-   floating + (`QuickAdd`)). From 1024px (`lg`) a sidebar (`components/side-nav.tsx`) replaces
-   the header, tabs and floating +: an icon rail at 1024px, labels from 1280px (`xl`), with an
-   "Add or update" button and Settings. Content is up to `max-w-6xl` there; a page's `<main>`
+   `ViewTransition`, and the bottom tabs (`AppTabs`: Status, Goals, Budget; no + button since
+   14 Dec 2026). From 1024px (`lg`) a sidebar (`components/side-nav.tsx`) replaces the header
+   and tabs: an icon rail at 1024px, labels from 1280px (`xl`), with Settings. Content is up to `max-w-6xl` there; a page's `<main>`
    with the `page-wide` class uses all of it, others stay at `max-w-3xl`. Wide tabs put the summary card
    across the top and pair related sections in two columns below (grid `lg:order-*` or explicit
    rows, so phone order is kept); card pages use `components/split.tsx`.
@@ -263,7 +262,7 @@ The latest single-sheet budget supersedes the assisted wizard described below. B
 | `/goals` | Goals: net worth at the top, each goal with the holdings that cover it (tap one to edit), what you own by asset, what you owe, money not linked to a goal |
 | `/goals/budget` | Budget tab (own tab, though under /goals): income, costs, EMIs and Your SIPs |
 | `/goals/new` | New goal |
-| `/assets`, `/assets/net-worth` | Redirect to `/goals` (Net worth joined Goals, 14 Dec 2026). `/assets/withdraw` is Plan a withdrawal |
+| `/assets`, `/assets/net-worth`, `/assets/withdraw` | Redirect to `/goals` (Net worth joined Goals; Plan a withdrawal removed, 14 Dec 2026) |
 | `/cards` | The first page: Status, Debit (unpaid bills, EMIs this month), Credit (bank), your cards |
 | `/ask`                      | Private Q&A about your own numbers (AI, opt-in), linked from Settings  |
 | `/import`                   | CAS statement import with a review step                                |

@@ -43,6 +43,8 @@ export default async function GoalsPage({
   const { open, do: action, category } = await searchParams;
   // Planning lives in Budget's Your SIPs now.
   if (action === "plan") redirect("/goals/budget");
+  // I have extra money lives on Budget now.
+  if (action === "extra") redirect("/goals/budget?do=extra");
   const [{ goals, investments, links, today }, snap, worth, loans, repayments] =
     await Promise.all([
       loadGoals(),
@@ -131,7 +133,6 @@ export default async function GoalsPage({
                   today={today}
                   initialOpen={open ?? null}
                   repayments={repayments}
-                  autoExtra={action === "extra"}
                 />
               ) : (
                 <div className="space-y-3 rounded-2xl border bg-card p-6 text-center">

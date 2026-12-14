@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { hasQuickActions, QuickAdd } from "@/components/quick-add";
 import { TabPending } from "@/components/nav-pending";
 import { cn } from "@/lib/utils";
 
@@ -21,8 +20,7 @@ export const TABS = [
     href: "/goals",
     label: "Goals",
     icon: Target,
-    // Net worth joined Goals; Plan a withdrawal still sits under /assets.
-    match: ["/goals", "/import", "/assets"],
+    match: ["/goals", "/import"],
     // Budget pages sit under /goals but have their own tab.
     not: BUDGET,
   },
@@ -44,7 +42,6 @@ export function AppTabs() {
     clientSnapshot,
     serverSnapshot,
   );
-  const showAdd = hasQuickActions(path);
   // iPhone home-screen apps: after the keyboard or a share sheet closes,
   // iOS can keep the shorter layout height, so bottom: 0 sits mid-screen.
   // Measure the gap between the layout bottom and what's really visible, and
@@ -98,11 +95,6 @@ export function AppTabs() {
   if (!mounted) return null;
   return createPortal(
     <>
-      {showAdd && (
-        <div className="fixed z-30 right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] translate-y-(--tabs-drop,0px) lg:hidden">
-          <QuickAdd />
-        </div>
-      )}
       <nav
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 translate-y-(--tabs-drop,0px) border-t lg:hidden border-border/60 bg-card/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"

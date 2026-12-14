@@ -17,7 +17,6 @@ import {
   splitFacts,
   unsupportedFigures,
 } from "./amount";
-import { withdrawalAmount, withdrawalAnswer } from "./withdrawal";
 import {
   ASK_INSTRUCTIONS,
   buildAskContext,
@@ -77,7 +76,6 @@ export type AskResult =
       plan?: { amount: number; frequency: "once" | "monthly" };
       /** Figures in the answer that couldn't be checked against your data. */
       unchecked?: string[];
-      withdrawalHref?: string;
     }
   | { ok: false; error: string };
 
@@ -94,10 +92,7 @@ export async function askQuestion(history: AskTurn[]): Promise<AskResult> {
   const question = cardQuestion
     ? null
     : amountQuestion(parsed.data.at(-1)!.content);
-  const withdrawing = cardQuestion
-    ? null
-    : withdrawalAmount(parsed.data.at(-1)!.content);
-  if (withdrawing === null && question?.frequency === "unknown") {
+  if (question?.frequency === "unknown") {
     const text = `Is ${formatINR(question.amount)} a one-time amount, or every month? The answer is different for each.`;
     return {
       ok: true,
@@ -125,30 +120,6 @@ export async function askQuestion(history: AskTurn[]): Promise<AskResult> {
         "Enable AI for broader questions. Basic card comparisons work without it.",
     };
 
-  if (withdrawing !== null) {
-    const { goals, investments, links, plan, today } = await loadGoals();
-    const ctx = buildAskContext({
-      goals,
-      investments,
-      links,
-      plan,
-      todayISO: today,
-    });
-    const coded = withdrawalAnswer({
-      text: parsed.data.at(-1)!.content,
-      amount: withdrawing,
-      goals,
-      investments,
-      today,
-      codeOf: ctx.codeOf,
-    });
-    return {
-      ok: true,
-      coded,
-      shown: restoreNames(coded, ctx.names),
-      withdrawalHref: "/assets/withdraw",
-    };
-  }
   const settings = openRouterSettings();
   if (!settings) return { ok: false, error: "Ask isn't set up yet." };
 

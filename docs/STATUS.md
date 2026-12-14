@@ -59,6 +59,20 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## No + button; Plan a withdrawal removed, 14 Dec 2026
+
+- The + button is gone (phone and laptop sidebar). Every action is on its page: Status has Add
+  bill, Bank, Credit and To pay; Goals has New goal, Update and Import (new, replacing the
+  Budget button that repeated the tab) plus Add an investment or saving under What you own.
+  `components/quick-add.tsx` now only holds the `useQuickAction` event plumbing; `?do=...` links
+  still open sheets.
+- I have extra money moved to Budget, at the bottom of Save and invest. `/goals?do=extra`
+  forwards to `/goals/budget?do=extra`.
+- Plan a withdrawal is removed with all its parts: the `/assets/withdraw` page (redirects to
+  Goals), `withdrawal-planner.tsx`, `lib/withdrawal-plan.ts`, `lib/holding-access.ts`, Ask's
+  withdrawal answer and starter, and their tests. `lib/withdrawal.ts` stays: it keeps the
+  invested amount right when a statement shows money taken out of a fund.
+
 ## Budget: Save and invest split by goal, 14 Dec 2026
 
 - Save and invest now shows only your goals, in the Goals order, each with the holdings linked to

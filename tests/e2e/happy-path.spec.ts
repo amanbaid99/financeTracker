@@ -41,14 +41,12 @@ test.beforeAll(async () => {
 });
 
 test("invite-only sign in and goal tracking", async ({ page }) => {
-  // The bottom tab bar, and the + menu for adding and updating.
+  // The bottom tab bar. There's no + menu (removed 14 Dec 2026): each page
+  // has its own buttons, and these open the same pages.
   const tab = (name: string) =>
     page.getByRole("navigation", { name: "Main" }).getByRole("link", { name });
-  const quick = async (name: string) => {
-    // The + button stays in the bottom navigation while scrolling.
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.getByRole("button", { name: "Add or update" }).click();
-    await page.getByRole("link", { name }).click();
+  const quick = async (name: "New goal" | "Import statement") => {
+    await page.goto(name === "New goal" ? "/goals/new" : "/import");
   };
   // A save refreshes the page and tidies its URL; that can cancel the next
   // page load, so try again once when it does.
@@ -63,12 +61,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const addHolding = async (fill: () => Promise<void>) => {
     await go("/goals");
     await page.waitForLoadState("networkidle");
-    await page.evaluate(() => window.scrollTo(0, 0)); // + hides while scrolling down
     await page
-      .getByRole("button", { name: "Add or update", exact: true })
-      .click();
-    await page
-      .getByRole("link", { name: /^Add an investment or saving/ })
+      .getByRole("button", { name: "Add an investment or saving" })
       .click();
     await expect(page.getByRole("dialog").getByLabel("Type")).toBeVisible();
     await fill();
@@ -128,17 +122,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Ask", exact: true }),
   ).toHaveCount(0);
-  await page.evaluate(() => window.scrollTo(0, 0)); // + hides while scrolling down
-  await page
-    .getByRole("button", { name: "Add or update", exact: true })
-    .click();
-  const shortcuts = page.getByRole("dialog", {
-    name: "What would you like to do?",
-  });
-  await expect(
-    shortcuts.getByRole("link", { name: /^I have extra money/ }),
-  ).toBeVisible();
-  await shortcuts.getByRole("button", { name: "Close", exact: true }).click();
+  // No + button: each page has its own buttons.
+  await expect(page.getByRole("button", { name: "Add or update" })).toHaveCount(
+    0,
+  );
   await expect(page.getByText("What are you saving for?")).toBeVisible();
   // Old Home aliases open Cards; other legacy pages still open Goals.
   for (const old of [
@@ -349,11 +336,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByText(/grown at 6% a year/)).toHaveCount(0);
 
   // Update amounts for everything in one go.
-  await page.evaluate(() => window.scrollTo(0, 0)); // + hides while scrolling down
-  await page
-    .getByRole("button", { name: "Add or update", exact: true })
-    .click();
-  await page.getByRole("link", { name: /^Update amounts/ }).click();
+  await page.getByRole("button", { name: "Update values" }).click();
   await expect(
     page.getByText("Type in what each investment is worth today."),
   ).toBeVisible();
@@ -406,7 +389,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     0,
   );
   // Extra money: split in the Goals order, nothing saved.
+  // It lives on Budget; the old Goals link forwards there.
   await page.goto("/goals?do=extra");
+  await expect(page).toHaveURL(/\/goals\/budget\?do=extra/);
   const extra = page.getByRole("dialog", { name: "I have extra money" });
   await extra.getByLabel("How much?").fill("50000");
   await expect(
@@ -494,11 +479,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const PP = "Parag Parikh Flexi Cap Fund - Direct Plan Growth";
   const LIQ = "Edelweiss Liquid Fund - Direct Growth";
   const MYST = "Quant Mystery Opportunities Fund - Direct Growth";
-  await page.evaluate(() => window.scrollTo(0, 0)); // + hides while scrolling down
-  await page
-    .getByRole("button", { name: "Add or update", exact: true })
-    .click();
-  await page.getByRole("link", { name: /^Import statement/ }).click();
+  // Goals has an Import button for statements.
+  await go("/goals");
+  await page.getByRole("link", { name: "Import statement" }).click();
+  await expect(page).toHaveURL(/\/import$/);
   await page.getByRole("button", { name: "How to get your statement" }).click();
   await expect(
     page.getByRole("heading", { name: "Getting your CAS" }),
@@ -702,11 +686,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .click();
   await expect(page.getByRole("dialog", { name: "Index SIP" })).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await page.evaluate(() => window.scrollTo(0, 0)); // + hides while scrolling down
-  await page
-    .getByRole("button", { name: "Add or update", exact: true })
-    .click();
-  await page.getByRole("link", { name: /^Update amounts/ }).click();
+  await page.getByRole("button", { name: "Update values" }).click();
   await expect(
     page.getByText("Type in what each investment is worth today."),
   ).toBeVisible();
@@ -750,15 +730,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Turn on Ask" }).click();
   // Once on, money questions sit under My money (My cards stays local).
   await page.getByRole("button", { name: "My money", exact: true }).click();
-  await page.getByRole("button", { name: /withdraw ₹10,000 from/ }).click();
-  await expect(page.getByText(/Withdrawal preview for/).first()).toBeVisible();
-  await page.getByLabel("Your question").fill("Withdraw ₹50,000");
-  await page.getByRole("button", { name: "Send" }).click();
-  const answer = page.locator(`ol[aria-label="Conversation"] > li`).last();
-  await expect(answer).toContainText("Withdrawal preview for ₹50,000");
-  await expect(answer).toContainText("Nothing is withdrawn or saved.");
-  await expect(answer).not.toContainText("[I");
-  await page.screenshot({ path: "test-results/ask-375.png", fullPage: true });
+  // Plan a withdrawal was removed (14 Dec 2026), so no withdrawal starter.
+  await expect(
+    page.getByRole("button", { name: /withdraw ₹10,000 from/ }),
+  ).toHaveCount(0);
   // "Where should 10k go?": asks once or monthly, then the app's own split,
   // with a made-up figure caught and rewritten, and a button to add it.
   await page.getByLabel("Your question").fill("Where should 10k go?");
@@ -773,6 +748,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   );
   await expect(split).not.toContainText("₹1,23,456");
   await expect(split).not.toContainText("Couldn't check");
+  await page.screenshot({ path: "test-results/ask-375.png", fullPage: true });
   // Goals here are all covered already, so there's nothing to add.
   await expect(
     split.getByRole("button", { name: "Add to This month" }),
@@ -1171,32 +1147,22 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     fullPage: true,
   });
 
-  // The + menu: add a card bill from anywhere.
-  await tab("Goals").click();
-  await expect(
-    page.getByRole("heading", { name: "Goals", exact: true }),
-  ).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, 0)); // + hides while scrolling down
-  await page.getByRole("button", { name: "Add or update" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "What would you like to do?" }),
-  ).toBeVisible();
-  await page.screenshot({ path: "test-results/quick-add-375.png" });
-  await page.getByRole("link", { name: /^Add a card bill/ }).click();
+  // Status opens its sheets from links too (?do=...), as its buttons do.
+  await go("/cards?do=bill");
   await expect(
     page.getByRole("dialog", { name: "Add a Regalia Gold bill" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL(/\/cards$/);
-  // Credit and To pay are in the + menu too, opening in place on Status.
-  await page.getByRole("button", { name: "Add or update" }).click();
-  await page.getByRole("link", { name: /^Money owed to you/ }).click();
+  await page.getByRole("button", { name: "Add to credit" }).first().click();
   await expect(
     page.getByRole("dialog", { name: "Add to credit" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await page.getByRole("button", { name: "Add or update" }).click();
-  await page.getByRole("link", { name: /^Something to pay/ }).click();
+  await page
+    .getByRole("button", { name: "Add something to pay" })
+    .first()
+    .click();
   await expect(
     page.getByRole("dialog", { name: "Something to pay" }),
   ).toBeVisible();
@@ -1294,6 +1260,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const total = page
     .getByRole("region", { name: "Save and invest" })
     .getByText("Total");
+  // I have extra money sits at the bottom of Save and invest.
+  await page.getByRole("button", { name: "I have extra money" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "I have extra money" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(total.locator("..")).toContainText("₹50,000");
   // One Edit for the whole goal; what you set stays, the rest fills around it.
   await page.getByRole("button", { name: "Edit House amounts" }).click();
@@ -1511,11 +1483,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     "aria-current",
     "page",
   );
-  await sidebar.getByRole("button", { name: "Add or update" }).click();
   await expect(
-    page.getByRole("dialog", { name: "What would you like to do?" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
+    sidebar.getByRole("button", { name: "Add or update" }),
+  ).toHaveCount(0);
   // The summary runs across the top; Debit and Credit sit side by side below.
   const heroBox = await page
     .getByRole("region", { name: "Status" })

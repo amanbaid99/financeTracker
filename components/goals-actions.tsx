@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Coins, Plus, RefreshCw } from "lucide-react";
+import { FileUp, Plus, RefreshCw } from "lucide-react";
 import { QUICK_ACTION } from "@/components/quick-add";
 import { QuickButton } from "@/components/quick-button";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,7 @@ export function GoalsActions({
     <nav
       aria-label="Quick actions"
       className={cn(
-        compact ? "flex gap-2" : "grid grid-cols-4 gap-2",
+        compact ? "flex gap-2" : "grid grid-cols-3 gap-2",
         className,
       )}
     >
@@ -35,13 +35,6 @@ export function GoalsActions({
         text="New goal"
         label="Add a goal"
         href="/goals/new"
-      />
-      <QuickButton
-        compact={compact}
-        icon={Coins}
-        text="Extra money"
-        label="I have extra money"
-        onClick={fire("extra")}
       />
       {canUpdate ? (
         <QuickButton
@@ -56,10 +49,10 @@ export function GoalsActions({
       )}
       <QuickButton
         compact={compact}
-        icon={CalendarDays}
-        text="Budget"
-        label="Open Budget"
-        href="/goals/budget"
+        icon={FileUp}
+        text="Import"
+        label="Import statement"
+        href="/import"
       />
     </nav>
   );

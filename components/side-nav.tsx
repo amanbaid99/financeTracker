@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { isActiveTab, TABS } from "@/components/app-tabs";
 import { Logo } from "@/components/logo";
 import { SettingsLink, TabPending } from "@/components/nav-pending";
-import { QuickAdd } from "@/components/quick-add";
 import { cn } from "@/lib/utils";
 
 /**
@@ -23,7 +22,6 @@ export function SideNav() {
       >
         <Logo compact />
       </Link>
-      <QuickAdd variant="side" />
       <nav aria-label="Main" className="w-full">
         <ul className="space-y-1">
           {TABS.map((t) => {
