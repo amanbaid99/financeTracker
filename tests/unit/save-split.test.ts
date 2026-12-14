@@ -129,3 +129,16 @@ describe("amounts set on a goal with no holding", () => {
     ]);
   });
 });
+
+describe("at least ₹100 anywhere", () => {
+  it("moves a small remainder to the investment before it", () => {
+    // ₹21,076: Emergency takes ₹21,000, ₹76 would be left for Retirement.
+    const r = splitSave(21076, [goals[0], goals[2]], new Map());
+    expect(amounts(r)).toEqual([
+      ["Liquid fund", 21076],
+      ["NPS", 0],
+      ["Flexi cap", 0],
+    ]);
+    expect(sum(r)).toBe(21076);
+  });
+});

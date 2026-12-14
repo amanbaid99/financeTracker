@@ -4,7 +4,8 @@
 // equally by the holdings linked to it. Amounts you set by hand on a holding
 // stay as they are and count toward that goal first. Anything left goes to
 // the last goal. Every amount is rounded to the nearest ₹100; the last one
-// takes the remaining digits, so the total is exactly Save and invest.
+// takes the remaining digits, so the total is exactly Save and invest. No
+// amount is under ₹100: one that would be goes to the one before it.
 
 export interface SplitGoalInput {
   id: string;
@@ -146,6 +147,18 @@ export function splitSave(
       x.mine[j].amount = n;
     }),
   );
+  // At least ₹100 anywhere (owner): a smaller amount goes to the one before.
+  const free = filled.flatMap((x) => x.mine);
+  free.forEach((l, i) => {
+    if (l.amount <= 0 || l.amount >= 100) return;
+    const prev = free
+      .slice(0, i)
+      .reverse()
+      .find((p) => p.amount > 0);
+    if (!prev) return;
+    prev.amount += l.amount;
+    l.amount = 0;
+  });
   return {
     goals: goals.map((g) => {
       const mine = leaves

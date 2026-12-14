@@ -71,6 +71,8 @@ Safety and tidy-up
   you") and the rest fills around it. "Let the app set this" hands the goal back. A goal with no
   holding has a single amount, stored as a line with `wholeGoal` (key `ON_GOAL`). Amounts you set are stored as save lines with a
   `holdingId`; the server checks the holding and goal are yours and drops them if either is gone.
+- At least ₹100 anywhere: an amount the app works out that would be ₹1 to ₹99 goes to the
+  investment before it (so the last one can end in odd digits, like ₹21,076).
 - When Save and invest drops below the amounts you set (a salary cut), they're cut from the last
   goal backwards until they fit, with a note saying by how much. Nothing goes negative.
 - Removed: free-form Save and invest lines (Add a line), the Mutual funds row and its fund
