@@ -967,7 +967,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // Credit (and Overall, not This month) and is updated or removed by tapping it; something else to pay
   // adds to Debit and the tick removes the line.
   const left = 72810 - (toPay - 100000);
-  await page.getByRole("button", { name: "Add to credit" }).click();
+  await page.getByRole("button", { name: "Add a line to Credit" }).click();
   await page.getByLabel("What is it").fill("Friend");
   await page.getByLabel("Amount").fill("5000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -1158,22 +1158,23 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("dialog", { name: "I have extra money" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  // Status opens its sheets from links too (?do=...), as its buttons do.
+  // Status opens its sheets from links too (?do=...). Credit and To pay are
+  // the + Add on each list, not round buttons.
+  await expect(page.getByRole("button", { name: "Add to credit" })).toHaveCount(
+    0,
+  );
   await go("/cards?do=bill");
   await expect(
     page.getByRole("dialog", { name: "Add a Regalia Gold bill" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL(/\/cards$/);
-  await page.getByRole("button", { name: "Add to credit" }).first().click();
+  await page.getByRole("button", { name: "Add a line to Credit" }).click();
   await expect(
     page.getByRole("dialog", { name: "Add to credit" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Add something to pay" })
-    .first()
-    .click();
+  await page.getByRole("button", { name: "Add a line to Debit" }).click();
   await expect(
     page.getByRole("dialog", { name: "Something to pay" }),
   ).toBeVisible();

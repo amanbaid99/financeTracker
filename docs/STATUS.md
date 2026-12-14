@@ -59,6 +59,11 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Status: three quick buttons, 14 Dec 2026
+
+Credit and To pay round buttons removed: the + Add on the Credit and Debit lists opens the same
+sheets. Status keeps Add bill, Bank and Extra. `?do=credit` and `?do=to_pay` links still work.
+
 ## SBI UPI spends read from email; milestone tidy-up, 14 Dec 2026
 
 - SBI card UPI spends (RuPay on UPI) were skipped: their alert says "ending with 6348 ... on
@@ -74,7 +79,7 @@ Safety and tidy-up
 
 ## Extra money on Status; cards snap to the page gutter, 14 Dec 2026
 
-- I have extra money is a fifth quick button on Status ("Extra"), opening the same sheet.
+- I have extra money is a quick button on Status ("Extra"), opening the same sheet.
   `/goals?do=extra` and `/goals/budget?do=extra` forward to `/cards?do=extra`. Budget no longer
   has it.
 - Your cards on a phone: the row runs to the screen edges so cards peek in, but with no snap

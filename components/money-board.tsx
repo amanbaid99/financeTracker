@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowUpRight,
   Coins,
   Banknote,
   ChevronLeft,
@@ -178,7 +177,7 @@ export function MoneyBoard({
     if (card && bill) setSheet({ kind: "bill", card, bill });
   };
 
-  // The same five actions: round buttons under the summary on a phone, small
+  // The same three actions (Credit and To pay are the + Add on each list): round buttons under the summary on a phone, small
   // buttons beside the title on a laptop.
   const quickActions = (compact: boolean) => (
     <>
@@ -195,24 +194,6 @@ export function MoneyBoard({
         text="Bank"
         label="Update bank balance"
         onClick={() => setSheet({ kind: "bank" })}
-      />
-      <QuickButton
-        compact={compact}
-        icon={HandCoins}
-        text="Credit"
-        label="Add to credit"
-        onClick={() =>
-          setSheet({ kind: "item", itemKind: "owed_to_me", item: null })
-        }
-      />
-      <QuickButton
-        compact={compact}
-        icon={ArrowUpRight}
-        text="To pay"
-        label="Add something to pay"
-        onClick={() =>
-          setSheet({ kind: "item", itemKind: "to_pay", item: null })
-        }
       />
       <QuickButton
         compact={compact}
@@ -322,7 +303,7 @@ export function MoneyBoard({
           {/* Quick actions, instead of add rows in each list. */}
           <nav
             aria-label="Quick actions"
-            className="grid grid-cols-5 gap-1.5 lg:hidden"
+            className="grid grid-cols-3 gap-2 lg:hidden"
           >
             {quickActions(false)}
           </nav>
