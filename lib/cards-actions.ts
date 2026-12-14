@@ -273,12 +273,46 @@ export async function setBillPaid(input: {
       .object({ id: z.string().uuid(), paid: z.boolean() })
       .parse(input);
     const { supabase, userId } = await session();
-    const { error } = await supabase
+    const bill = await supabase
       .from("card_bills")
       .update({ paid: v.paid })
       .eq("id", v.id)
-      .eq("user_id", userId);
-    if (error) throw new Error(error.message);
+      .eq("user_id", userId)
+      .select("card_id,amount")
+      .single();
+    if (bill.error) throw new Error(bill.error.message);
+    // Paying the bill takes it off the card's outstanding as a credit
+    // (owner, 14 Dec 2026); Undo takes the credit away again.
+    const sourceId = `bill-paid:${v.id}`;
+    const credit = v.paid
+      ? bill.data.amount > 0
+        ? await supabase.from("card_transactions").upsert(
+            {
+              user_id: userId,
+              card_id: bill.data.card_id,
+              amount: bill.data.amount,
+              kind: "credit",
+              merchant: "Bill paid",
+              happened_at: new Date().toISOString(),
+              source_id: sourceId,
+            },
+            { onConflict: "user_id,source_id", ignoreDuplicates: true },
+          )
+        : { error: null }
+      : await supabase
+          .from("card_transactions")
+          .delete()
+          .eq("user_id", userId)
+          .eq("source_id", sourceId);
+    if (credit.error) {
+      // Keep the bill and the outstanding in step: put the tick back.
+      await supabase
+        .from("card_bills")
+        .update({ paid: !v.paid })
+        .eq("id", v.id)
+        .eq("user_id", userId);
+      throw new Error("Could not update the card's outstanding. Try again.");
+    }
     return done();
   } catch (e) {
     return fail(e);

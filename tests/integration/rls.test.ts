@@ -64,15 +64,47 @@ afterAll(async () => {
   await admin.from("allowed_emails").delete().in("email", [emailA, emailB]);
 });
 
-describe("allocation plan history",()=>{
- it("keeps history owner-scoped and immutable",async()=>{
-  const insert=await a.from("allocation_plans").insert({engine_version:"test",input_revision:"test",inputs:{},result:{}}).select("id").single();
-  expect(insert.error).toBeNull();
-  const other=await b.from("allocation_plans").select("id").eq("id",insert.data!.id);expect(other.data).toEqual([]);
-  const spoof=await b.from("allocation_plans").insert({user_id:idA,engine_version:"test",input_revision:"test",inputs:{},result:{}});expect(spoof.error).toBeTruthy();
-  expect((await a.from("allocation_plans").update({result:{changed:true}}).eq("id",insert.data!.id)).error).toBeTruthy();
-  expect((await a.from("allocation_plans").delete().eq("id",insert.data!.id)).error).toBeTruthy();
- });
+describe("allocation plan history", () => {
+  it("keeps history owner-scoped and immutable", async () => {
+    const insert = await a
+      .from("allocation_plans")
+      .insert({
+        engine_version: "test",
+        input_revision: "test",
+        inputs: {},
+        result: {},
+      })
+      .select("id")
+      .single();
+    expect(insert.error).toBeNull();
+    const other = await b
+      .from("allocation_plans")
+      .select("id")
+      .eq("id", insert.data!.id);
+    expect(other.data).toEqual([]);
+    const spoof = await b
+      .from("allocation_plans")
+      .insert({
+        user_id: idA,
+        engine_version: "test",
+        input_revision: "test",
+        inputs: {},
+        result: {},
+      });
+    expect(spoof.error).toBeTruthy();
+    expect(
+      (
+        await a
+          .from("allocation_plans")
+          .update({ result: { changed: true } })
+          .eq("id", insert.data!.id)
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (await a.from("allocation_plans").delete().eq("id", insert.data!.id))
+        .error,
+    ).toBeTruthy();
+  });
 });
 
 describe("invite list", () => {
@@ -102,23 +134,79 @@ describe("personal Radar", () => {
   beforeAll(async () => {
     const access = await admin.from("radar_access").insert({ user_id: idA });
     if (access.error) throw access.error;
-    const watch = await a.from("radar_watchlist").insert({ user_id: idA, exchange: "NSE", security_id: "123", symbol: "SYNTHETIC", name: "Synthetic research instrument", asset_type: "equity" }).select("id").single();
+    const watch = await a
+      .from("radar_watchlist")
+      .insert({
+        user_id: idA,
+        exchange: "NSE",
+        security_id: "123",
+        symbol: "SYNTHETIC",
+        name: "Synthetic research instrument",
+        asset_type: "equity",
+      })
+      .select("id")
+      .single();
     if (watch.error) throw watch.error;
     watchId = watch.data.id;
-    const snapshot = await a.from("radar_snapshots").insert({ user_id: idA, watch_id: watchId, source: "INDstocks", engine_version: "test", input_hash: "0".repeat(64), candles: [], analysis: {} });
+    const snapshot = await a
+      .from("radar_snapshots")
+      .insert({
+        user_id: idA,
+        watch_id: watchId,
+        source: "INDstocks",
+        engine_version: "test",
+        input_hash: "0".repeat(64),
+        candles: [],
+        analysis: {},
+      });
     if (snapshot.error) throw snapshot.error;
   });
   it("only the entitled owner can read or manage the personal watchlist", async () => {
-    expect((await a.from("radar_access").select("user_id")).data).toEqual([{ user_id: idA }]);
+    expect((await a.from("radar_access").select("user_id")).data).toEqual([
+      { user_id: idA },
+    ]);
     expect((await b.from("radar_access").select("user_id")).data).toEqual([]);
-    expect((await b.from("radar_access").insert({ user_id: idB })).error).toBeTruthy();
+    expect(
+      (await b.from("radar_access").insert({ user_id: idB })).error,
+    ).toBeTruthy();
     for (const table of ["radar_watchlist", "radar_snapshots"] as const) {
       expect((await b.from(table).select("id")).data).toEqual([]);
-      expect((await a.from(table).select("id")).data?.length).toBeGreaterThan(0);
+      expect((await a.from(table).select("id")).data?.length).toBeGreaterThan(
+        0,
+      );
     }
-    expect((await b.from("radar_watchlist").insert({ user_id: idB, exchange: "NSE", security_id: "321", symbol: "SYNTHETIC", name: "Synthetic", asset_type: "equity" })).error).toBeTruthy();
-    expect((await b.from("radar_watchlist").update({ name: "Changed" }).eq("id", watchId).select("id")).data).toEqual([]);
-    expect((await b.from("radar_watchlist").update({ holding_review: { targetSharePct: 100 } }).eq("id", watchId).select("id")).data).toEqual([]);
+    expect(
+      (
+        await b
+          .from("radar_watchlist")
+          .insert({
+            user_id: idB,
+            exchange: "NSE",
+            security_id: "321",
+            symbol: "SYNTHETIC",
+            name: "Synthetic",
+            asset_type: "equity",
+          })
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (
+        await b
+          .from("radar_watchlist")
+          .update({ name: "Changed" })
+          .eq("id", watchId)
+          .select("id")
+      ).data,
+    ).toEqual([]);
+    expect(
+      (
+        await b
+          .from("radar_watchlist")
+          .update({ holding_review: { targetSharePct: 100 } })
+          .eq("id", watchId)
+          .select("id")
+      ).data,
+    ).toEqual([]);
     expect((await b.rpc("radar_latest_snapshots")).data).toEqual([]);
     expect((await a.rpc("radar_latest_snapshots")).data?.length).toBe(1);
   });
@@ -152,47 +240,131 @@ describe("personal Radar", () => {
   it("prevents ownership reassignment and cross-owner snapshot parents", async () => {
     await admin.from("radar_access").insert({ user_id: idB });
     try {
-      expect((await a.from("radar_watchlist").update({ user_id: idB }).eq("id", watchId)).error).toBeTruthy();
-      expect((await b.from("radar_snapshots").insert({ user_id: idB, watch_id: watchId, source: "INDstocks", engine_version: "test", input_hash: "0".repeat(64), candles: [], analysis: {} })).error).toBeTruthy();
-    } finally { await admin.from("radar_access").delete().eq("user_id", idB); }
+      expect(
+        (
+          await a
+            .from("radar_watchlist")
+            .update({ user_id: idB })
+            .eq("id", watchId)
+        ).error,
+      ).toBeTruthy();
+      expect(
+        (
+          await b
+            .from("radar_snapshots")
+            .insert({
+              user_id: idB,
+              watch_id: watchId,
+              source: "INDstocks",
+              engine_version: "test",
+              input_hash: "0".repeat(64),
+              candles: [],
+              analysis: {},
+            })
+        ).error,
+      ).toBeTruthy();
+    } finally {
+      await admin.from("radar_access").delete().eq("user_id", idB);
+    }
   });
 });
 
 describe("personal ratio budget", () => {
   it("keeps each saved plan private and prevents changing its owner", async () => {
     const plan = { version: 1, salary: 100000, buckets: [] };
-    const inserted = await a.from("budget_ratio_plans").upsert({ user_id: idA, plan });
+    const inserted = await a
+      .from("budget_ratio_plans")
+      .upsert({ user_id: idA, plan });
     expect(inserted.error).toBeNull();
-    const own = await a.from("budget_ratio_plans").select("plan").eq("user_id", idA).single();
+    const own = await a
+      .from("budget_ratio_plans")
+      .select("plan")
+      .eq("user_id", idA)
+      .single();
     expect(own.error).toBeNull();
     expect(own.data?.plan).toEqual(plan);
-    const other = await b.from("budget_ratio_plans").select("user_id").eq("user_id", idA);
-    expect(other.error).toBeNull(); expect(other.data).toEqual([]);
-    expect((await b.from("budget_ratio_plans").insert({ user_id: idA, plan })).error).toBeTruthy();
-    const update = await b.from("budget_ratio_plans").update({ plan: {} }).eq("user_id", idA).select("user_id");
-    expect(update.error).toBeNull(); expect(update.data).toEqual([]);
-    expect((await a.from("budget_ratio_plans").update({ user_id: idB }).eq("user_id", idA)).error).toBeTruthy();
-    const deletion = await b.from("budget_ratio_plans").delete().eq("user_id", idA).select("user_id");
-    expect(deletion.error).toBeNull(); expect(deletion.data).toEqual([]);
-    expect((await a.from("budget_ratio_plans").delete().eq("user_id", idA)).error).toBeNull();
+    const other = await b
+      .from("budget_ratio_plans")
+      .select("user_id")
+      .eq("user_id", idA);
+    expect(other.error).toBeNull();
+    expect(other.data).toEqual([]);
+    expect(
+      (await b.from("budget_ratio_plans").insert({ user_id: idA, plan })).error,
+    ).toBeTruthy();
+    const update = await b
+      .from("budget_ratio_plans")
+      .update({ plan: {} })
+      .eq("user_id", idA)
+      .select("user_id");
+    expect(update.error).toBeNull();
+    expect(update.data).toEqual([]);
+    expect(
+      (
+        await a
+          .from("budget_ratio_plans")
+          .update({ user_id: idB })
+          .eq("user_id", idA)
+      ).error,
+    ).toBeTruthy();
+    const deletion = await b
+      .from("budget_ratio_plans")
+      .delete()
+      .eq("user_id", idA)
+      .select("user_id");
+    expect(deletion.error).toBeNull();
+    expect(deletion.data).toEqual([]);
+    expect(
+      (await a.from("budget_ratio_plans").delete().eq("user_id", idA)).error,
+    ).toBeNull();
   });
 });
 
 describe("budget ideas", () => {
   it("keeps each idea private and prevents changing its owner", async () => {
-    const budget = { salary: 100000, fixed: [], save: 0, lines: [], fundIds: [], emiOverrides: {} };
-    const inserted = await a.from("budget_ideas").insert({ name: "Idea", budget }).select("id").single();
+    const budget = {
+      salary: 100000,
+      fixed: [],
+      save: 0,
+      lines: [],
+      fundIds: [],
+      emiOverrides: {},
+    };
+    const inserted = await a
+      .from("budget_ideas")
+      .insert({ name: "Idea", budget })
+      .select("id")
+      .single();
     expect(inserted.error).toBeNull();
     const id = inserted.data!.id;
     const other = await b.from("budget_ideas").select("id").eq("id", id);
-    expect(other.error).toBeNull(); expect(other.data).toEqual([]);
-    expect((await b.from("budget_ideas").insert({ user_id: idA, name: "X", budget })).error).toBeTruthy();
-    const update = await b.from("budget_ideas").update({ name: "Taken" }).eq("id", id).select("id");
-    expect(update.error).toBeNull(); expect(update.data).toEqual([]);
-    expect((await a.from("budget_ideas").update({ user_id: idB }).eq("id", id)).error).toBeTruthy();
-    const deletion = await b.from("budget_ideas").delete().eq("id", id).select("id");
-    expect(deletion.error).toBeNull(); expect(deletion.data).toEqual([]);
-    expect((await a.from("budget_ideas").delete().eq("id", id)).error).toBeNull();
+    expect(other.error).toBeNull();
+    expect(other.data).toEqual([]);
+    expect(
+      (await b.from("budget_ideas").insert({ user_id: idA, name: "X", budget }))
+        .error,
+    ).toBeTruthy();
+    const update = await b
+      .from("budget_ideas")
+      .update({ name: "Taken" })
+      .eq("id", id)
+      .select("id");
+    expect(update.error).toBeNull();
+    expect(update.data).toEqual([]);
+    expect(
+      (await a.from("budget_ideas").update({ user_id: idB }).eq("id", id))
+        .error,
+    ).toBeTruthy();
+    const deletion = await b
+      .from("budget_ideas")
+      .delete()
+      .eq("id", id)
+      .select("id");
+    expect(deletion.error).toBeNull();
+    expect(deletion.data).toEqual([]);
+    expect(
+      (await a.from("budget_ideas").delete().eq("id", id)).error,
+    ).toBeNull();
   });
 });
 
@@ -240,30 +412,24 @@ describe("row level security", () => {
     await a
       .from("liabilities")
       .insert({ user_id: idA, kind: "credit_card", outstanding: 1000 });
-    await a
-      .from("insurance_policies")
-      .insert({
-        user_id: idA,
-        kind: "health",
-        source: "personal",
-        cover_amount: 1,
-      });
-    await a
-      .from("income_entries")
-      .insert({
-        user_id: idA,
-        stream_id: streamA,
-        month: "2026-09-01",
-        amount: 1,
-      });
-    await a
-      .from("goal_allocations")
-      .insert({
-        user_id: idA,
-        goal_id: goalA,
-        holding_id: holdingA,
-        percent: 60,
-      });
+    await a.from("insurance_policies").insert({
+      user_id: idA,
+      kind: "health",
+      source: "personal",
+      cover_amount: 1,
+    });
+    await a.from("income_entries").insert({
+      user_id: idA,
+      stream_id: streamA,
+      month: "2026-09-01",
+      amount: 1,
+    });
+    await a.from("goal_allocations").insert({
+      user_id: idA,
+      goal_id: goalA,
+      holding_id: holdingA,
+      percent: 60,
+    });
     await a
       .from("consents")
       .insert({ user_id: idA, kind: "privacy_policy", version: "test" });
@@ -274,15 +440,13 @@ describe("row level security", () => {
       .single();
     if (card.error) throw card.error;
     cardA = card.data.id;
-    await a
-      .from("card_milestones")
-      .insert({
-        user_id: idA,
-        card_id: cardA,
-        name: "Fee waiver",
-        target: 100000,
-        period: "card_year",
-      });
+    await a.from("card_milestones").insert({
+      user_id: idA,
+      card_id: cardA,
+      name: "Fee waiver",
+      target: 100000,
+      period: "card_year",
+    });
     await a.from("card_bills").insert({
       user_id: idA,
       card_id: cardA,
@@ -292,30 +456,35 @@ describe("row level security", () => {
     await a
       .from("planned_expenses")
       .insert({ user_id: idA, name: "Gym", amount: 12000, every_months: 12 });
-    await a
-      .from("bill_status")
-      .insert({
-        user_id: idA,
-        month: "2026-10-01",
-        bill_key: "card:x",
-        paid: true,
-      });
-    await a
-      .from("month_bills")
-      .insert({
-        user_id: idA,
-        month: "2026-10-01",
-        label: "Electricity",
-        amount: null,
-      });
+    await a.from("bill_status").insert({
+      user_id: idA,
+      month: "2026-10-01",
+      bill_key: "card:x",
+      paid: true,
+    });
+    await a.from("month_bills").insert({
+      user_id: idA,
+      month: "2026-10-01",
+      label: "Electricity",
+      amount: null,
+    });
   });
 
   beforeAll(async () => {
-    const { error } = await a.from("portfolio_reviews").insert({ user_id: idA, enabled: true });
+    const { error } = await a
+      .from("portfolio_reviews")
+      .insert({ user_id: idA, enabled: true });
     if (error) throw error;
     const loan = await a
       .from("loans")
-      .insert({ user_id: idA, name: "Card EMI", type: "card", card_id: cardA, emi: 5000, outstanding: 40000 })
+      .insert({
+        user_id: idA,
+        name: "Card EMI",
+        type: "card",
+        card_id: cardA,
+        emi: 5000,
+        outstanding: 40000,
+      })
       .select("id")
       .single();
     if (loan.error) throw loan.error;
@@ -331,7 +500,12 @@ describe("row level security", () => {
     if (pay.error) throw pay.error;
     const owed = await a
       .from("runway_items")
-      .insert({ user_id: idA, kind: "owed_to_me", label: "Friend", amount: 2000 });
+      .insert({
+        user_id: idA,
+        kind: "owed_to_me",
+        label: "Friend",
+        amount: 2000,
+      });
     if (owed.error) throw owed.error;
   });
 
@@ -377,15 +551,29 @@ describe("row level security", () => {
   }
 
   it("cannot create, update or delete another user's portfolio review", async () => {
-    const insert = await b.from("portfolio_reviews").insert({ user_id: idA, enabled: true });
+    const insert = await b
+      .from("portfolio_reviews")
+      .insert({ user_id: idA, enabled: true });
     expect(insert.error).toBeTruthy();
-    const update = await b.from("portfolio_reviews").update({ enabled: false }).eq("user_id", idA).select("user_id");
+    const update = await b
+      .from("portfolio_reviews")
+      .update({ enabled: false })
+      .eq("user_id", idA)
+      .select("user_id");
     expect(update.error).toBeNull();
     expect(update.data).toEqual([]);
-    const deletion = await b.from("portfolio_reviews").delete().eq("user_id", idA).select("user_id");
+    const deletion = await b
+      .from("portfolio_reviews")
+      .delete()
+      .eq("user_id", idA)
+      .select("user_id");
     expect(deletion.error).toBeNull();
     expect(deletion.data).toEqual([]);
-    const own = await a.from("portfolio_reviews").select("enabled").eq("user_id", idA).single();
+    const own = await a
+      .from("portfolio_reviews")
+      .select("enabled")
+      .eq("user_id", idA)
+      .single();
     expect(own.data?.enabled).toBe(true);
   });
 
@@ -438,34 +626,37 @@ describe("row level security", () => {
       })
       .select("id")
       .single();
-    const { error } = await b
-      .from("goal_allocations")
-      .insert({
-        user_id: idB,
-        goal_id: g.data!.id,
-        holding_id: holdingA,
-        percent: 10,
-      });
+    const { error } = await b.from("goal_allocations").insert({
+      user_id: idB,
+      goal_id: g.data!.id,
+      holding_id: holdingA,
+      percent: 10,
+    });
     expect(error).toBeTruthy();
   });
 
   it("user B cannot add a milestone to user A's card", async () => {
-    const { error } = await b
-      .from("card_milestones")
-      .insert({
-        user_id: idB,
-        card_id: cardA,
-        name: "Sneaky",
-        target: 1,
-        period: "month",
-      });
+    const { error } = await b.from("card_milestones").insert({
+      user_id: idB,
+      card_id: cardA,
+      name: "Sneaky",
+      target: 1,
+      period: "month",
+    });
     expect(error).toBeTruthy();
   });
 
   it("user B cannot put a loan on user A's card or pay user A's loan", async () => {
     const loan = await b
       .from("loans")
-      .insert({ user_id: idB, name: "Sneaky", type: "card", card_id: cardA, emi: 1, outstanding: 1 });
+      .insert({
+        user_id: idB,
+        name: "Sneaky",
+        type: "card",
+        card_id: cardA,
+        emi: 1,
+        outstanding: 1,
+      });
     expect(loan.error).toBeTruthy();
     const pay = await b.from("loan_payments").insert({
       user_id: idB,
@@ -479,21 +670,25 @@ describe("row level security", () => {
   });
 
   it("the page snapshot only ever holds your own rows", async () => {
-    const mine = (await a.rpc("app_snapshot", { privacy_version: "test" })).data as {
+    const mine = (await a.rpc("app_snapshot", { privacy_version: "test" }))
+      .data as {
       goals: { id: string }[];
       cards: { id: string }[];
       loans: { id: string }[];
     };
     expect(mine.goals.some((g) => g.id === goalA)).toBe(true);
     expect(mine.cards.some((c) => c.id === cardA)).toBe(true);
-    const theirs = (await b.rpc("app_snapshot", { privacy_version: "test" })).data as typeof mine;
+    const theirs = (await b.rpc("app_snapshot", { privacy_version: "test" }))
+      .data as typeof mine;
     expect(theirs.goals.some((g) => g.id === goalA)).toBe(false);
     expect(theirs.cards.some((c) => c.id === cardA)).toBe(false);
     expect(theirs.loans.some((l) => l.id === loanA)).toBe(false);
     const anon = createClient<Database>(url, anonKey, {
       auth: { persistSession: false },
     });
-    const { error } = await anon.rpc("app_snapshot", { privacy_version: "test" });
+    const { error } = await anon.rpc("app_snapshot", {
+      privacy_version: "test",
+    });
     expect(error).toBeTruthy();
   });
 
@@ -502,7 +697,10 @@ describe("row level security", () => {
       .from("net_worth_history")
       .insert({ user_id: idA, day: "2020-01-01", assets: 1, liabilities: 0 });
     expect(forge.error).not.toBeNull();
-    const call = await b.rpc("record_net_worth" as never, { uid: idA } as never);
+    const call = await b.rpc(
+      "record_net_worth" as never,
+      { uid: idA } as never,
+    );
     expect(call.error).not.toBeNull();
   });
 
@@ -511,44 +709,162 @@ describe("row level security", () => {
     const keyA = `key-a-${run}-0123456789abcdef0123456789`;
     const hash = (k: string) => createHash("sha256").update(k).digest("hex");
     await a.from("credit_cards").update({ last4: "4242" }).eq("id", cardA);
-    expect((await a.from("card_alert_keys").insert({ user_id: idA, key_hash: hash(keyA) })).error).toBeNull();
+    expect(
+      (
+        await a
+          .from("card_alert_keys")
+          .insert({ user_id: idA, key_hash: hash(keyA) })
+      ).error,
+    ).toBeNull();
     // B can't add a key for A, or see A's key.
-    expect((await b.from("card_alert_keys").insert({ user_id: idA, key_hash: hash("x".repeat(40)) })).error).toBeTruthy();
-    expect((await b.from("card_alert_keys").select("user_id")).data).toEqual([]);
+    expect(
+      (
+        await b
+          .from("card_alert_keys")
+          .insert({ user_id: idA, key_hash: hash("x".repeat(40)) })
+      ).error,
+    ).toBeTruthy();
+    expect((await b.from("card_alert_keys").select("user_id")).data).toEqual(
+      [],
+    );
     // Nobody writes spends directly.
-    expect((await b.from("card_transactions").insert({ user_id: idB, card_id: cardA, amount: 1, happened_at: "2026-12-03T00:00:00Z", source_id: "x" })).error).toBeTruthy();
+    expect(
+      (
+        await b
+          .from("card_transactions")
+          .insert({
+            user_id: idB,
+            card_id: cardA,
+            amount: 1,
+            happened_at: "2026-12-03T00:00:00Z",
+            source_id: "x",
+          })
+      ).error,
+    ).toBeTruthy();
 
-    const alert = { source_id: `m-${run}`, last4: "4242", amount: 500, kind: "spend", merchant: "Shop", happened_at: "2026-12-03T05:00:00Z" };
-    const anon = createClient<Database>(url, anonKey, { auth: { persistSession: false } });
+    const alert = {
+      source_id: `m-${run}`,
+      last4: "4242",
+      amount: 500,
+      kind: "spend",
+      merchant: "Shop",
+      happened_at: "2026-12-03T05:00:00Z",
+    };
+    const anon = createClient<Database>(url, anonKey, {
+      auth: { persistSession: false },
+    });
     // A wrong key saves nothing.
-    expect((await anon.rpc("ingest_card_alerts", { p_key: "wrong-key-that-is-long-enough-000000", p_alerts: [alert] })).error).toBeTruthy();
-    const first = await anon.rpc("ingest_card_alerts", { p_key: keyA, p_alerts: [alert, { ...alert, source_id: `n-${run}`, last4: "9999" }] });
+    expect(
+      (
+        await anon.rpc("ingest_card_alerts", {
+          p_key: "wrong-key-that-is-long-enough-000000",
+          p_alerts: [alert],
+        })
+      ).error,
+    ).toBeTruthy();
+    const first = await anon.rpc("ingest_card_alerts", {
+      p_key: keyA,
+      p_alerts: [alert, { ...alert, source_id: `n-${run}`, last4: "9999" }],
+    });
     expect(first.data).toEqual({ added: 1, repeats: 0, unmatched: ["9999"] });
-    expect((await a.from("card_alert_keys").select("last_added,last_unmatched").single()).data).toEqual({ last_added: 1, last_unmatched: ["9999"] });
-    const again = await anon.rpc("ingest_card_alerts", { p_key: keyA, p_alerts: [alert] });
+    expect(
+      (
+        await a
+          .from("card_alert_keys")
+          .select("last_added,last_unmatched")
+          .single()
+      ).data,
+    ).toEqual({ last_added: 1, last_unmatched: ["9999"] });
+    const again = await anon.rpc("ingest_card_alerts", {
+      p_key: keyA,
+      p_alerts: [alert],
+    });
     expect(again.data).toEqual({ added: 0, repeats: 1, unmatched: [] });
     // The key row keeps what the last run did, for Settings.
-    const health = await a.from("card_alert_keys").select("last_used_at,last_added,last_unmatched").single();
+    const health = await a
+      .from("card_alert_keys")
+      .select("last_used_at,last_added,last_unmatched")
+      .single();
     expect(health.data).toMatchObject({ last_added: 0, last_unmatched: [] });
     expect(health.data?.last_used_at).toBeTruthy();
     // Only the owner saves the Sync now link, and only a web app link.
-    const link = "https://script.google.com/macros/s/AKfycbx1234567890abcdefghij/exec";
-    expect((await b.from("card_alert_keys").update({ script_url: link }).eq("user_id", idA).select("user_id")).data).toEqual([]);
-    expect((await a.from("card_alert_keys").update({ script_url: "https://example.com/exec" }).eq("user_id", idA)).error).toBeTruthy();
-    expect((await a.from("card_alert_keys").update({ script_url: link }).eq("user_id", idA).select("script_url")).data).toEqual([{ script_url: link }]);
+    const link =
+      "https://script.google.com/macros/s/AKfycbx1234567890abcdefghij/exec";
+    expect(
+      (
+        await b
+          .from("card_alert_keys")
+          .update({ script_url: link })
+          .eq("user_id", idA)
+          .select("user_id")
+      ).data,
+    ).toEqual([]);
+    expect(
+      (
+        await a
+          .from("card_alert_keys")
+          .update({ script_url: "https://example.com/exec" })
+          .eq("user_id", idA)
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (
+        await a
+          .from("card_alert_keys")
+          .update({ script_url: link })
+          .eq("user_id", idA)
+          .select("script_url")
+      ).data,
+    ).toEqual([{ script_url: link }]);
 
-    const own = await a.from("card_transactions").select("id,card_id,amount").single();
+    const own = await a
+      .from("card_transactions")
+      .select("id,card_id,amount")
+      .single();
     expect(own.data).toMatchObject({ card_id: cardA, amount: 500 });
     expect((await b.from("card_transactions").select("id")).data).toEqual([]);
-    expect((await b.from("card_transactions").delete().eq("id", own.data!.id).select("id")).data).toEqual([]);
-    expect((await a.from("card_transactions").delete().eq("id", own.data!.id).select("id")).data).toHaveLength(1);
+    expect(
+      (
+        await b
+          .from("card_transactions")
+          .delete()
+          .eq("id", own.data!.id)
+          .select("id")
+      ).data,
+    ).toEqual([]);
+    expect(
+      (
+        await a
+          .from("card_transactions")
+          .delete()
+          .eq("id", own.data!.id)
+          .select("id")
+      ).data,
+    ).toHaveLength(1);
     // An add-on card's alerts count on the main card.
-    await a.from("credit_cards").update({ addon_last4: "5151" }).eq("id", cardA);
-    const addon = await anon.rpc("ingest_card_alerts", { p_key: keyA, p_alerts: [{ ...alert, source_id: `p-${run}`, last4: "5151" }] });
+    await a
+      .from("credit_cards")
+      .update({ addon_last4: "5151" })
+      .eq("id", cardA);
+    const addon = await anon.rpc("ingest_card_alerts", {
+      p_key: keyA,
+      p_alerts: [{ ...alert, source_id: `p-${run}`, last4: "5151" }],
+    });
     expect(addon.data).toEqual({ added: 1, repeats: 0, unmatched: [] });
-    const addonSpend = await a.from("card_transactions").select("id,card_id").single();
+    const addonSpend = await a
+      .from("card_transactions")
+      .select("id,card_id")
+      .single();
     expect(addonSpend.data).toMatchObject({ card_id: cardA });
-    expect((await a.from("card_transactions").delete().eq("id", addonSpend.data!.id).select("id")).data).toHaveLength(1);
+    expect(
+      (
+        await a
+          .from("card_transactions")
+          .delete()
+          .eq("id", addonSpend.data!.id)
+          .select("id")
+      ).data,
+    ).toHaveLength(1);
   });
 
   it("bank alert emails only save for whoever owns the key", async () => {
@@ -675,6 +991,75 @@ describe("row level security", () => {
     expect(error).toBeTruthy();
   });
 
+  it("only a paid bill's own credit can be added to a card", async () => {
+    const bill = await a
+      .from("card_bills")
+      .select("id")
+      .eq("card_id", cardA)
+      .limit(1)
+      .single();
+    const sid = `bill-paid:${bill.data!.id}`;
+    const row = {
+      card_id: cardA,
+      amount: 12000,
+      kind: "credit",
+      happened_at: "2026-12-14T05:00:00Z",
+      source_id: sid,
+    };
+    // B can't add A's bill credit, even as A's user id.
+    expect(
+      (await b.from("card_transactions").insert({ ...row, user_id: idB }))
+        .error,
+    ).toBeTruthy();
+    expect(
+      (await b.from("card_transactions").insert({ ...row, user_id: idA }))
+        .error,
+    ).toBeTruthy();
+    // A can't add a spend, or a credit that isn't for one of A's bills.
+    expect(
+      (
+        await a
+          .from("card_transactions")
+          .insert({ ...row, user_id: idA, kind: "spend" })
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (
+        await a
+          .from("card_transactions")
+          .insert({ ...row, user_id: idA, source_id: "bill-paid:not-a-bill" })
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (
+        await a
+          .from("card_transactions")
+          .insert({ ...row, user_id: idA, source_id: "anything" })
+      ).error,
+    ).toBeTruthy();
+    // A adds the credit for A's own bill (twice is still once), and can remove it.
+    for (let i = 0; i < 2; i++)
+      expect(
+        (
+          await a
+            .from("card_transactions")
+            .upsert(
+              { ...row, user_id: idA },
+              { onConflict: "user_id,source_id", ignoreDuplicates: true },
+            )
+        ).error,
+      ).toBeNull();
+    expect(
+      (
+        await a
+          .from("card_transactions")
+          .delete()
+          .eq("source_id", sid)
+          .select("id")
+      ).data,
+    ).toHaveLength(1);
+  });
+
   it("a holding cannot be allocated above 100%", async () => {
     const g2 = await a
       .from("goals")
@@ -687,23 +1072,19 @@ describe("row level security", () => {
       })
       .select("id")
       .single();
-    const over = await a
-      .from("goal_allocations")
-      .insert({
-        user_id: idA,
-        goal_id: g2.data!.id,
-        holding_id: holdingA,
-        percent: 50,
-      });
+    const over = await a.from("goal_allocations").insert({
+      user_id: idA,
+      goal_id: g2.data!.id,
+      holding_id: holdingA,
+      percent: 50,
+    });
     expect(over.error?.message).toContain("100");
-    const ok = await a
-      .from("goal_allocations")
-      .insert({
-        user_id: idA,
-        goal_id: g2.data!.id,
-        holding_id: holdingA,
-        percent: 40,
-      });
+    const ok = await a.from("goal_allocations").insert({
+      user_id: idA,
+      goal_id: g2.data!.id,
+      holding_id: holdingA,
+      percent: 40,
+    });
     expect(ok.error).toBeNull();
   });
 
@@ -816,15 +1197,33 @@ describe("admin invites", () => {
 
 describe("monthly update snoozes", () => {
   it("merges snoozes only into the signed-in user's settings", async () => {
-    const { data: before } = await a.from("settings").select("update_snoozes").single();
+    const { data: before } = await a
+      .from("settings")
+      .select("update_snoozes")
+      .single();
     const until = new Date().toISOString().slice(0, 10);
-    const first = await b.rpc("snooze_update", { update_key: "cas:2099-01", until_day: until });
+    const first = await b.rpc("snooze_update", {
+      update_key: "cas:2099-01",
+      until_day: until,
+    });
     expect(first.error).toBeNull();
-    const second = await b.rpc("snooze_update", { update_key: "loan:test:2099-01", until_day: until });
+    const second = await b.rpc("snooze_update", {
+      update_key: "loan:test:2099-01",
+      until_day: until,
+    });
     expect(second.error).toBeNull();
-    const { data: own } = await b.from("settings").select("update_snoozes").single();
-    expect(own?.update_snoozes).toMatchObject({ "cas:2099-01": until, "loan:test:2099-01": until });
-    const { data: after } = await a.from("settings").select("update_snoozes").single();
+    const { data: own } = await b
+      .from("settings")
+      .select("update_snoozes")
+      .single();
+    expect(own?.update_snoozes).toMatchObject({
+      "cas:2099-01": until,
+      "loan:test:2099-01": until,
+    });
+    const { data: after } = await a
+      .from("settings")
+      .select("update_snoozes")
+      .single();
     expect(after).toEqual(before);
   });
 });

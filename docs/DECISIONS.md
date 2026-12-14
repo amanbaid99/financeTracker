@@ -1,5 +1,11 @@
 # Product decisions
 
+## Paying a card bill takes it off the outstanding, 14 Dec 2026
+
+ICICI sends no payment email. Marking a bill paid is the owner's confirmation, so it also takes
+the bill's amount off that card's outstanding (a "Bill paid" credit); Undo puts it back. This is
+not a new save-on-its-own exception: it only happens on the owner's tap.
+
 ## Net worth is goal based first, 13 Dec 2026
 
 The owner wants to see money by goal, not by instrument: each goal with the holdings under it,
