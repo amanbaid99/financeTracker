@@ -112,3 +112,20 @@ export function splitAmount(
   }
   return { parts, left, stillShort };
 }
+
+/**
+ * One-time extra money covers what Status is short first (owner, 14 Dec
+ * 2026): card bills cost far more than goals earn. `keep` stays in the bank;
+ * `rest` goes to goals. Monthly amounts skip this: they're SIPs on Budget.
+ */
+export function bankFirst(
+  amount: number,
+  short: number,
+  frequency: "once" | "monthly",
+): { keep: number; rest: number } {
+  const keep =
+    frequency === "once"
+      ? Math.min(Math.max(0, amount), Math.max(0, short))
+      : 0;
+  return { keep, rest: Math.max(0, amount) - keep };
+}

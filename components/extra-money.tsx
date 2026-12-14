@@ -8,22 +8,27 @@ import { GoalIcon } from "@/components/goal-icon";
 import { useQuickAction } from "@/components/quick-add";
 import { clearParam } from "@/lib/clear-param";
 import { formatINR } from "@/lib/format";
-import { goalNeed, splitAmount } from "@/lib/goal-split";
+import { Landmark } from "lucide-react";
+import { bankFirst, goalNeed, splitAmount } from "@/lib/goal-split";
 import type { TrackedGoal } from "@/lib/tracker";
 import { cn } from "@/lib/utils";
 
 type Frequency = "once" | "monthly";
 
 /**
- * "I have extra money": the emergency fund, then bills, then goals by date.
+ * "I have extra money": a one-time amount first covers what Status is short
+ * (kept in the bank), then the emergency fund, then bills, then goals by date.
  * Each goal gets what it needs next before the one after it gets anything;
  * the rest goes to the furthest goal. A suggestion only; nothing is saved.
  */
 export function ExtraMoney({
   goals,
+  short = 0,
   autoOpen = false,
 }: {
   goals: TrackedGoal[];
+  /** What Status is short now (Overall, before EMIs not billed yet). */
+  short?: number;
   autoOpen?: boolean;
 }) {
   const [open, setOpen] = useState(autoOpen);
@@ -38,7 +43,8 @@ export function ExtraMoney({
     setOpen(false);
     clearParam("do");
   };
-  const split = amount ? splitAmount(goals, amount, frequency) : null;
+  const { keep, rest } = bankFirst(amount ?? 0, short, frequency);
+  const split = amount ? splitAmount(goals, rest, frequency) : null;
   const per = frequency === "monthly" ? " a month" : "";
   return (
     <Sheet title="I have extra money" onClose={close}>
@@ -70,7 +76,29 @@ export function ExtraMoney({
         </div>
         {split && (
           <div className="space-y-3" aria-live="polite">
-            {split.parts.length > 0 ? (
+            {keep > 0 && (
+              <div
+                role="group"
+                aria-label="Keep in the bank"
+                className="flex items-center gap-3 rounded-2xl border px-3 py-3"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                  <Landmark className="size-4" aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">Keep in the bank</p>
+                  <p className="tabular text-xs text-muted-foreground">
+                    {keep >= short
+                      ? "Covers what Status is short"
+                      : `Status is still ${formatINR(short - keep)} short`}
+                  </p>
+                </div>
+                <p className="tabular shrink-0 text-sm font-semibold">
+                  {formatINR(keep)}
+                </p>
+              </div>
+            )}
+            {rest === 0 ? null : split.parts.length > 0 ? (
               <ul
                 aria-label="Where it goes"
                 className="divide-y rounded-2xl border px-3"
@@ -122,7 +150,9 @@ export function ExtraMoney({
               </p>
             )}
             <p className="text-xs text-muted-foreground">
-              The emergency fund and bills come first, then each goal by date,
+              {short > 0 && frequency === "once"
+                ? "What Status is short comes first, so card bills are paid in full. Then the emergency fund and bills, then each goal by date,"
+                : "The emergency fund and bills come first, then each goal by date,"}{" "}
               nearest first. Whatever is left goes to your furthest goal. A
               suggestion only. Nothing is saved; add the money to a holding when
               you invest it.

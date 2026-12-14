@@ -52,19 +52,27 @@ export default async function CardsPage({
       amount: i.amount,
       due: i.due,
     }));
+  const status = moneyStatus({
+    cards,
+    loans,
+    bank: bank.balance,
+    items,
+    today,
+  });
+  // What Status is short: Overall (EMIs not billed yet left out), or This
+  // month until a card has an outstanding typed.
+  const short = Math.max(0, -(status.afterAll ?? status.status));
   return (
     <main className="page-wide">
-      {/* I have extra money: which goal needs it next (Extra button). */}
-      <ExtraMoney goals={sortGoals(goals)} autoOpen={action === "extra"} />
+      {/* I have extra money: the short first, then goals (Extra button). */}
+      <ExtraMoney
+        goals={sortGoals(goals)}
+        short={short}
+        autoOpen={action === "extra"}
+      />
       <MoneyBoard
         cards={cards}
-        status={moneyStatus({
-          cards,
-          loans,
-          bank: bank.balance,
-          items,
-          today,
-        })}
+        status={status}
         bankOn={bank.on}
         hasBank={bank.balance !== null}
         bankEmail={{

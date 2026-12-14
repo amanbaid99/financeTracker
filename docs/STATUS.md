@@ -59,6 +59,13 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Extra money covers what Status is short first, 14 Dec 2026
+
+- A one-time amount in I have extra money first fills what Status is short ("Keep in the bank",
+  `bankFirst` in `lib/goal-split.ts`); the rest goes to goals in the usual order. Short is the
+  Overall figure (EMIs not billed yet left out), or This month until a card has an outstanding
+  typed. Monthly amounts skip this: they're SIPs on Budget. Nothing is saved.
+
 ## Status: three quick buttons, 14 Dec 2026
 
 Credit and To pay round buttons removed: the + Add on the Credit and Debit lists opens the same

@@ -1,5 +1,12 @@
 # Product decisions
 
+## One-time extra money covers what Status is short first, 14 Dec 2026
+
+Card bills not paid in full cost far more in interest than goals earn, so a one-time amount
+first fills the Overall short on Status (not the "with future EMIs" figure: those EMIs aren't
+due yet and salary covers them). Monthly extra money goes straight to goals as SIPs. Agreed with
+the owner before building.
+
 ## Each page has its own buttons; no + menu, no withdrawal planner, 14 Dec 2026
 
 The owner found the + menu repeated what the pages already offer, and didn't use Plan a

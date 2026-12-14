@@ -397,12 +397,20 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     extra
       .getByRole("list", { name: "Where it goes" })
+      .or(extra.getByRole("group", { name: "Keep in the bank" }))
       .or(
         extra.getByText(
           /^Your goals don't need a one-time amount right now\.$/,
         ),
-      ),
+      )
+      .first(),
   ).toBeVisible();
+  // Monthly money skips the bank: it goes to goals as SIPs.
+  await extra.getByRole("button", { name: "Every month" }).click();
+  await expect(
+    extra.getByRole("group", { name: "Keep in the bank" }),
+  ).toHaveCount(0);
+  await extra.getByRole("button", { name: "One time" }).click();
   await extra.getByRole("button", { name: "Every month" }).click();
   await expect(
     extra.getByRole("button", { name: "Every month" }),
@@ -1151,12 +1159,19 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     fullPage: true,
   });
 
-  // Status has I have extra money among its quick buttons.
+  // Status has I have extra money among its quick buttons. A one-time amount
+  // first covers what Status is short, kept in the bank.
   await go("/cards");
+  const statusText = await page
+    .getByRole("region", { name: "Status" })
+    .innerText();
   await page.getByRole("button", { name: "I have extra money" }).click();
+  const extraSheet = page.getByRole("dialog", { name: "I have extra money" });
+  await expect(extraSheet).toBeVisible();
+  await extraSheet.getByLabel("How much?").fill("1000000");
   await expect(
-    page.getByRole("dialog", { name: "I have extra money" }),
-  ).toBeVisible();
+    extraSheet.getByRole("group", { name: "Keep in the bank" }),
+  ).toHaveCount(/short/.test(statusText) ? 1 : 0);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   // Status opens its sheets from links too (?do=...). Credit and To pay are
   // the + Add on each list, not round buttons.
