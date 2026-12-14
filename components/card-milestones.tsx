@@ -22,14 +22,10 @@ import {
   type MilestoneState,
   type Period,
 } from "@/lib/cards";
-import {
-  deleteMilestone,
-  saveBankSpent,
-  saveMilestone,
-} from "@/lib/cards-actions";
+import { deleteMilestone, saveMilestone } from "@/lib/cards-actions";
 import { formatDate, formatINR } from "@/lib/format";
 import { milestoneLabel } from "@/lib/milestone-label";
-import { cn, EDITABLE } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 const STATUS: Partial<
   Record<MilestoneState["status"], { label: string; cls: string }>
@@ -62,6 +58,8 @@ function MilestoneRow({
         ? "danger"
         : "primary";
   const pill = STATUS[s.status];
+  // A reached target needs no working out (owner, 14 Dec 2026).
+  const details = showDetails && s.status !== "achieved";
   const pace =
     s.neededPerMonth !== null && s.status !== "missed" && s.remaining > 0
       ? ` · about ${formatINR(s.neededPerMonth)} a month`
@@ -128,21 +126,13 @@ function MilestoneRow({
           )}
         </span>
       </button>
-      {showDetails && (
+      {details && (
         <p className="tabular mt-1 text-xs text-muted-foreground">
           {formatINR(s.spentNow)} of {formatINR(s.target)} eligible spending
           {pace}
         </p>
       )}
-      {showDetails && s.bank && (
-        <p className="mt-1 text-xs text-muted-foreground">
-          {formatINR(s.bank.amount)} from the bank on {formatDate(s.bank.on)}
-          {s.bank.since > 0
-            ? `, plus ${formatINR(s.bank.since)} spent since.`
-            : "."}
-        </p>
-      )}
-      {showDetails && !s.bank && (
+      {details && (
         <p className="mt-1 text-xs text-muted-foreground">
           {s.billCount > 0
             ? `Counted from ${s.billCount === 1 ? "1 bill" : `${s.billCount} bills`}`
@@ -319,7 +309,6 @@ type SheetState =
   | { kind: "card"; card: Card }
   | { kind: "milestone"; cardId: string; milestone: MilestoneState | null }
   | { kind: "bill"; card: Card; bill: Bill }
-  | { kind: "bank"; card: Card }
   | null;
 
 /** Past statements, newest first, to fix a typo. */
@@ -443,36 +432,7 @@ export function CardMilestones({
               spending.
             </p>
           )}
-          {states.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setSheet({ kind: "bank", card: c })}
-              className="press flex min-h-11 w-full items-center justify-between gap-3 border-t py-3 text-left text-sm"
-            >
-              <span className="min-w-0">
-                <span className="block font-medium">
-                  Spent so far, from the bank
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                  {c.bankSpent
-                    ? `As on ${formatDate(c.bankSpent.on)}`
-                    : "Type what your bank's app shows"}
-                </span>
-              </span>
-              <span
-                className={cn(
-                  "tabular shrink-0 font-semibold",
-                  c.bankSpent ? EDITABLE : "text-primary",
-                )}
-              >
-                {c.bankSpent ? formatINR(c.bankSpent.amount) : "Add"}
-              </span>
-            </button>
-          )}
         </div>
-        {sheet?.kind === "bank" && (
-          <BankSpentSheet card={sheet.card} today={today} onClose={close} />
-        )}
         {sheet?.kind === "milestone" && (
           <MilestoneSheet
             cardId={sheet.cardId}
@@ -659,74 +619,3 @@ export function CardMilestones({
 }
 
 /** What the bank says you've spent this card year, and when you read it. */
-function BankSpentSheet({
-  card,
-  today,
-  onClose,
-}: {
-  card: Card;
-  today: string;
-  onClose: () => void;
-}) {
-  const [amount, setAmount] = useState<number | null>(
-    card.bankSpent?.amount ?? null,
-  );
-  const [on, setOn] = useState(card.bankSpent?.on ?? today);
-  const { pending, run, errorText } = useRun(onClose);
-  return (
-    <Sheet title="Spent so far, from the bank" onClose={onClose}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(() =>
-            saveBankSpent({ cardId: card.id, amount: amount ?? 0, on }),
-          );
-        }}
-      >
-        <p className="text-sm text-muted-foreground">
-          Milestones count from this, plus spends from alert emails after that
-          day, instead of adding up your bills.
-        </p>
-        <Field label="Amount spent this card year" htmlFor="bank-spent">
-          <MoneyInput
-            id="bank-spent"
-            value={amount}
-            onChange={setAmount}
-            required
-          />
-        </Field>
-        <Field label="As on" htmlFor="bank-spent-on">
-          <Input
-            id="bank-spent-on"
-            type="date"
-            value={on}
-            max={today}
-            onChange={(e) => setOn(e.target.value)}
-            required
-          />
-        </Field>
-        {errorText}
-        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
-          {pending ? "Saving…" : "Save"}
-        </Button>
-        {card.bankSpent && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="min-h-11 w-full"
-            disabled={pending}
-            onClick={() =>
-              run(() =>
-                saveBankSpent({ cardId: card.id, amount: null, on: null }),
-              )
-            }
-          >
-            Count from my bills instead
-          </Button>
-        )}
-      </form>
-    </Sheet>
-  );
-}

@@ -59,6 +59,19 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## SBI UPI spends read from email; milestone tidy-up, 14 Dec 2026
+
+- SBI card UPI spends (RuPay on UPI) were skipped: their alert says "ending with 6348 ... on
+  13-12-26 via UPI" where card spends say "ending 6348 ... on 13/12/26". The SBI pattern in
+  `lib/card-alerts.ts` now takes both. This was the owner's gap on 14 Dec: the app showed
+  ₹63,948, the bank ₹65,323; five missed UPI spends add up to the ₹1,375. Sync now picks up
+  any still within the script's 3-day window.
+- Milestones: a reached target no longer shows "₹X of ₹Y eligible spending" or "Counted
+  from ...".
+- Removed "Spent so far, from the bank" (row, sheet, `saveBankSpent`, and milestones counting
+  from it). No card had a value saved, so no numbers move. The `bank_spent` columns stay in the
+  database, unused.
+
 ## Extra money on Status; cards snap to the page gutter, 14 Dec 2026
 
 - I have extra money is a fifth quick button on Status ("Extra"), opening the same sheet.

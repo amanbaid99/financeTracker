@@ -40,6 +40,21 @@ const ICICI = email({
 });
 
 describe("parseCardAlert", () => {
+  it("reads an SBI Card UPI alert, worded a little differently", () => {
+    const upi = parseCardAlert({
+      ...SBI,
+      body: "| Dear Cardholder, This is to inform you that,Rs.388.00 spent on your SBI Credit Card ending with 1111 at THESOUTHSTATION on 13-12-26 via UPI (Ref No. 883486891053). Trxn. not done by you? |",
+    });
+    expect(upi).toEqual(
+      expect.objectContaining({
+        last4: "1111",
+        amount: 388,
+        merchant: "THESOUTHSTATION",
+        kind: "spend",
+      }),
+    );
+  });
+
   it("reads an SBI Card alert", () => {
     expect(parseCardAlert(SBI)).toEqual({
       source_id: "msg1",

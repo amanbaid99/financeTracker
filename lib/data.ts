@@ -402,7 +402,7 @@ export const loadCards = cache(
       supabase
         .from("credit_cards")
         .select(
-          "id,feature_details,due_day,color,outstanding,outstanding_on,outstanding_at,last4,addon_last4,sort_order,bank_spent,bank_spent_on",
+          "id,feature_details,due_day,color,outstanding,outstanding_on,outstanding_at,last4,addon_last4,sort_order",
         )
         .eq("user_id", user.id)
         // Before the card migrations reach the hosted database.
@@ -462,18 +462,12 @@ export const loadCards = cache(
           last4?: string | null;
           addon_last4?: string | null;
           sort_order?: number | null;
-          bank_spent?: number | null;
-          bank_spent_on?: string | null;
         };
         const base = {
           color: r.color ?? null,
           last4: r.last4 ?? null,
           addonLast4: r.addon_last4 ?? null,
           sortOrder: r.sort_order ?? null,
-          bankSpent:
-            r.bank_spent != null && r.bank_spent_on
-              ? { amount: r.bank_spent, on: r.bank_spent_on }
-              : null,
           alertSpends: (spendsByCard.get(c.id) ?? [])
             .filter((t) => t.kind === "spend")
             .map((t) => ({ day: todayIST(new Date(t.at)), amount: t.amount })),

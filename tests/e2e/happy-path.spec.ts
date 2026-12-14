@@ -1025,6 +1025,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("link", { name: "Open Regalia Gold" }).click();
   await expect(feeBar).toHaveAttribute("aria-valuenow", "100");
   await expect(page.getByText(/^✓ Target of ₹[\d,]+ reached$/)).toBeVisible();
+  // A reached target drops the working out, and there's no "Spent so far,
+  // from the bank" any more.
+  await expect(page.getByText(/eligible spending|Counted from/)).toHaveCount(0);
+  await expect(page.getByText("Spent so far, from the bank")).toHaveCount(0);
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
@@ -1113,8 +1117,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Edit total outstanding" }),
   ).toContainText("of EMIs not billed yet");
-  // The EMI purchase counts toward the card's milestones at its full amount.
-  await expect(page.getByText(/₹60,000 in EMI purchases/)).toBeVisible();
+  // This milestone is already reached, so its working out (which would
+  // list the EMI purchase) isn't shown; the maths is in cards.test.ts.
+  await expect(page.getByText(/in EMI purchases/)).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Add a Regalia Gold milestone" }),
   ).toBeVisible();

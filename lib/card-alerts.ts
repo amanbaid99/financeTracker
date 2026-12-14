@@ -38,10 +38,13 @@ const AMOUNT = "([\\d,]+(?:\\.\\d{1,2})?)";
 const PATTERNS: Pattern[] = [
   {
     // "Rs.270.00 spent on your SBI Credit Card ending 6348 at SWIGGY on 03/12/26"
+    // UPI spends on the RuPay card read a little differently:
+    // "Rs.388.00 spent on your SBI Credit Card ending with 6348 at
+    // THESOUTHSTATION on 13-12-26 via UPI (Ref No. 883486891053)"
     bank: "SBI Card",
     senders: ["@sbicard.com"],
     re: new RegExp(
-      `Rs\\.?\\s*${AMOUNT}\\s+spent on your SBI Credit Card ending (\\d{4}) at (.+?) on \\d{2}/\\d{2}/\\d{2}`,
+      `Rs\\.?\\s*${AMOUNT}\\s+spent on your SBI Credit Card ending (?:with )?(\\d{4}) at (.+?) on \\d{2}[/-]\\d{2}[/-]\\d{2}`,
       "i",
     ),
     amount: 1,
