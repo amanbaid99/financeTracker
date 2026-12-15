@@ -77,8 +77,8 @@ cashback, or "Cap reached. Use another card". Arrows go back to past months.
   the only column the owner can update).
 - Only spends from alert emails count. Cashback is rounded down per spend; it's an estimate.
 - Spends saved before this change have no UPI flag; move those by hand.
-- Migration `20261215090000_card_cashback` must be applied to the hosted project. Until then
-  the page says it needs a database update.
+- Migration `20261215123123_card_cashback` is applied to the hosted project (15 Dec 2026):
+  columns, bucket-only update grant, owner policy and the new `ingest_card_alerts` checked.
 
 ## Loan payment log: tidier rows, 15 Dec 2026
 
