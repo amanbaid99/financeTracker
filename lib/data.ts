@@ -1,7 +1,12 @@
 import { withEmergencyTarget } from "./emergency-progress";
 import { budgetEssentials } from "./budget-sip-amount";
 import { readCardBenefits } from "./card-benefits";
-import { liveOutstanding, type EmailSpend } from "./card-alerts";
+import {
+  liveOutstanding,
+  type CashbackSpend,
+  type EmailSpend,
+} from "./card-alerts";
+import { monthRange, readCashback, type CashbackBucket } from "./card-cashback";
 import { bankCutoff, bankNow, type BankMove } from "./bank-alerts";
 import {
   syncHealth,
@@ -942,3 +947,66 @@ export const loadSyncHealth = cache(async (): Promise<SyncHealth | null> => {
     new Date().toISOString(),
   );
 });
+
+/**
+ * One card's cashback page: its saved buckets (null until set up) and its
+ * spends from alert emails in a calendar month (IST). `cashbackReady` is
+ * false until the cashback migration reaches the hosted database.
+ */
+export async function loadCashback(
+  cardId: string,
+  month: string,
+): Promise<{
+  buckets: CashbackBucket[] | null;
+  spends: CashbackSpend[];
+  cashbackReady: boolean;
+}> {
+  const { supabase, user } = await requireUser();
+  const { first, next } = monthRange(month);
+  const istStart = (day: string) => `${day}T00:00:00+05:30`;
+  const [card, txns] = await Promise.all([
+    supabase
+      .from("credit_cards")
+      .select("cashback")
+      .eq("id", cardId)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("card_transactions")
+      .select("id,amount,kind,merchant,happened_at,via_upi,bucket")
+      .eq("user_id", user.id)
+      .eq("card_id", cardId)
+      .gte("happened_at", istStart(first))
+      .lt("happened_at", istStart(next))
+      .order("happened_at", { ascending: false }),
+  ]);
+  const ready = !card.error && !txns.error;
+  // Before the migration: the same spends without via_upi and bucket.
+  const rows = txns.error
+    ? (
+        (
+          await supabase
+            .from("card_transactions")
+            .select("id,amount,kind,merchant,happened_at")
+            .eq("user_id", user.id)
+            .eq("card_id", cardId)
+            .gte("happened_at", istStart(first))
+            .lt("happened_at", istStart(next))
+            .order("happened_at", { ascending: false })
+        ).data ?? []
+      ).map((t) => ({ ...t, via_upi: false, bucket: null }))
+    : txns.data;
+  return {
+    buckets: card.error ? null : readCashback(card.data?.cashback),
+    spends: rows.map((t) => ({
+      id: t.id,
+      amount: t.amount,
+      kind: t.kind === "credit" ? "credit" : "spend",
+      merchant: t.merchant,
+      at: t.happened_at,
+      viaUpi: t.via_upi,
+      bucket: t.bucket,
+    })),
+    cashbackReady: ready,
+  };
+}

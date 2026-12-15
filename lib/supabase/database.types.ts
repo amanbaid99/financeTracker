@@ -226,6 +226,8 @@ export type Database = {
           happened_at: string;
           source_id: string;
           created_at: string;
+          via_upi: boolean;
+          bucket: string | null;
         };
         Insert: {
           id?: string;
@@ -237,6 +239,8 @@ export type Database = {
           happened_at: string;
           source_id: string;
           created_at?: string;
+          via_upi?: boolean;
+          bucket?: string | null;
         };
         Update: {
           id?: string;
@@ -248,6 +252,8 @@ export type Database = {
           happened_at?: string;
           source_id?: string;
           created_at?: string;
+          via_upi?: boolean;
+          bucket?: string | null;
         };
         Relationships: [
           {
@@ -407,6 +413,7 @@ export type Database = {
       credit_cards: {
         Row: {
           addon_last4: string | null;
+          cashback: Json | null;
           annual_fee: number | null;
           feature_details: Json | null;
           bank_spent: number | null;
@@ -432,6 +439,7 @@ export type Database = {
         };
         Insert: {
           addon_last4?: string | null;
+          cashback?: Json | null;
           annual_fee?: number | null;
           feature_details?: Json | null;
           bank_spent?: number | null;
@@ -457,6 +465,7 @@ export type Database = {
         };
         Update: {
           addon_last4?: string | null;
+          cashback?: Json | null;
           annual_fee?: number | null;
           feature_details?: Json | null;
           bank_spent?: number | null;

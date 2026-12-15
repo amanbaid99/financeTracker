@@ -51,6 +51,7 @@ describe("parseCardAlert", () => {
         amount: 388,
         merchant: "THESOUTHSTATION",
         kind: "spend",
+        via_upi: true,
       }),
     );
   });
@@ -63,6 +64,7 @@ describe("parseCardAlert", () => {
       kind: "spend",
       merchant: "SWIGGYINSTAMARTE",
       happened_at: "2026-12-03T03:27:05.000Z",
+      via_upi: false,
     });
   });
 

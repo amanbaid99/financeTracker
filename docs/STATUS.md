@@ -59,6 +59,27 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Cashback this month, 15 Dec 2026
+
+SBI PhonePe and HDFC Millennia have a "Cashback this month" link on their card page. It opens
+`/cards/[id]/cashback`: for the calendar month (IST, 1st to month end) each cashback bucket shows
+cashback earned of its cap, spend of the spend that fills the cap, and how much more still earns
+cashback, or "Cap reached. Use another card". Arrows go back to past months.
+
+- Buckets live in `credit_cards.cashback` (jsonb). "Set up cashback" opens a form prefilled from
+  the bank terms the owner shared (`cashbackPreset` in `lib/card-cashback.ts`); nothing is saved
+  until Save. SBI: Bills via PhonePe 10% up to ₹1,500, UPI 1% up to ₹2,000, Online 5% up to
+  ₹1,000. Millennia: partner brands 5% up to ₹1,000, other spends 1% up to ₹1,000. Insurance
+  is left out.
+- A spend goes to the bucket you moved it to, else UPI if SBI's email says "via UPI"
+  (`card_transactions.via_upi`, read by `parseCardAlert`), else the first merchant-name match,
+  else Everything else. Tap a spend to move it or mark it No cashback (`card_transactions.bucket`,
+  the only column the owner can update).
+- Only spends from alert emails count. Cashback is rounded down per spend; it's an estimate.
+- Spends saved before this change have no UPI flag; move those by hand.
+- Migration `20261215090000_card_cashback` must be applied to the hosted project. Until then
+  the page says it needs a database update.
+
 ## Loan payment log: tidier rows, 15 Dec 2026
 
 Each logged payment shows what it was for (the note, or the date without one) with the date in

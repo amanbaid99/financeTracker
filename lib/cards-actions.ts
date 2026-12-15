@@ -2,6 +2,7 @@
 
 import { benefitDraftSchema, emptyBenefits } from "@/lib/card-benefits";
 import { cardStrategySchema } from "@/lib/card-strategy";
+import { cashbackSchema, type CashbackBucket } from "@/lib/card-cashback";
 import type { Json } from "@/lib/supabase/database.types";
 import { todayIST } from "@/lib/dates";
 import { revalidatePath } from "next/cache";
@@ -435,6 +436,64 @@ export async function deleteCardTransaction(id: string): Promise<Result> {
       .select("id")
       .single();
     if (res.error) throw new Error("Couldn't remove it. Try again.");
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Saves a card's cashback buckets (rates, monthly caps, which spends count). */
+export async function saveCashback(input: {
+  cardId: string;
+  buckets: CashbackBucket[];
+}): Promise<Result> {
+  try {
+    const v = z
+      .object({ cardId: z.string().uuid(), buckets: cashbackSchema })
+      .parse(input);
+    const { supabase, userId } = await session();
+    const res = await supabase
+      .from("credit_cards")
+      .update({ cashback: v.buckets as unknown as Json })
+      .eq("id", v.cardId)
+      .eq("user_id", userId)
+      .select("id")
+      .single();
+    if (res.error) {
+      if (res.error.code === "42703")
+        throw new Error("Cashback needs a database update first.");
+      throw new Error("Couldn't save. Try again.");
+    }
+    return done(v.cardId);
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Moves a spend to another cashback bucket; null sorts it by the card's rules. */
+export async function setSpendBucket(input: {
+  id: string;
+  bucket: string | null;
+}): Promise<Result> {
+  try {
+    const v = z
+      .object({
+        id: z.string().uuid(),
+        bucket: z
+          .string()
+          .regex(/^[a-z0-9_-]{1,40}$/)
+          .nullable(),
+      })
+      .parse(input);
+    const { supabase, userId } = await session();
+    const res = await supabase
+      .from("card_transactions")
+      .update({ bucket: v.bucket })
+      .eq("id", v.id)
+      .eq("user_id", userId)
+      .select("id")
+      .single();
+    if (res.error) throw new Error("Couldn't move it. Try again.");
     return done();
   } catch (e) {
     return fail(e);

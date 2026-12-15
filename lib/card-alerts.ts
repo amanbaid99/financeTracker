@@ -20,6 +20,8 @@ export interface CardAlert {
   kind: "spend" | "credit";
   merchant: string | null;
   happened_at: string;
+  /** The email says the card was paid "via UPI" (SBI's RuPay card). */
+  via_upi: boolean;
 }
 
 interface Pattern {
@@ -117,6 +119,11 @@ export function parseCardAlert(email: AlertEmail): CardAlert | null {
     const amount = Math.round(Number(m[p.amount].replace(/,/g, "")));
     if (!Number.isFinite(amount) || amount <= 0) return null;
     const merchant = m[p.merchant].trim().slice(0, 80) || null;
+    // "... on 13-12-26 via UPI (Ref No. ...)": the words right after the match.
+    const after = text.slice(
+      (m.index ?? 0) + m[0].length,
+      (m.index ?? 0) + m[0].length + 12,
+    );
     return {
       source_id: email.id,
       last4: m[p.last4],
@@ -124,6 +131,7 @@ export function parseCardAlert(email: AlertEmail): CardAlert | null {
       kind: "spend",
       merchant,
       happened_at: at.toISOString(),
+      via_upi: /^\s*via UPI\b/i.test(after),
     };
   }
   return null;
@@ -144,6 +152,13 @@ export interface EmailSpend {
   kind: "spend" | "credit";
   merchant: string | null;
   at: string;
+}
+
+/** A spend for the cashback page: EmailSpend plus how it was paid. */
+export interface CashbackSpend extends EmailSpend {
+  viaUpi: boolean;
+  /** The bucket you moved it to, or null to sort it by the card's rules. */
+  bucket: string | null;
 }
 
 /**

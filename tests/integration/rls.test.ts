@@ -82,15 +82,13 @@ describe("allocation plan history", () => {
       .select("id")
       .eq("id", insert.data!.id);
     expect(other.data).toEqual([]);
-    const spoof = await b
-      .from("allocation_plans")
-      .insert({
-        user_id: idA,
-        engine_version: "test",
-        input_revision: "test",
-        inputs: {},
-        result: {},
-      });
+    const spoof = await b.from("allocation_plans").insert({
+      user_id: idA,
+      engine_version: "test",
+      input_revision: "test",
+      inputs: {},
+      result: {},
+    });
     expect(spoof.error).toBeTruthy();
     expect(
       (
@@ -148,17 +146,15 @@ describe("personal Radar", () => {
       .single();
     if (watch.error) throw watch.error;
     watchId = watch.data.id;
-    const snapshot = await a
-      .from("radar_snapshots")
-      .insert({
-        user_id: idA,
-        watch_id: watchId,
-        source: "INDstocks",
-        engine_version: "test",
-        input_hash: "0".repeat(64),
-        candles: [],
-        analysis: {},
-      });
+    const snapshot = await a.from("radar_snapshots").insert({
+      user_id: idA,
+      watch_id: watchId,
+      source: "INDstocks",
+      engine_version: "test",
+      input_hash: "0".repeat(64),
+      candles: [],
+      analysis: {},
+    });
     if (snapshot.error) throw snapshot.error;
   });
   it("only the entitled owner can read or manage the personal watchlist", async () => {
@@ -177,16 +173,14 @@ describe("personal Radar", () => {
     }
     expect(
       (
-        await b
-          .from("radar_watchlist")
-          .insert({
-            user_id: idB,
-            exchange: "NSE",
-            security_id: "321",
-            symbol: "SYNTHETIC",
-            name: "Synthetic",
-            asset_type: "equity",
-          })
+        await b.from("radar_watchlist").insert({
+          user_id: idB,
+          exchange: "NSE",
+          security_id: "321",
+          symbol: "SYNTHETIC",
+          name: "Synthetic",
+          asset_type: "equity",
+        })
       ).error,
     ).toBeTruthy();
     expect(
@@ -250,17 +244,15 @@ describe("personal Radar", () => {
       ).toBeTruthy();
       expect(
         (
-          await b
-            .from("radar_snapshots")
-            .insert({
-              user_id: idB,
-              watch_id: watchId,
-              source: "INDstocks",
-              engine_version: "test",
-              input_hash: "0".repeat(64),
-              candles: [],
-              analysis: {},
-            })
+          await b.from("radar_snapshots").insert({
+            user_id: idB,
+            watch_id: watchId,
+            source: "INDstocks",
+            engine_version: "test",
+            input_hash: "0".repeat(64),
+            candles: [],
+            analysis: {},
+          })
         ).error,
       ).toBeTruthy();
     } finally {
@@ -498,14 +490,12 @@ describe("row level security", () => {
       prev_as_of: "2026-09-05",
     });
     if (pay.error) throw pay.error;
-    const owed = await a
-      .from("runway_items")
-      .insert({
-        user_id: idA,
-        kind: "owed_to_me",
-        label: "Friend",
-        amount: 2000,
-      });
+    const owed = await a.from("runway_items").insert({
+      user_id: idA,
+      kind: "owed_to_me",
+      label: "Friend",
+      amount: 2000,
+    });
     if (owed.error) throw owed.error;
   });
 
@@ -647,16 +637,14 @@ describe("row level security", () => {
   });
 
   it("user B cannot put a loan on user A's card or pay user A's loan", async () => {
-    const loan = await b
-      .from("loans")
-      .insert({
-        user_id: idB,
-        name: "Sneaky",
-        type: "card",
-        card_id: cardA,
-        emi: 1,
-        outstanding: 1,
-      });
+    const loan = await b.from("loans").insert({
+      user_id: idB,
+      name: "Sneaky",
+      type: "card",
+      card_id: cardA,
+      emi: 1,
+      outstanding: 1,
+    });
     expect(loan.error).toBeTruthy();
     const pay = await b.from("loan_payments").insert({
       user_id: idB,
@@ -730,15 +718,13 @@ describe("row level security", () => {
     // Nobody writes spends directly.
     expect(
       (
-        await b
-          .from("card_transactions")
-          .insert({
-            user_id: idB,
-            card_id: cardA,
-            amount: 1,
-            happened_at: "2026-12-03T00:00:00Z",
-            source_id: "x",
-          })
+        await b.from("card_transactions").insert({
+          user_id: idB,
+          card_id: cardA,
+          amount: 1,
+          happened_at: "2026-12-03T00:00:00Z",
+          source_id: "x",
+        })
       ).error,
     ).toBeTruthy();
 
@@ -823,6 +809,43 @@ describe("row level security", () => {
       .single();
     expect(own.data).toMatchObject({ card_id: cardA, amount: 500 });
     expect((await b.from("card_transactions").select("id")).data).toEqual([]);
+    // Cashback: only the owner moves a spend, and only its bucket changes.
+    expect(
+      (
+        await b
+          .from("card_transactions")
+          .update({ bucket: "online" })
+          .eq("id", own.data!.id)
+          .select("id")
+      ).data,
+    ).toEqual([]);
+    expect(
+      (
+        await a
+          .from("card_transactions")
+          .update({ amount: 1 })
+          .eq("id", own.data!.id)
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (
+        await a
+          .from("card_transactions")
+          .update({ bucket: "online" })
+          .eq("id", own.data!.id)
+          .select("bucket,amount")
+      ).data,
+    ).toEqual([{ bucket: "online", amount: 500 }]);
+    // Only the owner sets a card's cashback buckets.
+    expect(
+      (
+        await b
+          .from("credit_cards")
+          .update({ cashback: [] })
+          .eq("id", cardA)
+          .select("id")
+      ).data,
+    ).toEqual([]);
     expect(
       (
         await b

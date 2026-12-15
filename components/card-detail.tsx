@@ -1,6 +1,15 @@
 "use client";
 
-import { Mail, Plus, Receipt, Wallet, X } from "lucide-react";
+import {
+  ChevronRight,
+  Mail,
+  Percent,
+  Plus,
+  Receipt,
+  Wallet,
+  X,
+} from "lucide-react";
+import Link from "next/link";
 import { Split } from "@/components/split";
 import { SyncNowButton } from "@/components/sync-now-button";
 import { useState } from "react";
@@ -19,6 +28,7 @@ import type { CardEmiView } from "@/lib/card-emis";
 import { unbilledSpend, type Bill, type Card } from "@/lib/cards";
 import { deleteCardTransaction, saveOutstanding } from "@/lib/cards-actions";
 import { todayIST } from "@/lib/dates";
+import { hasCashbackPage } from "@/lib/card-cashback";
 import { merchantLabel } from "@/lib/card-alerts";
 import { formatDate, formatINR, timeIST, updatedWhen } from "@/lib/format";
 
@@ -129,6 +139,30 @@ export function CardDetail({
                 Outstanding
               </Button>
             </div>
+
+            {hasCashbackPage(card.label) && (
+              <Link
+                href={`/cards/${card.id}/cashback`}
+                className="press surface-card flex min-h-11 items-center gap-3 rounded-3xl border border-border/60 bg-card px-4 py-3"
+              >
+                <Percent
+                  className="size-5 shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium">
+                    Cashback this month
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    How much of each cap is used, and what&apos;s left
+                  </span>
+                </span>
+                <ChevronRight
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
+              </Link>
+            )}
 
             {canSyncNow && (
               <div className="-mt-2 flex flex-wrap items-center justify-end">
