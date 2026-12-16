@@ -219,18 +219,6 @@ function ChooseSheet({
         >
           {pending ? "Saving…" : "Save"}
         </Button>
-        {goal.linkedBy === "you" && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="min-h-11 w-full"
-            disabled={pending}
-            onClick={() => save([])}
-          >
-            Let the app pick instead
-          </Button>
-        )}
       </div>
     </Sheet>
   );

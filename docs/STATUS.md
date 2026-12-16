@@ -59,6 +59,11 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Goals: no "Let the app pick instead", 16 Dec 2026
+
+The goal money sheet no longer has "Let the app pick instead" (owner). Unticking everything and
+pressing Save still clears your links, and the app fills the goal again.
+
 ## Budget: no arrows in Save and invest, 16 Dec 2026
 
 Goals with two or more investments have no arrow: tap the goal's name to open or close them.
