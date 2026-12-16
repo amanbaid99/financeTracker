@@ -42,6 +42,12 @@ export interface SimpleBudget {
    * out from their Save and invest.
    */
   personal?: number;
+  /**
+   * EMIs are fixed lines you edit, rename and delete like any other (owner,
+   * 16 Dec 2026). Loans no longer add theirs. Older budgets get their loan
+   * EMIs as lines once (`emisAsLines`), saved with the next change.
+   */
+  emisByHand?: boolean;
 }
 export interface Emi {
   id: string;
@@ -83,6 +89,29 @@ export function readSimpleBudget(sheet: BudgetSheet | null): SimpleBudget {
     fundIds: [...(sheet.mfFundIds ?? [])],
     emiOverrides: { ...(sheet.emiOverrides ?? {}) },
     ...(sheet.personal !== undefined ? { personal: sheet.personal } : {}),
+    ...(sheet.emisByHand ? { emisByHand: true } : {}),
+  };
+}
+
+/**
+ * A budget from before EMIs were typed by hand: each loan's EMI (or the
+ * amount you changed it to) becomes a fixed line with the same name, so
+ * nothing moves. Budgets already converted are returned as they are.
+ */
+export function emisAsLines(b: SimpleBudget, emis: Emi[]): SimpleBudget {
+  if (b.emisByHand) return b;
+  const lines = budgetEmis(b, emis)
+    .filter((e) => e.amount > 0 && !b.fixed.some((f) => f.id === `emi-${e.id}`))
+    .map((e) => ({
+      id: `emi-${e.id}`,
+      name: `${e.name} EMI`.slice(0, 80),
+      amount: e.amount,
+    }));
+  return {
+    ...b,
+    fixed: [...b.fixed, ...lines],
+    emiOverrides: {},
+    emisByHand: true,
   };
 }
 
@@ -111,6 +140,7 @@ export function toSheet(b: SimpleBudget): BudgetSheet {
     mfFundIds: b.fundIds,
     emiOverrides: b.emiOverrides,
     ...(b.personal !== undefined ? { personal: b.personal } : {}),
+    ...(b.emisByHand ? { emisByHand: true } : {}),
   };
 }
 
@@ -120,7 +150,7 @@ export function toSheet(b: SimpleBudget): BudgetSheet {
  * Personal. Save and invest never goes below zero. With no Personal set
  * yet, it's worked out from the current Save and invest.
  */
-export function settle(b: SimpleBudget, emis: Emi[]): SimpleBudget {
+export function settle(b: SimpleBudget, emis: Emi[] = []): SimpleBudget {
   const fixed = b.fixed.reduce((s, f) => s + f.amount, 0);
   const emi = budgetEmis(b, emis).reduce((s, e) => s + e.amount, 0);
   const free = b.salary - fixed - emi;
@@ -146,7 +176,7 @@ export function budgetEmis(b: SimpleBudget, emis: Emi[]) {
   }));
 }
 
-export function budgetView(b: SimpleBudget, emis: Emi[]) {
+export function budgetView(b: SimpleBudget, emis: Emi[] = []) {
   const fixedTotal = b.fixed.reduce((s, f) => s + f.amount, 0);
   const emiTotal = budgetEmis(b, emis).reduce((s, e) => s + e.amount, 0);
   const personal = b.salary - fixedTotal - emiTotal - b.save;

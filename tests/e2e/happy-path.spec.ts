@@ -1219,8 +1219,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // Back is named after the screen you came from, not always "Your goals".
   await page.getByRole("main").getByRole("link").first().click();
 
-  // Budget, like the owner's sheet: salary, fixed costs, EMIs from loans,
-  // Save and invest, and Personal is what's left.
+  // Budget, like the owner's sheet: salary, fixed costs and EMIs, Save and
+  // invest, and Personal is what's left.
   await tab("Budget").click();
   await expect(
     page.getByRole("heading", { name: "Budget", exact: true }),
@@ -1239,21 +1239,30 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "What your goals need" }),
   ).toHaveCount(0);
-  // EMIs come from your loans but can be changed for the budget, and reset.
+  // A new budget starts with your loans' EMIs as lines (the card EMI added
+  // on the card page too). After that they're ordinary lines: rename,
+  // change or delete them, and loans add nothing more (owner, 16 Dec 2026).
   const emiRow = page.getByRole("button", { name: "Edit Close my loan EMI" });
-  await expect(emiRow).not.toContainText("Changed by you");
-  // The card EMI added on the card page is a budget EMI too.
+  await expect(emiRow).toBeVisible();
   const phoneRow = page.getByRole("button", { name: "Edit Phone EMI" });
   await expect(phoneRow).toContainText("₹10,500");
-  const emis = rupees(await emiRow.innerText()) + 10500;
   await emiRow.click();
-  await page.getByLabel("EMI for the budget, a month").fill("10000");
+  await page.getByLabel("Name").fill("Car loan");
+  await page.getByLabel("Amount a month").fill("10000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(emiRow).toContainText("Changed by you");
-  await expect(emiRow).toContainText("₹10,000");
-  await emiRow.click();
-  await page.getByRole("button", { name: /^Use the loan's EMI/ }).click();
-  await expect(emiRow).not.toContainText("Changed by you");
+  const carRow = page.getByRole("button", { name: "Edit Car loan" });
+  await expect(carRow).toContainText("₹10,000");
+  await expect(emiRow).toHaveCount(0);
+  await phoneRow.click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Tap again to delete", exact: true })
+    .click();
+  await expect(phoneRow).toHaveCount(0);
+  await page.reload();
+  await expect(carRow).toContainText("₹10,000");
+  await expect(phoneRow).toHaveCount(0);
+  const emis = 10000;
   // Personal is what you set; Save and invest gets the rest.
   await page.getByRole("button", { name: "Edit Personal" }).click();
   await page.getByLabel("Personal, a month").fill("100000");
@@ -1400,8 +1409,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(friendLoan).not.toContainText("ends");
   await go("/goals/budget");
   await expect(
-    page.getByRole("button", { name: "Edit Close my loan EMI" }),
+    page.getByRole("button", { name: "Edit Car loan" }),
   ).toBeVisible();
+  // A loan added later doesn't add a line.
   await expect(
     page.getByRole("button", { name: "Edit Friend loan EMI" }),
   ).toHaveCount(0);

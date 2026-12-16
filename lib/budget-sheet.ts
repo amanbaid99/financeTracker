@@ -57,6 +57,11 @@ export const budgetSheetSchema = z.object({
   mfFundIds: z.array(z.string().uuid()).max(50).optional(),
   /** Personal spending you set; Save and invest takes the rest. */
   personal: z.number().int().min(-1e9).max(1e9).optional(),
+  /**
+   * EMIs are ordinary fixed rows you edit by hand (owner, 16 Dec 2026):
+   * loans no longer add theirs to the budget.
+   */
+  emisByHand: z.boolean().optional(),
 }).superRefine((plan, ctx) => {
   if (plan.salary <= 0 && !plan.noSalary) ctx.addIssue({ code: "custom", message: "Enter your monthly take-home income." });
   if (new TextEncoder().encode(JSON.stringify(plan)).byteLength > 50000) ctx.addIssue({ code: "custom", message: "This budget is too large. Shorten item names or remove some rows." });
@@ -136,6 +141,7 @@ export function readBudgetSheet(raw: unknown, salary: number, loans: SheetLoan[]
   if (raw == null) return addScheduledEmis(emptyBudgetSheet(salary), loans);
   const current = budgetSheetSchema.safeParse(raw);
   if (current.success) {
+    if (current.data.emisByHand) return applyBudgetRules(current.data);
     if (!current.data.standalone) return addScheduledEmis(current.data,loans);
     const active=new Set(loans.flatMap(l=>l.id&&l.emi>0?[l.id]:[]));
     return applyBudgetRules({...current.data,rows:current.data.rows.filter(r=>!r.loanId||active.has(r.loanId))});

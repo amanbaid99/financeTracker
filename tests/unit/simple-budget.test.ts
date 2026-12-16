@@ -3,6 +3,7 @@ import { readBudgetSheet } from "@/lib/budget-sheet";
 import {
   budgetShares,
   budgetView,
+  emisAsLines,
   equalSplit,
   readSimpleBudget,
   settle,
@@ -197,5 +198,46 @@ describe("Personal stays put, Save and invest takes the rest", () => {
   it("keeps Personal through a save and a read", () => {
     const b = settle(base, emi);
     expect(readSimpleBudget(toSheet(b)).personal).toBe(20000);
+  });
+});
+
+describe("EMIs typed by hand (owner, 16 Dec 2026)", () => {
+  it("turns each loan's EMI into a fixed line once, keeping your changes", () => {
+    const edited = { ...sheet, emiOverrides: { [loans[1].id]: 9913 } };
+    const b = emisAsLines(edited, loans);
+    expect(b.emisByHand).toBe(true);
+    expect(b.emiOverrides).toEqual({});
+    expect(b.fixed.slice(-2)).toEqual([
+      { id: `emi-${loans[0].id}`, name: "Loan 1 EMI", amount: 5102 },
+      { id: `emi-${loans[1].id}`, name: "Loan 2 EMI", amount: 9913 },
+    ]);
+    // Personal doesn't move: the same money, now as lines.
+    expect(budgetView(settle(b)).personal).toBe(
+      budgetView(settle(edited, loans), loans).personal,
+    );
+    // Once converted, loans add nothing, even a new one.
+    const renamed = {
+      ...b,
+      fixed: b.fixed
+        .filter((f) => f.id !== `emi-${loans[0].id}`)
+        .map((f) =>
+          f.id === `emi-${loans[1].id}` ? { ...f, name: "Car" } : f,
+        ),
+    };
+    const again = emisAsLines(renamed, [
+      ...loans,
+      { id: "00000000-0000-4000-8000-000000000003", name: "New", emi: 100 },
+    ]);
+    expect(again).toBe(renamed);
+  });
+
+  it("saves the switch, and the sheet stops adding loan EMIs", () => {
+    const b = emisAsLines(sheet, loans);
+    const saved = toSheet(b);
+    expect(saved.emisByHand).toBe(true);
+    const read = readBudgetSheet(saved, 0, loans)!;
+    expect(read.rows.filter((r) => r.loanId)).toEqual([]);
+    expect(read.rows.map((r) => r.name)).toContain("Loan 2 EMI");
+    expect(readSimpleBudget(read).emisByHand).toBe(true);
   });
 });

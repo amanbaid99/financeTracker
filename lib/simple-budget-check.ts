@@ -32,6 +32,7 @@ export const simpleBudgetSchema = z.object({
   fundIds: z.array(z.string().uuid()).max(50),
   emiOverrides: z.record(z.string().uuid(), z.number().int().min(0).max(1e9)),
   personal: z.number().int().min(-1e9).max(1e9).optional(),
+  emisByHand: z.boolean().optional(),
 });
 
 type Checked =

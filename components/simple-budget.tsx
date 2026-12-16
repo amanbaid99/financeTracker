@@ -13,12 +13,10 @@ import { formatINR } from "@/lib/format";
 import { saveBudgetIdea } from "@/lib/budget-idea-actions";
 import { saveSimpleBudget } from "@/lib/simple-budget-actions";
 import {
-  budgetEmis,
   budgetShares,
   budgetView,
   settle,
   type BudgetShare,
-  type Emi,
   type FixedLine,
   type SaveLine,
   type SimpleBudget,
@@ -49,7 +47,6 @@ type SheetState =
   | { kind: "fixed"; line: FixedLine | null }
   | { kind: "save"; value?: number }
   | { kind: "goal"; goal: SplitGoal }
-  | { kind: "emi"; emi: Emi }
   | { kind: "personal" }
   | null;
 
@@ -60,32 +57,27 @@ type SheetState =
  */
 export function SimpleBudgetBoard({
   budget: given,
-  emis,
   goals,
   ideaId,
 }: {
   budget: SimpleBudget;
-  emis: Emi[];
   /** Goals in the Goals order, each with what it needs and its holdings. */
   goals: SplitGoalInput[];
   /** Looking at a budget idea: edits save to it, not to the budget. */
   ideaId?: string;
 }) {
   // Personal stays what you set; Save and invest takes the rest (settle).
-  const budget = settle(given, emis);
+  const budget = settle(given);
   // Only amounts you set on a holding are kept; older lines are dropped.
   const tidy = (b: SimpleBudget) =>
-    settle(
-      { ...b, lines: b.lines.filter((l) => l.holdingId || l.wholeGoal) },
-      emis,
-    );
+    settle({ ...b, lines: b.lines.filter((l) => l.holdingId || l.wholeGoal) });
   const save: Saver = (b) =>
     ideaId
       ? saveBudgetIdea({ id: ideaId, budget: tidy(b) })
       : saveSimpleBudget(tidy(b));
   const [sheet, setSheet] = useState<SheetState>(null);
   const close = () => setSheet(null);
-  const v = budgetView(budget, emis);
+  const v = budgetView(budget);
   const pins = new Map(
     budget.lines.flatMap((l) =>
       l.goalId && (l.holdingId || l.wholeGoal)
@@ -172,15 +164,6 @@ export function SimpleBudgetBoard({
                   onEdit={() => setSheet({ kind: "fixed", line: f })}
                 />
               ))}
-              {budgetEmis(budget, emis).map((e) => (
-                <Row
-                  key={e.id}
-                  label={`${e.name} EMI`}
-                  detail={e.edited ? "Changed by you" : undefined}
-                  amount={e.amount}
-                  onEdit={() => setSheet({ kind: "emi", emi: e })}
-                />
-              ))}
               <Row
                 label="Save and invest"
                 amount={budget.save}
@@ -261,34 +244,6 @@ export function SimpleBudgetBoard({
           // Setting it directly moves Personal to match.
           apply={(n) => ({ ...budget, save: n, personal: undefined })}
           hint="Personal changes to match, and stays there."
-          onClose={close}
-        />
-      )}
-      {sheet?.kind === "emi" && (
-        <AmountSheet
-          title={`${sheet.emi.name} EMI`}
-          label="EMI for the budget, a month"
-          value={budget.emiOverrides[sheet.emi.id] ?? sheet.emi.emi}
-          apply={(n) => ({
-            ...budget,
-            emiOverrides: { ...budget.emiOverrides, [sheet.emi.id]: n },
-          })}
-          reset={
-            sheet.emi.id in budget.emiOverrides
-              ? {
-                  text: `Use the loan's EMI (${formatINR(sheet.emi.emi)})`,
-                  budget: {
-                    ...budget,
-                    emiOverrides: Object.fromEntries(
-                      Object.entries(budget.emiOverrides).filter(
-                        ([id]) => id !== sheet.emi.id,
-                      ),
-                    ),
-                  },
-                }
-              : undefined
-          }
-          hint="Only changes the budget. Your loan stays as it is."
           onClose={close}
         />
       )}

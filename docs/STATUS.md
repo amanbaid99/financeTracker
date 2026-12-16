@@ -59,6 +59,16 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Budget: EMIs are lines you edit, 16 Dec 2026
+
+Loans no longer add their EMIs to Budget (owner). The EMIs Budget showed become ordinary lines
+under Each month with the same name and amount (a changed EMI keeps your amount), so Personal
+doesn't move. Tap one to rename, change or delete it, like a fixed cost. A loan added later adds
+nothing. `emisAsLines` in `lib/simple-budget.ts` does the switch on read; it is saved with the
+next Budget change (`emisByHand` in the sheet). After that `readBudgetSheet` stops adding loan
+rows, so Your plan and emergency targets count them as fixed costs. Budget ideas switch the same
+way.
+
 ## Goals: no "Let the app pick instead", 16 Dec 2026
 
 The goal money sheet no longer has "Let the app pick instead" (owner). Unticking everything and

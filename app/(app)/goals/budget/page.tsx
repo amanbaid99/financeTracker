@@ -9,6 +9,7 @@ import { orderGoals } from "@/lib/goal-order";
 import { holdingLabel } from "@/lib/holding-label";
 import {
   budgetView,
+  emisAsLines,
   readSimpleBudget,
   settle,
   type SimpleBudget,
@@ -50,10 +51,12 @@ export default async function BudgetPage({
   // I have extra money lives on Status now.
   if (action === "extra") redirect("/cards?do=extra");
   const sheet = await loadBudgetSheet(recordIncome, loanEmis);
-  // Personal stays what you set; Save and invest takes the rest.
-  const real = settle(readSimpleBudget(sheet.plan), loanEmis);
+  // Personal stays what you set; Save and invest takes the rest. EMIs are
+  // lines you edit like any other: loans don't add theirs (owner, 16 Dec
+  // 2026). An older budget gets today's loan EMIs as lines once.
+  const real = settle(emisAsLines(readSimpleBudget(sheet.plan), loanEmis));
   const idea = loaded.ideas.find((i) => i.id === ideaId) ?? null;
-  const shown = idea ? settle(idea.budget, loanEmis) : real;
+  const shown = idea ? settle(emisAsLines(idea.budget, loanEmis)) : real;
   // Save and invest is split by goal, in the order Goals shows them, using
   // the same Required a month as the goal cards. Under each goal: the
   // holdings linked to it that can take new money.
@@ -111,8 +114,8 @@ export default async function BudgetPage({
             ideas={loaded.ideas.map(({ id, name }) => ({ id, name }))}
             active={idea && { id: idea.id, name: idea.name }}
             shown={shown}
-            personal={budgetView(shown, loanEmis).personal}
-            budgetPersonal={budgetView(real, loanEmis).personal}
+            personal={budgetView(shown).personal}
+            budgetPersonal={budgetView(real).personal}
             save={shown.save}
             budgetSave={real.save}
           />
@@ -120,7 +123,6 @@ export default async function BudgetPage({
             key={idea?.id ?? "budget"}
             budget={shown}
             ideaId={idea?.id}
-            emis={loanEmis}
             goals={needs}
           />
         </>
