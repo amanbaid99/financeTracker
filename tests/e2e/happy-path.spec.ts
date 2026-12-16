@@ -1281,7 +1281,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(byGoal.getByRole("button", { name: /^Bills fund/ })).toHaveCount(
     0,
   );
-  // With two or more it's folded; tap it to see the investments under it.
+  // With two or more it's folded; tap its name to see the investments under
+  // it. No arrow (owner, 16 Dec 2026).
   const houseRow = byGoal.getByRole("button", { name: /^House/ });
   await houseRow.click();
   await expect(houseRow).toHaveAttribute("aria-expanded", "true");
@@ -1295,6 +1296,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   expect(
     await rightOf(
       houseSplit.getByRole("button", { name: "Edit Index SIP in House" }),
+    ),
+  ).toBe(
+    await rightOf(page.getByRole("button", { name: "Edit House amounts" })),
+  );
+  // Every goal's total is flush right, folding or not.
+  expect(
+    await rightOf(
+      page.getByRole("button", { name: "Edit Bills fund amounts" }),
     ),
   ).toBe(
     await rightOf(page.getByRole("button", { name: "Edit House amounts" })),

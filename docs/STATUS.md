@@ -59,6 +59,12 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Budget: no arrows in Save and invest, 16 Dec 2026
+
+Goals with two or more investments have no arrow: tap the goal's name to open or close them.
+Every amount (goal totals, investments under a goal and Total) is flush right. e2e checks a
+folding goal and a one-investment goal end on the same edge.
+
 ## Cashback this month, 15 Dec 2026
 
 SBI PhonePe and HDFC Millennia have a "Cashback this month" link on their card page. It opens
