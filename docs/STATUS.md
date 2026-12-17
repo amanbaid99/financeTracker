@@ -71,6 +71,8 @@ Safety and tidy-up
   makes it the default: it must be applied to the hosted database before Automatic can be saved.
 - **Text follows the iPhone's text size.** On touch screens `1rem` uses `-apple-system-body`, so
   the app grows with Larger Text. The default on iPhone is 17px, a little bigger than before.
+  Fields never go below 16px on touch screens (`app/globals.css`, end): with a smaller iPhone
+  text size, iOS zoomed the page when you tapped a field and left the tab bar mid-screen.
 - **Status tab.** Gauge icon instead of a card, and its loading title says Status (was Cards).
   The unused Home skeleton is gone.
 - **Field edges.** `--input` is darker in every theme (3:1 or more on cards). Beige muted text is

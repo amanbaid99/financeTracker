@@ -502,3 +502,22 @@
     animation: none;
   }
 }
+
+/* iPhone zooms the whole page when you tap a field whose text is under
+   16px, and stays zoomed, which leaves the tab bar halfway up the screen.
+   Text follows the iPhone's text size (see html above), which can be 14 or
+   15px, so fields never go below 16px. Outside any layer, so it wins over
+   text-sm and text-xs on fields. */
+@media (pointer: coarse) {
+  input:not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="file"],
+    [readonly]
+  ),
+  select,
+  textarea:not([readonly]) {
+    font-size: max(16px, 1rem);
+  }
+}
