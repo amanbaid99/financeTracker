@@ -196,7 +196,7 @@ export function BillSheet({
         {bill && (
           <Button
             type="button"
-            variant={confirmDelete ? "destructive" : "ghost"}
+            variant={confirmDelete ? "destructive" : "dangerGhost"}
             size="sm"
             className="min-h-11 w-full"
             disabled={pending}

@@ -2,7 +2,13 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { cookies } from "next/headers";
 import { ServiceWorker } from "@/components/service-worker";
-import { ACCENT_COOKIE, asAccent, asTheme, THEME_COOKIE } from "@/lib/theme";
+import {
+  ACCENT_COOKIE,
+  asAccent,
+  asTheme,
+  AUTO_THEME_SCRIPT,
+  THEME_COOKIE,
+} from "@/lib/theme";
 import splashSizes from "@/lib/splash-sizes.json";
 import "./globals.css";
 
@@ -53,7 +59,13 @@ export default async function RootLayout({
       data-theme={theme}
       data-accent={accent}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      // The Automatic theme swaps data-theme for white or black before
+      // React loads.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: AUTO_THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full">
         {children}
         <ServiceWorker />

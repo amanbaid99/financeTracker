@@ -78,7 +78,7 @@ export function AccountSettings() {
         </Button>
       </form>
       <details className="group rounded-lg border border-danger/40 p-3">
-        <summary className="cursor-pointer text-sm font-medium text-danger">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-medium text-danger">
           Delete account
         </summary>
         <div className="mt-2 space-y-2">

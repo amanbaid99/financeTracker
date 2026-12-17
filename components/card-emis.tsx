@@ -197,7 +197,7 @@ function CardEmiSheet({
         {loan && (
           <Button
             type="button"
-            variant="ghost"
+            variant={confirmDelete ? "destructive" : "dangerGhost"}
             size="sm"
             className="min-h-11 w-full"
             disabled={pending}

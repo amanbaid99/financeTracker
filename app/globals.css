@@ -13,7 +13,8 @@
   --muted: #f4f4f5;
   --muted-foreground: #6b6b74;
   --border: #e7e7ea;
-  --input: #d4d4d8;
+  /* Field edges: 3:1 on cards so empty fields are easy to see. */
+  --input: #8e8e96;
   --ring: var(--primary);
   --success: #15803d;
   --warning: #b45309;
@@ -38,9 +39,9 @@
   --card: #fbf8f2;
   --card-foreground: #2b2420;
   --muted: #ece3d4;
-  --muted-foreground: #74655a;
+  --muted-foreground: #6c5e53;
   --border: #ddd0bb;
-  --input: #cdbfa8;
+  --input: #96866f;
   --success: #3f6b2a;
   --warning: #9a5b13;
   --danger: #a3311f;
@@ -58,7 +59,7 @@
   --muted: #1f1f23;
   --muted-foreground: #a1a1aa;
   --border: #2c2c31;
-  --input: #3a3a40;
+  --input: #6b6b74;
   --success: #4ade80;
   --warning: #fbbf24;
   --danger: #f87171;
@@ -209,16 +210,36 @@
   --hero-danger: #f87171;
 }
 :root,
-[data-accent="green"] { --primary-bright: #4ade80; }
-[data-accent="teal"] { --primary-bright: #2dd4bf; }
-[data-accent="blue"] { --primary-bright: #60a5fa; }
-[data-accent="indigo"] { --primary-bright: #818cf8; }
-[data-accent="violet"] { --primary-bright: #a78bfa; }
-[data-accent="plum"] { --primary-bright: #e879f9; }
-[data-accent="rose"] { --primary-bright: #fb7185; }
-[data-accent="terracotta"] { --primary-bright: #fb923c; }
-[data-accent="gold"] { --primary-bright: #facc15; }
-[data-accent="graphite"] { --primary-bright: #d4d4d8; }
+[data-accent="green"] {
+  --primary-bright: #4ade80;
+}
+[data-accent="teal"] {
+  --primary-bright: #2dd4bf;
+}
+[data-accent="blue"] {
+  --primary-bright: #60a5fa;
+}
+[data-accent="indigo"] {
+  --primary-bright: #818cf8;
+}
+[data-accent="violet"] {
+  --primary-bright: #a78bfa;
+}
+[data-accent="plum"] {
+  --primary-bright: #e879f9;
+}
+[data-accent="rose"] {
+  --primary-bright: #fb7185;
+}
+[data-accent="terracotta"] {
+  --primary-bright: #fb923c;
+}
+[data-accent="gold"] {
+  --primary-bright: #facc15;
+}
+[data-accent="graphite"] {
+  --primary-bright: #d4d4d8;
+}
 /* Red-ish accents would look like debt, so the owe line turns lavender. */
 [data-accent="rose"],
 [data-accent="terracotta"] {
@@ -305,6 +326,18 @@
     color: var(--foreground);
     font-family: var(--font-geist-sans), system-ui, sans-serif;
     -webkit-tap-highlight-color: transparent;
+  }
+  /* iPhone and iPad: 1rem follows the text size in Settings, Display and
+     Brightness (Larger Text), so the whole app grows with it. Only on touch
+     screens: Safari on a Mac would make it 13px. */
+  @media (pointer: coarse) {
+    @supports (font: -apple-system-body) {
+      html {
+        font: -apple-system-body;
+        font-family: var(--font-geist-sans), system-ui, sans-serif;
+        line-height: 1.5;
+      }
+    }
   }
   :focus-visible {
     outline: 2px solid var(--ring);
@@ -442,8 +475,7 @@
     ),
     var(--hero);
   color: var(--hero-foreground);
-  box-shadow: 0 12px 32px -18px
-    color-mix(in srgb, var(--hero) 70%, transparent);
+  box-shadow: 0 12px 32px -18px color-mix(in srgb, var(--hero) 70%, transparent);
 }
 [data-theme="black"] .hero-card {
   box-shadow: inset 0 0 0 1px var(--border);

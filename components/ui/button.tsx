@@ -12,13 +12,18 @@ export const buttonVariants = cva(
         ghost: "hover:bg-muted",
         secondary: "bg-muted text-foreground hover:opacity-80",
         destructive: "bg-danger text-white hover:opacity-90",
+        // A delete's first tap: red words, no fill. The second tap is
+        // "destructive".
+        dangerGhost: "text-danger hover:bg-danger-soft",
         link: "text-primary underline-offset-4 hover:underline px-0",
       },
       size: {
-        default: "h-10 px-4",
-        sm: "h-8 px-3 text-xs",
-        lg: "h-11 px-6",
-        icon: "size-9",
+        default: "h-11 px-4",
+        // Looks small, but an invisible strip above and below makes the tap
+        // area 44px tall, Apple's default.
+        sm: "relative h-8 px-3 text-xs after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']",
+        lg: "h-12 px-6",
+        icon: "size-11",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

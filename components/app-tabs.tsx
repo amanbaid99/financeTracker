@@ -1,6 +1,6 @@
 "use client";
 
-import { CreditCard, Target, Wallet } from "lucide-react";
+import { Gauge, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useSyncExternalStore } from "react";
@@ -15,7 +15,7 @@ const serverSnapshot = () => false;
 
 /** The main sections, shared by the phone tab bar and the laptop sidebar. */
 export const TABS = [
-  { href: "/cards", label: "Status", icon: CreditCard, match: ["/cards"] },
+  { href: "/cards", label: "Status", icon: Gauge, match: ["/cards"] },
   {
     href: "/goals",
     label: "Goals",

@@ -36,7 +36,7 @@ export function ThemePicker({
         <div
           role="radiogroup"
           aria-labelledby="theme-label"
-          className="grid grid-cols-3 gap-2"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
         >
           {THEMES.map((t) => (
             <button
@@ -79,7 +79,7 @@ export function ThemePicker({
               title={ACCENT_LABELS[a]}
               onClick={() => onChange(theme, a)}
               className={cn(
-                "flex size-10 items-center justify-center rounded-full ring-offset-2 ring-offset-background",
+                "flex size-11 items-center justify-center rounded-full ring-offset-2 ring-offset-background",
                 accent === a && "ring-2 ring-foreground",
               )}
               style={{ background: ACCENT_SWATCH[a] }}

@@ -40,7 +40,7 @@ export function GoalsActions({
         <QuickButton
           compact={compact}
           icon={RefreshCw}
-          text="Update"
+          text="Update values"
           label="Update values"
           onClick={fire("update")}
         />

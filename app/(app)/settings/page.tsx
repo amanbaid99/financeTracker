@@ -27,7 +27,7 @@ export default async function SettingsPage() {
     requireUser(),
     loadSnapshot(),
   ]);
-  const theme = snap.profile?.theme ?? "white";
+  const theme = snap.profile?.theme ?? "auto";
   const accent = snap.profile?.accent ?? "green";
   const profile = snap.profile;
   const isAdmin = snap.is_admin;
@@ -120,7 +120,10 @@ export default async function SettingsPage() {
           <CardContent>
             <AskSettings enabled={profile?.ai_enabled ?? false} />
             <p className="mt-3 text-sm">
-              <Link href="/ask" className="text-primary underline">
+              <Link
+                href="/ask"
+                className="inline-flex min-h-11 items-center text-primary underline"
+              >
                 Open Ask
               </Link>
             </p>
@@ -133,7 +136,10 @@ export default async function SettingsPage() {
           <CardContent>
             <AccountSettings />
             <p className="mt-4 text-sm">
-              <Link href="/privacy" className="text-primary underline">
+              <Link
+                href="/privacy"
+                className="inline-flex min-h-11 items-center text-primary underline"
+              >
                 Privacy policy
               </Link>
             </p>

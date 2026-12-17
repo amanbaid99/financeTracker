@@ -59,6 +59,30 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Design fixes from an Apple guidelines review, 17 Dec 2026
+
+- **Tap targets at 44px.** Buttons and inputs are 44px tall (`h-11`); small buttons keep their
+  look with an invisible taller tap area. The Settings gear, accent circles, Open Ask, Privacy
+  policy, Delete account, the Equity and Debt bar and "1 reached" all reach 44px.
+- **Automatic theme.** New first choice in Settings, Look: White when the phone is in light mode,
+  Black in dark mode, switching live. New accounts start on it; a saved choice stays. An inline
+  script in `app/layout.tsx` (`AUTO_THEME_SCRIPT` in `lib/theme.ts`) swaps `auto` for `white` or
+  `black` before the page paints. Migration `20261217100000_theme_auto.sql` allows `auto` and
+  makes it the default: it must be applied to the hosted database before Automatic can be saved.
+- **Text follows the iPhone's text size.** On touch screens `1rem` uses `-apple-system-body`, so
+  the app grows with Larger Text. The default on iPhone is 17px, a little bigger than before.
+- **Status tab.** Gauge icon instead of a card, and its loading title says Status (was Cards).
+  The unused Home skeleton is gone.
+- **Field edges.** `--input` is darker in every theme (3:1 or more on cards). Beige muted text is
+  darker too (4.9:1 on muted chips).
+- **Deletes.** Every delete works the same way: red "Delete ..." first, then "Tap again to
+  delete". Deleting a card no longer uses the browser's confirm box.
+- **Copy.** "Total O/S" is "Outstanding", "Extra" is "Extra money", "Update" is "Update values".
+  When This month and Overall are equal, Status shows the number once as "This month and
+  overall".
+- **Phone header.** No logo bar: the page title starts at the top with the Settings gear level
+  with it. A thin strip behind the status bar keeps scrolled content off the clock.
+
 ## Budget: EMIs are lines you edit, 16 Dec 2026
 
 Loans no longer add their EMIs to Budget (owner). The EMIs Budget showed become ordinary lines

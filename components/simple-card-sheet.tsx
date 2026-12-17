@@ -30,6 +30,7 @@ export function SimpleCardSheet({
 }) {
   const router = useRouter();
   const [name, setName] = useState(card?.label ?? "");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [fee, setFee] = useState(card?.annualFee ?? 0);
   const [year, setYear] = useState(card?.yearStart ?? "");
   const [day, setDay] = useState(card?.statementDay?.toString() ?? "");
@@ -189,11 +190,12 @@ export function SimpleCardSheet({
         {card && (
           <Button
             type="button"
-            variant="ghost"
-            className="w-full text-danger"
+            variant={confirmDelete ? "destructive" : "dangerGhost"}
+            className="w-full"
+            disabled={pending}
             onClick={() => {
-              if (!confirm("Delete this card with its bills and milestones?"))
-                return;
+              // Two taps, like every other delete in the app.
+              if (!confirmDelete) return setConfirmDelete(true);
               start(async () => {
                 try {
                   const r = await deleteCard(card.id);
@@ -210,7 +212,9 @@ export function SimpleCardSheet({
               });
             }}
           >
-            Delete card
+            {confirmDelete
+              ? "Tap again to delete card and bills"
+              : "Delete card"}
           </Button>
         )}
       </fieldset>

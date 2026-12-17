@@ -59,7 +59,7 @@ export function DeleteGoalButton({
     <div className="space-y-1">
       <Button
         type="button"
-        variant={confirm ? "destructive" : "ghost"}
+        variant={confirm ? "destructive" : "dangerGhost"}
         size="sm"
         disabled={pending}
         onClick={() => {

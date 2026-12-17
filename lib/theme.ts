@@ -1,4 +1,5 @@
-export const THEMES = ["white", "black", "beige"] as const;
+/** "auto" follows the phone: White in light mode, Black in dark mode. */
+export const THEMES = ["auto", "white", "black", "beige"] as const;
 export const ACCENTS = [
   "green",
   "teal",
@@ -20,7 +21,7 @@ export const ACCENT_COOKIE = "tracker_accent";
 export function asTheme(v: string | undefined | null): Theme {
   return (THEMES as readonly string[]).includes(v ?? "")
     ? (v as Theme)
-    : "white";
+    : "auto";
 }
 export function asAccent(v: string | undefined | null): Accent {
   return (ACCENTS as readonly string[]).includes(v ?? "")
@@ -29,6 +30,7 @@ export function asAccent(v: string | undefined | null): Accent {
 }
 
 export const THEME_LABELS: Record<Theme, string> = {
+  auto: "Automatic",
   white: "White",
   black: "Black",
   beige: "Beige",
@@ -57,11 +59,21 @@ export const ACCENT_SWATCH: Record<Accent, string> = {
   gold: "#8a5a00",
   graphite: "#3f3f46",
 };
+/** CSS backgrounds for the theme picker's circles. */
 export const THEME_SWATCH: Record<Theme, string> = {
+  auto: "linear-gradient(135deg, #ffffff 50%, #0b0b0c 50%)",
   white: "#ffffff",
   black: "#0b0b0c",
   beige: "#f5efe4",
 };
+
+/**
+ * Runs in <head> before the page paints. "auto" is never left on <html>: it
+ * becomes "white" or "black" from the phone's setting, again whenever the
+ * phone switches, and again if React or the picker puts "auto" back. With
+ * JavaScript off, "auto" falls back to White (the :root colours).
+ */
+export const AUTO_THEME_SCRIPT = `(()=>{const d=document.documentElement,m=matchMedia("(prefers-color-scheme: dark)"),r=()=>m.matches?"black":"white",f=()=>{if(d.dataset.theme==="auto")d.dataset.theme=r()};f();new MutationObserver(f).observe(d,{attributes:true,attributeFilter:["data-theme"]});m.addEventListener("change",()=>{if(/(?:^|; )${THEME_COOKIE}=auto(?:;|$)/.test(document.cookie))d.dataset.theme=r()})})()`;
 
 export const THEME_COOKIE_OPTIONS = {
   path: "/",

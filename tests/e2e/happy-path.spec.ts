@@ -1136,13 +1136,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   );
   expect(o, "card page overflows at 375px").toBeLessThanOrEqual(0);
   await page.screenshot({ path: "test-results/card-375.png", fullPage: true });
-  // Status counts the outstanding in Overall and Total O/S.
+  // Status counts the outstanding in Overall and Outstanding.
   await page.getByRole("link", { name: "Status" }).first().click();
   await expect(page.getByRole("region", { name: "Status" })).toContainText(
-    "Overall",
+    /overall/i,
   );
   await expect(page.getByRole("region", { name: "Status" })).toContainText(
-    "Total O/S",
+    "Outstanding",
   );
   // Overall leaves out the EMIs not billed yet, and shows them below.
   await expect(page.getByRole("region", { name: "Status" })).toContainText(
@@ -1518,6 +1518,18 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
 
   // Theme from Settings.
   await page.getByRole("link", { name: "Settings" }).click();
+  // Automatic follows the phone: White in light mode, Black in dark mode.
+  const savedAuto = page.waitForResponse(
+    (r) => r.request().method() === "POST",
+  );
+  await page.getByRole("radio", { name: "Automatic" }).click();
+  await savedAuto;
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "white");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "black");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "black");
+  await page.emulateMedia({ colorScheme: "light" });
   const savedBeige = page.waitForResponse(
     (r) => r.request().method() === "POST",
   );

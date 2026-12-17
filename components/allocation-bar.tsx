@@ -40,7 +40,9 @@ export function CompactAllocation({
   return (
     <div className="space-y-2 pt-3">
       <div
-        className="flex h-4 w-full gap-1 overflow-hidden rounded-full"
+        // No overflow-hidden: it would clip the taller tap areas below. The
+        // end segments round themselves instead.
+        className="flex h-4 w-full gap-1 [&>:first-child>span]:rounded-l-full [&>:last-child>span]:rounded-r-full"
         role="group"
         aria-label={label}
       >
@@ -63,7 +65,7 @@ export function CompactAllocation({
               aria-pressed={active === c.key}
               onClick={() => select(c.key)}
               style={style}
-              className="flex h-full min-w-1"
+              className="relative flex h-full min-w-1 after:absolute after:inset-x-0 after:-inset-y-3.5 after:content-['']"
             >
               {bar}
             </button>
@@ -103,7 +105,7 @@ export function CompactAllocation({
             </>
           );
           const base =
-            "flex min-h-10 w-full items-center gap-3 rounded-xl px-2 text-sm";
+            "flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-sm";
           return (
             <li key={c.key}>
               {onSelect ? (

@@ -471,7 +471,7 @@ export function InvestmentSheet({
             )}
             <Button
               type="button"
-              variant={confirmDelete ? "destructive" : "ghost"}
+              variant={confirmDelete ? "destructive" : "dangerGhost"}
               size="sm"
               disabled={pending}
               onClick={() =>

@@ -8,7 +8,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "h-10 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base sm:text-sm placeholder:text-muted-foreground disabled:opacity-50",
+        "h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base sm:text-sm placeholder:text-muted-foreground disabled:opacity-50",
         className,
       )}
       {...props}
@@ -23,7 +23,7 @@ export function Select({
   return (
     <select
       className={cn(
-        "h-10 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base sm:text-sm disabled:opacity-50",
+        "h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base sm:text-sm disabled:opacity-50",
         className,
       )}
       {...props}

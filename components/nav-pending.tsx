@@ -71,7 +71,7 @@ export function SettingsLink({
       href="/settings"
       transitionTypes={["tab"]}
       aria-label="Settings"
-      className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+      className="inline-flex size-11 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
     >
       <SettingsIcon />
     </Link>

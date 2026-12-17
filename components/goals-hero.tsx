@@ -98,7 +98,7 @@ export function GoalsHero({
             <a
               href="#your-goals"
               aria-label={`${counts.join(", ")}, see your goals`}
-              className="press"
+              className="press relative after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-['']"
             >
               {counts.join(" · ")}
             </a>

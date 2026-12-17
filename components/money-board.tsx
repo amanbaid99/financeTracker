@@ -177,6 +177,9 @@ export function MoneyBoard({
     if (card && bill) setSheet({ kind: "bill", card, bill });
   };
 
+  const sameTotals =
+    status.afterAll !== null && status.afterAll === status.status;
+
   // The same three actions (Credit and To pay are the + Add on each list): round buttons under the summary on a phone, small
   // buttons beside the title on a laptop.
   const quickActions = (compact: boolean) => (
@@ -198,7 +201,7 @@ export function MoneyBoard({
       <QuickButton
         compact={compact}
         icon={Coins}
-        text="Extra"
+        text="Extra money"
         label="I have extra money"
         onClick={() =>
           window.dispatchEvent(
@@ -253,17 +256,29 @@ export function MoneyBoard({
             aria-label="Status"
             className="hero-card rounded-[28px] p-5 lg:order-1 lg:col-span-2 lg:p-7"
           >
-            <div className="space-y-4 lg:grid lg:grid-cols-[1fr_1fr_auto] lg:items-start lg:gap-10 lg:space-y-0">
-              <div>
-                <p className="text-sm text-hero-muted">This month</p>
-                <StatusAmount
-                  value={status.status}
-                  className="text-[1.75rem] lg:text-4xl"
-                />
-              </div>
+            <div
+              className={cn(
+                "space-y-4 lg:grid lg:items-start lg:gap-10 lg:space-y-0",
+                sameTotals
+                  ? "lg:grid-cols-[1fr_auto]"
+                  : "lg:grid-cols-[1fr_1fr_auto]",
+              )}
+            >
+              {!sameTotals && (
+                <div>
+                  <p className="text-sm text-hero-muted">This month</p>
+                  <StatusAmount
+                    value={status.status}
+                    className="text-[1.75rem] lg:text-4xl"
+                  />
+                </div>
+              )}
               {status.afterAll !== null && (
                 <div>
-                  <p className="text-sm text-hero-muted">Overall</p>
+                  {/* The same number twice reads as noise: show it once. */}
+                  <p className="text-sm text-hero-muted">
+                    {sameTotals ? "This month and overall" : "Overall"}
+                  </p>
                   <StatusAmount
                     value={status.afterAll}
                     className="text-[1.75rem] lg:text-4xl"
@@ -290,7 +305,7 @@ export function MoneyBoard({
                 </div>
                 {status.afterAll !== null && (
                   <div className="text-right lg:text-left">
-                    <dt className="text-xs text-hero-muted">Total O/S</dt>
+                    <dt className="text-xs text-hero-muted">Outstanding</dt>
                     <dd className="tabular text-lg font-semibold">
                       {formatINR(status.credit - status.afterAll)}
                     </dd>
