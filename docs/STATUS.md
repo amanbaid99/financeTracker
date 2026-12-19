@@ -106,6 +106,23 @@ Goals with two or more investments have no arrow: tap the goal's name to open or
 Every amount (goal totals, investments under a goal and Total) is flush right. e2e checks a
 folding goal and a one-investment goal end on the same edge.
 
+## Status leads with Safe to spend, 19 Dec 2026
+
+Trial (owner may revert): the dark card on Status leads with **Safe to spend this month**:
+Budget's Personal minus card spends this calendar month (alert emails, spends only). When a
+bank balance is typed and the bank after bills due now is lower, that's the number instead
+("Your bank only covers this much after bills due now."). Over Personal shows ₹0 and "₹X over
+your Personal". Underneath, small: Due now, Bank after bills (was This month), Overall (with the
+future EMIs line) and Outstanding. With no Budget yet, the old summary shows.
+
+- Why (owner): one calm number for "can I spend this", with what you owe as information, not
+  the headline. See the money philosophy in DECISIONS.
+- Code: `safeToSpend` in `lib/safe-to-spend.ts` (tests in `safe-to-spend.test.ts`),
+  `loadSpendInputs` in `lib/safe-to-spend-data.ts`, `SafeHero` in `components/money-board.tsx`.
+  To revert: drop the `safe` prop on `MoneyBoard` in `app/(app)/cards/page.tsx`.
+- Known limits: UPI and debit spends from the bank don't count, only card spends. Card spends
+  that are really fixed costs (a bill paid by card) count against Personal.
+
 ## Fund goals, 19 Dec 2026
 
 A new goal type, **Fund** (owner): a pot you put a set amount into each month, with no target

@@ -1486,6 +1486,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Edit Fun fund amounts" }),
   ).toBeVisible();
+  // With a Budget, Status leads with Safe to spend: Personal minus card
+  // spends this month, with bills and what you owe underneath.
+  await page.goto("/cards");
+  const safeCard = page.getByRole("region", { name: "Status" });
+  await expect(safeCard).toContainText("Safe to spend this month");
+  await expect(safeCard).toContainText("Bank after bills");
 
   await page.goto("/goals/budget");
   await page.getByRole("link", { name: "Goals", exact: true }).first().click();

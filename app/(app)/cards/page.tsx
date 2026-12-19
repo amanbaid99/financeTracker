@@ -6,6 +6,8 @@ import { sortGoals } from "@/lib/goal-summary";
 import { syncWarning } from "@/lib/card-sync-health";
 import { backupDue } from "@/lib/backup";
 import { monthOf } from "@/lib/card-cashback";
+import { safeToSpend } from "@/lib/safe-to-spend";
+import { loadSpendInputs } from "@/lib/safe-to-spend-data";
 import {
   loadBackupOn,
   loadBank,
@@ -45,7 +47,10 @@ export default async function CardsPage({
     loadBackupOn(),
     loadGoals(),
   ]);
-  const cashback = await loadCashbackCaps(monthOf(today));
+  const [cashback, spend] = await Promise.all([
+    loadCashbackCaps(monthOf(today)),
+    loadSpendInputs(monthOf(today)),
+  ]);
   // Money owed to you and other things to pay, typed on this page.
   const items: MoneyItem[] = (snap.runway_items ?? [])
     .filter((i) => !i.done && (i.kind === "owed_to_me" || i.kind === "to_pay"))
@@ -66,6 +71,13 @@ export default async function CardsPage({
   // What Status is short: Overall (EMIs not billed yet left out), or This
   // month until a card has an outstanding typed.
   const short = Math.max(0, -(status.afterAll ?? status.status));
+  // Safe to spend leads Status: Personal minus card spends this month,
+  // capped by the bank after bills when there's a balance.
+  const safe = safeToSpend(
+    spend.personal,
+    spend.spent,
+    bank.balance === null ? null : status.status,
+  );
   return (
     <main className="page-wide">
       {/* I have extra money: the short first, then goals (Extra button). */}
@@ -92,6 +104,7 @@ export default async function CardsPage({
         canSyncNow={health?.canSyncNow ?? false}
         backupDue={backupDue(backupOn, today)}
         cashback={<CashbackCaps cards={cashback} />}
+        safe={safe}
       />
     </main>
   );

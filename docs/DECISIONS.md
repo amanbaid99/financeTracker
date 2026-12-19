@@ -755,3 +755,12 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
 - **Nov 18: experimental insight alongside gated research** (owner chose the faster route over the full validation standard). Each Radar item shows an "Experimental insight" lean (Buy candidate, Watch, Wait for unowned; Add on dips, Hold, Review selling for owned) from transparent signals: price vs 200-day average, 50 vs 200-day average, RSI(14), position in the one-year range, close vs same-session NAV for funds, and the paper stock score when its inputs are complete. Every reason is listed, the card says it isn't a tested model or investment advice, and the gated automatic research result (still Research not ready) is unchanged beneath it. The price-alert form suggests buy, take-profit and exit levels from the instrument's own year of prices; nothing is saved until the owner picks a level and presses Save. Code: `lib/radar/insight.ts`.
 
 - **Nov 18: reliability of experimental Radar and CAS units.** Experimental signals still require the latest completed session on the verified exchange calendar. Outdated prices remain visible with dates but cannot trigger actionable insights, levels, dip quantities or reached prompts. Date checks update when returning to the app and across the IST day boundary. Explicit fully redeemed fund entries in CAS are offered only against an existing exact-ISIN holding and require the normal review/confirmation. Never add an unheld closed fund or clear an active aggregate position because one folio is closed.
+
+## Money philosophy for the app (owner, 19 Dec 2026)
+
+Decide once, then live. The Budget sets the rules once a month (fixed, save and invest,
+Personal); in between, the app is information, not a verdict. Guardrails are only the hard lines:
+never miss a due date or EMI, saving comes first, the emergency fund is not for wants, and spend
+within Personal. What you owe is shown as a plan (is it going down on schedule), not a score.
+Status leads with one calm number, Safe to spend, and keeps owing figures underneath.
+
