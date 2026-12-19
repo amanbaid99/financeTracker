@@ -106,6 +106,15 @@ Goals with two or more investments have no arrow: tap the goal's name to open or
 Every amount (goal totals, investments under a goal and Total) is flush right. e2e checks a
 folding goal and a one-investment goal end on the same edge.
 
+## Spare money as a hedge on Status, 19 Dec 2026
+
+When the big number on Status is short, one small line appears under it: "₹X spare (not on a
+goal) covers this." (or "covers part of this."). It is never added to Overall (owner: show it
+only as a hedge when things go minus). Spare is easy-to-reach money on no goal: savings
+accounts, FDs and liquid-type funds wholly unlinked, the same holdings as Goals' "Not linked to
+a goal", leaving out ones marked locked, pledged or unavailable. Code: `spareCash` in
+`lib/spare-cash.ts` (tests in `spare-cash.test.ts`). Hidden when not short or nothing is spare.
+
 ## Status card: one big number, 19 Dec 2026
 
 Safe to spend (tried earlier today) is reverted at the owner's request. The old card is back,

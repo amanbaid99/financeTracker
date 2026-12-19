@@ -4,6 +4,7 @@ import { ExtraMoney } from "@/components/extra-money";
 import { MoneyBoard } from "@/components/money-board";
 import { sortGoals } from "@/lib/goal-summary";
 import { syncWarning } from "@/lib/card-sync-health";
+import { spareCash } from "@/lib/spare-cash";
 import { backupDue } from "@/lib/backup";
 import { monthOf } from "@/lib/card-cashback";
 import {
@@ -34,7 +35,7 @@ export default async function CardsPage({
     health,
     { do: action },
     backupOn,
-    { goals },
+    { goals, investments, links },
   ] = await Promise.all([
     loadCards(),
     loadLoans(),
@@ -92,6 +93,7 @@ export default async function CardsPage({
         canSyncNow={health?.canSyncNow ?? false}
         backupDue={backupDue(backupOn, today)}
         cashback={<CashbackCaps cards={cashback} />}
+        spare={spareCash(investments, links)}
       />
     </main>
   );

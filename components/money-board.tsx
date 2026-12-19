@@ -81,6 +81,7 @@ export function MoneyBoard({
   canSyncNow = false,
   backupDue = false,
   cashback = null,
+  spare = 0,
 }: {
   cards: Card[];
   status: MoneyStatus;
@@ -105,6 +106,8 @@ export function MoneyBoard({
   backupDue?: boolean;
   /** Cashback caps this month (server-rendered), under the summary. */
   cashback?: React.ReactNode;
+  /** Easy-to-reach money on no goal: shown only when short, never counted. */
+  spare?: number;
 }) {
   useDayRefresh(today);
   const [sheet, setSheet] = useState<SheetState>(() => {
@@ -182,6 +185,8 @@ export function MoneyBoard({
 
   const sameTotals =
     status.afterAll !== null && status.afterAll === status.status;
+  // The one big number on the Status card.
+  const big = status.afterAll ?? status.status;
 
   // The same three actions (Credit and To pay are the + Add on each list): round buttons under the summary on a phone, small
   // buttons beside the title on a laptop.
@@ -264,10 +269,15 @@ export function MoneyBoard({
             <p className="text-sm text-hero-muted">
               {status.afterAll === null ? "This month" : "Overall"}
             </p>
-            <StatusAmount
-              value={status.afterAll ?? status.status}
-              className="text-[2.75rem] lg:text-6xl"
-            />
+            <StatusAmount value={big} className="text-[2.75rem] lg:text-6xl" />
+            {/* Short: spare money on no goal shows as a hedge, but isn't
+                added to the number above (owner, 19 Dec 2026). */}
+            {big < 0 && spare > 0 && (
+              <p className="tabular mt-1 text-xs text-hero-muted">
+                {formatINR(spare)} spare (not on a goal) covers{" "}
+                {spare >= -big ? "this" : "part of this"}.
+              </p>
+            )}
             {/* Card EMIs not billed yet are left out above. */}
             {status.afterAll !== null && status.emisAhead > 0 && (
               <p className="tabular mt-1 text-xs text-hero-muted">
