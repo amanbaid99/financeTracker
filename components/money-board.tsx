@@ -38,7 +38,6 @@ import { clearParam } from "@/lib/clear-param";
 import { todayIST } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
 import type { MoneyItem, MoneyStatus, Payable } from "@/lib/money-status";
-import type { SafeToSpend } from "@/lib/safe-to-spend";
 import { deleteMoneyItem, saveMoneyItem } from "@/lib/money-item-actions";
 import { Field } from "@/components/forms/field";
 import { Input } from "@/components/ui/input";
@@ -82,7 +81,6 @@ export function MoneyBoard({
   canSyncNow = false,
   backupDue = false,
   cashback = null,
-  safe = null,
 }: {
   cards: Card[];
   status: MoneyStatus;
@@ -107,8 +105,6 @@ export function MoneyBoard({
   backupDue?: boolean;
   /** Cashback caps this month (server-rendered), under the summary. */
   cashback?: React.ReactNode;
-  /** Safe to spend this month; null with no Budget (the old summary shows). */
-  safe?: SafeToSpend | null;
 }) {
   useDayRefresh(today);
   const [sheet, setSheet] = useState<SheetState>(() => {
@@ -263,69 +259,63 @@ export function MoneyBoard({
             aria-label="Status"
             className="hero-card rounded-[28px] p-5 lg:order-1 lg:col-span-2 lg:p-7"
           >
-            {safe ? (
-              <SafeHero safe={safe} status={status} />
-            ) : (
-              <div
-                className={cn(
-                  "space-y-4 lg:grid lg:items-start lg:gap-10 lg:space-y-0",
-                  sameTotals
-                    ? "lg:grid-cols-[1fr_auto]"
-                    : "lg:grid-cols-[1fr_1fr_auto]",
-                )}
-              >
-                {!sameTotals && (
-                  <div>
-                    <p className="text-sm text-hero-muted">This month</p>
-                    <StatusAmount
-                      value={status.status}
-                      className="text-[1.75rem] lg:text-4xl"
-                    />
-                  </div>
-                )}
-                {status.afterAll !== null && (
-                  <div>
-                    {/* The same number twice reads as noise: show it once. */}
-                    <p className="text-sm text-hero-muted">
-                      {sameTotals ? "This month and overall" : "Overall"}
-                    </p>
-                    <StatusAmount
-                      value={status.afterAll}
-                      className="text-[1.75rem] lg:text-4xl"
-                    />
-                    {/* Card EMIs not billed yet are left out above; this is
+            <div
+              className={cn(
+                "space-y-4 lg:grid lg:items-start lg:gap-10 lg:space-y-0",
+                sameTotals
+                  ? "lg:grid-cols-[1fr_auto]"
+                  : "lg:grid-cols-[1fr_1fr_auto]",
+              )}
+            >
+              {!sameTotals && (
+                <div>
+                  <p className="text-sm text-hero-muted">This month</p>
+                  <StatusAmount
+                    value={status.status}
+                    className="text-[1.75rem] lg:text-4xl"
+                  />
+                </div>
+              )}
+              {status.afterAll !== null && (
+                <div>
+                  {/* The same number twice reads as noise: show it once. */}
+                  <p className="text-sm text-hero-muted">
+                    {sameTotals ? "This month and overall" : "Overall"}
+                  </p>
+                  <StatusAmount
+                    value={status.afterAll}
+                    className="text-[1.75rem] lg:text-4xl"
+                  />
+                  {/* Card EMIs not billed yet are left out above; this is
                       the overall with them. */}
-                    {status.emisAhead > 0 && (
-                      <p className="tabular mt-1 text-xs text-hero-muted">
-                        {formatINR(
-                          Math.abs(status.afterAll - status.emisAhead),
-                        )}{" "}
-                        {status.afterAll - status.emisAhead < 0
-                          ? "short"
-                          : "left"}{" "}
-                        with future EMIs
-                      </p>
-                    )}
-                  </div>
-                )}
-                <dl className="grid grid-cols-2 gap-4 border-t border-white/10 pt-4 lg:min-w-44 lg:grid-cols-1 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-                  <div>
-                    <dt className="text-xs text-hero-muted">Due now</dt>
+                  {status.emisAhead > 0 && (
+                    <p className="tabular mt-1 text-xs text-hero-muted">
+                      {formatINR(Math.abs(status.afterAll - status.emisAhead))}{" "}
+                      {status.afterAll - status.emisAhead < 0
+                        ? "short"
+                        : "left"}{" "}
+                      with future EMIs
+                    </p>
+                  )}
+                </div>
+              )}
+              <dl className="grid grid-cols-2 gap-4 border-t border-white/10 pt-4 lg:min-w-44 lg:grid-cols-1 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+                <div>
+                  <dt className="text-xs text-hero-muted">Due now</dt>
+                  <dd className="tabular text-lg font-semibold">
+                    {formatINR(status.toPay)}
+                  </dd>
+                </div>
+                {status.afterAll !== null && (
+                  <div className="text-right lg:text-left">
+                    <dt className="text-xs text-hero-muted">Outstanding</dt>
                     <dd className="tabular text-lg font-semibold">
-                      {formatINR(status.toPay)}
+                      {formatINR(status.credit - status.afterAll)}
                     </dd>
                   </div>
-                  {status.afterAll !== null && (
-                    <div className="text-right lg:text-left">
-                      <dt className="text-xs text-hero-muted">Outstanding</dt>
-                      <dd className="tabular text-lg font-semibold">
-                        {formatINR(status.credit - status.afterAll)}
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-              </div>
-            )}
+                )}
+              </dl>
+            </div>
           </section>
 
           {/* Cashback caps this month, just under the summary. */}
@@ -870,83 +860,6 @@ function ItemSheet({
         )}
       </form>
     </Sheet>
-  );
-}
-
-/**
- * Status leads with Safe to spend (owner, 19 Dec 2026): Personal minus card
- * spends this month. The bank, bills and what you owe sit underneath, small.
- */
-function SafeHero({
-  safe,
-  status,
-}: {
-  safe: SafeToSpend;
-  status: MoneyStatus;
-}) {
-  const note =
-    safe.over > 0
-      ? `${formatINR(safe.over)} over your Personal of ${formatINR(safe.personal)}.`
-      : safe.bankLimited
-        ? "Your bank only covers this much after bills due now."
-        : `Personal ${formatINR(safe.personal)}, ${formatINR(safe.spent)} spent on cards so far.`;
-  const small = "tabular text-base font-semibold";
-  return (
-    <div className="space-y-4">
-      <div>
-        <p className="text-sm text-hero-muted">Safe to spend this month</p>
-        <p
-          className={cn(
-            "tabular mt-1 text-[2.5rem] font-semibold leading-tight tracking-tight lg:text-5xl",
-            safe.over > 0 ? "text-hero-danger" : "text-hero-accent",
-          )}
-        >
-          {formatINR(safe.amount)}
-        </p>
-        <p className="tabular mt-1 text-xs text-hero-muted">{note}</p>
-      </div>
-      <dl className="grid grid-cols-2 gap-4 border-t border-white/10 pt-4 lg:grid-cols-4">
-        <div>
-          <dt className="text-xs text-hero-muted">Due now</dt>
-          <dd className={small}>{formatINR(status.toPay)}</dd>
-        </div>
-        <div className="text-right lg:text-left">
-          <dt className="text-xs text-hero-muted">Bank after bills</dt>
-          <dd className={small}>
-            {formatINR(Math.abs(status.status))}{" "}
-            <span className="text-xs font-medium text-hero-muted">
-              {status.status < 0 ? "short" : "left"}
-            </span>
-          </dd>
-        </div>
-        {status.afterAll !== null && (
-          <>
-            <div>
-              <dt className="text-xs text-hero-muted">Overall</dt>
-              <dd className={small}>
-                {formatINR(Math.abs(status.afterAll))}{" "}
-                <span className="text-xs font-medium text-hero-muted">
-                  {status.afterAll < 0 ? "short" : "left"}
-                </span>
-              </dd>
-              {status.emisAhead > 0 && (
-                <p className="tabular mt-0.5 text-xs text-hero-muted">
-                  {formatINR(Math.abs(status.afterAll - status.emisAhead))}{" "}
-                  {status.afterAll - status.emisAhead < 0 ? "short" : "left"}{" "}
-                  with future EMIs
-                </p>
-              )}
-            </div>
-            <div className="text-right lg:text-left">
-              <dt className="text-xs text-hero-muted">Outstanding</dt>
-              <dd className={small}>
-                {formatINR(status.credit - status.afterAll)}
-              </dd>
-            </div>
-          </>
-        )}
-      </dl>
-    </div>
   );
 }
 
