@@ -6,7 +6,12 @@ import {
   type CashbackSpend,
   type EmailSpend,
 } from "./card-alerts";
-import { monthRange, readCashback, type CashbackBucket } from "./card-cashback";
+import {
+  cashbackUse,
+  monthRange,
+  readCashback,
+  type CashbackBucket,
+} from "./card-cashback";
 import { bankCutoff, bankNow, type BankMove } from "./bank-alerts";
 import {
   syncHealth,
@@ -1009,4 +1014,69 @@ export async function loadCashback(
     })),
     cashbackReady: ready,
   };
+}
+
+/** One cashback bucket's use this month, for the small Status strip. */
+export interface CashbackCap {
+  label: string;
+  earned: number;
+  cap: number;
+  full: boolean;
+}
+
+/**
+ * Cashback this month on every card with buckets set up, for Status: how
+ * much of each monthly cap is used, so you know which card to reach for.
+ * Empty when no card has cashback set up (or before the migration).
+ */
+export async function loadCashbackCaps(
+  month: string,
+): Promise<{ cardId: string; label: string; caps: CashbackCap[] }[]> {
+  const { supabase, user } = await requireUser();
+  const { first, next } = monthRange(month);
+  const istStart = (day: string) => `${day}T00:00:00+05:30`;
+  const cards = await supabase
+    .from("credit_cards")
+    .select("id,label,cashback")
+    .eq("user_id", user.id)
+    .not("cashback", "is", null)
+    .order("label");
+  const withBuckets = (cards.data ?? [])
+    .map((c) => ({ ...c, buckets: readCashback(c.cashback) }))
+    .filter((c) => c.buckets);
+  if (cards.error || withBuckets.length === 0) return [];
+  const txns = await supabase
+    .from("card_transactions")
+    .select("id,card_id,amount,kind,merchant,happened_at,via_upi,bucket")
+    .eq("user_id", user.id)
+    .in(
+      "card_id",
+      withBuckets.map((c) => c.id),
+    )
+    .gte("happened_at", istStart(first))
+    .lt("happened_at", istStart(next));
+  if (txns.error) return [];
+  return withBuckets.map((c) => {
+    const spends = txns.data
+      .filter((t) => t.card_id === c.id)
+      .map((t) => ({
+        id: t.id,
+        amount: t.amount,
+        kind: t.kind === "credit" ? ("credit" as const) : ("spend" as const),
+        merchant: t.merchant,
+        at: t.happened_at,
+        viaUpi: t.via_upi,
+        bucket: t.bucket,
+      }));
+    return {
+      cardId: c.id,
+      label: c.label,
+      caps: cashbackUse(spends, c.buckets!).buckets.map((u) => ({
+        label: u.bucket.label,
+        earned: u.earned,
+        cap: u.bucket.cap,
+        full: u.full,
+      })),
+    };
+  });
 }

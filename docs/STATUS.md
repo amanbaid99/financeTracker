@@ -106,6 +106,14 @@ Goals with two or more investments have no arrow: tap the goal's name to open or
 Every amount (goal totals, investments under a goal and Total) is flush right. e2e checks a
 folding goal and a one-investment goal end on the same edge.
 
+## Cashback caps on Status, 19 Dec 2026
+
+Status has a small "Cashback this month" card right under the summary (outstanding). For each
+card with cashback set up, every bucket shows cashback used of its monthly cap as a thin bar,
+or "Cap reached" in orange, so it's clear which card to use. Tap a card for its full cashback
+page. Hidden when no card has cashback set up. Same maths as the cashback page
+(`cashbackUse`), loaded by `loadCashbackCaps` in `lib/data.ts`. No data changes.
+
 ## Cashback this month, 15 Dec 2026
 
 SBI PhonePe and HDFC Millennia have a "Cashback this month" link on their card page. It opens

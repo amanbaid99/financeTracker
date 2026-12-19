@@ -80,6 +80,7 @@ export function MoneyBoard({
   syncWarning = null,
   canSyncNow = false,
   backupDue = false,
+  cashback = null,
 }: {
   cards: Card[];
   status: MoneyStatus;
@@ -102,6 +103,8 @@ export function MoneyBoard({
   canSyncNow?: boolean;
   /** No backup yet, or the last one is a month old. */
   backupDue?: boolean;
+  /** Cashback caps this month (server-rendered), under the summary. */
+  cashback?: React.ReactNode;
 }) {
   useDayRefresh(today);
   const [sheet, setSheet] = useState<SheetState>(() => {
@@ -314,6 +317,9 @@ export function MoneyBoard({
               </dl>
             </div>
           </section>
+
+          {/* Cashback caps this month, just under the summary. */}
+          {cashback}
 
           {/* Quick actions, instead of add rows in each list. */}
           <nav

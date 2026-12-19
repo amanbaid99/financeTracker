@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import { CashbackCaps } from "@/components/cashback-caps";
 import { ExtraMoney } from "@/components/extra-money";
 import { MoneyBoard } from "@/components/money-board";
 import { sortGoals } from "@/lib/goal-summary";
 import { syncWarning } from "@/lib/card-sync-health";
 import { backupDue } from "@/lib/backup";
+import { monthOf } from "@/lib/card-cashback";
 import {
   loadBackupOn,
   loadBank,
   loadCards,
+  loadCashbackCaps,
   loadGoals,
   loadLoans,
   loadSnapshot,
@@ -42,6 +45,7 @@ export default async function CardsPage({
     loadBackupOn(),
     loadGoals(),
   ]);
+  const cashback = await loadCashbackCaps(monthOf(today));
   // Money owed to you and other things to pay, typed on this page.
   const items: MoneyItem[] = (snap.runway_items ?? [])
     .filter((i) => !i.done && (i.kind === "owed_to_me" || i.kind === "to_pay"))
@@ -87,6 +91,7 @@ export default async function CardsPage({
         syncWarning={health ? syncWarning(health) : null}
         canSyncNow={health?.canSyncNow ?? false}
         backupDue={backupDue(backupOn, today)}
+        cashback={<CashbackCaps cards={cashback} />}
       />
     </main>
   );
