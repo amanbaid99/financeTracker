@@ -329,3 +329,34 @@ export async function applyImport(
     await schedulePortfolioReview(supabase, userId, "cas");
   return { ok: true, updated, added };
 }
+
+/**
+ * Closes the CAS from email that was reviewed (done) or waved away
+ * (dismissed). Older ones still waiting are closed too: the newest statement
+ * already holds their numbers.
+ */
+export async function closePendingStatement(
+  id: string,
+  status: "done" | "dismissed",
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!z.string().uuid().safeParse(id).success)
+    return { ok: false, error: "That statement wasn't found." };
+  const { supabase, userId } = await session();
+  const row = await supabase
+    .from("pending_statements")
+    .select("received_at")
+    .eq("id", id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (row.error || !row.data)
+    return { ok: false, error: "That statement wasn't found." };
+  const { error } = await supabase
+    .from("pending_statements")
+    .update({ status })
+    .eq("user_id", userId)
+    .eq("status", "new")
+    .lte("received_at", row.data.received_at);
+  if (error) return { ok: false, error: "Couldn't update. Try again." };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

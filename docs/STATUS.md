@@ -28,6 +28,7 @@ are skipped. Spends that only come by SMS are not tracked.
 From a review of the whole app. Not started unless marked. Suggested order: payments from email, due-date reminders, net worth change.
 
 Top picks
+
 1. **Fund values from prices.** Done 5 Dec 2026 (see below). Later, if the owner wants: run it
    nightly on its own (would be a second exception to confirm-before-save).
 2. **Card payments and refunds from email.** See "card spends from email" above, item 1.
@@ -35,29 +36,66 @@ Top picks
    on the day.
 4. **Warn when spends stop.** Done 5 Dec 2026 (see below).
 5. **"Up ₹X since last month" on Net worth.** Done 10 Dec 2026 (see below).
-6. **Auto CAS and investment reader** (owner, 10 Dec 2026). Read CAS statements and investment
-   emails on their own, so fund values update without uploading a statement.
+6. **Auto CAS and investment reader** (owner, 10 Dec 2026). Phase 1 done 19 Dec 2026: CAS
+   statements from email wait on Status for review (see below). Next: fill fund values from
+   AMFI prices every night, then units from INDmoney "Units allotted" and registrar
+   redemption emails. Both save without a tap, so they need the owner's OK as an exception.
 7. **Notifications for card and bank updates** (owner, 10 Dec 2026). A phone notification when a
    card spend or bank payment is added from email. Shares web push with due-date reminders (3).
 
 Status and cards
+
 - Statement emails become a prefilled bill (above, item 2).
 - When marking a bill paid, an optional "Also take ₹X off the bank balance?". Done 10 Dec 2026
   (see below).
 
 Goals and Budget
+
 - One tap to fix the monthly gap: opens Budget with Save and invest raised by the gap and
   Personal lowered; owner presses Save.
 - Loan prepayment check. Done 10 Dec 2026 (see below).
 - Card spends by category (fixed rules) beside Personal: plan against actual.
 
 Once a month
+
 - A "close the month" checklist: bank balance, bills marked, loan balance, CAS import.
 - Quiet marker on holdings not updated in 60+ days (not needed once item 1 is in).
 
 Safety and tidy-up
+
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
+
+## Fund update from emailed CAS, 19 Dec 2026
+
+Owner asked: CAS statements that arrive by email should update funds without uploading, with a
+small line on Status and a Review button. Nothing saves until the owner confirms.
+
+- The Gmail script (`lib/gmail-script.ts`) also looks for PDFs with "CAS" or "consolidated" in
+  the name or subject from CAMS, KFintech, NSDL and CDSL (`CAS_SENDERS`, last 10 days, Trash
+  included) and posts each one, base64, to `/api/cas_email` with the email key. Read ones get the
+  label `Tracker/CAS`. A wrong password leaves it unlabelled, so it's tried again next run.
+- `api/cas_email.py` (`api/_casemail.py`) checks the key (`check_alert_key`) before reading,
+  tries each password in the Vercel env var `CAS_PASSWORDS` (comma separated), reads it with the
+  same `_casreader` as uploads (fund-level only: no PAN, folio or names), and saves it with
+  `ingest_cas_statement`. The PDF is never stored. No AI.
+- Migration `20261219120000_cas_from_email.sql`: table `pending_statements` (owner read, update,
+  delete; rows only come from the RPC), RPCs `check_alert_key` and `ingest_cas_statement`. RLS
+  case added.
+- Status shows "Fund update from CAMS (18 Nov 2026). 12 holdings" with **Review**
+  (`components/fund-update.tsx`, `loadPendingStatement`). Review opens `/import?statement=<id>`,
+  which skips the upload and goes straight to the usual review. Saving marks it done; "Dismiss
+  this statement" waves it away. Either also closes older ones still waiting.
+- Owner setup: apply the migration to the hosted project, add `CAS_PASSWORDS` in Vercel (PAN in
+  capitals for NSDL and CDSL; for CAMS mailback, the password you choose when asking, so use the
+  same one), then Settings, New script, and paste it into the Gmail script project.
+- Found in Gmail (19 Dec): the only CAS so far is a CAMS mailback from 18 Nov. No monthly NSDL or
+  CDSL CAS has arrived. The CDSL "Extended eCAS" email is about adding bank deposits, not about
+  monthly CAS.
+
+Verification: Python tests for the endpoint, unit test for the script, RLS suite, the endpoint
+run against the local database (saved once, repeat skipped, wrong key refused), and a browser
+check at 375px: the line on Status, Review into the matched review, Dismiss clears it.
 
 ## Design fixes from an Apple guidelines review, 17 Dec 2026
 
@@ -953,6 +991,7 @@ texts to a local build.
 ## Card milestones count unbilled spend and card EMIs, 3 Dec 2026
 
 Owner asked.
+
 - Unbilled = the Outstanding you typed minus unpaid bills, never below 0 (`unbilledSpend` in
   `lib/cards.ts`). It counts toward a milestone only when Outstanding was updated on or after the
   latest bill's statement date and inside the milestone's period, otherwise it would be stale.
@@ -969,6 +1008,7 @@ full e2e pass (checks the Unbilled line).
 ## Goals looks like Status and Net worth, 3 Dec 2026
 
 Owner asked for all six Goals layout ideas.
+
 - Hero card (`components/goals-hero.tsx`): saved across open goals in big type, "of ₹Y · N%", a
   bar, then "N goals · M reached" and what's left on loans. Totals come from `goalsTotals` in
   the new `lib/goal-aim.ts` (with `goalAim` and `isReached`, moved out of goal-list). Finished
@@ -1082,6 +1122,7 @@ Verification: lint, typecheck, unit tests (new `goal-aim.test.ts`), Python tests
 ## Goals: your links, auto for the rest, status only, 3 Dec 2026
 
 Owner asked for simpler, smarter Goals.
+
 - Mapping (`lib/goal-map.ts`, `mapGoals`): goals with saved links (`goal_allocations`) are yours and
   never change. Every other goal is filled from what's left: soonest date first (no date last), each
   up to its target in today's money (a bills fund: what it should hold today), with money that suits
@@ -1103,6 +1144,7 @@ Verification: lint, typecheck, unit tests (new `goal-map.test.ts`), Python tests
 ## Cards is the first page: Status, Debit and Credit, 3 Dec 2026
 
 Owner asked for a first page like their Google Sheet, and to switch Home off.
+
 - `/cards` (components/money-board.tsx): Status (bank minus what's to pay, red when short), Debit
   (unpaid card bills with due dates, and each loan's EMI due this month, soonest first, each with a
   Paid button), Credit (Bank, with Update), Your cards (bill day, due day, + Bill, tap to edit) and a
@@ -1140,6 +1182,7 @@ Verification: lint, typecheck, unit tests (new due-this-month and net worth chan
 ## One planner, 1 Dec 2026
 
 All goal numbers now come from the tracker. New `lib/goal-split.ts`: `goalShort` (shortfall at the deadline at today's pace, bills funds use their own short), `goalNeed` (monthly: Required minus Budget SIPs or holding SIPs; once: today's amount that closes the shortfall; both rounded up to ₹500) and `splitAmount` (Goals order, each up to its need, with left over and still short).
+
 - `readGoals` no longer runs the hybrid engine for saved links: `cover` is `{taken: current, short: goalShort, why}` for every goal; `allocation` left `GoalsData`. Withdrawal previews use `goalShort` before and after.
 - Ask's "where should ₹X go?" uses `splitAmount` and describes amounts per goal code, no funds.
 - Removed: `hybrid-engine`, `hybrid-plan`, `hybrid-mapping`, `allocate`, `sip-plan`, `investment-plan`, `sip-minimums`, `goal-sip-policy`, `sip-start`, `goal-suggestions` (`holdingLabel` moved to `lib/holding-label.ts`), `goalHint`, the `funding` field, and their tests. `lib/hybrid-data.ts` and `lib/hybrid-settings.ts` stay (they load and parse goal and holding settings).
@@ -1151,6 +1194,7 @@ Verification: lint, typecheck, 749 unit tests (new `goal-split.test.ts`; `real-p
 ## Monthly check-in Home, 1 Dec 2026
 
 Home is built for a once-a-month visit. Order: date and greeting, net worth card, status line, card bill nudge and This month, Your goals (every unfinished goal in Goals order, with an "At risk"/"Behind" style chip when its status is warning or danger), Your SIPs (one line from Budget's saved SIPs: "₹X a month into N goals" and left to allocate or over budget, with Edit SIPs to `/goals/budget#sips`), Card milestones (one open milestone per card, soonest deadline first: progress, reward, amount to go, days left), then the optional quarterly loan review.
+
 - `updatesDue` now asks for "Update your balances" once a month (not optional), a month after the later of the last CAS import and the last holding edit. With funds it opens Import, otherwise Update amounts. Loan balance review stays optional and quarterly.
 - `lib/home.ts`: `focusGoals` lists every unfinished goal; `cardMilestones` replaces `nextMilestone`/`closeMilestone`; `thisMonth` takes the updates list only. `lib/home-cues.ts` (unused fund setup cues) removed.
 - Emergency fund and bills fund stay separate goals with their own holdings (owner's choice).
@@ -1160,6 +1204,7 @@ Verification: lint, typecheck, 863 unit tests, 40 Python tests, full e2e pass (c
 ## Simpler, once-a-month app, 1 Dec 2026
 
 Owner asked to remove guides, help, SIP strategy and other overhead, hide Ask, and drop Covered till salary and the no-salary option.
+
 - Removed: `components/guides.tsx`, `tour.tsx`, `guide-settings.tsx`, `help-list.tsx`, `lib/guides.ts`, `help.ts`, `tour.ts`, `guide-actions.ts`, the `/help` and `/whats-new` pages (both redirect to `/today`), and every (i) guide button.
 - Ask: header button removed; Settings' Ask card has "Open Ask". Card benefits' "Ask about my cards" link removed. `/ask` still works.
 - Covered till salary: `lib/runway*.ts`, `components/runway-*.tsx`, `loadRunway`, `/goals/salary` (redirects to Budget) and the between-jobs `onHold` status are gone. Budget's guided setup and income sheet no longer offer "No salary right now"; saving income clears an old `noSalary` flag. The schema still reads it.
@@ -1173,6 +1218,7 @@ Verification: lint, typecheck, 873 unit tests, 40 Python tests, full e2e pass (u
 ## Rounder SIP amounts and employer-paid holdings, 1 Dec 2026
 
 Owner asked for ₹500 rounding and for employer EPF to reduce what a goal needs.
+
 - `goalRequiredSip` (goal cards' Required line and Budget's Required / Use required) rounds up to ₹500 (`roundUpToStep`, `SAVE_STEP` in lib/goal-required-sip.ts) and takes off `employerMonthly`: the linked share of monthly SIP on holdings marked `paidByEmployer`. Own SIPs are still not taken off. Never below zero.
 - New holding planning flag `paidByEmployer` (planning_details JSON, no migration). The holding sheet shows "Paid by employer from salary" for EPF and NPS. Such holdings are left out of Budget SIP vehicles and the money plan's SIP candidates. Budget ratio goal shares (lib/budget-ratios.ts) also leave out employer money and round to ₹500.
 - Budget SIP fund splits round up to ₹500 top to bottom in on-screen order; the last fund takes the rest so totals stay exact (`roundTopDown` in lib/sip-vehicle-split.ts). Scaled saved choices round the same way, with unchosen money last.
@@ -1190,6 +1236,7 @@ Verification: `npm run test:e2e:local` passes in full (1 passed, 1.3m).
 ## Home and Net worth tidy-up, 1 Dec 2026
 
 Owner picked Home 4 and 5 and Net worth 1 to 6.
+
 - Home: the date sits above a greeting by IST hour ("Good morning/afternoon/evening") as the h1. Optional quarterly review is one row per item (`row` on `UpdatesDue`): title, "Optional · quarterly", an alarm-clock snooze button (aria-label "Remind me next week: ...") and the action button.
 - Net worth: the hero hides its "Net worth" label there (page title says it). What you own comes first, then What you owe, then Not linked to a goal. The overview drops the repeated Total value for one line ("4 holdings · ₹X a month going in"). `CompactAllocation` (also used on Budget's SIP mix) has a thicker bar and a two-column legend of label and %. Holdings show an icon per asset class in a soft tint of its series colour, with kind and SIP on one line and no share %. Search and sort show from 8 holdings; the asset filter chip still shows on short lists. The loan hint under What you owe is removed (the Net worth guide says it).
 - Help, Net worth guide and What's new updated; e2e now expects no search or sort for its short list.
@@ -1314,11 +1361,6 @@ Implemented the agreed review: Your SIPs starts with allocated/available totals 
 
 Budget options is beside the heading, with distinct Clear SIP amounts and Reset entire budget confirmations. SIP-only clearing saves an empty sips array while retaining Budget; full reset reuses the existing atomic RPC. Summary and expense edit controls now use consistent Edit labels, with tighter rows and padding. Income, personal, saving and cost edits preview resulting saving/SIP totals using prepareBudgetEdit, extracted from the existing save path to keep calculations identical. Setup has always-visible optional blank cost fields instead of inclusion checkboxes, and explains missing required input before Review allocation. No new schema or hosted financial records changed. Verification: lint, TypeScript, 866 unit tests, 40 Python tests and production build pass. Real-component checks at 320/375/768px cover all eight changes, confirmation/cancellation, preview-to-save totals, both reset scopes, setup validation and no horizontal overflow. A keyboard-sized viewport keeps Save/Cancel visible while scrolling fields. Pending-save/error/retry checks verify locked fields and retained drafts. Full signed-in E2E remains unverified; its selectors were updated for the editor sheet.
 
-
-
-
-
-
 ## Not adding new money, and the SIP split as a list, 25 Nov 2026
 
 Holdings can be marked "Not adding new money" (checkbox in components/investment-sheet.tsx, stored as `noNewMoney` in `holdings.planning_details`, no migration). Such holdings are left out of the Budget SIP split and the SIP vehicle candidates in lib/sip-plan.ts, but still count in net worth and goal coverage. The form now always sends planning details, keeping existing availability fields. The split under each goal on Your SIPs is now a small list (name left, amount right).
@@ -1368,6 +1410,7 @@ Home no longer generates the Add dates to plan your goals card or includes it in
 ## SIP planning matches Budget and Goals, 24 Nov 2026
 
 Checked the Budget → SIP plan → Goals chain with the owner's real data (read-only). Fixed:
+
 - Emergency pace in the safety_deadline engine (lib/hybrid-engine.ts): with fixed costs, each month funds a third of the gap to 1 month of costs plus a sixth of the gap to 3 months (stage cap, not the fund's slower pace). Fixed costs come from the saved budget's Essentials via `budgetEssentials` (lib/budget-sip-amount.ts) on the SIP page and again in `confirmHybridPlan`, so the preview and the saved plan match. No saved budget means 0 and the fund's own pace, as before.
 - After emergency: bills funds, then `PROGRESS_MINIMUM` (₹500) to every other live goal when the amount covers all of them (not loans the EMIs close), then nearest deadline first.
 - goal_first vehicle split: one holding per goal, two from ₹5,000 (lib/sip-plan.ts).
@@ -1486,16 +1529,13 @@ SimpleSipPlanner now leads with an editable How much can you invest each month? 
 
 Confirmation accepts manualSavings only without a saved budget, records budgetSource/declaredMonthlySavings in the immutable plan inputs and flags that income/costs are not budget-verified. It never invents income or updates budgets/holdings. The shared capacity resolver preserves that confirmed assumption when Goals and the SIP editor reopen, so it does not collapse to zero on reload. Recorded contributions remain separate. Tests distinguish missing versus zero budgets, reject manual bypass of a known budget and exercise actual loaders on reload. No schema changes. Verification: lint, TypeScript, 789 unit tests, 40 Python tests and production build pass. Mobile checks at 320/375/768px cover a genuinely missing budget, editable blank monthly input, live suggestions after entering an amount, editable holding amounts, save payload, reopening with the declared amount and choices retained, and enforcement of a known budget ceiling. Actual loader tests verify that confirmed manual capacity does not collapse to zero on reload. No hosted plan or investment records were changed for testing; full signed-in E2E remains unverified.
 
-
 ## Budget setup in two screens, 23 Nov 2026
 
 BudgetGuide now shows income, known EMIs and costs, blank optional Rent/Utilities prompts, and the personal spending amount together. Review allocation leads to the second screen with the three totals, then explicit Save. No separate income, cost-selection or personal-allocation screens and no SIP handoff. Editing a cost or income keeps the chosen personal amount. Blank prompts never become saved expenses. Existing personal totals are retained when rerunning setup; no-salary setup can record a personal amount without inventing income or contributions. Financial records change only when Save is pressed. Verification: lint, TypeScript, 784 unit tests, 40 Python tests and production build pass. Mobile browser checks at 320/375/768px confirm two screens, prefilled EMI, blank optional costs, no transport/day-to-day defaults, preserved personal choice on expense edits, review/back/save amounts and no-salary personal totals, without overflow or runtime errors. Full signed-in E2E remains unverified due to the previously documented local database download limitation.
 
-
 ## Stop old personal-cost imports in budget setup, 23 Nov 2026
 
 The preset buttons had been removed, but guideCosts still pulled Transport and Day-to-day spending from old expense records. New setup now excludes those record categories, including Daily commute, while preserving expenses explicitly present in an existing budget/draft. Removed the same two suggestions from the legacy cost-entry presets. No stored expense or financial record is deleted. Personal spending stays the single user-chosen amount and Save & invest remains the remainder. Regression coverage includes the actual old-record inputs and preservation of a manually entered Transport row. Verification: lint, TypeScript, 782 unit tests, 40 Python tests and production build pass. Browser checks at 320/375/768px supply old Transport and Day-to-day spending records, confirm neither is auto-added, allow a smaller personal amount, and verify the correct savings/save payload without overflow or runtime errors. No hosted expense records were deleted.
-
 
 ## One emergency and sinking goal, 23 Nov 2026
 
@@ -1503,11 +1543,9 @@ Supports one bills_fund goal with emergencyReserve and emergencyReserveDate in e
 
 Withdrawal previews protect the reserve when the combined goal is selected, unless Use the emergency reserve too is explicitly selected. Home still derives emergency coverage from the combined goal, capped at the reserve target. A parameterized owner-requested maintenance script atomically keeps the sinking goal ID, groups ownership shares by holding, reassigns any bills, preserves the emergency deadline, then removes the redundant emergency goal. Immutable plan history, holding balances and provider SIPs remain unchanged. A private pre-merge backup is outside the repository. Verification: lint, TypeScript, 781 unit tests, 40 Python tests and production build pass. PostgreSQL/PGlite verifies the actual maintenance script preserves bill counts and pooled shares and refuses a foreign-owner pair. Mobile checks at 320/375/768px preserve reserve, deadline and bills on edit, and verify protected withdrawal previews plus explicit emergency access without overflow or runtime errors. The owner-scoped backend merge was applied after the compatible production release and verified: one combined goal, all five bill records and original deadline preserved, pooled investment ownership unchanged. Historical plans remain unchanged and require a one-time review to use the combined goal. The initially interrupted database call was verified not to have applied before retrying.
 
-
 ## SIP capacity uses the saved guided budget, 23 Nov 2026
 
 Fixed loadBudget ignoring current standalone guided budgets, which made SIP capacity fall back to old income/expense records and show zero or incorrect savings. savedBudgetInputs reads the same versioned/legacy budget format as Budget, includes its personal spending, counts included loan rows once, respects excluded loans and no-salary plans, and excludes planned investments from expenses. The same loader feeds the SIP page and server confirmation. Read failures now surface instead of silently switching financial sources. Saved investment plans remain frozen until explicitly reconfirmed; no income records, holdings or loans are overwritten. Client calculation and connection errors now remain visible with a reload action and entered amounts retained. Regression tests cover the actual data loader and confirmation boundary with empty old income records. Verification: lint, TypeScript, 775 unit tests, 40 Python tests and production build pass. Mobile component checks at 320/375/768px show the saved guided budget capacity and nonzero suggestions, verify the save payload and retain entered amounts on simulated connection failure. Full signed-in E2E remains unverified because the local Supabase database image is unavailable. No hosted financial records were used for write tests.
-
 
 ## Lower-maintenance reviews and visible debt, 23 Nov 2026
 
@@ -1515,21 +1553,17 @@ Saved plan review flags now depend on source inputs, mapping or engine changes, 
 
 Home adds a compact Debt repayment card with schedule-only expected balance, progress when original borrowing is known, EMI and expected payoff timing. Last recorded balances remain separate, actual balances/payment records/net worth are unchanged, missing data produces no invented payoff date, and scheduled payoff asks for lender closure confirmation. Existing loan management stays in Net worth. No schema changes. Verification: lint, TypeScript, 770 unit tests, 40 Python tests and production build pass. Mobile component checks at 320/375/768px verify estimated versus recorded debt, quarterly-review presentation, next-week snoozing and unchanged next-day card snoozing, without overflow or runtime errors. Full signed-in E2E remains unverified due to the documented local database download limitation.
 
-
 ## Budget without presets or planning prompts, 23 Nov 2026
 
 Budget setup keeps income, known-cost review and the user's personal amount with Save & invest as the remainder. Removed preset cost buttons, including day-to-day spending and transport; new costs use a name and amount. Existing entered/recorded costs are preserved. The Budget entry is Create budget. Removed the SIP handoff CTA from the saved Budget view. The summary shows Fixed spending, Personal spending and Save & invest, with item editing in collapsed View and edit disclosures. SIP planning remains available elsewhere in the app. No schema or saved financial data changes. Verification: lint, TypeScript, 767 unit tests, 40 Python tests and production build pass. Real-component browser checks at 320/375/768px verify manual expense entry, personal-first calculation, all three saved totals, collapsed editing and absence of SIP links, without overflow or runtime errors. Full signed-in E2E remains unverified because of the previously documented local database download limitation.
-
 
 ## Personal-first budget setup, 23 Nov 2026
 
 BudgetGuide keeps income and cost review, then asks how much to keep for Personal spending. Save & invest is the exact remainder after essentials and this amount, without rounding away user choices. Listed personal costs count within the amount, not twice; amounts below these costs or above available income cannot save. Existing SIPs are informational with a warning if the remainder is lower; no SIP is changed. No-salary cost setup is unchanged. Existing saved budgets are untouched until confirmed. Verification: lint, TypeScript, 767 unit tests, 40 Python tests and production build pass. Browser checks at 320/375/768px verify the personal input, exact remainder, overspend blocking and saved budget payload without overflow or runtime errors. Full signed-in E2E remains unverified due to the previously documented local database download limitation.
 
-
 ## Named unassigned money and actions, 23 Nov 2026
 
 Net worth replaces the vague spare-money simplification hint with a separate per-holding list, derived from current ownership with decimal arithmetic. Each row shows the unassigned value/share and holding total. Assign to a goal reviews a goal, amount and rounded proportional share, then uses the existing transactional coverage save without reducing other goals. Unconfirmed calculated coverage must first be reviewed in the monthly plan. Saved manual mappings now count as confirmed ownership for withdrawal previews, even before a monthly plan exists. Restricted assets are visible but not called cash. Plan a withdrawal prefills that holding and amount; a source selector restricts the preview to the chosen holding with no silent substitution. It never trades or updates balances. No schema changes. Verification: lint, TypeScript, 765 unit tests, 40 Python tests and production build pass. Isolated browser checks at 320/375/768px pass for named holding values, goal/amount confirmation payload, targeted withdrawal links and source selection without overflow or runtime errors. Full signed-in E2E remains unverified because the local database image download is blocked, as recorded in the previous entry.
-
 
 ## One monthly planning flow, 23 Nov 2026
 
@@ -1541,25 +1575,8 @@ Your plan is a compact read-only confirmed vehicle list with one Edit plan entry
 
 Verification: lint, TypeScript, 761 unit tests, 40 Python tests and production build pass. Isolated real-component browser checks at 320/375/768px verify editable amounts, over-budget prevention, zero capacity, save payload and fractional coverage edits without overflow or runtime errors. PostgreSQL/PGlite verifies atomic coverage rollback, unchanged other-goal shares, foreign-owner rejection and denied anonymous access. Full signed-in E2E could not start within the bounded attempt because local Supabase's database image download did not finish. No hosted financial records were mutated for testing.
 
-
 What's live, what's open and the known gaps. Update this at the end of every task.
 Last updated: 23 Nov 2026.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 ## Accepting a mapping makes room, 24 Nov 2026
 
@@ -1621,7 +1638,6 @@ Applied migrations: 20261122161904_hybrid_goal_allocation and 20261122163637_hyb
 
 Verification: 748 unit tests across 88 files and 40 Python tests pass, plus lint, TypeScript and production build. Focused mapping tests passed again after the final zero-target release guard. Browser component edit/save/reopen/stale-review/history flows passed at 320px, 375px (beige and black), and 768px (white), with no overflow or runtime errors. Real PostgreSQL/PGlite tests verify owner isolation, immutable snapshots, stale-input rejection and atomic rollback. Hosted read-only checks under an unrelated authenticated identity verified revision functions and empty history isolation; invoker rights and denied anonymous confirmation/history updates were checked. Full signed-in Playwright was attempted but local Supabase startup could not download its Postgres image (registry Forbidden); no hosted finance records were mutated for testing. CAS review now records a valid per-row NAV valuation date, falling back to the statement date, while preserving access metadata and explicit zero-unit redemptions.
 
-
 ## Remove retired category minimums, 22 Nov 2026
 
 The owner requested removal of all Previous category minimum inputs. Only named holding inputs remain. Preference parsing and reservation calculations discard old type keys, so these amounts do not silently consume the budget. Saving writes only holding keys to the existing preference column. No change to recorded SIPs or holdings. Verification: lint, TypeScript, 712 unit tests, 40 Python tests and production build passed. Mobile component check confirms legacy rows and save payload keys are removed while named amounts remain.
@@ -1681,7 +1697,6 @@ Verification: lint, TypeScript, 672 unit tests, 40 Python tests and production b
 Total value and the holdings count now share one line. Removed Last edited from the portfolio overview and every holding row. A recorded CAS import date remains visible; an unknown import date no longer adds placeholder text. No financial data or calculations changed.
 
 Verification: npm run check and production build passed on the latest branch. Browser checks at 320, 375, 768 and 1024 pixels confirm a single-line header, no edit dates, working allocation tabs/search and no horizontal overflow. Full signed-in local integration was not rerun for this presentation-only change.
-
 
 ## Automatic goal coverage, 21 Nov 2026
 
@@ -1899,7 +1914,7 @@ A generic source-comparison helper matches exact ISIN, fiscal date and statement
 
 ## Uploaded annual filing parser, 18 Nov 2026
 
-The owner supplied an approved local PDF copy of the selected official annual filing. This unblocks direct document review without changing the workspace network policy. The new deterministic _radarfiling.py parser extracted 14 facts from the real 23-page copy with no row issues. It verifies the selected ISIN, dates, currency/scale and reporting basis, chooses the audited full-year column by start/end dates, separates balance/cash-flow sections and normalizes monetary values with Decimal while leaving EPS unscaled. It does not use print/board dates as publication times, execute HTML, send data to AI, retain raw names or enable investment recommendations.
+The owner supplied an approved local PDF copy of the selected official annual filing. This unblocks direct document review without changing the workspace network policy. The new deterministic \_radarfiling.py parser extracted 14 facts from the real 23-page copy with no row issues. It verifies the selected ISIN, dates, currency/scale and reporting basis, chooses the audited full-year column by start/end dates, separates balance/cash-flow sections and normalizes monetary values with Decimal while leaving EPS unscaled. It does not use print/board dates as publication times, execute HTML, send data to AI, retain raw names or enable investment recommendations.
 
 Revenue, net profit and operating cash flow agree with the saved provider rows if the provider's monetary scale is crore. That does not verify its whole dataset or all periods. Reported EPS definitions remain unresolved, and total assets do not reconcile under that same scale assumption. The parser retains issues and accounting warnings; source authenticity, publication, recurring-earnings, accounting-comparability and valuation-readiness flags remain false. The original uploaded PDF/text is not committed. A synthetic fixture covers its logical structure.
 
@@ -2034,7 +2049,6 @@ Validation: 275 unit tests, 18 Python tests and production build passed; 60 resp
   imports, goal and loan progress charts, a feedback form, a /demo route, analytics.
 
 ## Known gaps
-
 
 - The security (RLS) and end-to-end tests need a local Supabase stack, so CI doesn't run them;
   run them locally before pushing (AGENTS.md).

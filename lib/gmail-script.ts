@@ -1,23 +1,83 @@
 import { BANK_ALERT_SENDERS } from "./bank-alerts";
 import { ALERT_SENDERS } from "./card-alerts";
 
+/** Where CAS statements come from: the fund registrars and the depositories. */
+export const CAS_SENDERS = [
+  "camsonline.com",
+  "kfintech.com",
+  "nsdl.co.in",
+  "cdslstatement.com",
+  "cdslindia.co.in",
+];
+
 /**
  * The Google Apps Script the owner pastes into script.google.com. It runs in
  * their own Google account every 4 hours, sends recent card and bank alert emails
  * (Trash included, so a filter that deletes them is fine) to Tracker, and
- * labels the ones Tracker read. Published as a web app, it also runs when the
- * app's Sync now button asks it to (doPost). The app proves it's Tracker by
- * sending the SHA-256 of the key, which only Tracker's database holds.
+ * labels the ones Tracker read. It also sends CAS statement PDFs from CAMS,
+ * KFintech, NSDL and CDSL to /api/cas_email, where they wait on Status for the
+ * owner to review. Published as a web app, it also runs when the app's Sync
+ * now button asks it to (doPost). The app proves it's Tracker by sending the
+ * SHA-256 of the key, which only Tracker's database holds.
  */
 export function gmailScript(url: string, key: string): string {
-  return `// Tracker: adds card spends and bank payments from alert emails. Runs
-// every 4 hours, and when you press Sync now in Tracker.
+  return `// Tracker: adds card spends and bank payments from alert emails, and
+// sends CAS statements for you to review. Runs every 4 hours, and when you
+// press Sync now in Tracker.
 const TRACKER_URL = ${JSON.stringify(url)};
+const CAS_URL = ${JSON.stringify(new URL("/api/cas_email", url).toString())};
 const TRACKER_KEY = ${JSON.stringify(key)};
 const SENDERS = ${JSON.stringify([...ALERT_SENDERS, ...BANK_ALERT_SENDERS])};
+const CAS_SENDERS = ${JSON.stringify(CAS_SENDERS)};
 const LABEL = "Tracker/Card alerts";
+const CAS_LABEL = "Tracker/CAS";
+
+// CAS PDFs from the last 10 days that Tracker hasn't read yet. A statement
+// that needs a password Tracker doesn't have stays unlabelled and is tried
+// again next time.
+function syncCasStatements() {
+  const label = GmailApp.getUserLabelByName(CAS_LABEL) || GmailApp.createLabel(CAS_LABEL);
+  const query = "in:anywhere newer_than:10d has:attachment filename:pdf -label:tracker-cas from:(" +
+    CAS_SENDERS.join(" OR ") + ")";
+  let sent = 0;
+  GmailApp.search(query, 0, 20).forEach(function (t) {
+    let finished = true;
+    t.getMessages().forEach(function (m) {
+      const subject = m.getSubject() || "";
+      m.getAttachments().forEach(function (a) {
+        const name = a.getName() || "";
+        if (!/\\.pdf$/i.test(name)) return;
+        if (!/cas|consolidated/i.test(name + " " + subject)) return;
+        const res = UrlFetchApp.fetch(CAS_URL, {
+          method: "post",
+          contentType: "application/json",
+          headers: { Authorization: "Bearer " + TRACKER_KEY },
+          payload: JSON.stringify({
+            id: m.getId() + ":" + name,
+            date: m.getDate().toISOString(),
+            pdf: Utilities.base64Encode(a.getBytes()),
+          }),
+          muteHttpExceptions: true,
+        });
+        let out = {};
+        try { out = JSON.parse(res.getContentText()); } catch (err) {}
+        if (res.getResponseCode() === 200) {
+          if (out.added) sent++;
+        } else if (!out.final) {
+          finished = false;
+          console.log("CAS " + name + " not read yet: " + (out.code || res.getResponseCode()));
+        }
+      });
+    });
+    if (finished) t.addLabel(label);
+  });
+  if (sent) console.log("Sent " + sent + " CAS statement" + (sent === 1 ? "" : "s") + " to review");
+  return sent;
+}
 
 function syncCardAlerts() {
+  let statements = 0;
+  try { statements = syncCasStatements(); } catch (err) { console.log("CAS: " + err); }
   const label = GmailApp.getUserLabelByName(LABEL) || GmailApp.createLabel(LABEL);
   const query = "in:anywhere newer_than:3d from:(" + SENDERS.join(" OR ") + ")";
   const threads = GmailApp.search(query, 0, 100);
@@ -37,7 +97,7 @@ function syncCardAlerts() {
       threadOf[m.getId()] = t;
     });
   });
-  if (emails.length === 0) return { added: 0, repeats: 0, unmatched: [] };
+  if (emails.length === 0) return { added: 0, repeats: 0, unmatched: [], statements: statements };
   const res = UrlFetchApp.fetch(TRACKER_URL, {
     method: "post",
     contentType: "application/json",
@@ -55,7 +115,12 @@ function syncCardAlerts() {
   console.log("Added " + out.added + " card spends, " + (out.bankAdded || 0) +
     " bank payments, already had " + out.repeats +
     (out.unmatched.length ? ", no card ending " + out.unmatched.join(", ") : ""));
-  return { added: out.added + (out.bankAdded || 0), repeats: out.repeats, unmatched: out.unmatched };
+  return {
+    added: out.added + (out.bankAdded || 0),
+    repeats: out.repeats,
+    unmatched: out.unmatched,
+    statements: statements,
+  };
 }
 
 // Sync now in Tracker calls this once the script is deployed as a web app.

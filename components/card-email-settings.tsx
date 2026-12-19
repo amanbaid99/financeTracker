@@ -160,6 +160,10 @@ export function CardEmailSettings({
         hours. Each spend after you last typed a card&apos;s outstanding is
         added to it. Typing the outstanding again starts the count fresh.
       </p>
+      <p className="text-muted-foreground">
+        It also sends CAS statements from CAMS, KFintech, NSDL and CDSL. They
+        show on Status as a fund update for you to review.
+      </p>
       {missingLast4.length > 0 && (
         <p className="text-warning">
           Add the last 4 digits in Edit card for: {missingLast4.join(", ")}.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CashbackCaps } from "@/components/cashback-caps";
 import { ExtraMoney } from "@/components/extra-money";
+import { FundUpdate } from "@/components/fund-update";
 import { MoneyBoard } from "@/components/money-board";
 import { sortGoals } from "@/lib/goal-summary";
 import { syncWarning } from "@/lib/card-sync-health";
@@ -13,6 +14,7 @@ import {
   loadCashbackCaps,
   loadGoals,
   loadLoans,
+  loadPendingStatement,
   loadSnapshot,
   loadSyncHealth,
 } from "@/lib/data";
@@ -35,6 +37,7 @@ export default async function CardsPage({
     { do: action },
     backupOn,
     { goals },
+    fundStatement,
   ] = await Promise.all([
     loadCards(),
     loadLoans(),
@@ -44,6 +47,7 @@ export default async function CardsPage({
     searchParams,
     loadBackupOn(),
     loadGoals(),
+    loadPendingStatement(),
   ]);
   const cashback = await loadCashbackCaps(monthOf(today));
   // Money owed to you and other things to pay, typed on this page.
@@ -92,6 +96,7 @@ export default async function CardsPage({
         canSyncNow={health?.canSyncNow ?? false}
         backupDue={backupDue(backupOn, today)}
         cashback={<CashbackCaps cards={cashback} />}
+        fundUpdate={<FundUpdate statement={fundStatement} />}
       />
     </main>
   );

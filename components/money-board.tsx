@@ -81,6 +81,7 @@ export function MoneyBoard({
   canSyncNow = false,
   backupDue = false,
   cashback = null,
+  fundUpdate = null,
 }: {
   cards: Card[];
   status: MoneyStatus;
@@ -105,6 +106,8 @@ export function MoneyBoard({
   backupDue?: boolean;
   /** Cashback caps this month (server-rendered), under the summary. */
   cashback?: React.ReactNode;
+  /** A CAS from email waiting for review (a small line with Review). */
+  fundUpdate?: React.ReactNode;
 }) {
   useDayRefresh(today);
   const [sheet, setSheet] = useState<SheetState>(() => {
@@ -246,6 +249,7 @@ export function MoneyBoard({
             <span className="text-primary underline">Download it</span>
           </Link>
         )}
+        {fundUpdate}
 
         {/* Phone: one column. Laptop: the summary across the top, then what
             to pay beside what you have (the two halves of the summary), then

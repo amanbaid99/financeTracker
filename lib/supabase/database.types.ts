@@ -1088,6 +1088,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      pending_statements: {
+        Row: {
+          created_at: string;
+          email_id: string;
+          id: string;
+          received_at: string;
+          source: string;
+          statement: Json;
+          statement_date: string | null;
+          status: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          email_id: string;
+          id?: string;
+          received_at: string;
+          source: string;
+          statement: Json;
+          statement_date?: string | null;
+          status?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          email_id?: string;
+          id?: string;
+          received_at?: string;
+          source?: string;
+          statement?: Json;
+          statement_date?: string | null;
+          status?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       planned_expenses: {
         Row: {
           amount: number;
@@ -1466,6 +1502,16 @@ export type Database = {
       };
       ingest_bank_balance: {
         Args: { p_balance: Json; p_key: string };
+        Returns: Json;
+      };
+      check_alert_key: { Args: { p_key: string }; Returns: boolean };
+      ingest_cas_statement: {
+        Args: {
+          p_email_id: string;
+          p_key: string;
+          p_received_at: string;
+          p_statement: Json;
+        };
         Returns: Json;
       };
       ingest_card_alerts: {

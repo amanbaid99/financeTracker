@@ -312,6 +312,103 @@ describe("personal ratio budget", () => {
   });
 });
 
+describe("CAS statements from email", () => {
+  it("only the key's owner gets the statement, and only they can close it", async () => {
+    const { createHash } = await import("node:crypto");
+    const keyB = `key-cas-b-${run}-0123456789abcdef0123456789`;
+    const hash = (k: string) => createHash("sha256").update(k).digest("hex");
+    expect(
+      (
+        await b
+          .from("card_alert_keys")
+          .insert({ user_id: idB, key_hash: hash(keyB) })
+      ).error,
+    ).toBeNull();
+    const anon = createClient<Database>(url, anonKey, {
+      auth: { persistSession: false },
+    });
+    const statement = {
+      source: "CAMS",
+      detailed: true,
+      statementDate: "2026-11-18",
+      holdings: [{ key: "X" }],
+      warnings: [],
+    };
+    const args = {
+      p_email_id: `cas-${run}`,
+      p_received_at: "2026-11-18T13:08:44Z",
+      p_statement: statement,
+    };
+    // A wrong key is refused, for the check and for saving.
+    const wrong = "wrong-key-that-is-long-enough-000000";
+    expect(
+      (await anon.rpc("check_alert_key", { p_key: wrong })).error?.code,
+    ).toBe("28000");
+    expect(
+      (await anon.rpc("ingest_cas_statement", { p_key: wrong, ...args })).error,
+    ).toBeTruthy();
+    expect((await anon.rpc("check_alert_key", { p_key: keyB })).data).toBe(
+      true,
+    );
+    // Nobody inserts directly.
+    expect(
+      (
+        await a.from("pending_statements").insert({
+          user_id: idA,
+          email_id: "x",
+          source: "CAMS",
+          received_at: "2026-11-18T00:00:00Z",
+          statement,
+        })
+      ).error,
+    ).toBeTruthy();
+    const first = await anon.rpc("ingest_cas_statement", {
+      p_key: keyB,
+      ...args,
+    });
+    expect(first.data).toEqual({ added: true });
+    const again = await anon.rpc("ingest_cas_statement", {
+      p_key: keyB,
+      ...args,
+    });
+    expect(again.data).toEqual({ added: false });
+
+    const mine = await b.from("pending_statements").select("id, status");
+    expect(mine.data).toHaveLength(1);
+    const id = mine.data![0].id;
+    expect((await a.from("pending_statements").select("id")).data).toEqual([]);
+    expect(
+      (await anon.from("pending_statements").select("id")).data ?? [],
+    ).toEqual([]);
+    expect(
+      (
+        await a
+          .from("pending_statements")
+          .update({ status: "done" })
+          .eq("id", id)
+          .select("id")
+      ).data,
+    ).toEqual([]);
+    expect(
+      (await b.from("pending_statements").update({ user_id: idA }).eq("id", id))
+        .error,
+    ).toBeTruthy();
+    expect(
+      (await a.from("pending_statements").delete().eq("id", id).select("id"))
+        .data,
+    ).toEqual([]);
+    expect(
+      (
+        await b
+          .from("pending_statements")
+          .update({ status: "done" })
+          .eq("id", id)
+      ).error,
+    ).toBeNull();
+    await b.from("card_alert_keys").delete().eq("user_id", idB);
+  });
+});
+
 describe("budget ideas", () => {
   it("keeps each idea private and prevents changing its owner", async () => {
     const budget = {

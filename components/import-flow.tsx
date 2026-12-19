@@ -8,7 +8,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CasGuideButton } from "@/components/cas-guide";
 import { Field } from "@/components/forms/field";
 import { MoneyInput } from "@/components/money-input";
@@ -19,6 +19,7 @@ import { formatDate, formatINR } from "@/lib/format";
 import { FUND_CATEGORIES } from "@/lib/instruments";
 import {
   applyImport,
+  closePendingStatement,
   prepareImport,
   type ImportChoice,
   type PrepareResult,
@@ -107,8 +108,11 @@ async function readStatement(
 
 export function ImportFlow({
   back = { href: "/goals", label: "Your goals" },
+  fromEmail = null,
 }: {
   back?: { href: string; label: string };
+  /** A CAS the Gmail script already read: skips the upload step. */
+  fromEmail?: { id: string; statement: ParsedStatement } | null;
 }) {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
@@ -122,13 +126,13 @@ export function ImportFlow({
   const [pending, start] = useTransition();
   const [stage, setStage] = useState("");
 
-  function read() {
-    if (!file) return setError("Choose the statement PDF first.");
+  function read(emailed?: ParsedStatement) {
+    if (!emailed && !file) return setError("Choose the statement PDF first.");
     setError("");
     start(async () => {
       try {
         setStage("Reading the statement…");
-        const statement = await readStatement(file, password);
+        const statement = emailed ?? (await readStatement(file!, password));
         setStage("Matching to your investments…");
         const res = await prepareImport(statement);
         if (!res.ok) throw new Error(res.error);
@@ -156,6 +160,24 @@ export function ImportFlow({
       } finally {
         setStage("");
       }
+    });
+  }
+
+  // A statement from email is already read: go straight to matching.
+  const started = useRef(false);
+  useEffect(() => {
+    if (!fromEmail || started.current) return;
+    started.current = true;
+    read(fromEmail.statement);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromEmail]);
+
+  function dismiss() {
+    if (!fromEmail) return;
+    start(async () => {
+      const res = await closePendingStatement(fromEmail.id, "dismissed");
+      if (!res.ok) return setError(res.error);
+      router.push(back.href);
     });
   }
 
@@ -194,6 +216,7 @@ export function ImportFlow({
     start(async () => {
       const res = await applyImport(choices);
       if (!res.ok) return setError(res.error);
+      if (fromEmail) await closePendingStatement(fromEmail.id, "done");
       setDone(
         `Updated ${res.updated} and added ${res.added} investment${res.added === 1 ? "" : "s"}.`,
       );
@@ -217,6 +240,34 @@ export function ImportFlow({
           onClick={() => router.push(back.href)}
         >
           Back to {back.label.toLowerCase()}
+        </Button>
+      </div>
+    );
+  }
+
+  if (!ready && fromEmail) {
+    return (
+      <div className="space-y-3 rounded-2xl border bg-card p-4 text-sm">
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-lg bg-danger-soft p-2 text-sm text-danger"
+          >
+            {error}
+          </p>
+        ) : (
+          <p className="text-muted-foreground">
+            {stage || "Matching to your investments…"}
+          </p>
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          onClick={dismiss}
+          disabled={pending}
+        >
+          Dismiss this statement
         </Button>
       </div>
     );
@@ -417,6 +468,16 @@ export function ImportFlow({
             {w}
           </p>
         ))}
+        {fromEmail && (
+          <button
+            type="button"
+            onClick={dismiss}
+            disabled={pending}
+            className="text-xs text-muted-foreground underline"
+          >
+            Not needed? Dismiss this statement
+          </button>
+        )}
       </div>
 
       {openCount > 0 && (

@@ -908,6 +908,37 @@ export const loadBackupOn = cache(async (): Promise<string | null> => {
   return data?.backup_on ?? null;
 });
 
+/** The newest CAS from email still waiting for review, or null. */
+export const loadPendingStatement = cache(
+  async (): Promise<{
+    id: string;
+    source: string;
+    statementDate: string | null;
+    funds: number;
+  } | null> => {
+    const { supabase, user } = await requireUser();
+    const { data, error } = await supabase
+      .from("pending_statements")
+      .select("id, source, statement_date, statement")
+      .eq("user_id", user.id)
+      .eq("status", "new")
+      .order("received_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    // Until the pending_statements migration reaches the hosted database.
+    if (error?.code === "42P01" || error?.code === "PGRST205") return null;
+    if (error) throw new Error(error.message);
+    if (!data) return null;
+    const holdings = (data.statement as { holdings?: unknown[] }).holdings;
+    return {
+      id: data.id,
+      source: data.source,
+      statementDate: data.statement_date,
+      funds: Array.isArray(holdings) ? holdings.length : 0,
+    };
+  },
+);
+
 /** Card spends from email: how the Gmail script is doing, or null when it's off. */
 export const loadSyncHealth = cache(async (): Promise<SyncHealth | null> => {
   const { supabase, user } = await requireUser();

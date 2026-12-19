@@ -85,3 +85,25 @@ describe("gmail script", () => {
     expect(script).toContain('((b + 256) % 256).toString(16).padStart(2, "0")');
   });
 });
+
+describe("gmail script: CAS statements", () => {
+  const script = gmailScript(
+    "https://tracker.test/sync/card-alerts",
+    "k".repeat(43),
+  );
+  it("sends CAS PDFs to the statement reader on the same site", () => {
+    expect(script).toContain(
+      'const CAS_URL = "https://tracker.test/api/cas_email"',
+    );
+    expect(script).toContain("function syncCasStatements()");
+    expect(script).toContain("Utilities.base64Encode(a.getBytes())");
+    // Card alerts still run if the statement step fails.
+    expect(script).toContain("try { statements = syncCasStatements(); }");
+    // The PDF password is never in the script.
+    expect(script).not.toContain("CAS_PASSWORDS");
+  });
+  it("only picks PDFs that look like a CAS", () => {
+    expect(script).toContain("if (!/\\.pdf$/i.test(name)) return;");
+    expect(script).toContain("if (!/cas|consolidated/i.test(");
+  });
+});
