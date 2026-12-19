@@ -1021,13 +1021,19 @@ export interface CashbackCap {
   label: string;
   earned: number;
   cap: number;
+  /** More spend that still earns cashback before the cap. */
+  roomLeft: number;
   full: boolean;
 }
 
+/** Status shows only the 5% caps (owner, 19 Dec 2026). */
+const STATUS_RATE_BPS = 500;
+
 /**
- * Cashback this month on every card with buckets set up, for Status: how
- * much of each monthly cap is used, so you know which card to reach for.
- * Empty when no card has cashback set up (or before the migration).
+ * The 5% cashback caps this month on every card that has one, for Status:
+ * how much is used and how much more you can spend before the cap, so you
+ * know which card to reach for. Cards without a 5% bucket are left out.
+ * Empty when none has one (or before the migration).
  */
 export async function loadCashbackCaps(
   month: string,
@@ -1043,7 +1049,7 @@ export async function loadCashbackCaps(
     .order("label");
   const withBuckets = (cards.data ?? [])
     .map((c) => ({ ...c, buckets: readCashback(c.cashback) }))
-    .filter((c) => c.buckets);
+    .filter((c) => c.buckets?.some((b) => b.rateBps === STATUS_RATE_BPS));
   if (cards.error || withBuckets.length === 0) return [];
   const txns = await supabase
     .from("card_transactions")
@@ -1071,12 +1077,15 @@ export async function loadCashbackCaps(
     return {
       cardId: c.id,
       label: c.label,
-      caps: cashbackUse(spends, c.buckets!).buckets.map((u) => ({
-        label: u.bucket.label,
-        earned: u.earned,
-        cap: u.bucket.cap,
-        full: u.full,
-      })),
+      caps: cashbackUse(spends, c.buckets!)
+        .buckets.filter((u) => u.bucket.rateBps === STATUS_RATE_BPS)
+        .map((u) => ({
+          label: u.bucket.label,
+          earned: u.earned,
+          cap: u.bucket.cap,
+          roomLeft: u.roomLeft,
+          full: u.full,
+        })),
     };
   });
 }

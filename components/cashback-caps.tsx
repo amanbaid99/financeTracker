@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Progress } from "@/components/ui/progress";
 import { formatINR } from "@/lib/format";
@@ -5,8 +6,9 @@ import type { CashbackCap } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 /**
- * Status, under the summary: each cashback card's monthly caps and how much
- * is used, so you know which card to use. Tap a card for its full page.
+ * Status, under the summary: each card's 5% cashback cap this month, how
+ * much is used and how much more you can spend before it's reached. Tap a
+ * card for its full cashback page.
  */
 export function CashbackCaps({
   cards,
@@ -20,7 +22,7 @@ export function CashbackCaps({
       className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4 lg:order-1 lg:col-span-2"
     >
       <h2 id="cashback-title" className="font-semibold">
-        Cashback this month
+        5% cashback this month
       </h2>
       <ul className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:space-y-0">
         {cards.map((c) => (
@@ -29,7 +31,13 @@ export function CashbackCaps({
               href={`/cards/${c.cardId}/cashback`}
               className="press block space-y-2 rounded-2xl"
             >
-              <p className="text-sm font-medium">{c.label}</p>
+              <p className="flex items-center justify-between text-sm font-medium">
+                {c.label}
+                <ChevronRight
+                  className="size-4 text-muted-foreground"
+                  aria-hidden
+                />
+              </p>
               {c.caps.map((cap) => (
                 <div key={cap.label} className="space-y-1">
                   <div className="flex items-baseline justify-between gap-3 text-xs">
@@ -51,6 +59,16 @@ export function CashbackCaps({
                     className="h-1.5"
                     label={`${c.label}, ${cap.label} cashback used`}
                   />
+                  <p
+                    className={cn(
+                      "tabular text-xs",
+                      cap.full ? "text-warning" : "text-muted-foreground",
+                    )}
+                  >
+                    {cap.full
+                      ? "Use another card for this till month end."
+                      : `${formatINR(cap.roomLeft)} more to spend before the cap`}
+                  </p>
                 </div>
               ))}
             </Link>
