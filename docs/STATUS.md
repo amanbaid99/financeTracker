@@ -106,6 +106,17 @@ Goals with two or more investments have no arrow: tap the goal's name to open or
 Every amount (goal totals, investments under a goal and Total) is flush right. e2e checks a
 folding goal and a one-investment goal end on the same edge.
 
+## Status card: one big number, 19 Dec 2026
+
+Safe to spend (tried earlier today) is reverted at the owner's request. The old card is back,
+simpler (owner: less info, more style, less to think about):
+
+- One big number: **Overall** (credit after everything outstanding), or This month until a card
+  has an outstanding typed. Bigger type, "left" or "short" smaller beside it, green or red.
+- The "with future EMIs" line stays under it, small.
+- One quiet row underneath: This month (hidden when it equals Overall) and Outstanding.
+- **Due now is gone** from the card: Debit's Total just below shows it. e2e now reads it there.
+
 ## Fund goals, 19 Dec 2026
 
 A new goal type, **Fund** (owner): a pot you put a set amount into each month, with no target

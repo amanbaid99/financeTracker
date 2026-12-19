@@ -251,71 +251,52 @@ export function MoneyBoard({
             to pay beside what you have (the two halves of the summary), then
             the cards behind the bills. */}
         <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
-          {/* This month (bank minus what's due now; money owed to you isn't
-              counted) and overall (credit after
-              everything outstanding), then those two totals once. Words say
-              left or short; green or red follows. */}
+          {/* Overall is credit after everything outstanding; This month is
+              the bank minus what's due now (money owed to you isn't counted).
+              Words say left or short; green or red follows. */}
           <section
             aria-label="Status"
-            className="hero-card rounded-[28px] p-5 lg:order-1 lg:col-span-2 lg:p-7"
+            className="hero-card rounded-[28px] p-6 lg:order-1 lg:col-span-2 lg:p-8"
           >
-            <div
-              className={cn(
-                "space-y-4 lg:grid lg:items-start lg:gap-10 lg:space-y-0",
-                sameTotals
-                  ? "lg:grid-cols-[1fr_auto]"
-                  : "lg:grid-cols-[1fr_1fr_auto]",
-              )}
-            >
-              {!sameTotals && (
-                <div>
-                  <p className="text-sm text-hero-muted">This month</p>
-                  <StatusAmount
-                    value={status.status}
-                    className="text-[1.75rem] lg:text-4xl"
-                  />
-                </div>
-              )}
-              {status.afterAll !== null && (
-                <div>
-                  {/* The same number twice reads as noise: show it once. */}
-                  <p className="text-sm text-hero-muted">
-                    {sameTotals ? "This month and overall" : "Overall"}
-                  </p>
-                  <StatusAmount
-                    value={status.afterAll}
-                    className="text-[1.75rem] lg:text-4xl"
-                  />
-                  {/* Card EMIs not billed yet are left out above; this is
-                      the overall with them. */}
-                  {status.emisAhead > 0 && (
-                    <p className="tabular mt-1 text-xs text-hero-muted">
-                      {formatINR(Math.abs(status.afterAll - status.emisAhead))}{" "}
-                      {status.afterAll - status.emisAhead < 0
-                        ? "short"
-                        : "left"}{" "}
-                      with future EMIs
-                    </p>
-                  )}
-                </div>
-              )}
-              <dl className="grid grid-cols-2 gap-4 border-t border-white/10 pt-4 lg:min-w-44 lg:grid-cols-1 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-                <div>
-                  <dt className="text-xs text-hero-muted">Due now</dt>
-                  <dd className="tabular text-lg font-semibold">
-                    {formatINR(status.toPay)}
-                  </dd>
-                </div>
-                {status.afterAll !== null && (
-                  <div className="text-right lg:text-left">
-                    <dt className="text-xs text-hero-muted">Outstanding</dt>
-                    <dd className="tabular text-lg font-semibold">
-                      {formatINR(status.credit - status.afterAll)}
+            {/* One big number (owner, 19 Dec 2026): Overall, or This month
+                until a card has an outstanding typed. Underneath, one quiet
+                row: This month and Outstanding. Due now is in Debit. */}
+            <p className="text-sm text-hero-muted">
+              {status.afterAll === null ? "This month" : "Overall"}
+            </p>
+            <StatusAmount
+              value={status.afterAll ?? status.status}
+              className="text-[2.75rem] lg:text-6xl"
+            />
+            {/* Card EMIs not billed yet are left out above. */}
+            {status.afterAll !== null && status.emisAhead > 0 && (
+              <p className="tabular mt-1 text-xs text-hero-muted">
+                {formatINR(Math.abs(status.afterAll - status.emisAhead))}{" "}
+                {status.afterAll - status.emisAhead < 0 ? "short" : "left"} with
+                future EMIs
+              </p>
+            )}
+            {status.afterAll !== null && (
+              <dl className="mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm">
+                {!sameTotals && (
+                  <div>
+                    <dt className="text-xs text-hero-muted">This month</dt>
+                    <dd className="tabular font-medium">
+                      {formatINR(Math.abs(status.status))}{" "}
+                      <span className="text-hero-muted">
+                        {status.status < 0 ? "short" : "left"}
+                      </span>
                     </dd>
                   </div>
                 )}
+                <div className="ml-auto text-right">
+                  <dt className="text-xs text-hero-muted">Outstanding</dt>
+                  <dd className="tabular font-medium">
+                    {formatINR(status.credit - status.afterAll)}
+                  </dd>
+                </div>
               </dl>
-            </div>
+            )}
           </section>
 
           {/* Cashback caps this month, just under the summary. */}
@@ -880,7 +861,7 @@ function StatusAmount({
       )}
     >
       <span className="whitespace-nowrap">{formatINR(Math.abs(value))}</span>{" "}
-      <span className="text-[0.55em] font-medium">
+      <span className="text-[0.4em] font-medium">
         {value < 0 ? "short" : "left"}
       </span>
     </p>

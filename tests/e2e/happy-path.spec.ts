@@ -894,8 +894,11 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // "₹30,281 left" or "₹61,009 short".
   const leftOrShort = (n: number) =>
     `₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))} ${n < 0 ? "short" : "left"}`;
-  // Due now is the first total under the two statuses.
-  const toPay = rupees(await statusCard.locator("dd").first().innerText());
+  // Due now is Debit's total (the Status card shows one big number).
+  await expect(statusCard).not.toContainText("Due now");
+  const toPay = rupees(
+    await debit.getByText("Total", { exact: true }).locator("..").innerText(),
+  );
   expect(toPay).toBeGreaterThanOrEqual(100000);
   await expect(statusCard).toContainText("This month");
   await expect(statusCard).toContainText(leftOrShort(72810 - toPay));
