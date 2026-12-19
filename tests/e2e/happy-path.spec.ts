@@ -306,7 +306,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toHaveCount(0);
   await chooseLoan.getByRole("button", { name: "Close", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Loans to close" }),
+    page.getByRole("heading", { name: "Payoff goal" }),
   ).toBeVisible();
   let o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
@@ -357,8 +357,17 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.screenshot({ path: "test-results/goals-375.png", fullPage: true });
   await expect(page.getByText(/not linked to a goal/)).toHaveCount(0);
 
+  // Loans sit under What you owe only; the payoff goal opens from there.
+  await expect(page.getByRole("heading", { name: "Payoff goal" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Manage Close my loan" }).click();
+  await page.getByRole("link", { name: "View payoff goal" }).click();
+  await expect(
+    page.getByRole("button", { name: /^Close my loan/ }),
+  ).toHaveAttribute("aria-expanded", "true");
+
   // Deleting a goal keeps its investments.
-  await page.getByRole("button", { name: /^Close my loan/ }).click();
   await page.getByRole("button", { name: "Delete goal" }).click();
   await page
     .getByRole("button", { name: "Tap again to delete this goal" })

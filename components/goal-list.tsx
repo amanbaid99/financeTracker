@@ -242,6 +242,13 @@ export function GoalList({
   repayments?: { loanId: string; amount: number }[];
 }) {
   const [open, setOpen] = useState<string | null>(initialOpen);
+  // A link to /goals?open=... from this page (View payoff goal) keeps this
+  // list mounted, so open the new goal when the param changes.
+  const [lastInitial, setLastInitial] = useState(initialOpen);
+  if (initialOpen !== lastInitial) {
+    setLastInitial(initialOpen);
+    setOpen(initialOpen);
+  }
   const [choosing, setChoosing] = useState<TrackedGoal | null>(null);
   const closeChoose = useCallback(() => setChoosing(null), []);
   const [editing, setEditing] = useState<{
@@ -257,7 +264,9 @@ export function GoalList({
   const ordered = orderGoals(goals, today);
   const saving = ordered.filter((g) => !g.loanState && !isReached(g));
   const reachedGoals = ordered.filter((g) => !g.loanState && isReached(g));
-  const loans = ordered.filter((g) => g.loanState);
+  // Loans live in What you owe (owner, 19 Dec 2026). A payoff goal shows
+  // here only when opened from there ("View payoff goal") or just created.
+  const loans = ordered.filter((g) => g.loanState && g.id === initialOpen);
   const [showReached, setShowReached] = useState(
     () => !!initialOpen && reachedGoals.some((g) => g.id === initialOpen),
   );
@@ -469,7 +478,7 @@ export function GoalList({
       {saving.length > 0 &&
         group("goals-saving-h", "Goals", "What you're saving for", saving)}
       {loans.length > 0 &&
-        group("goals-loans-h", "Loans to close", "What's left to repay", loans)}
+        group("goals-loans-h", "Payoff goal", "What's left to repay", loans)}
       {reachedGoals.length > 0 && (
         <section aria-labelledby="goals-reached-h" className="space-y-2">
           <h2 id="goals-reached-h" className="text-lg font-semibold">

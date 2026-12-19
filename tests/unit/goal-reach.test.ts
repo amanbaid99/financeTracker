@@ -50,10 +50,8 @@ describe("reach estimate", () => {
     );
   });
 
-  it("says so when nothing goes in", () => {
-    expect(est({}, 1000, 0)?.text).toBe(
-      "No SIP on this goal yet, so no reach date.",
-    );
+  it("stays quiet when nothing goes in", () => {
+    expect(est({}, 1000, 0)).toBeNull();
   });
 
   it("stays quiet once a goal is reached", () => {

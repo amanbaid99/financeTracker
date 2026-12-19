@@ -17,18 +17,15 @@ function span(months: number): string {
 /**
  * When a saving goal is reached if your SIPs on it stay as they are, at the
  * goal's own expected return. A rough guide: a dated goal aims for its target
- * on that date. Null for loans, bills funds and goals already reached.
+ * on that date. Null for loans, bills funds, goals already reached and goals with no SIP.
  */
 export function reachEstimate(
   g: TrackedGoal,
   today: string,
 ): { text: string; tone: Tone } | null {
   if (g.loanState || g.billsFund || isReached(g)) return null;
-  if (g.monthlySip <= 0)
-    return {
-      text: "No SIP on this goal yet, so no reach date.",
-      tone: "muted",
-    };
+  // No SIP: say nothing (owner, 19 Dec 2026).
+  if (g.monthlySip <= 0) return null;
   const m = monthsToReach(g.futureTarget, g.current, g.monthlySip, g.returnPct);
   const pace = `At ${formatINR(g.monthlySip)} a month`;
   if (m === null)

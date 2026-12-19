@@ -106,6 +106,17 @@ Goals with two or more investments have no arrow: tap the goal's name to open or
 Every amount (goal totals, investments under a goal and Total) is flush right. e2e checks a
 folding goal and a one-investment goal end on the same edge.
 
+## Loans only under What you owe, 19 Dec 2026
+
+- The owner merged the two loan lists on Goals: Loans to close is gone, What you owe stays (it
+  has the total, card EMIs and the loan sheet). Log payments on a no-EMI loan (like the family
+  loan) there: tap it, Payments. Loan goals still exist and still feed Budget and Extra money.
+- A payoff goal shows on Goals only when opened from a loan's sheet ("View payoff goal") or
+  just created, under "Payoff goal", with its saved-to-close money, Edit and Delete.
+- Fixed: "View payoff goal" now closes the loan sheet and opens the goal (the list kept its old
+  open goal on an in-app link).
+- Goals with no SIP no longer say "No SIP on this goal yet, so no reach date"; the line is blank.
+
 ## 5% cashback on Status, 19 Dec 2026
 
 Status has a small "5% cashback this month" card right under the summary (outstanding). Only
