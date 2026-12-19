@@ -83,6 +83,14 @@ function moneyLine(g: TrackedGoal): string {
       parts.push(`ends ${monthYear(g.loanState.endDate)}`);
     return parts.join(" · ");
   }
+  // A fund has no target: what's in it and what goes in each month.
+  if (g.type === "savings_fund")
+    return [
+      `${formatINRCompact(g.current)} saved`,
+      g.fundMonthly ? `${formatINRCompact(g.fundMonthly)} a month` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
   return [
     `${formatINRCompact(g.current)} of ${formatINRCompact(goalAim(g))}`,
     when(g),
@@ -281,7 +289,9 @@ export function GoalList({
             .filter((r) => r.loanId === g.loanId)
             .reduce((s, r) => s + r.amount, 0),
         )
-      : savedShare(g);
+      : g.type === "savings_fund"
+        ? null
+        : savedShare(g);
     const reached = !g.loanState && isReached(g);
     const reach = reachEstimate(g, today);
     return (
@@ -359,7 +369,7 @@ export function GoalList({
                 years.
               </p>
             )}
-            {!reached && needs.get(g.id) && (
+            {!reached && g.type !== "savings_fund" && needs.get(g.id) && (
               <RequiredLine group={needs.get(g.id)!} />
             )}
             <section className="space-y-1" aria-label={`${g.name} money`}>

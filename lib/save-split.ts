@@ -3,7 +3,7 @@
 // Each goal, in the Goals order, gets up to what it needs a month, shared
 // equally by the holdings linked to it. Amounts you set by hand on a holding
 // stay as they are and count toward that goal first. Anything left goes to
-// the last goal. Every amount is rounded to the nearest ₹100; the last one
+// the last goal (never a fund: it takes its set amount). Every amount is rounded to the nearest ₹100; the last one
 // takes the remaining digits, so the total is exactly Save and invest. No
 // amount is under ₹100: one that would be goes to the one before it.
 
@@ -15,6 +15,8 @@ export interface SplitGoalInput {
   required: number;
   /** Holdings linked to this goal that can take new money, in order. */
   holdings: { id: string; name: string }[];
+  /** A fund: takes exactly what it needs, never what's left over. */
+  fixed?: boolean;
 }
 
 export interface SplitLeaf {
@@ -113,7 +115,7 @@ export function splitSave(
     for (const l of mine) l.raw += give / mine.length;
   }
   // What's left goes to the last goal that the app fills.
-  const last = [...goals].reverse().find((g) => open(g.id).length);
+  const last = [...goals].reverse().find((g) => !g.fixed && open(g.id).length);
   if (left > 0 && last) {
     const mine = open(last.id);
     for (const l of mine) l.raw += left / mine.length;

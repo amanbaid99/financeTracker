@@ -81,6 +81,7 @@ export default async function BudgetPage({
           name: goal.name,
           type: goal.type,
           required,
+          fixed: goal.type === "savings_fund",
           holdings: rows
             .filter((r) => !r.investment.noNewMoney)
             .map((r) => ({

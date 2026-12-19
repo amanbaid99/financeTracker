@@ -23,7 +23,8 @@ export function reachEstimate(
   g: TrackedGoal,
   today: string,
 ): { text: string; tone: Tone } | null {
-  if (g.loanState || g.billsFund || isReached(g)) return null;
+  if (g.loanState || g.billsFund || g.type === "savings_fund" || isReached(g))
+    return null;
   // No SIP: say nothing (owner, 19 Dec 2026).
   if (g.monthlySip <= 0) return null;
   const m = monthsToReach(g.futureTarget, g.current, g.monthlySip, g.returnPct);

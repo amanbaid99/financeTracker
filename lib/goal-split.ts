@@ -7,7 +7,9 @@ import { goalRequiredSip, roundUpToStep } from "./goal-required-sip";
 import { horizonDate } from "./goal-status";
 import { projectedValue, type TrackedGoal } from "./tracker";
 
+// A fund takes its set amount on Budget; extra money never goes to it.
 const done = (g: TrackedGoal) =>
+  g.type === "savings_fund" ||
   g.status === "reached" ||
   !!g.completed ||
   !!(g.loanState && g.emisCloseFirst);

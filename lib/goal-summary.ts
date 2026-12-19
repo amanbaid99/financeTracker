@@ -13,6 +13,13 @@ const dayMonth = (iso: string) =>
   formatDate(iso).split(" ").slice(0, 2).join(" ");
 
 export function goalHeadline(g: TrackedGoal): { text: string; tone: Tone } {
+  if (g.type === "savings_fund")
+    return {
+      text: g.fundMonthly
+        ? `${formatINR(g.fundMonthly)} a month`
+        : "Set how much goes in each month",
+      tone: "muted",
+    };
   const bf = g.billsFund;
   if (bf) {
     if (!bf.bills.length)
@@ -159,7 +166,7 @@ export function sortGoals<
  * 0 when it's fine, reached, or a monthly amount can't fix it (date passed).
  */
 export function monthlyShortfall(g: TrackedGoal): number {
-  if (isReached(g)) return 0;
+  if (isReached(g) || g.type === "savings_fund") return 0;
   const bf = g.billsFund;
   if (bf) return bf.short ? Math.max(0, bf.monthlyNeed - g.monthlySip) : 0;
   if (g.status === "behind") return Math.max(0, g.extraSipNeeded);
@@ -175,7 +182,8 @@ export function monthlyShortfall(g: TrackedGoal): number {
  * finished: what goes in each month and how much more is needed. Pure.
  */
 export function goalsPulse(goals: TrackedGoal[]) {
-  const saving = goals.filter((g) => !g.loanState);
+  // Funds have no target, so they're never on track or behind.
+  const saving = goals.filter((g) => !g.loanState && g.type !== "savings_fund");
   let reached = 0;
   let attention = 0;
   for (const g of saving) {

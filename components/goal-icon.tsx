@@ -6,6 +6,7 @@ import {
   Landmark,
   type LucideIcon,
   Palmtree,
+  PiggyBank,
   Plane,
   Receipt,
   ShieldCheck,
@@ -23,6 +24,7 @@ const ICONS: Record<string, LucideIcon> = {
   emergency_fund: ShieldCheck,
   loan_payoff: Landmark,
   bills_fund: Receipt,
+  savings_fund: PiggyBank,
   custom: Target,
 };
 
@@ -37,6 +39,7 @@ const SLOTS: Record<string, number> = {
   emergency_fund: 6,
   loan_payoff: 2,
   bills_fund: 4,
+  savings_fund: 5,
   custom: 7,
 };
 

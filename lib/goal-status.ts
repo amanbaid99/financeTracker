@@ -19,6 +19,7 @@ export function goalStatus(
   today: string,
 ): GoalStatus {
   if(g.loanState&&g.emisCloseFirst)return {label:"EMIs cover it",tone:"success"};
+  if (g.type === "savings_fund") return { label: "Fund", tone: "muted" };
   if (g.status === "reached") return { label: "Reached", tone: "success" };
   if (g.status === "overdue") return { label: "Date passed", tone: "danger" };
   const bf = g.billsFund;

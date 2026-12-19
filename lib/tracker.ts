@@ -69,6 +69,8 @@ export interface GoalInput {
   niceToHave?: boolean;
   /** Your place for it in the money plan (1 first), or null for the app's order. */
   planRank?: number | null;
+  /** Fund goals: what you put in each month (no target or date). */
+  fundMonthly?: number;
 }
 
 export interface Link {
@@ -221,6 +223,7 @@ export function trackGoal(
     return trackLoan(base, goal.loan, todayISO);
   if (goal.type === "bills_fund")
     return trackBills(base, goal.bills ?? [], todayISO);
+  if (goal.type === "savings_fund") return trackFund(base);
 
   const futureTarget =
     months !== null && goal.targetType!=="future" && goal.inflationPct
@@ -458,6 +461,42 @@ function trackBills(
     status,
     loanState: null,
     billsFund: state,
+    emisCloseFirst: false,
+    interestSaved: 0,
+    foreclosureFee: 0,
+    netSaving: 0,
+  };
+}
+
+/**
+ * A fund: a set amount each month, no target or date. Never reached, never
+ * behind and never short, so no planner asks for more money for it.
+ */
+function trackFund(
+  base: Pick<
+    TrackedGoal,
+    | keyof GoalInput
+    | "lines"
+    | "current"
+    | "monthlySip"
+    | "returnPct"
+    | "months"
+  >,
+): TrackedGoal {
+  return {
+    ...base,
+    target: 0,
+    targetDate: null,
+    months: null,
+    futureTarget: 0,
+    progress: 0,
+    projected: null,
+    extraSipNeeded: 0,
+    monthsToReach: null,
+    reachDate: null,
+    status: base.lines.length ? "on_track" : "no_investments",
+    loanState: null,
+    billsFund: null,
     emisCloseFirst: false,
     interestSaved: 0,
     foreclosureFee: 0,

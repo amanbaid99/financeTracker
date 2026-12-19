@@ -106,6 +106,26 @@ Goals with two or more investments have no arrow: tap the goal's name to open or
 Every amount (goal totals, investments under a goal and Total) is flush right. e2e checks a
 folding goal and a one-investment goal end on the same edge.
 
+## Fund goals, 19 Dec 2026
+
+A new goal type, **Fund** (owner): a pot you put a set amount into each month, with no target
+or date, like a fun fund.
+
+- New goal, Fund: just a name and Each month. Stored as `goal_type` `savings_fund`, target 0,
+  no date; the amount is `planning_settings.fundMonthly`.
+- Goals list: "₹X saved · ₹Y a month", no % bar, no reach line, no Required a month box. Link
+  money to it with Choose investments, like any goal; spending from it is just lowering that
+  holding's value.
+- Budget: its Required a month is the monthly amount, so Save and invest gives it exactly that
+  (in Goals order). It never takes what's left over (`fixed` in `lib/save-split.ts`).
+- Left out of: the Goals card's saved total and on track count, Extra money and every
+  shortfall (`goalNeed`, `monthlyShortfall`, auto-allocate). Ask sees it as a fund with no
+  target.
+- Code: `trackFund` in `lib/tracker.ts`; tests in `tests/unit/fund-goal.test.ts`; e2e creates
+  one and checks it on Budget.
+- Migration `20261219090000_savings_fund` (adds the enum value) is applied to the hosted
+  project (19 Dec 2026).
+
 ## Loans only under What you owe, 19 Dec 2026
 
 - The owner merged the two loan lists on Goals: Loans to close is gone, What you owe stays (it

@@ -81,8 +81,11 @@ export function GoalForm({
   const info = type ? goalTypeInfo(type) : null;
   const isLoan = type === "loan_payoff";
   const isBills = type === "bills_fund";
+  // A fund: a set amount each month, no target or date.
+  const isFund = type === "savings_fund";
   // Emergency funds, loans and bills funds always come first.
-  const canRank = !!type && !isLoan && !isBills && type !== "emergency_fund";
+  const canRank =
+    !!type && !isLoan && !isBills && !isFund && type !== "emergency_fund";
   const ls = goal?.loanState;
 
   const [name, setName] = useState(goal?.name ?? "");
@@ -124,6 +127,7 @@ export function GoalForm({
     completed: goal?.completed ?? false,
     emergencyReserve: goal?.emergencyReserve ?? 0,
     emergencyReserveDate: goal?.emergencyReserveDate ?? null,
+    fundMonthly: goal?.fundMonthly,
   });
 
   const [inflation, setInflation] = useState(
@@ -347,15 +351,18 @@ export function GoalForm({
         id: goal?.id ?? null,
         type: type!,
         name,
-        target: isLoan
-          ? (loanInput?.outstanding ?? 0)
-          : type === "emergency_fund" && planning.emergencyTargetMonths
-            ? (efPerMonth ?? 0) * planning.emergencyTargetMonths
-            : (target ?? 0),
-        targetDate: isBills || noDate ? null : date || null,
+        target: isFund
+          ? 0
+          : isLoan
+            ? (loanInput?.outstanding ?? 0)
+            : type === "emergency_fund" && planning.emergencyTargetMonths
+              ? (efPerMonth ?? 0) * planning.emergencyTargetMonths
+              : (target ?? 0),
+        targetDate: isBills || isFund || noDate ? null : date || null,
         inflationPct:
           !isLoan &&
           !isBills &&
+          !isFund &&
           !(type === "emergency_fund" && planning.emergencyTargetMonths) &&
           inflate &&
           !noDate
@@ -680,6 +687,22 @@ export function GoalForm({
             </>
           )}
         </>
+      ) : isFund ? (
+        <Field
+          label="Each month"
+          htmlFor="g-fund-monthly"
+          hint="Budget sets this much aside for it from Save and invest. No target or date."
+        >
+          <MoneyInput
+            id="g-fund-monthly"
+            value={planning.fundMonthly ?? null}
+            onChange={(v) =>
+              setPlanning((p) => ({ ...p, fundMonthly: v ?? undefined }))
+            }
+            placeholder="e.g. 3,000"
+            required
+          />
+        </Field>
       ) : isBills ? (
         <>
           {(goal?.emergencyReserve ?? 0) > 0 && (
@@ -789,7 +812,7 @@ export function GoalForm({
         </Field>
       )}
 
-      {!isBills && (
+      {!isBills && !isFund && (
         <div className="space-y-2">
           <Field label={isLoan ? "Close it by" : "By when?"} htmlFor="g-date">
             <Input
@@ -816,6 +839,7 @@ export function GoalForm({
 
       {!isLoan &&
         !isBills &&
+        !isFund &&
         !noDate &&
         !(type === "emergency_fund" && planning.emergencyTargetMonths) && (
           <div className="space-y-2">

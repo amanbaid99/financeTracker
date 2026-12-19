@@ -20,6 +20,8 @@ export function employerMonthly(goal: Pick<TrackedGoal, "lines">): number {
  */
 export function goalRequiredSip(goal: TrackedGoal): number | null {
   if (goal.loanState && goal.emisCloseFirst && goal.months !== null) return 0;
+  // A fund needs exactly what you set it to take each month.
+  if (goal.type === "savings_fund") return goal.fundMonthly ?? 0;
   const employer = employerMonthly(goal);
   if (goal.billsFund)
     return roundUpToStep(goal.billsFund.monthlyNeed - employer);

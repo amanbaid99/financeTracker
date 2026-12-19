@@ -1570,7 +1570,8 @@ export type Database = {
         | "medical"
         | "custom"
         | "loan_payoff"
-        | "bills_fund";
+        | "bills_fund"
+        | "savings_fund";
       holding_kind:
         | "savings"
         | "fd"
@@ -1746,6 +1747,7 @@ export const Constants = {
         "custom",
         "loan_payoff",
         "bills_fund",
+        "savings_fund",
       ],
       holding_kind: [
         "savings",

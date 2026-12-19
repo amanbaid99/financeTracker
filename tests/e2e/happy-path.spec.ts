@@ -1470,6 +1470,23 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("link", { name: /a month from your SIPs/ }),
   ).toHaveCount(0);
 
+  // A fund: a set amount each month, no target or date. Budget sets it
+  // aside from Save and invest.
+  await quick("New goal");
+  await page.getByRole("button", { name: /^Fund/ }).click();
+  await expect(page.getByLabel("How much do you need?")).toHaveCount(0);
+  await expect(page.getByLabel("By when?")).toHaveCount(0);
+  await page.getByLabel("Name").fill("Fun fund");
+  await page.getByLabel("Each month").fill("3000");
+  await page.getByRole("button", { name: "Create goal" }).click();
+  const funFund = page.getByRole("button", { name: /^Fun fund/ });
+  await expect(funFund).toContainText("₹0 saved · ₹3,000 a month");
+  await expect(funFund.getByRole("progressbar")).toHaveCount(0);
+  await page.goto("/goals/budget");
+  await expect(
+    page.getByRole("button", { name: "Edit Fun fund amounts" }),
+  ).toBeVisible();
+
   await page.goto("/goals/budget");
   await page.getByRole("link", { name: "Goals", exact: true }).first().click();
 

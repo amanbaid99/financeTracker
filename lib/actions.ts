@@ -120,6 +120,14 @@ const goalSchema = z
         });
     } else if (v.type === "bills_fund") {
       // The target comes from the payments listed.
+    } else if (v.type === "savings_fund") {
+      // No target: just what goes in each month.
+      if (!v.planningSettings?.fundMonthly)
+        ctx.addIssue({
+          code: "custom",
+          path: ["fundMonthly"],
+          message: "add how much goes in each month",
+        });
     } else if (v.target < 1) {
       ctx.addIssue({
         code: "custom",
@@ -147,6 +155,7 @@ export async function saveGoal(
           foreclosurePct: null,
         }
       : typed;
+    const fund = v.type === "savings_fund";
     const row = {
       name: v.name,
       ...(v.planningSettings ? { planning_settings: v.planningSettings } : {}),
@@ -156,9 +165,11 @@ export async function saveGoal(
         : v.type === "bills_fund"
           ? (v.bills ?? []).reduce((t, b) => t + b.amount, 0) +
             (v.planningSettings?.emergencyReserve ?? 0)
-          : v.target,
-      target_date: v.targetDate,
-      inflation_rate: loan ? null : v.inflationPct,
+          : fund
+            ? 0
+            : v.target,
+      target_date: fund ? null : v.targetDate,
+      inflation_rate: loan || fund ? null : v.inflationPct,
       loan_outstanding: loan?.outstanding ?? null,
       loan_emi: loan?.emi ?? null,
       loan_rate: loan?.ratePct ?? null,

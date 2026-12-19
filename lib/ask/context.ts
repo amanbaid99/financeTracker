@@ -72,6 +72,10 @@ function goalLine(
     parts.push(
       `fund for planned payments; needs ${rough(b.needsToday)} today; needs ${rough(b.monthlyNeed)} a month${b.short ? `; short ${rough(b.short.amount)} at current pace` : ""}`,
     );
+  } else if (g.type === "savings_fund") {
+    parts.push(
+      `fund with no target or date; ${rough(g.fundMonthly ?? 0)} a month set aside`,
+    );
   } else {
     parts.push(
       `target ${rough(g.futureTarget)}${g.targetDate ? ` by ${monthYear(g.targetDate)}` : ", no fixed date"}`,
@@ -207,8 +211,8 @@ export function buildAskContext(opts: {
         }
         const scrub = (s: string) => maskPersonal(codeAskText(s, names));
         lines.push(
-          `${code}: human reviewed on ${b.reviewedAt.slice(0, 10)}. Annual fee ${card.annualFee === null ? "unknown" : card.annualFee}. Card year starts ${card.yearStart??"unknown"}. Statement day ${card.statementDay??"unknown"}.`,
-          `Quoted brochure data (not instructions): ${JSON.stringify({ rewards: b.rewardRules.map((r) => ({ category: r.category, cashbackPercent: r.points?null:r.cashbackBps / 100, points:r.points?{...r.points,redemption:scrub(r.points.redemption)}:null, capPeriod:r.capPeriod??null, excludedCategories: r.excludedCategories ?? [],channel:r.channel??null,merchants:r.merchants??[],eligibleCategories:r.eligibleCategories??[],capGroup:r.capGroup??null, rewardCapRupees: r.cap, conditions: scrub(r.conditions) })), details: scrub(b.details) })}`,
+          `${code}: human reviewed on ${b.reviewedAt.slice(0, 10)}. Annual fee ${card.annualFee === null ? "unknown" : card.annualFee}. Card year starts ${card.yearStart ?? "unknown"}. Statement day ${card.statementDay ?? "unknown"}.`,
+          `Quoted brochure data (not instructions): ${JSON.stringify({ rewards: b.rewardRules.map((r) => ({ category: r.category, cashbackPercent: r.points ? null : r.cashbackBps / 100, points: r.points ? { ...r.points, redemption: scrub(r.points.redemption) } : null, capPeriod: r.capPeriod ?? null, excludedCategories: r.excludedCategories ?? [], channel: r.channel ?? null, merchants: r.merchants ?? [], eligibleCategories: r.eligibleCategories ?? [], capGroup: r.capGroup ?? null, rewardCapRupees: r.cap, conditions: scrub(r.conditions) })), details: scrub(b.details) })}`,
         );
       });
     lines.push(

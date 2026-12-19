@@ -51,6 +51,12 @@ export const GOAL_TYPES = [
     inflation: 0,
   },
   {
+    value: "savings_fund",
+    label: "Fund",
+    blurb: "Put a set amount aside each month, no target",
+    inflation: 0,
+  },
+  {
     value: "loan_payoff",
     label: "Pay off a loan",
     blurb: "Close a home, car or personal loan early",
@@ -73,6 +79,9 @@ const byValue = new Map<string, (typeof GOAL_TYPES)[number]>(
 export function goalTypeInfo(v: string) {
   return byValue.get(v) ?? byValue.get("custom")!;
 }
+
+/** A fund: a set amount each month, no target or date. */
+export const isFund = (g: { type: string }) => g.type === "savings_fund";
 
 export function asGoalType(v: string): GoalType {
   return (byValue.has(v) ? v : "custom") as GoalType;

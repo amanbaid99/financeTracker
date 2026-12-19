@@ -10,6 +10,8 @@ export const goalPlanningSchema = z.object({
   minimumMonthly: z.number().int().min(0).max(1e9).optional(),
   expectedReturnPct: z.number().gt(-100).max(100).nullable().optional(),
   completed: z.boolean().optional(),
+  /** Fund goals: what you put in each month. */
+  fundMonthly: z.number().int().min(1).max(1e9).optional(),
 });
 export const holdingPlanningSchema = z.object({
   availability: z
