@@ -25,11 +25,26 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
- * On my mind: money wants and worries, written down so you can stop
- * carrying them around. Nothing here changes your goals or budget until
- * you make a want into a goal (and save that goal).
+ * On my mind, on Goals: money worries, written down so you can stop
+ * carrying them around.
  */
-export function OnMyMind({
+export function OnMyMind({ items }: { items: MindItem[] }) {
+  return (
+    <MindList
+      kind="worry"
+      items={items}
+      personal={0}
+      title="On my mind"
+      empty="A money worry that keeps coming back? Write it here and let it go."
+    />
+  );
+}
+
+/**
+ * The Wishlist tab's list: things you want. Nothing here changes your goals
+ * or budget until you make one a goal (and save that goal).
+ */
+export function WishlistItems({
   items,
   personal,
 }: {
@@ -37,14 +52,39 @@ export function OnMyMind({
   /** Personal a month from your budget, to size a want's price. */
   personal: number;
 }) {
+  return (
+    <MindList
+      kind="want"
+      items={items}
+      personal={personal}
+      title="Things you want"
+      empty="Something you keep thinking of buying or doing? Add it here."
+    />
+  );
+}
+
+function MindList({
+  kind,
+  items,
+  personal,
+  title,
+  empty,
+}: {
+  kind: MindKind;
+  items: MindItem[];
+  personal: number;
+  title: string;
+  empty: string;
+}) {
   const [sheet, setSheet] = useState<MindItem | "new" | null>(null);
   const close = () => setSheet(null);
-  const { open, done } = sortMind(items);
+  const { open, done } = sortMind(items.filter((i) => i.kind === kind));
+  const id = `mind-${kind}-h`;
   return (
-    <section aria-labelledby="mind-h" className="space-y-2">
+    <section aria-labelledby={id} className="space-y-2">
       <div className="flex items-center justify-between gap-3 px-1">
-        <h2 id="mind-h" className="text-lg font-semibold">
-          On my mind
+        <h2 id={id} className="text-lg font-semibold">
+          {title}
         </h2>
         <Button
           type="button"
@@ -58,10 +98,7 @@ export function OnMyMind({
       </div>
       <div className="surface-card rounded-3xl border border-border/60 bg-card px-4 py-2">
         {open.length === 0 ? (
-          <p className="py-2 text-sm text-muted-foreground">
-            Something about money you keep thinking about? A thing to buy, or a
-            worry. Write it here and let it go.
-          </p>
+          <p className="py-2 text-sm text-muted-foreground">{empty}</p>
         ) : (
           <ul className="divide-y">
             {open.map((item) => (
@@ -105,6 +142,7 @@ export function OnMyMind({
       </div>
       {sheet && (
         <ItemSheet
+          kind={kind}
           item={sheet === "new" ? null : sheet}
           personal={personal}
           onClose={close}
@@ -134,10 +172,11 @@ function KindIcon({ kind }: { kind: MindKind }) {
 function Detail({ item, personal }: { item: MindItem; personal: number }) {
   const text =
     item.kind === "want"
-      ? (personalMonths(item.price, personal) ?? "Want")
+      ? (personalMonths(item.price, personal) ??
+        (item.price ? "" : "No price yet"))
       : item.fix
         ? `What would fix it: ${item.fix}`
-        : "Worry";
+        : "No fix written yet";
   return (
     <span className="block break-words text-xs text-muted-foreground">
       {text}
@@ -180,16 +219,17 @@ function DoneRow({ item }: { item: MindItem }) {
 }
 
 function ItemSheet({
+  kind,
   item,
   personal,
   onClose,
 }: {
+  kind: MindKind;
   item: MindItem | null;
   personal: number;
   onClose: () => void;
 }) {
   const [text, setText] = useState(item?.text ?? "");
-  const [kind, setKind] = useState<MindKind>(item?.kind ?? "want");
   const [price, setPrice] = useState<number | null>(item?.price ?? null);
   const [fix, setFix] = useState(item?.fix ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -214,7 +254,18 @@ function ItemSheet({
         })}`
       : null;
   return (
-    <Sheet title={item ? "On my mind" : "Add to On my mind"} onClose={onClose}>
+    <Sheet
+      title={
+        kind === "want"
+          ? item
+            ? "Wishlist"
+            : "Add to your wishlist"
+          : item
+            ? "On my mind"
+            : "Add to On my mind"
+      }
+      onClose={onClose}
+    >
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -226,30 +277,10 @@ function ItemSheet({
           );
         }}
       >
-        <div
-          role="radiogroup"
-          aria-label="Kind"
-          className="grid grid-cols-2 gap-2"
+        <Field
+          label={kind === "want" ? "What do you want?" : "What's on your mind"}
+          htmlFor="mind-text"
         >
-          {(["want", "worry"] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="radio"
-              aria-checked={kind === k}
-              onClick={() => setKind(k)}
-              className={cn(
-                "press min-h-11 rounded-lg border text-sm font-medium",
-                kind === k
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "bg-card",
-              )}
-            >
-              {k === "want" ? "Want" : "Worry"}
-            </button>
-          ))}
-        </div>
-        <Field label="What's on your mind" htmlFor="mind-text">
           <Input
             id="mind-text"
             value={text}

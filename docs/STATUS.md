@@ -66,6 +66,19 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Wishlist tab, 20 Dec 2026
+
+Owner asked for wants in their own tab with a good name and a short analysis on top. A fourth
+tab, **Wishlist** (`/wishlist`, gift icon), lists the wants from On my mind (same `mind_items`
+rows, `kind = 'want'`), so nothing was moved or lost. On my mind on Goals now holds worries only,
+and each sheet adds its own kind (the Want/Worry switch is gone).
+
+The top card is up to four plain sentences from `wishlistSummary` in `lib/mind.ts`: how many
+wants, what the priced ones add up to against a month of Personal (from the saved budget), the
+oldest want if it has waited 30 days or more ("may be worth making it a goal") or "fairly new"
+otherwise, how many wants became goals, and the cheapest one. No AI: the notes are typed text
+(AGENTS rule 2). Loaders moved to `lib/mind-data.ts`. Unit tests and e2e cover it.
+
 ## On my mind, 20 Dec 2026
 
 Owner asked for a place to dump money wants and worries so they stop going round in their head.

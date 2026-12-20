@@ -1,6 +1,6 @@
 "use client";
 
-import { Gauge, Target, Wallet } from "lucide-react";
+import { Gauge, Gift, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useSyncExternalStore } from "react";
@@ -25,6 +25,7 @@ export const TABS = [
     not: BUDGET,
   },
   { href: "/goals/budget", label: "Budget", icon: Wallet, match: BUDGET },
+  { href: "/wishlist", label: "Wishlist", icon: Gift, match: ["/wishlist"] },
 ];
 
 /** Whether a tab is the current section. */
@@ -99,7 +100,7 @@ export function AppTabs() {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 translate-y-(--tabs-drop,0px) border-t lg:hidden border-border/60 bg-card/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
       >
-        <ul className={cn("mx-auto grid max-w-3xl", "grid-cols-3")}>
+        <ul className={cn("mx-auto grid max-w-3xl", "grid-cols-4")}>
           {TABS.map((t) => {
             const active = isActiveTab(t, path);
             return (

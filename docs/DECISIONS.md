@@ -636,6 +636,8 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
   personal, so rule 2 rules it out. It also has no reminders or nudges: the point is to put a
   thought down and stop carrying it. The only help is fixed: a want's price against a month of
   Personal.
+- Wishlist's analysis is fixed sentences worked out by the app, not AI (owner asked for "a short
+  analysis", 20 Dec 2026), for the same reason.
 
 ## Look and feel
 
