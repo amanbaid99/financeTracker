@@ -66,6 +66,13 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Cashback card on laptop, 20 Dec 2026
+
+Owner: the "5% cashback this month" card looked stretched on the web. From 1024px each card is
+now its own tile (muted background, padding) side by side, the earned amount is bigger than "of
+₹1,000", and the header shows the total earned across cards. Phone layout is unchanged apart
+from the bigger earned amount. Checked at 375, 1280 and 1920px.
+
 ## Payday: fixed costs to To pay, 20 Dec 2026
 
 Owner asked: when salary comes in, add the month's fixed costs to To pay so Overall shows what's
