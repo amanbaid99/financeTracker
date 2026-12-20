@@ -19,6 +19,7 @@ import {
   type SyncKeyRow,
 } from "./card-sync-health";
 import { budgetSheetSchema } from "./budget-sheet";
+import { paydayState, type PaydayState } from "./payday";
 import { loadHybridContext } from "./hybrid-data";
 import { readGoalPlanning, readHoldingPlanning } from "./hybrid-settings";
 import { goalShort } from "./goal-split";
@@ -906,6 +907,41 @@ export const loadBackupOn = cache(async (): Promise<string | null> => {
   if (error?.code === "42703") return null;
   if (error) throw new Error(error.message);
   return data?.backup_on ?? null;
+});
+
+/** Payday on Status: add this month's fixed costs to To pay, or Undo. */
+export const loadPayday = cache(async (): Promise<PaydayState> => {
+  const { supabase, user } = await requireUser();
+  const since = new Date(Date.now() - 45 * 864e5).toISOString();
+  const [raw, credits, batches] = await Promise.all([
+    loadSavedSheet().catch(() => null),
+    supabase
+      .from("bank_transactions")
+      .select("amount,party,happened_at")
+      .eq("user_id", user.id)
+      .eq("kind", "credit")
+      .gte("happened_at", new Date(Date.now() - 8 * 864e5).toISOString()),
+    supabase
+      .from("runway_items")
+      .select("batch,created_at,amount")
+      .eq("user_id", user.id)
+      .not("batch", "is", null)
+      .gte("created_at", since),
+  ]);
+  // Until the payday migration reaches the hosted database.
+  if (batches.error?.code === "42703") return { kind: "none" };
+  if (batches.error) throw new Error(batches.error.message);
+  return paydayState({
+    sheet: budgetSheetSchema.safeParse(raw).data ?? null,
+    credits: credits.data ?? [],
+    batches: batches.data.map((b) => ({
+      batch: b.batch!,
+      created_at: b.created_at,
+      amount: b.amount,
+    })),
+    today: todayIST(),
+    nowIso: new Date().toISOString(),
+  });
 });
 
 /** The newest CAS from email still waiting for review, or null. */

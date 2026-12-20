@@ -82,6 +82,7 @@ export function MoneyBoard({
   backupDue = false,
   cashback = null,
   fundUpdate = null,
+  payday = null,
 }: {
   cards: Card[];
   status: MoneyStatus;
@@ -108,6 +109,8 @@ export function MoneyBoard({
   cashback?: React.ReactNode;
   /** A CAS from email waiting for review (a small line with Review). */
   fundUpdate?: React.ReactNode;
+  /** Payday: add this month's fixed costs to To pay, or Undo. */
+  payday?: React.ReactNode;
 }) {
   useDayRefresh(today);
   const [sheet, setSheet] = useState<SheetState>(() => {
@@ -249,6 +252,7 @@ export function MoneyBoard({
             <span className="text-primary underline">Download it</span>
           </Link>
         )}
+        {payday}
         {fundUpdate}
 
         {/* Phone: one column. Laptop: the summary across the top, then what
