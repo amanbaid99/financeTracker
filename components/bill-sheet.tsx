@@ -187,7 +187,7 @@ export function BillSheet({
         <p className="text-xs text-muted-foreground">
           {paid
             ? "Counts toward this card's milestones."
-            : "Shows under Debit until you mark it paid. Counts toward this card's milestones."}
+            : "Shows under Due this month until you mark it paid. Counts toward this card's milestones."}
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>

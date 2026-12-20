@@ -340,3 +340,32 @@ export async function removeRepayment(id: string): Promise<Result> {
     return fail(e);
   }
 }
+
+/**
+ * For a loan with no EMI: what you mean to pay each month (null clears it).
+ * Status lists what's left of it this month. Only after the owner presses
+ * Save.
+ */
+export async function setLoanPlan(input: {
+  loanId: string;
+  amount: number | null;
+}): Promise<Result> {
+  try {
+    const v = z
+      .object({ loanId: uuid, amount: money.positive().nullable() })
+      .parse(input);
+    const { supabase, userId } = await session();
+    const loan = await loadLoan(supabase, v.loanId);
+    if (loan.emi && loan.emi > 0)
+      return { ok: false, error: "This loan has an EMI already." };
+    const { error } = await supabase
+      .from("loans")
+      .update({ monthly_plan: v.amount })
+      .eq("id", loan.id)
+      .eq("user_id", userId);
+    if (error) throw new Error(error.message);
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}

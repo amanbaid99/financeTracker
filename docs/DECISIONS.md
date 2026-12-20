@@ -1,9 +1,22 @@
 # Product decisions
 
+## Status: could you clear every card today? (owner, 20 Dec 2026)
+
+Overall (credit after everything) and a per-category Personal number were both dropped as the
+headline. Spends are dynamic, and the owner often pays for others (family, partner) and gets
+paid back, so any number that tries to know what a spend was for is wrong most of the time.
+The rule is the one careful card users follow: never have more on your cards than in your bank,
+and pay every bill in full. So the big number is the bank, minus everything on your cards
+(card EMIs not billed yet left out, they're paid month by month), minus other bills still due
+this month. It never asks what a spend was for. Money owed to you is shown under Coming back to
+you but never counted until it lands. A no-EMI loan (money owed to family) can have a monthly
+plan; what's left of it this month is one of the other bills, and payments logged on it count
+toward it. "I have extra money" fills this number's short first.
+
 ## One-time extra money covers what Status is short first, 14 Dec 2026
 
 Card bills not paid in full cost far more in interest than goals earn, so a one-time amount
-first fills the Overall short on Status (not the "with future EMIs" figure: those EMIs aren't
+first fills what Status is short (now the clear-every-card number, see above) (not the "with future EMIs" figure: those EMIs aren't
 due yet and salary covers them). Monthly extra money goes straight to goals as SIPs. Agreed with
 the owner before building.
 
@@ -768,6 +781,7 @@ Decide once, then live. The Budget sets the rules once a month (fixed, save and 
 Personal); in between, the app is information, not a verdict. Guardrails are only the hard lines:
 never miss a due date or EMI, saving comes first, the emergency fund is not for wants, and spend
 within Personal. Screens show less, not more: one clear number where possible (Status shows
-Overall big, everything else small). A "Safe to spend" headline was tried and reverted the same
+one big number, everything else small; since 20 Dec 2026 that number is "could you clear every
+card today"). A "Safe to spend" headline was tried and reverted the same
 day.
 

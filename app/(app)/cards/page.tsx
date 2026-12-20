@@ -15,6 +15,7 @@ import {
   loadGoals,
   loadLoans,
   loadPendingStatement,
+  loadRepayments,
   loadSnapshot,
   loadSyncHealth,
 } from "@/lib/data";
@@ -38,6 +39,7 @@ export default async function CardsPage({
     backupOn,
     { goals },
     fundStatement,
+    repayments,
   ] = await Promise.all([
     loadCards(),
     loadLoans(),
@@ -48,6 +50,7 @@ export default async function CardsPage({
     loadBackupOn(),
     loadGoals(),
     loadPendingStatement(),
+    loadRepayments(),
   ]);
   const cashback = await loadCashbackCaps(monthOf(today));
   // Money owed to you and other things to pay, typed on this page.
@@ -65,11 +68,11 @@ export default async function CardsPage({
     loans,
     bank: bank.balance,
     items,
+    repayments,
     today,
   });
-  // What Status is short: Overall (EMIs not billed yet left out), or This
-  // month until a card has an outstanding typed.
-  const short = Math.max(0, -(status.afterAll ?? status.status));
+  // What Status is short: the big number, could you clear every card today.
+  const short = Math.max(0, -status.clear);
   return (
     <main className="page-wide">
       {/* I have extra money: the short first, then goals (Extra button). */}
@@ -97,6 +100,8 @@ export default async function CardsPage({
         backupDue={backupDue(backupOn, today)}
         cashback={<CashbackCaps cards={cashback} />}
         fundUpdate={<FundUpdate statement={fundStatement} />}
+        loans={loans}
+        repayments={repayments}
       />
     </main>
   );

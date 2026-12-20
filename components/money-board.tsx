@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { CardFace } from "@/components/card-face";
+import { LoanManagement } from "@/components/loan-management";
 import { useCallback, useRef, useState } from "react";
 import { BillSheet, useRun } from "@/components/bill-sheet";
 import {
@@ -34,11 +35,17 @@ import { useDayRefresh } from "@/components/use-day-refresh";
 import { saveBankBalance } from "@/lib/bank-actions";
 import type { BankMove } from "@/lib/bank-alerts";
 import type { Bill, Card } from "@/lib/cards";
+import type { Repayment } from "@/lib/data";
+import type { Loan } from "@/lib/loans";
 import { clearParam } from "@/lib/clear-param";
 import { todayIST } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
 import type { MoneyItem, MoneyStatus, Payable } from "@/lib/money-status";
-import { deleteMoneyItem, saveMoneyItem } from "@/lib/money-item-actions";
+import {
+  deleteMoneyItem,
+  saveMoneyItem,
+  setMoneyItemDone,
+} from "@/lib/money-item-actions";
 import { Field } from "@/components/forms/field";
 import { Input } from "@/components/ui/input";
 import { cn, EDITABLE } from "@/lib/utils";
@@ -82,8 +89,14 @@ export function MoneyBoard({
   backupDue = false,
   cashback = null,
   fundUpdate = null,
+  loans = [],
+  repayments = [],
 }: {
   cards: Card[];
+  /** Loans, for logging a payment on a monthly plan. */
+  loans?: Loan[];
+  /** Payments logged on loans with no EMI. */
+  repayments?: Repayment[];
   status: MoneyStatus;
   bankOn: string | null;
   hasBank: boolean;
@@ -183,9 +196,6 @@ export function MoneyBoard({
     if (card && bill) setSheet({ kind: "bill", card, bill });
   };
 
-  const sameTotals =
-    status.afterAll !== null && status.afterAll === status.status;
-
   // The same three actions (Credit and To pay are the + Add on each list): round buttons under the summary on a phone, small
   // buttons beside the title on a laptop.
   const quickActions = (compact: boolean) => (
@@ -255,53 +265,95 @@ export function MoneyBoard({
             to pay beside what you have (the two halves of the summary), then
             the cards behind the bills. */}
         <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
-          {/* Overall is credit after everything outstanding; This month is
-              the bank minus what's due now (money owed to you isn't counted).
-              Words say left or short; green or red follows. */}
+          {/* The big card (owner, 20 Dec 2026): could you clear every card
+              today? Bank minus everything on your cards minus other bills
+              this month. It never asks what a spend was for: pay for someone
+              and it drops, they pay you back and it rises. Money owed to you
+              is shown, never counted. */}
           <section
             aria-label="Status"
             className="hero-card rounded-[28px] p-6 lg:order-1 lg:col-span-2 lg:p-8"
           >
-            {/* One big number (owner, 19 Dec 2026): Overall, or This month
-                until a card has an outstanding typed. Underneath, one quiet
-                row: This month and Outstanding. Due now is in Debit. */}
             <p className="text-sm text-hero-muted">
-              {status.afterAll === null ? "This month" : "Overall"}
+              Could you clear every card today?
             </p>
-            <StatusAmount
-              value={status.afterAll ?? status.status}
-              className="text-[2.75rem] lg:text-6xl"
+            <ClearAmount
+              value={status.clear}
+              className="text-[2.5rem] lg:text-6xl"
             />
-            {/* Card EMIs not billed yet are left out above. */}
-            {status.afterAll !== null && status.emisAhead > 0 && (
-              <p className="tabular mt-1 text-xs text-hero-muted">
-                {formatINR(Math.abs(status.afterAll - status.emisAhead))}{" "}
-                {status.afterAll - status.emisAhead < 0 ? "short" : "left"} with
-                future EMIs
-              </p>
-            )}
-            {status.afterAll !== null && (
-              <dl className="mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm">
-                {!sameTotals && (
-                  <div>
-                    <dt className="text-xs text-hero-muted">This month</dt>
-                    <dd className="tabular font-medium">
-                      {formatINR(Math.abs(status.status))}{" "}
-                      <span className="text-hero-muted">
-                        {status.status < 0 ? "short" : "left"}
-                      </span>
-                    </dd>
-                  </div>
+            <dl className="tabular mt-5 space-y-1.5 border-t border-white/10 pt-4 text-sm">
+              <div className="flex items-baseline justify-between gap-3">
+                <dt>
+                  <button
+                    type="button"
+                    className="press text-left text-hero-muted underline decoration-white/30 underline-offset-4"
+                    onClick={() => setSheet({ kind: "bank" })}
+                  >
+                    In your bank
+                  </button>
+                  <span className="block text-xs text-hero-muted/80">
+                    {!hasBank || !bankOn
+                      ? "Not added yet"
+                      : bankEmail.since.length > 0
+                        ? bankSinceLine(bankEmail, bankOn)
+                        : bankEmail.emailed
+                          ? `From the bank's email, ${formatDate(bankOn)}`
+                          : `Updated ${formatDate(bankOn)}`}
+                  </span>
+                </dt>
+                <dd className="font-medium">{formatINR(status.bank)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-hero-muted">On your cards</dt>
+                <dd className="font-medium">
+                  {status.cardsOwed > 0 ? "−" : ""}
+                  {formatINR(status.cardsOwed)}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-hero-muted">Other bills this month</dt>
+                <dd className="font-medium">
+                  {status.otherBills > 0 ? "−" : ""}
+                  {formatINR(status.otherBills)}
+                </dd>
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-white/15 pt-2.5">
+                <dt className="text-hero-muted">
+                  {status.clear < 0 ? "Short" : "Spare"}
+                </dt>
+                <dd className="font-semibold">
+                  {status.clear < 0 ? "−" : ""}
+                  {formatINR(Math.abs(status.clear))}
+                </dd>
+              </div>
+            </dl>
+            {(status.comingBack > 0 || status.emisAhead > 0) && (
+              <div className="tabular mt-4 space-y-1 text-xs text-hero-muted">
+                {status.comingBack > 0 && (
+                  <p>
+                    {formatINR(status.comingBack)} coming back to you. Not
+                    counted until it lands.
+                  </p>
                 )}
-                <div className="ml-auto text-right">
-                  <dt className="text-xs text-hero-muted">Outstanding</dt>
-                  <dd className="tabular font-medium">
-                    {formatINR(status.credit - status.afterAll)}
-                  </dd>
-                </div>
-              </dl>
+                {status.emisAhead > 0 && (
+                  <p>
+                    Card EMIs not billed yet aren&apos;t counted. They&apos;re
+                    paid month by month.
+                  </p>
+                )}
+              </div>
             )}
           </section>
+          {status.clear < 0 && (
+            <p
+              role="status"
+              className="rounded-2xl bg-warning-soft p-3 text-sm text-warning lg:order-1 lg:col-span-2"
+            >
+              {status.comingBack >= -status.clear
+                ? "Money coming back to you would cover this once it lands. Until then, go easy on the cards."
+                : "Go easy on the cards until there's more in the bank."}
+            </p>
+          )}
 
           {/* Cashback caps this month, just under the summary. */}
           {cashback}
@@ -371,21 +423,23 @@ export function MoneyBoard({
             )}
           </section>
 
-          {/* Debit: everything to pay, soonest first. */}
+          {/* Due this month: everything to pay, soonest first. Card bills
+              are listed for their dates but already counted in On your
+              cards. */}
           <section
             aria-labelledby="debit-title"
             className="space-y-2 lg:order-2"
           >
             <div className="flex items-center justify-between gap-2 px-1">
               <h2 id="debit-title" className="text-lg font-semibold">
-                Debit
+                Due this month
               </h2>
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
                 className="min-h-11"
-                aria-label="Add a line to Debit"
+                aria-label="Add something to pay"
                 onClick={() =>
                   setSheet({ kind: "item", itemKind: "to_pay", item: null })
                 }
@@ -404,6 +458,40 @@ export function MoneyBoard({
                 <ul className="divide-y" aria-label="To pay">
                   {status.payables.map((p) => {
                     const d = dueText(p.due, today);
+                    if (p.kind === "plan") {
+                      const loan = loans.find((l) => l.id === p.id);
+                      return (
+                        <li
+                          key={p.key}
+                          className="flex items-center gap-3 py-3"
+                        >
+                          <RowIcon icon={HandCoins} />
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-baseline justify-between gap-3">
+                              <span className="min-w-0 break-words text-sm font-medium">
+                                {p.name}
+                              </span>
+                              <span className="tabular shrink-0 text-sm font-semibold">
+                                {formatINR(p.amount)}
+                              </span>
+                            </span>
+                            <span className="tabular mt-0.5 block text-xs text-muted-foreground">
+                              {p.detail} · by {shortDate(p.due!)}
+                            </span>
+                          </span>
+                          {loan && (
+                            <LoanManagement
+                              loan={loan}
+                              today={today}
+                              log={repayments.filter(
+                                (r) => r.loanId === loan.id,
+                              )}
+                              buttonLabel="Log"
+                            />
+                          )}
+                        </li>
+                      );
+                    }
                     const payment: Payment =
                       p.kind === "bill"
                         ? {
@@ -482,31 +570,30 @@ export function MoneyBoard({
                   })}
                 </ul>
               )}
-              {/* pr-12 = the tick's width plus the gap, so the total sits
-                under the amounts above it. Phones swipe instead of a tick. */}
-              <p className="tabular flex items-baseline justify-between gap-3 border-t py-3 pr-12 text-sm font-semibold pointer-coarse:pr-0">
-                <span>Total</span>
-                <span>{formatINR(status.toPay)}</span>
-              </p>
+              {status.bills.count > 0 && (
+                <p className="border-t py-3 text-xs text-muted-foreground">
+                  Card bills are already counted in On your cards.
+                </p>
+              )}
             </div>
           </section>
 
-          {/* Credit: the bank, plus anything else you count as yours (money
-            owed to you, a fund balance). Tap a row to update it. */}
+          {/* Coming back to you: money people owe you. Shown, never counted;
+              Got it when it lands (the bank balance does the rest). */}
           <section
             aria-labelledby="credit-title"
             className="space-y-2 lg:order-3"
           >
             <div className="flex items-center justify-between gap-2 px-1">
               <h2 id="credit-title" className="text-lg font-semibold">
-                Credit
+                Coming back to you
               </h2>
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
                 className="min-h-11"
-                aria-label="Add a line to Credit"
+                aria-label="Add money coming back to you"
                 onClick={() =>
                   setSheet({ kind: "item", itemKind: "owed_to_me", item: null })
                 }
@@ -516,78 +603,27 @@ export function MoneyBoard({
               </Button>
             </div>
             <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
-              <button
-                type="button"
-                className="press flex w-full items-center gap-3 py-3 text-left"
-                aria-label="Update bank balance"
-                onClick={() => setSheet({ kind: "bank" })}
-              >
-                <RowIcon icon={Landmark} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">Bank</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {!hasBank || !bankOn
-                      ? "Not added yet"
-                      : bankEmail.since.length > 0
-                        ? bankSinceLine(bankEmail, bankOn)
-                        : bankEmail.emailed
-                          ? `From the bank's email, ${formatDate(bankOn)}`
-                          : `Updated ${formatDate(bankOn)}`}
-                  </span>
-                </span>
-                <span
-                  className={cn(
-                    "tabular shrink-0 text-sm font-semibold",
-                    EDITABLE,
-                  )}
-                >
-                  {formatINR(status.bank)}
-                </span>
-              </button>
-              {status.owed.length > 0 && (
-                <ul className="divide-y border-t" aria-label="Other credit">
+              {status.owed.length === 0 ? (
+                <p className="py-4 text-sm text-muted-foreground">
+                  Paid for someone? Add what they owe you here.
+                </p>
+              ) : (
+                <ul className="divide-y" aria-label="Coming back">
                   {status.owed.map((i) => (
-                    <li key={i.id}>
-                      <button
-                        type="button"
-                        className="press flex w-full items-center gap-3 py-3 text-left"
-                        aria-label={`Update ${i.label}`}
-                        onClick={() =>
-                          setSheet({
-                            kind: "item",
-                            itemKind: "owed_to_me",
-                            item: i,
-                          })
-                        }
-                      >
-                        <RowIcon icon={HandCoins} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block break-words text-sm font-medium">
-                            {i.label}
-                          </span>
-                          {i.due && (
-                            <span className="block text-xs text-muted-foreground">
-                              Expected {shortDate(i.due)}
-                            </span>
-                          )}
-                        </span>
-                        <span
-                          className={cn(
-                            "tabular shrink-0 text-sm font-semibold",
-                            EDITABLE,
-                          )}
-                        >
-                          {formatINR(i.amount)}
-                        </span>
-                      </button>
-                    </li>
+                    <OwedRow
+                      key={i.id}
+                      item={i}
+                      onEdit={() =>
+                        setSheet({
+                          kind: "item",
+                          itemKind: "owed_to_me",
+                          item: i,
+                        })
+                      }
+                    />
                   ))}
                 </ul>
               )}
-              <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
-                <span>Total</span>
-                <span>{formatINR(status.credit)}</span>
-              </p>
             </div>
           </section>
         </div>
@@ -765,7 +801,7 @@ function ItemSheet({
         item
           ? `Update ${item.label}`
           : owed
-            ? "Add to credit"
+            ? "Money coming back"
             : "Something to pay"
       }
       onClose={onClose}
@@ -792,7 +828,7 @@ function ItemSheet({
             onChange={(e) => setLabel(e.target.value)}
             maxLength={60}
             placeholder={
-              owed ? "e.g. Liquid fund, friend owes me" : "e.g. Rent share"
+              owed ? "e.g. Friend owes me for dinner" : "e.g. Rent share"
             }
             required
           />
@@ -820,8 +856,8 @@ function ItemSheet({
         </div>
         <p className="text-xs text-muted-foreground">
           {owed
-            ? "Counts under Credit. Tap it to change the amount, or remove it when it's gone. Your bank balance isn't changed."
-            : "Counts under Debit until you mark it paid. Your bank balance isn't changed."}
+            ? "Shows under Coming back to you, not counted until it lands. Tap Got it when it does."
+            : "Counts in Other bills this month until you mark it paid. Your bank balance isn't changed."}
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>
@@ -848,8 +884,8 @@ function ItemSheet({
   );
 }
 
-/** "₹30,281 left" in green, or "₹61,009 short" in red. */
-function StatusAmount({
+/** "Yes, ₹8,200 spare" in green, or "₹6,800 short" in red. */
+function ClearAmount({
   value,
   className,
 }: {
@@ -864,11 +900,58 @@ function StatusAmount({
         className,
       )}
     >
-      <span className="whitespace-nowrap">{formatINR(Math.abs(value))}</span>{" "}
+      {value >= 0 && <span className="text-[0.6em]">Yes, </span>}
+      <span className="whitespace-nowrap">
+        {formatINR(Math.abs(value))}
+      </span>{" "}
       <span className="text-[0.4em] font-medium">
-        {value < 0 ? "short" : "left"}
+        {value < 0 ? "short" : "spare"}
       </span>
     </p>
+  );
+}
+
+/** Money someone owes you: tap to change it, Got it when it lands. */
+function OwedRow({ item, onEdit }: { item: MoneyItem; onEdit: () => void }) {
+  const { pending, run, errorText } = useRun();
+  return (
+    <li className="flex items-center gap-3 py-3">
+      <RowIcon icon={HandCoins} />
+      <button
+        type="button"
+        className="press min-w-0 flex-1 text-left"
+        aria-label={`Update ${item.label}`}
+        onClick={onEdit}
+      >
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="min-w-0 break-words text-sm font-medium">
+            {item.label}
+          </span>
+          <span
+            className={cn("tabular shrink-0 text-sm font-semibold", EDITABLE)}
+          >
+            {formatINR(item.amount)}
+          </span>
+        </span>
+        {item.due && (
+          <span className="block text-xs text-muted-foreground">
+            Expected {shortDate(item.due)}
+          </span>
+        )}
+        {errorText}
+      </button>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="shrink-0"
+        disabled={pending}
+        aria-label={`Got ${item.label} back`}
+        onClick={() => run(() => setMoneyItemDone({ id: item.id, done: true }))}
+      >
+        {pending ? "Saving…" : "Got it"}
+      </Button>
+    </li>
   );
 }
 
