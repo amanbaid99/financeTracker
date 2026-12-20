@@ -906,7 +906,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     );
   await expect(statusCard).toContainText("Could you clear every card today?");
   await expect(statusCard).toContainText("On your cards−₹1,00,000");
-  const other = await heroRow("Other bills this month");
+  // Other bills this month shows only when there's something.
+  const otherRow = statusCard.getByText("Other bills this month", {
+    exact: true,
+  });
+  const other = (await otherRow.count())
+    ? await heroRow("Other bills this month")
+    : 0;
   const toPay = 100000 + other;
   await expect(statusCard).toContainText(leftOrShort(72810 - toPay));
   await expect(debit).toContainText(
@@ -973,7 +979,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     expect(await (await sync()).json()).toMatchObject({ bankAdded: 0 });
     await page.reload();
     await expect(credit).toContainText("₹73,208");
-    await expect(credit).toContainText(/₹102 out, ₹500 in since/);
+    // No "₹X out since" line on the card; the moves are in the bank sheet.
+    await expect(credit).not.toContainText(/out since/);
     await credit.getByRole("button", { name: "In your bank" }).click();
     const moves = page.getByRole("list", { name: "Bank payments from email" });
     await expect(moves).toContainText("CORNER SHOP");
@@ -982,7 +989,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await page.getByLabel("Amount in the bank").fill("72810");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(credit).toContainText("₹72,810");
-    await expect(credit).not.toContainText("₹102 out");
   }
   // Logging the same month again doesn't overwrite it.
   await page.getByRole("button", { name: "Add a card bill" }).click();
@@ -1156,13 +1162,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   expect(o, "card page overflows at 375px").toBeLessThanOrEqual(0);
   await page.screenshot({ path: "test-results/card-375.png", fullPage: true });
   // Status counts the outstanding in On your cards, leaving out the EMIs
-  // not billed yet (and says so).
+  // not billed yet (no note about it on the card).
   await page.getByRole("link", { name: "Status" }).first().click();
   await expect(page.getByRole("region", { name: "Status" })).toContainText(
     "On your cards",
   );
-  await expect(page.getByRole("region", { name: "Status" })).toContainText(
-    "Card EMIs not billed yet aren't counted.",
+  await expect(page.getByRole("region", { name: "Status" })).not.toContainText(
+    "Card EMIs not billed yet",
   );
   await expect(page.getByRole("region", { name: "Status" })).not.toContainText(
     "EMIs ahead",

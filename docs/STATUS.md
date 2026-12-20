@@ -79,6 +79,9 @@ others and get it back. Status is now built on one rule (see DECISIONS):
   they're already counted in On your cards. A no-EMI loan with a plan shows what's left of the
   plan this month ("₹8,235 of ₹15,000 paid") with a Log button that opens the loan's payments.
 - **Coming back to you** replaces Credit: money owed to you, each with Got it (marks it done).
+- Trimmed the same day (owner): no "₹X out since" line under In your bank (the moves are in the
+  bank sheet), Other bills this month only shows when it isn't ₹0, and no note about card EMIs
+  not billed yet (they're still left out of On your cards).
 - Overall, This month and Outstanding are gone from the card. `moneyStatus` gains `clear`,
   `cardsOwed`, `otherBills`, `comingBack` and `plan` payables; `afterAll` stays for now.
 - New column `loans.monthly_plan` (migration `20261220150000_loan_monthly_plan.sql`), set from

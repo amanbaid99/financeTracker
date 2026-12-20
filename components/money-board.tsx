@@ -291,15 +291,13 @@ export function MoneyBoard({
                   >
                     In your bank
                   </button>
-                  <span className="block text-xs text-hero-muted/80">
-                    {!hasBank || !bankOn
-                      ? "Not added yet"
-                      : bankEmail.since.length > 0
-                        ? bankSinceLine(bankEmail, bankOn)
-                        : bankEmail.emailed
-                          ? `From the bank's email, ${formatDate(bankOn)}`
-                          : `Updated ${formatDate(bankOn)}`}
-                  </span>
+                  {/* No "₹X out since ..." line here (owner, 20 Dec 2026):
+                      tap In your bank to see the moves from email. */}
+                  {(!hasBank || !bankOn) && (
+                    <span className="block text-xs text-hero-muted/80">
+                      Not added yet
+                    </span>
+                  )}
                 </dt>
                 <dd className="font-medium">{formatINR(status.bank)}</dd>
               </div>
@@ -310,13 +308,15 @@ export function MoneyBoard({
                   {formatINR(status.cardsOwed)}
                 </dd>
               </div>
-              <div className="flex items-baseline justify-between gap-3">
-                <dt className="text-hero-muted">Other bills this month</dt>
-                <dd className="font-medium">
-                  {status.otherBills > 0 ? "−" : ""}
-                  {formatINR(status.otherBills)}
-                </dd>
-              </div>
+              {/* Only when there's something (owner, 20 Dec 2026: no ₹0 row). */}
+              {status.otherBills > 0 && (
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-hero-muted">Other bills this month</dt>
+                  <dd className="font-medium">
+                    −{formatINR(status.otherBills)}
+                  </dd>
+                </div>
+              )}
               <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-white/15 pt-2.5">
                 <dt className="text-hero-muted">
                   {status.clear < 0 ? "Short" : "Spare"}
@@ -327,21 +327,13 @@ export function MoneyBoard({
                 </dd>
               </div>
             </dl>
-            {(status.comingBack > 0 || status.emisAhead > 0) && (
-              <div className="tabular mt-4 space-y-1 text-xs text-hero-muted">
-                {status.comingBack > 0 && (
-                  <p>
-                    {formatINR(status.comingBack)} coming back to you. Not
-                    counted until it lands.
-                  </p>
-                )}
-                {status.emisAhead > 0 && (
-                  <p>
-                    Card EMIs not billed yet aren&apos;t counted. They&apos;re
-                    paid month by month.
-                  </p>
-                )}
-              </div>
+            {/* Card EMIs not billed yet are left out of On your cards, with
+                no note about it on the card (owner, 20 Dec 2026). */}
+            {status.comingBack > 0 && (
+              <p className="tabular mt-4 text-xs text-hero-muted">
+                {formatINR(status.comingBack)} coming back to you. Not counted
+                until it lands.
+              </p>
             )}
           </section>
           {status.clear < 0 && (
@@ -682,15 +674,6 @@ export function MoneyBoard({
       )}
     </CreditPaymentProvider>
   );
-}
-
-/** "₹1,602 out, ₹1,000 in since 9 Dec" under Bank. */
-function bankSinceLine(e: { out: number; in: number }, on: string): string {
-  const parts = [
-    e.out ? `${formatINR(e.out)} out` : "",
-    e.in ? `${formatINR(e.in)} in` : "",
-  ].filter(Boolean);
-  return `${parts.join(", ")} since ${formatDate(on)}`;
 }
 
 function BankSheet({
