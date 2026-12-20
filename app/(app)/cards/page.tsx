@@ -68,7 +68,6 @@ export default async function CardsPage({
     loans,
     bank: bank.balance,
     items,
-    repayments,
     today,
   });
   // What Status is short: the big number, could you clear every card today.

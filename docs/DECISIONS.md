@@ -9,9 +9,10 @@ The rule is the one careful card users follow: never have more on your cards tha
 and pay every bill in full. So the big number is the bank, minus everything on your cards
 (card EMIs not billed yet left out, they're paid month by month), minus other bills still due
 this month. It never asks what a spend was for. Money owed to you is shown under Coming back to
-you but never counted until it lands. A no-EMI loan (money owed to family) can have a monthly
-plan; what's left of it this month is one of the other bills, and payments logged on it count
-toward it. "I have extra money" fills this number's short first.
+you but never counted until it lands. A loan with no EMI (money owed to family) isn't counted
+either, since nothing is due: it gets a small row under the big card with its progress and a
+Log button (a monthly plan for it was built and dropped the same day). "I have extra money"
+fills this number's short first.
 
 ## One-time extra money covers what Status is short first, 14 Dec 2026
 

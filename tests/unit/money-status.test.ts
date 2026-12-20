@@ -280,49 +280,4 @@ describe("could you clear every card today", () => {
     expect(s.clear).toBe(10000);
     expect(s.emisAhead).toBe(170000);
   });
-
-  it("lists what's left of a no-EMI loan's monthly plan, counting this month's payments", () => {
-    const mom = loan({
-      id: "m",
-      name: "Mom",
-      type: "other",
-      emi: null,
-      emiDay: null,
-      outstanding: 58765,
-      monthlyPlan: 15000,
-    });
-    const s = moneyStatus({
-      cards: [],
-      loans: [mom],
-      bank: 50000,
-      repayments: [
-        { loanId: "m", amount: 3577, date: "2026-12-02" },
-        { loanId: "m", amount: 500, date: "2026-11-28" },
-      ],
-      today,
-    });
-    const row = s.payables.find((p) => p.kind === "plan")!;
-    expect(row.amount).toBe(15000 - 3577);
-    expect(row.detail).toBe("₹3,577 of ₹15,000 paid");
-    expect(row.due).toBe("2026-12-31");
-    expect(s.otherBills).toBe(11423);
-    expect(s.clear).toBe(50000 - 11423);
-
-    // Done for the month, or nearly paid off: nothing more than what's owed.
-    const done = moneyStatus({
-      cards: [],
-      loans: [mom],
-      bank: 0,
-      repayments: [{ loanId: "m", amount: 15000, date: "2026-12-01" }],
-      today,
-    });
-    expect(done.payables).toHaveLength(0);
-    const last = moneyStatus({
-      cards: [],
-      loans: [{ ...mom, outstanding: 4000 }],
-      bank: 0,
-      today,
-    });
-    expect(last.payables[0].amount).toBe(4000);
-  });
 });

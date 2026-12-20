@@ -58,11 +58,6 @@ export interface Loan {
   foreclosurePct: number | null;
   foreclosureGst: boolean;
   payments: LoanPayment[];
-  /**
-   * For a loan with no EMI: what you mean to pay each month. Status lists
-   * what's left of it this month. Null when not set.
-   */
-  monthlyPlan?: number | null;
   /** The goal saving to close it early, if any. */
   goal: { id: string; name: string } | null;
 }

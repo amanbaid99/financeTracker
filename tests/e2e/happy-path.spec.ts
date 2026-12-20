@@ -1477,42 +1477,43 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await log.getByRole("button", { name: /^Tap again to remove/ }).click();
   await expect(payments).toContainText("₹25,000 left");
   await expect(log).toHaveCount(0);
-  // A plan each month puts what's left of it under Due this month on
-  // Status; payments logged there count toward it.
-  await payments.getByLabel("Plan to pay each month (optional)").fill("10000");
-  await payments.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(
-    payments.getByRole("button", { name: "Save", exact: true }),
-  ).toBeDisabled();
   await page.getByRole("button", { name: "Close", exact: true }).click();
+  // Status has a small row for it: what's left, the progress, and Log to
+  // add a payment right there.
   await go("/cards");
-  const due = page.getByRole("region", { name: "Due this month" });
-  const planRow = due.getByRole("listitem").filter({ hasText: "Friend loan" });
-  await expect(planRow).toContainText("₹10,000 this month");
-  await planRow
+  const payingBack = page.getByRole("region", { name: "Paying back" });
+  const friendRow = payingBack
+    .getByRole("listitem")
+    .filter({ hasText: "Friend loan" });
+  await expect(friendRow).toContainText("₹25,000 left");
+  await expect(friendRow).toContainText("Nothing logged yet");
+  await friendRow
     .getByRole("button", { name: "Log a payment to Friend loan" })
     .click();
   const statusPayments = page.getByRole("region", { name: "Payments" });
   await statusPayments.getByLabel("Amount paid").fill("4000");
+  await statusPayments.getByLabel("Note (optional)").fill("Groceries");
   await statusPayments.getByRole("button", { name: "Log payment" }).click();
   await expect(statusPayments).toContainText("₹21,000 left");
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(planRow).toContainText("₹4,000 of ₹10,000 paid");
-  await expect(planRow).toContainText("₹6,000");
-  // Put it back as it was: no payment, no plan.
-  await planRow
+  await expect(friendRow).toContainText("₹21,000 left");
+  await expect(friendRow).toContainText("₹4,000 repaid of ₹25,000");
+  await expect(friendRow.getByRole("progressbar")).toBeVisible();
+  await page.screenshot({ path: "test-results/paying-back-375.png" });
+  // Not counted in the big number: it isn't due.
+  await expect(page.getByRole("region", { name: "Status" })).not.toContainText(
+    "Friend loan",
+  );
+  // Put it back as it was.
+  await friendRow
     .getByRole("button", { name: "Log a payment to Friend loan" })
     .click();
   const statusLog = statusPayments.getByRole("list", { name: "Payment log" });
   await statusLog.getByRole("button", { name: /^Remove the / }).click();
   await statusLog.getByRole("button", { name: /^Tap again to remove/ }).click();
   await expect(statusPayments).toContainText("₹25,000 left");
-  await statusPayments.getByLabel("Plan to pay each month (optional)").fill("");
-  await statusPayments
-    .getByRole("button", { name: "Save", exact: true })
-    .click();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(planRow).toHaveCount(0);
+  await expect(friendRow).toContainText("Nothing logged yet");
   // Goals show status only: no SIP lines.
   await page.goto("/goals");
   await page.getByRole("button", { name: /^House/ }).click();

@@ -9,11 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Repayment } from "@/lib/data";
 import { formatDate, formatINR } from "@/lib/format";
-import {
-  logRepayment,
-  removeRepayment,
-  setLoanPlan,
-} from "@/lib/loans-actions";
+import { logRepayment, removeRepayment } from "@/lib/loans-actions";
 import type { Loan } from "@/lib/loans";
 
 /**
@@ -41,9 +37,6 @@ export function LoanRepayments({
     setConfirmId(null);
   });
   const paid = log.reduce((s, p) => s + p.amount, 0);
-  const [plan, setPlan] = useState<number | null>(loan.monthlyPlan ?? null);
-  const planRun = useRun();
-  const planChanged = (plan || null) !== (loan.monthlyPlan ?? null);
   const id = `repay-${loan.id}`;
 
   return (
@@ -57,34 +50,6 @@ export function LoanRepayments({
           {formatINR(loan.outstanding)} left
         </span>
       </div>
-      {/* A plan puts what's left of it this month under Due this month on
-          Status; payments logged here count toward it. */}
-      <form
-        className="flex items-end gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          planRun.run(() =>
-            setLoanPlan({ loanId: loan.id, amount: plan || null }),
-          );
-        }}
-      >
-        <Field
-          label="Plan to pay each month (optional)"
-          htmlFor={`${id}-plan`}
-          className="flex-1"
-        >
-          <MoneyInput id={`${id}-plan`} value={plan} onChange={setPlan} />
-        </Field>
-        <Button
-          type="submit"
-          variant="outline"
-          className="min-h-11"
-          disabled={planRun.pending || !planChanged}
-        >
-          {planRun.pending ? "Saving…" : "Save"}
-        </Button>
-      </form>
-      {planRun.errorText}
       <form
         className="space-y-3"
         onSubmit={(e) => {

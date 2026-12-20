@@ -623,7 +623,6 @@ export const loadLoans = cache(async (): Promise<Loan[]> => {
   };
   const ps = check(payments);
   const gs = check(goals);
-  const plans = await loadLoanPlans();
   return check(loans).map((l) => {
     const g = gs.find((x) => x.loan_id === l.id);
     return {
@@ -654,30 +653,9 @@ export const loadLoans = cache(async (): Promise<Loan[]> => {
           paidOn: p.paid_on,
         })),
       goal: g ? { id: g.id, name: g.name } : null,
-      monthlyPlan: plans.get(l.id) ?? null,
     };
   });
 });
-
-/** Each loan's monthly plan, by id. Not in the snapshot, so read here. */
-async function loadLoanPlans(): Promise<Map<string, number>> {
-  try {
-    const { supabase, user } = await requireUser();
-    const { data, error } = await supabase
-      .from("loans")
-      .select("id, monthly_plan")
-      .eq("user_id", user.id);
-    // Until the migration reaches the hosted database.
-    if (error || !Array.isArray(data)) return new Map();
-    return new Map(
-      data
-        .filter((r) => r.monthly_plan)
-        .map((r) => [r.id, r.monthly_plan as number] as const),
-    );
-  } catch {
-    return new Map();
-  }
-}
 
 /** Money in and money out for the budget, plus EMIs and SIPs from the app. */
 /** A saved budget is the source for planning, regardless of how it was created. */

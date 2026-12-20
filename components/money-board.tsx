@@ -36,7 +36,8 @@ import { saveBankBalance } from "@/lib/bank-actions";
 import type { BankMove } from "@/lib/bank-alerts";
 import type { Bill, Card } from "@/lib/cards";
 import type { Repayment } from "@/lib/data";
-import type { Loan } from "@/lib/loans";
+import { loanView, repaidBar, type Loan } from "@/lib/loans";
+import { Progress } from "@/components/ui/progress";
 import { clearParam } from "@/lib/clear-param";
 import { todayIST } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
@@ -196,6 +197,13 @@ export function MoneyBoard({
     if (card && bill) setSheet({ kind: "bill", card, bill });
   };
 
+  const payingBack = loans.flatMap((loan) => {
+    if (loan.cardId || (loan.emi ?? 0) > 0) return [];
+    const v = loanView(loan, today);
+    if (v.closed || v.state.balance <= 0) return [];
+    return [{ loan, balance: v.state.balance, bar: repaidBar(v, repayments) }];
+  });
+
   // The same three actions (Credit and To pay are the + Add on each list): round buttons under the summary on a phone, small
   // buttons beside the title on a laptop.
   const quickActions = (compact: boolean) => (
@@ -347,6 +355,54 @@ export function MoneyBoard({
             </p>
           )}
 
+          {/* Paying back (owner, 20 Dec 2026): each loan with no EMI, like
+              money owed to family, as one small row with its progress and
+              Log, so things bought toward it are quick to add. Not counted
+              in the big number: it isn't due. */}
+          {payingBack.length > 0 && (
+            <section
+              aria-label="Paying back"
+              className="surface-card rounded-3xl border border-border/60 bg-card px-4 lg:order-1 lg:col-span-2"
+            >
+              <ul className="divide-y">
+                {payingBack.map(({ loan, balance, bar }) => (
+                  <li key={loan.id} className="flex items-center gap-3 py-3">
+                    <RowIcon icon={HandCoins} />
+                    <span className="min-w-0 flex-1 space-y-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="min-w-0 break-words text-sm font-medium">
+                          {loan.name}
+                        </span>
+                        <span className="tabular shrink-0 text-sm font-semibold">
+                          {formatINR(balance)} left
+                        </span>
+                      </span>
+                      {bar && (
+                        <Progress
+                          className="h-1.5"
+                          value={(bar.repaid / bar.of) * 100}
+                          tone="neutral"
+                          label={`${loan.name} repaid`}
+                        />
+                      )}
+                      <span className="tabular block text-xs text-muted-foreground">
+                        {bar
+                          ? `${formatINR(bar.repaid)} repaid of ${formatINR(bar.of)}`
+                          : "Nothing logged yet"}
+                      </span>
+                    </span>
+                    <LoanManagement
+                      loan={loan}
+                      today={today}
+                      log={repayments.filter((r) => r.loanId === loan.id)}
+                      buttonLabel="Log"
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {/* Cashback caps this month, just under the summary. */}
           {cashback}
 
@@ -450,40 +506,6 @@ export function MoneyBoard({
                 <ul className="divide-y" aria-label="To pay">
                   {status.payables.map((p) => {
                     const d = dueText(p.due, today);
-                    if (p.kind === "plan") {
-                      const loan = loans.find((l) => l.id === p.id);
-                      return (
-                        <li
-                          key={p.key}
-                          className="flex items-center gap-3 py-3"
-                        >
-                          <RowIcon icon={HandCoins} />
-                          <span className="min-w-0 flex-1">
-                            <span className="flex items-baseline justify-between gap-3">
-                              <span className="min-w-0 break-words text-sm font-medium">
-                                {p.name}
-                              </span>
-                              <span className="tabular shrink-0 text-sm font-semibold">
-                                {formatINR(p.amount)}
-                              </span>
-                            </span>
-                            <span className="tabular mt-0.5 block text-xs text-muted-foreground">
-                              {p.detail} · by {shortDate(p.due!)}
-                            </span>
-                          </span>
-                          {loan && (
-                            <LoanManagement
-                              loan={loan}
-                              today={today}
-                              log={repayments.filter(
-                                (r) => r.loanId === loan.id,
-                              )}
-                              buttonLabel="Log"
-                            />
-                          )}
-                        </li>
-                      );
-                    }
                     const payment: Payment =
                       p.kind === "bill"
                         ? {

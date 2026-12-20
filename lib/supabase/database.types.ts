@@ -949,7 +949,6 @@ export type Database = {
           foreclosure_gst: boolean;
           foreclosure_pct: number | null;
           id: string;
-          monthly_plan: number | null;
           months_left: number | null;
           name: string;
           outstanding: number;
@@ -972,7 +971,6 @@ export type Database = {
           foreclosure_gst?: boolean;
           foreclosure_pct?: number | null;
           id?: string;
-          monthly_plan?: number | null;
           months_left?: number | null;
           name: string;
           outstanding: number;
@@ -995,7 +993,6 @@ export type Database = {
           foreclosure_gst?: boolean;
           foreclosure_pct?: number | null;
           id?: string;
-          monthly_plan?: number | null;
           months_left?: number | null;
           name?: string;
           outstanding?: number;

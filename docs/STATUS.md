@@ -75,19 +75,20 @@ others and get it back. Status is now built on one rule (see DECISIONS):
   working underneath: In your bank (tap it to update the balance), On your cards, Other bills
   this month, Spare or Short. Money coming back to you is a line under it, not counted. A note
   says card EMIs not billed yet aren't counted. When short, a tip under the card.
+- **Paying back:** each loan with no EMI (money owed to family) gets one small row under the
+  big card: "₹58,765 left", a thin bar, "₹8,235 repaid of ₹67,000", and Log, which opens the
+  loan's payments sheet. Not counted in the big number. (A monthly plan with a new
+  `loans.monthly_plan` column was built first; the owner preferred this row, so the plan, its
+  migration and column were removed before reaching the hosted database.)
 - **Due this month** replaces Debit (same rows, swipe or tick to mark paid). Card bills say
-  they're already counted in On your cards. A no-EMI loan with a plan shows what's left of the
-  plan this month ("₹8,235 of ₹15,000 paid") with a Log button that opens the loan's payments.
+  they're already counted in On your cards.
 - **Coming back to you** replaces Credit: money owed to you, each with Got it (marks it done).
 - Trimmed the same day (owner): no "₹X out since" line under In your bank (the moves are in the
   bank sheet), Other bills this month only shows when it isn't ₹0, and no note about card EMIs
   not billed yet (they're still left out of On your cards).
 - Overall, This month and Outstanding are gone from the card. `moneyStatus` gains `clear`,
-  `cardsOwed`, `otherBills`, `comingBack` and `plan` payables; `afterAll` stays for now.
-- New column `loans.monthly_plan` (migration `20261220150000_loan_monthly_plan.sql`), set from
-  the loan's Payments section ("Plan to pay each month"). Read with its own query in
-  `loadLoans` (not in `app_snapshot`), and ignored if the column is missing.
-- Unit tests for the new number and plans; e2e updated for the new wording and covers a plan.
+  `cardsOwed`, `otherBills` and `comingBack`; `afterAll` stays for now.
+- Unit tests for the new number; e2e updated for the new wording and covers the Paying back row.
 
 ## Wishlist tab, 20 Dec 2026
 

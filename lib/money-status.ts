@@ -4,7 +4,6 @@
 // neither touches net worth. Pure: callers pass today.
 
 import type { Card } from "./cards";
-import { formatINR } from "./format";
 import { loanView, type Loan } from "./loans";
 
 /** Something you typed in: money owed to you, or something else to pay. */
@@ -18,8 +17,7 @@ export interface MoneyItem {
 
 export interface Payable {
   key: string;
-  /** `plan`: what's left this month of a no-EMI loan's monthly plan. */
-  kind: "bill" | "emi" | "item" | "plan";
+  kind: "bill" | "emi" | "item";
   /** Bill or loan id, for marking it paid. */
   id: string;
   name: string;
@@ -71,17 +69,10 @@ export interface MoneyStatus {
   clear: number;
   /** Everything on your cards, as counted in `clear`. */
   cardsOwed: number;
-  /** EMIs, loan plans and other things to pay this month (not card bills). */
+  /** EMIs and other things to pay this month (not card bills). */
   otherBills: number;
   /** Money owed to you: shown, never counted. */
   comingBack: number;
-}
-
-/** A payment logged on a loan with no EMI. */
-export interface LoanRepayment {
-  loanId: string;
-  amount: number;
-  date: string;
 }
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -123,7 +114,6 @@ export function moneyStatus({
   loans,
   bank,
   items = [],
-  repayments = [],
   today,
 }: {
   cards: Card[];
@@ -131,8 +121,6 @@ export function moneyStatus({
   bank: number | null;
   /** Open items you typed in (not yet paid or received). */
   items?: MoneyItem[];
-  /** Payments logged on no-EMI loans, for their monthly plans. */
-  repayments?: LoanRepayment[];
   today: string;
 }): MoneyStatus {
   const payables: Payable[] = [];
@@ -165,31 +153,6 @@ export function moneyStatus({
         detail: "EMI",
         amount: next.amount,
         due: next.date,
-      });
-  }
-  // A no-EMI loan with a monthly plan: what's left of the plan this month.
-  // Payments logged this month count toward it.
-  const month = today.slice(0, 7);
-  for (const l of loans) {
-    const plan = l.monthlyPlan ?? 0;
-    if (l.cardId || (l.emi ?? 0) > 0 || plan <= 0) continue;
-    const paid = repayments
-      .filter((r) => r.loanId === l.id && r.date.slice(0, 7) === month)
-      .reduce((s, r) => s + r.amount, 0);
-    const target = Math.min(plan, Math.max(0, l.outstanding) + paid);
-    const left = target - paid;
-    if (left > 0)
-      payables.push({
-        key: `plan-${l.id}-${month}`,
-        kind: "plan",
-        id: l.id,
-        name: l.name,
-        detail:
-          paid > 0
-            ? `${formatINR(paid)} of ${formatINR(target)} paid`
-            : `${formatINR(target)} this month`,
-        amount: left,
-        due: end,
       });
   }
   for (const i of items)
