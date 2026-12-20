@@ -77,11 +77,11 @@ goal moves the note to Dealt with) or Let it go (delete, tap twice). Dealt with 
 list, each with Put back. No reminders and no AI (see DECISIONS).
 
 - New table `mind_items` (text, kind, price, fix, status), RLS like every table; migration
-  `20261220090000_mind_items.sql`, case in `tests/integration/rls.test.ts`, in the backup as
+  `20261220083718_mind_items.sql`, case in `tests/integration/rls.test.ts`, in the backup as
   `on-my-mind.csv`.
 - `lib/mind.ts` (pure: sizing and order, unit tested), `lib/mind-actions.ts`,
   `components/on-my-mind.tsx`. `/goals/new` reads `?name=&target=&from=`.
-- e2e covers add, handled, and make it a goal.
+- e2e covers add, handled, and make it a goal. Hosted migration applied 20 Dec 2026.
 
 ## Cashback card on laptop, 20 Dec 2026
 
