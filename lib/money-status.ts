@@ -71,7 +71,7 @@ export interface MoneyStatus {
   cardsOwed: number;
   /** EMIs and other things to pay this month (not card bills). */
   otherBills: number;
-  /** Money owed to you: shown, never counted. */
+  /** Money owed to you, counted in `clear`. */
   comingBack: number;
 }
 
@@ -219,7 +219,8 @@ export function moneyStatus({
     byCard,
     afterAll: typed ? credit - cardOwed - otherToPay : null,
     emisAhead: typed ? withEmis - cardOwed : 0,
-    clear: inBank - cardOwed - otherToPay,
+    clear:
+      inBank + owed.reduce((s, i) => s + i.amount, 0) - cardOwed - otherToPay,
     cardsOwed: cardOwed,
     otherBills: otherToPay,
     comingBack: owed.reduce((s, i) => s + i.amount, 0),

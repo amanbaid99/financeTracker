@@ -90,6 +90,16 @@ others and get it back. Status is now built on one rule (see DECISIONS):
   `cardsOwed`, `otherBills` and `comingBack`; `afterAll` stays for now.
 - Unit tests for the new number; e2e updated for the new wording and covers the Paying back row.
 
+## Coming back to you counts in the big number, 20 Dec 2026
+
+Owner asked for money coming back to you to count in the overall. It is now a "Coming back to
+you +₹X" row in the big card's working (only when there is some) and is added to Spare or
+Short; `moneyStatus().clear` includes `comingBack`. The old "not counted until it lands" line
+and the "would cover this once it lands" tip are gone, so being short shows the plain tip. What
+"I have extra money" fills for the short is smaller by the same amount. Got it removes it from
+the number (the bank balance carries it once it lands). Unit test and e2e updated; lint,
+typecheck, unit and Python tests pass. The e2e was not run here (no Docker in this container).
+
 ## Wishlist tab, 20 Dec 2026
 
 Owner asked for wants in their own tab with a good name and a short analysis on top. A fourth

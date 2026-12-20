@@ -999,8 +999,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByText("That month already has a bill. Edit it instead."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  // Money someone owes you shows under Coming back to you but isn't
-  // counted until it lands (Got it); something else to pay adds to Other
+  // Money someone owes you shows under Coming back to you and counts in
+  // the big number until Got it; something else to pay adds to Other
   // bills and the tick removes the line.
   const left = 72810 - (toPay - 100000);
   const back = page.getByRole("region", { name: "Coming back to you" });
@@ -1013,20 +1013,20 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(back.getByRole("list", { name: "Coming back" })).toContainText(
     "₹5,000",
   );
-  await expect(statusCard).toContainText("₹5,000 coming back to you");
-  await expect(statusCard).toContainText(leftOrShort(left));
+  await expect(statusCard).toContainText("Coming back to you+₹5,000");
+  await expect(statusCard).toContainText(leftOrShort(left + 5000));
   await page.getByRole("button", { name: "Add something to pay" }).click();
   await page.getByLabel("What for").fill("Rent share");
   await page.getByLabel("Amount").fill("2000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   const rent = debit.getByRole("listitem").filter({ hasText: "Rent share" });
   await expect(rent).toContainText("₹2,000");
-  await expect(statusCard).toContainText(leftOrShort(left - 2000));
+  await expect(statusCard).toContainText(leftOrShort(left + 5000 - 2000));
   await rent.getByRole("button", { name: "Mark Rent share paid" }).click();
   await expect(rent).toHaveCount(0);
   await back.getByRole("button", { name: "Got Friend back" }).click();
   await expect(back.getByRole("list", { name: "Coming back" })).toHaveCount(0);
-  await expect(statusCard).not.toContainText("coming back to you");
+  await expect(statusCard).not.toContainText("Coming back to you");
   await expect(statusCard).toContainText(leftOrShort(left));
   await page.screenshot({ path: "test-results/cards-375.png", fullPage: true });
   // Milestones are on the card's own page; paid and unpaid bills both count.

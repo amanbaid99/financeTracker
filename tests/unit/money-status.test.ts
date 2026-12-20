@@ -232,7 +232,7 @@ describe("card bills and outstanding", () => {
 });
 
 describe("could you clear every card today", () => {
-  it("is the bank minus everything on cards minus other bills; money owed to you isn't counted", () => {
+  it("is the bank minus everything on cards minus other bills, plus money owed to you", () => {
     const s = moneyStatus({
       cards: [
         card("a", [bill("a1", 20000)], {
@@ -259,7 +259,7 @@ describe("could you clear every card today", () => {
     expect(s.cardsOwed).toBe(58000);
     // EMI 15,015 and rent 12,000. Card bills aren't counted twice.
     expect(s.otherBills).toBe(27015);
-    expect(s.clear).toBe(100000 - 58000 - 27015);
+    expect(s.clear).toBe(100000 + 19461 - 58000 - 27015);
     expect(s.comingBack).toBe(19461);
   });
 

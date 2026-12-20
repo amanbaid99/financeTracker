@@ -275,9 +275,8 @@ export function MoneyBoard({
         <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
           {/* The big card (owner, 20 Dec 2026): could you clear every card
               today? Bank minus everything on your cards minus other bills
-              this month. It never asks what a spend was for: pay for someone
-              and it drops, they pay you back and it rises. Money owed to you
-              is shown, never counted. */}
+              this month, plus money coming back to you (counted before it
+              lands, owner 20 Dec 2026). It never asks what a spend was for. */}
           <section
             aria-label="Status"
             className="hero-card rounded-[28px] p-6 lg:order-1 lg:col-span-2 lg:p-8"
@@ -309,6 +308,14 @@ export function MoneyBoard({
                 </dt>
                 <dd className="font-medium">{formatINR(status.bank)}</dd>
               </div>
+              {status.comingBack > 0 && (
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-hero-muted">Coming back to you</dt>
+                  <dd className="font-medium">
+                    +{formatINR(status.comingBack)}
+                  </dd>
+                </div>
+              )}
               <div className="flex items-baseline justify-between gap-3">
                 <dt className="text-hero-muted">On your cards</dt>
                 <dd className="font-medium">
@@ -337,21 +344,13 @@ export function MoneyBoard({
             </dl>
             {/* Card EMIs not billed yet are left out of On your cards, with
                 no note about it on the card (owner, 20 Dec 2026). */}
-            {status.comingBack > 0 && (
-              <p className="tabular mt-4 text-xs text-hero-muted">
-                {formatINR(status.comingBack)} coming back to you. Not counted
-                until it lands.
-              </p>
-            )}
           </section>
           {status.clear < 0 && (
             <p
               role="status"
               className="rounded-2xl bg-warning-soft p-3 text-sm text-warning lg:order-1 lg:col-span-2"
             >
-              {status.comingBack >= -status.clear
-                ? "Money coming back to you would cover this once it lands. Until then, go easy on the cards."
-                : "Go easy on the cards until there's more in the bank."}
+              Go easy on the cards until there&apos;s more in the bank.
             </p>
           )}
 
@@ -592,8 +591,8 @@ export function MoneyBoard({
             </div>
           </section>
 
-          {/* Coming back to you: money people owe you. Shown, never counted;
-              Got it when it lands (the bank balance does the rest). */}
+          {/* Coming back to you: money people owe you. Counted in the big
+              card; Got it when it lands (the bank balance does the rest). */}
           <section
             aria-labelledby="credit-title"
             className="space-y-2 lg:order-3"
@@ -861,7 +860,7 @@ function ItemSheet({
         </div>
         <p className="text-xs text-muted-foreground">
           {owed
-            ? "Shows under Coming back to you, not counted until it lands. Tap Got it when it does."
+            ? "Counts in the big number on Status right away. Tap Got it when it lands in your bank."
             : "Counts in Other bills this month until you mark it paid. Your bank balance isn't changed."}
         </p>
         {errorText}
