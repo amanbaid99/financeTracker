@@ -80,13 +80,6 @@ Ask's amount answers); the Goals page keeps its own order.
 The owner wanted the most used cards first. One automatic rule (recent bills plus newer email
 spends) instead of a drag-to-order setting: it stays right without upkeep.
 
-## Payday adds fixed costs to To pay, 20 Dec 2026
-
-The owner wanted salary to stop inflating Overall. Only fixed costs and Save and invest become To
-pay items, one tap per month, never on their own: variable spending isn't one payment and would
-turn Status into a chore, and EMIs are already on Status. The salary email only changes the
-wording of the line; it never adds anything. Undo is there for a day for an accidental tap.
-
 ## Sync now calls the owner's Gmail script, 4 Dec 2026
 
 The owner wanted to pull new card spends from the app. The server still never reads Gmail: the
@@ -124,7 +117,8 @@ is the checkpoint and each saved row can be removed. While bank emails are activ
 
 ## Milestones: unbilled spend and card EMIs count, 3 Dec 2026
 
-- Milestone spend is logged bills plus unbilled spend: Outstanding minus unpaid bills, never below 0. Supersedes "remove manual unbilled spending" (31 Oct): there's still no separate field.
+- Milestone spend is logged bills plus unbilled spend: Outstanding minus unpaid bills, never below
+  0. Supersedes "remove manual unbilled spending" (31 Oct): there's still no separate field.
 - Unbilled counts only when Outstanding was updated after the latest bill and inside the period.
   Partial payments make it smaller, never bigger, which is acceptable.
 - EMIs on the card count toward milestones (the owner's banks count them). Supersedes "card-loan
@@ -173,7 +167,6 @@ The owner wants a simple, mostly manual app to check now and then, matching the 
 already use: Status at the top, Debit (what has to be paid) against Credit (what's in the bank).
 Cards is now the first page and Home is switched off (kept in `app/(app)/_home`, `/today` redirects
 to `/cards`).
-
 - Debit is every unpaid card bill (generated bills only, not unbilled spend) and each loan's EMI due
   this month. A loan on a card is paid with that card's bill. Credit is the bank balance, typed by
   hand. Status is bank minus Debit.
@@ -281,15 +274,18 @@ SimpleSipPlanner now leads with an editable How much can you invest each month? 
 
 Confirmation accepts manualSavings only without a saved budget, records budgetSource/declaredMonthlySavings in the immutable plan inputs and flags that income/costs are not budget-verified. It never invents income or updates budgets/holdings. The shared capacity resolver preserves that confirmed assumption when Goals and the SIP editor reopen, so it does not collapse to zero on reload. Recorded contributions remain separate. Tests distinguish missing versus zero budgets, reject manual bypass of a known budget and exercise actual loaders on reload. No schema changes.
 
+
 ## One emergency and sinking goal, 23 Nov 2026
 
 Supports one bills_fund goal with emergencyReserve and emergencyReserveDate in existing planning_settings. No competing goal type or new tables. Bills keep their amounts, cycles and due dates. The shared corpus is counted once; scheduled bills use only the balance above the reserve. Monthly funding builds a missing reserve by the earlier of its original deadline and 12 months, alongside bill funding. Reserve assumptions exclude projected investment returns. The existing goal editor preserves and edits both reserve fields, and saving includes the reserve in the stored target.
 
 Withdrawal previews protect the reserve when the combined goal is selected, unless Use the emergency reserve too is explicitly selected. Home still derives emergency coverage from the combined goal, capped at the reserve target. A parameterized owner-requested maintenance script atomically keeps the sinking goal ID, groups ownership shares by holding, reassigns any bills, preserves the emergency deadline, then removes the redundant emergency goal. Immutable plan history, holding balances and provider SIPs remain unchanged. A private pre-merge backup is outside the repository.
 
+
 ## SIP capacity uses the saved guided budget, 23 Nov 2026
 
 Fixed loadBudget ignoring current standalone guided budgets, which made SIP capacity fall back to old income/expense records and show zero or incorrect savings. savedBudgetInputs reads the same versioned/legacy budget format as Budget, includes its personal spending, counts included loan rows once, respects excluded loans and no-salary plans, and excludes planned investments from expenses. The same loader feeds the SIP page and server confirmation. Read failures now surface instead of silently switching financial sources. Saved investment plans remain frozen until explicitly reconfirmed; no income records, holdings or loans are overwritten. Client calculation and connection errors now remain visible with a reload action and entered amounts retained. Regression tests cover the actual data loader and confirmation boundary with empty old income records.
+
 
 ## One monthly planning flow, 23 Nov 2026
 
@@ -299,8 +295,13 @@ Goals no longer has a mapping/tidy approval inbox. Covered by remains inside eac
 
 Your plan is a compact read-only confirmed vehicle list with one Edit plan entry point to Your monthly SIPs. Goal math and frozen prior plans are secondary disclosures. Recommendations, confirmed plans and actual provider contributions remain separate. Existing investments and transactions are unchanged.
 
+
 Why the app works the way it does. Newest first within each section. When the owner changes
 direction, add a line here so the next person doesn't undo it.
+
+
+
+
 
 ## Hybrid goal allocation engine, 22 Nov 2026
 
@@ -763,3 +764,4 @@ never miss a due date or EMI, saving comes first, the emergency fund is not for 
 within Personal. Screens show less, not more: one clear number where possible (Status shows
 Overall big, everything else small). A "Safe to spend" headline was tried and reverted the same
 day.
+

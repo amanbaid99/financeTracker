@@ -1408,7 +1408,6 @@ export type Database = {
       runway_items: {
         Row: {
           amount: number;
-          batch: string | null;
           created_at: string;
           done: boolean;
           due: string | null;
@@ -1419,7 +1418,6 @@ export type Database = {
         };
         Insert: {
           amount: number;
-          batch?: string | null;
           created_at?: string;
           done?: boolean;
           due?: string | null;
@@ -1430,7 +1428,6 @@ export type Database = {
         };
         Update: {
           amount?: number;
-          batch?: string | null;
           created_at?: string;
           done?: boolean;
           due?: string | null;

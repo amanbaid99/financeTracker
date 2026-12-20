@@ -73,32 +73,11 @@ now its own tile (muted background, padding) side by side, the earned amount is 
 ₹1,000", and the header shows the total earned across cards. Phone layout is unchanged apart
 from the bigger earned amount. Checked at 375, 1280 and 1920px.
 
-## Payday: fixed costs to To pay, 20 Dec 2026
+## Payday removed, 20 Dec 2026
 
-Owner asked: when salary comes in, add the month's fixed costs to To pay so Overall shows what's
-really free, and mark each one paid as it goes. Variable and personal spending stay out.
-
-- Status shows a small line: "Got paid? Add December fixed costs to To pay: ₹38,000" with
-  **Add**, and the names underneath. When a Kotak credit in the last 7 days looks like salary (at
-  least half the Budget salary, not a fund redemption, card withdrawal, refund or interest), it
-  reads "Salary came in: ₹X on 31 Dec. Add January fixed costs...". No salary email has arrived
-  yet (new job from 14 Dec), so this rule is untested on a real one.
-- Salary from the 25th on pays next month's costs; before the 25th, this month's (`payMonth`).
-- What's added (`fixedCosts` in `lib/payday.ts`): Budget rows in Fixed expense, minus EMIs (rows
-  with a loan, an `emi-` id or "EMI" in the name: Status already has them from loans and card
-  bills), plus Save and invest lines. No due date. Each is an ordinary To pay item: tick to mark
-  paid, edit or delete as before.
-- After Add, the line becomes "December fixed costs added to To pay: ₹38,000" with **Undo** for
-  24 hours. Undo deletes every item from that payday, paid or not. A month can't be added twice.
-- Migration `20261220074710_payday_fixed_costs.sql`: `runway_items.batch` ("fixed-2027-01"),
-  covered by the existing owner-only policy. RLS case added. Applied to the hosted project on
-  20 Dec 2026.
-- With the owner's budget today: Rent, Utilities and phone, Groceries, SBI and the two Save and
-  invest lines. Groceries is in Fixed expense; move it to Variable in Budget to leave it out.
-  "SBI" is counted unless it's an EMI (rename it with "EMI" to leave it out).
-
-Verification: unit tests for the rules, RLS suite, browser check at 375px (Add moved This month
-from ₹1,00,000 to ₹62,000 with three items in Debit; Undo removed them).
+The owner didn't need it: the "Got paid? Add fixed costs to To pay" line on Status, its Undo and
+the salary check are gone (code reverted). Migration `20261220074710_payday_fixed_costs.sql` stays
+because it's on the hosted database: `runway_items.batch` is unused.
 
 ## Fund update from emailed CAS, 19 Dec 2026
 

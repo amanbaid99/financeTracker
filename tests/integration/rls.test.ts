@@ -409,52 +409,6 @@ describe("CAS statements from email", () => {
   });
 });
 
-describe("payday batches", () => {
-  it("only the owner sees and undoes their payday items", async () => {
-    const add = await a
-      .from("runway_items")
-      .insert({
-        user_id: idA,
-        kind: "to_pay",
-        label: "Rent",
-        amount: 23000,
-        batch: "fixed-2027-01",
-      })
-      .select("id")
-      .single();
-    expect(add.error).toBeNull();
-    expect(
-      (
-        await a
-          .from("runway_items")
-          .insert({ kind: "to_pay", label: "X", amount: 1, batch: "rent" })
-      ).error,
-    ).toBeTruthy();
-    expect(
-      (await b.from("runway_items").select("id").eq("batch", "fixed-2027-01"))
-        .data,
-    ).toEqual([]);
-    expect(
-      (
-        await b
-          .from("runway_items")
-          .delete()
-          .eq("batch", "fixed-2027-01")
-          .select("id")
-      ).data,
-    ).toEqual([]);
-    expect(
-      (
-        await a
-          .from("runway_items")
-          .delete()
-          .eq("batch", "fixed-2027-01")
-          .select("id")
-      ).data,
-    ).toHaveLength(1);
-  });
-});
-
 describe("budget ideas", () => {
   it("keeps each idea private and prevents changing its owner", async () => {
     const budget = {

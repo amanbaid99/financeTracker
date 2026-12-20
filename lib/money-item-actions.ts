@@ -2,9 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { budgetSheetSchema } from "@/lib/budget-sheet";
 import { requireUser } from "@/lib/data";
-import { batchFor, fixedCosts, monthName } from "@/lib/payday";
 
 // Items typed on the Cards page: money owed to you (Credit) and other things
 // to pay (Debit). Stored in runway_items, which has the same two kinds.
@@ -83,79 +81,6 @@ export async function deleteMoneyItem(id: string): Promise<Result> {
       .delete()
       .eq("id", z.string().uuid().parse(id))
       .eq("user_id", user.id);
-    if (error) throw new Error(error.message);
-    revalidatePath("/cards");
-    return { ok: true };
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-/**
- * Payday: adds the month's fixed costs from Budget to To pay, all tagged
- * with one batch. The server works out the lines itself; a month already
- * added is refused.
- */
-export async function addFixedCosts(month: string): Promise<Result> {
-  try {
-    const m = z
-      .string()
-      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
-      .parse(month);
-    const { supabase, user } = await requireUser();
-    const batch = batchFor(m);
-    const [plan, existing] = await Promise.all([
-      supabase
-        .from("budget_ratio_plans")
-        .select("plan")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      supabase
-        .from("runway_items")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("batch", batch)
-        .limit(1),
-    ]);
-    if (plan.error || existing.error) throw new Error("load");
-    if (existing.data.length > 0)
-      return { ok: false, error: `${monthName(m)} is already added.` };
-    const costs = fixedCosts(
-      budgetSheetSchema.safeParse(plan.data?.plan).data ?? null,
-    );
-    if (costs.length === 0)
-      return { ok: false, error: "Add fixed costs in Budget first." };
-    const { error } = await supabase.from("runway_items").insert(
-      costs.map((c) => ({
-        user_id: user.id,
-        kind: "to_pay",
-        label: c.label,
-        amount: c.amount,
-        due: null,
-        batch,
-      })),
-    );
-    if (error) throw new Error(error.message);
-    revalidatePath("/cards");
-    return { ok: true };
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-/** Undo a payday: removes every To pay item it added, paid or not. */
-export async function undoFixedCosts(month: string): Promise<Result> {
-  try {
-    const m = z
-      .string()
-      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
-      .parse(month);
-    const { supabase, user } = await requireUser();
-    const { error } = await supabase
-      .from("runway_items")
-      .delete()
-      .eq("user_id", user.id)
-      .eq("batch", batchFor(m));
     if (error) throw new Error(error.message);
     revalidatePath("/cards");
     return { ok: true };
