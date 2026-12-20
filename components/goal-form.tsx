@@ -73,7 +73,7 @@ export function GoalForm({
   today: string;
   onSaved: (id: string) => void;
   /** Start with these filled in (from a suggestion); nothing saves until you do. */
-  initial?: { targetDate?: string; target?: number };
+  initial?: { targetDate?: string; target?: number; name?: string };
 }) {
   const [type, setType] = useState<GoalType | null>(
     goal ? asGoalType(goal.type) : null,
@@ -88,7 +88,7 @@ export function GoalForm({
     !!type && !isLoan && !isBills && !isFund && type !== "emergency_fund";
   const ls = goal?.loanState;
 
-  const [name, setName] = useState(goal?.name ?? "");
+  const [name, setName] = useState(goal?.name ?? initial?.name ?? "");
   const [target, setTarget] = useState<number | null>(
     initial?.target ?? (goal && !ls ? goal.target : null),
   );

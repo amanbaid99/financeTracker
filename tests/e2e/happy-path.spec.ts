@@ -1610,6 +1610,48 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .evaluate((e) => Math.round(e.getBoundingClientRect().left));
   expect(firstLeft).toBe(16);
 
+  // On my mind: wants and worries written down. A want with a price is
+  // sized against Personal; Make it a goal fills a new goal, and saving it
+  // moves the note to Dealt with.
+  await page.goto("/goals");
+  const mind = page.getByRole("region", { name: "On my mind" });
+  await expect(mind).toContainText("Write it here and let it go.");
+  await mind.getByRole("button", { name: "Add" }).click();
+  let sheet = page.getByRole("dialog", { name: "Add to On my mind" });
+  await sheet.getByRole("radio", { name: "Worry" }).click();
+  await sheet.getByLabel("What's on your mind").fill("Job feels shaky");
+  await sheet
+    .getByLabel("What would fix it (optional)")
+    .fill("6 months of costs saved");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(mind).toContainText(
+    "What would fix it: 6 months of costs saved",
+  );
+  await mind.getByRole("button", { name: "Add" }).click();
+  sheet = page.getByRole("dialog", { name: "Add to On my mind" });
+  await sheet.getByLabel("What's on your mind").fill("Electric guitar");
+  await sheet.getByLabel("Rough price (optional)").fill("40000");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(
+    mind.getByRole("button", { name: /^Electric guitar/ }),
+  ).toContainText("₹40,000");
+  await mind.getByRole("button", { name: /^Job feels shaky/ }).click();
+  await page.getByRole("button", { name: "Handled" }).click();
+  await expect(mind).toContainText("Dealt with (1)");
+  await mind.getByRole("button", { name: /^Electric guitar/ }).click();
+  await page.getByRole("link", { name: "Make it a goal" }).click();
+  await expect(page).toHaveURL(/\/goals\/new\?/);
+  await page.getByRole("button", { name: /^Something else/ }).click();
+  await expect(page.getByLabel("Name")).toHaveValue("Electric guitar");
+  await page.getByText("No fixed date: tell me when I'll get there").click();
+  await page.getByRole("button", { name: "Create goal" }).click();
+  await expect(page).toHaveURL(/\/goals\?open=/);
+  await expect(
+    page.getByRole("button", { name: /^Electric guitar/ }).first(),
+  ).toBeVisible();
+  await expect(mind).toContainText("Dealt with (2)");
+  await expect(mind).toContainText("Write it here and let it go.");
+
   // Laptop: a sidebar replaces the bottom tab bar, and Status spreads out.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/cards");

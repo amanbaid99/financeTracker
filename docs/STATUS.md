@@ -66,6 +66,23 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## On my mind, 20 Dec 2026
+
+Owner asked for a place to dump money wants and worries so they stop going round in their head.
+Goals has an "On my mind" section under the goals list. Add opens a sheet: Want or Worry, a line of
+text, then a rough price (want) or "What would fix it" (worry), both optional. A want with a price
+shows how it compares with a month of Personal ("About 2 months of Personal"). Tap a note to edit
+it, mark it Handled, Make it a goal (opens New goal with the name and price filled in; saving the
+goal moves the note to Dealt with) or Let it go (delete, tap twice). Dealt with folds under the
+list, each with Put back. No reminders and no AI (see DECISIONS).
+
+- New table `mind_items` (text, kind, price, fix, status), RLS like every table; migration
+  `20261220090000_mind_items.sql`, case in `tests/integration/rls.test.ts`, in the backup as
+  `on-my-mind.csv`.
+- `lib/mind.ts` (pure: sizing and order, unit tested), `lib/mind-actions.ts`,
+  `components/on-my-mind.tsx`. `/goals/new` reads `?name=&target=&from=`.
+- e2e covers add, handled, and make it a goal.
+
 ## Cashback card on laptop, 20 Dec 2026
 
 Owner: the "5% cashback this month" card looked stretched on the web. From 1024px each card is

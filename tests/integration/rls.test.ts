@@ -457,6 +457,42 @@ describe("budget ideas", () => {
   });
 });
 
+describe("on my mind", () => {
+  it("keeps notes to their owner", async () => {
+    const inserted = await a
+      .from("mind_items")
+      .insert({ text: "Guitar", kind: "want", price: 40000 })
+      .select("id")
+      .single();
+    expect(inserted.error).toBeNull();
+    const id = inserted.data!.id;
+    const other = await b.from("mind_items").select("id").eq("id", id);
+    expect(other.error).toBeNull();
+    expect(other.data).toEqual([]);
+    expect(
+      (await b.from("mind_items").insert({ user_id: idA, text: "X" })).error,
+    ).toBeTruthy();
+    const update = await b
+      .from("mind_items")
+      .update({ text: "Taken" })
+      .eq("id", id)
+      .select("id");
+    expect(update.error).toBeNull();
+    expect(update.data).toEqual([]);
+    expect(
+      (await a.from("mind_items").update({ user_id: idB }).eq("id", id)).error,
+    ).toBeTruthy();
+    const deletion = await b
+      .from("mind_items")
+      .delete()
+      .eq("id", id)
+      .select("id");
+    expect(deletion.error).toBeNull();
+    expect(deletion.data).toEqual([]);
+    expect((await a.from("mind_items").delete().eq("id", id)).error).toBeNull();
+  });
+});
+
 describe("row level security", () => {
   let streamA = "";
   let goalA = "";

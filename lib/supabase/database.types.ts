@@ -1014,6 +1014,43 @@ export type Database = {
           },
         ];
       };
+      mind_items: {
+        Row: {
+          created_at: string;
+          fix: string | null;
+          id: string;
+          kind: string;
+          price: number | null;
+          status: string;
+          text: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          fix?: string | null;
+          id?: string;
+          kind?: string;
+          price?: number | null;
+          status?: string;
+          text: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          fix?: string | null;
+          id?: string;
+          kind?: string;
+          price?: number | null;
+          status?: string;
+          text?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       month_bills: {
         Row: {
           amount: number | null;

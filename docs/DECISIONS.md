@@ -632,6 +632,10 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
 - Free models first; paid only as a fallback or tie-break, under a daily dollar cap and a per-user
   cap. The owner added credit to OpenRouter for this.
 - Nothing personal goes to AI (see AGENTS.md rule 2). AI output never sets numbers on its own.
+- On my mind has no AI (owner, 20 Dec 2026). Every note is text the owner typed, and much of it is
+  personal, so rule 2 rules it out. It also has no reminders or nudges: the point is to put a
+  thought down and stop carrying it. The only help is fixed: a want's price against a month of
+  Personal.
 
 ## Look and feel
 

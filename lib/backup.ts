@@ -18,6 +18,7 @@ export const BACKUP_TABLES = [
   "runway_items",
   "budget_ratio_plans",
   "budget_ideas",
+  "mind_items",
   "expenses",
   "income_streams",
   "net_worth_history",
@@ -29,6 +30,7 @@ export const BACKUP_TABLES = [
 const FILE_NAMES: Partial<Record<(typeof BACKUP_TABLES)[number], string>> = {
   runway_items: "debit-and-credit",
   budget_ratio_plans: "budget",
+  mind_items: "on-my-mind",
 };
 
 export const backupFileName = (table: (typeof BACKUP_TABLES)[number]) =>

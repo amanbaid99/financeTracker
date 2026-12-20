@@ -5,22 +5,55 @@ import Link from "next/link";
 import { GoalsActions } from "@/components/goals-actions";
 import { GoalsHero } from "@/components/goals-hero";
 import { GoalsOverview } from "@/components/goals-overview";
+import { OnMyMind } from "@/components/on-my-mind";
 import { OweList } from "@/components/owe-list";
 import { PortfolioOverview } from "@/components/portfolio-overview";
 import { UnallocatedMoney } from "@/components/unallocated-money";
 import { UpdateButton } from "@/components/update-values";
 import { buttonVariants } from "@/components/ui/button";
+import { loadBudgetSheet } from "@/lib/budget-ratio-data";
 import {
+  loadBudget,
   loadCurrentNetWorth,
   loadGoals,
   loadLoans,
   loadRepayments,
   loadSnapshot,
+  requireUser,
 } from "@/lib/data";
+import type { MindItem } from "@/lib/mind";
+import { emisAsLines, readSimpleBudget, settle } from "@/lib/simple-budget";
 import { sortGoals } from "@/lib/goal-summary";
 import { buildPortfolio } from "@/lib/portfolio";
 
 export const metadata: Metadata = { title: "Goals" };
+
+/** On my mind notes. If they can't load, the section just stays empty. */
+async function loadMind(): Promise<MindItem[]> {
+  const { supabase, user } = await requireUser();
+  const { data } = await supabase
+    .from("mind_items")
+    .select("id, text, kind, price, fix, status, created_at")
+    .eq("user_id", user.id);
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    text: r.text,
+    kind: r.kind === "worry" ? "worry" : "want",
+    price: r.price,
+    fix: r.fix,
+    status: r.status === "goal" || r.status === "handled" ? r.status : "open",
+    createdAt: r.created_at,
+  }));
+}
+
+/** Personal a month from the saved budget, the same number Budget shows. */
+async function loadPersonal(): Promise<number> {
+  const { loanEmis, recordIncome } = await loadBudget();
+  const sheet = await loadBudgetSheet(recordIncome, loanEmis);
+  return (
+    settle(emisAsLines(readSimpleBudget(sheet.plan), loanEmis)).personal ?? 0
+  );
+}
 
 /** Fund kinds a link can prefill when adding a holding (`?do=add&category=`). */
 const PREFILL = [
@@ -45,14 +78,23 @@ export default async function GoalsPage({
   if (action === "plan") redirect("/goals/budget");
   // I have extra money lives on Status now.
   if (action === "extra") redirect("/cards?do=extra");
-  const [{ goals, investments, links, today }, snap, worth, loans, repayments] =
-    await Promise.all([
-      loadGoals(),
-      loadSnapshot(),
-      loadCurrentNetWorth(),
-      loadLoans(),
-      loadRepayments(),
-    ]);
+  const [
+    { goals, investments, links, today },
+    snap,
+    worth,
+    loans,
+    repayments,
+    mind,
+    personal,
+  ] = await Promise.all([
+    loadGoals(),
+    loadSnapshot(),
+    loadCurrentNetWorth(),
+    loadLoans(),
+    loadRepayments(),
+    loadMind(),
+    loadPersonal().catch(() => 0),
+  ]);
   const initialCategory =
     action === "add" && PREFILL.includes(category ?? "") ? category! : null;
   const portfolio = buildPortfolio(investments);
@@ -142,6 +184,7 @@ export default async function GoalsPage({
                   </Link>
                 </div>
               )}
+              <OnMyMind items={mind} personal={personal} />
             </div>
             <div className="space-y-5">
               <section aria-labelledby="own-h" className="space-y-2">
