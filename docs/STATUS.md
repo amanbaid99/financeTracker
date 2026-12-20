@@ -79,14 +79,16 @@ small line on Status and a Review button. Nothing saves until the owner confirms
   tries each password in the Vercel env var `CAS_PASSWORDS` (comma separated), reads it with the
   same `_casreader` as uploads (fund-level only: no PAN, folio or names), and saves it with
   `ingest_cas_statement`. The PDF is never stored. No AI.
-- Migration `20261219120000_cas_from_email.sql`: table `pending_statements` (owner read, update,
+- Migration `20261220073345_cas_from_email.sql`: table `pending_statements` (owner read, update,
   delete; rows only come from the RPC), RPCs `check_alert_key` and `ingest_cas_statement`. RLS
   case added.
 - Status shows "Fund update from CAMS (18 Nov 2026). 12 holdings" with **Review**
   (`components/fund-update.tsx`, `loadPendingStatement`). Review opens `/import?statement=<id>`,
   which skips the upload and goes straight to the usual review. Saving marks it done; "Dismiss
   this statement" waves it away. Either also closes older ones still waiting.
-- Owner setup: apply the migration to the hosted project, add `CAS_PASSWORDS` in Vercel (PAN in
+- Migration applied to the hosted project on 20 Dec 2026 (RLS on, 3 owner policies, anon can't
+  read the table; the two key-checked functions show the same advisor warning as the other
+  email functions). Owner setup still to do: add `CAS_PASSWORDS` in Vercel (PAN in
   capitals for NSDL and CDSL; for CAMS mailback, the password you choose when asking, so use the
   same one), then Settings, New script, and paste it into the Gmail script project.
 - Found in Gmail (19 Dec): the only CAS so far is a CAMS mailback from 18 Nov. No monthly NSDL or
