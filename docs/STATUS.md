@@ -90,9 +90,9 @@ really free, and mark each one paid as it goes. Variable and personal spending s
   paid, edit or delete as before.
 - After Add, the line becomes "December fixed costs added to To pay: ₹38,000" with **Undo** for
   24 hours. Undo deletes every item from that payday, paid or not. A month can't be added twice.
-- Migration `20261220090000_payday_fixed_costs.sql`: `runway_items.batch` ("fixed-2027-01"),
-  covered by the existing owner-only policy. RLS case added. Until it's on the hosted database
-  the line stays hidden.
+- Migration `20261220074710_payday_fixed_costs.sql`: `runway_items.batch` ("fixed-2027-01"),
+  covered by the existing owner-only policy. RLS case added. Applied to the hosted project on
+  20 Dec 2026.
 - With the owner's budget today: Rent, Utilities and phone, Groceries, SBI and the two Save and
   invest lines. Groceries is in Fixed expense; move it to Variable in Budget to leave it out.
   "SBI" is counted unless it's an EMI (rename it with "EMI" to leave it out).
