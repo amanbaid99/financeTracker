@@ -76,8 +76,8 @@ from the bigger earned amount. Checked at 375, 1280 and 1920px.
 ## Payday removed, 20 Dec 2026
 
 The owner didn't need it: the "Got paid? Add fixed costs to To pay" line on Status, its Undo and
-the salary check are gone (code reverted). Migration `20261220074710_payday_fixed_costs.sql` stays
-because it's on the hosted database: `runway_items.batch` is unused.
+the salary check are gone (code reverted). Migration `20261220080131_drop_payday_batch.sql` drops
+`runway_items.batch` (applied to the hosted project the same day; it held no rows).
 
 ## Fund update from emailed CAS, 19 Dec 2026
 
