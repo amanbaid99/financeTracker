@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CreditCard,
   HandCoins,
+  Landmark,
   Plus,
   Receipt,
   type LucideIcon,
