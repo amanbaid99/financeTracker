@@ -66,6 +66,18 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Goals card: Show trend, 21 Dec 2026
+
+Owner asked for the net worth card on Goals to open into graphs. Show trend at the bottom of the
+card (closed by default) opens two lines: Net worth and Savings, from the first day in
+`net_worth_history` to today. Savings is what you own (the card's Own), since the history keeps
+holdings and loans, not goal links; today it's the same as Saved for your goals. Points are spaced
+by date and today's point is the live number on the card. Each shows the change since the first
+day; tap or drag on a line to read any day. Plain SVG, no chart library (`components/goals-trend.tsx`,
+`lib/net-worth-trend.ts`, `loadNetWorthSeries` in `lib/data.ts`). No migration. Unit test added and
+e2e opens and closes it; checked in a browser at 375px with the real history shape. e2e not run
+here (no Docker).
+
 ## Paying back counts in Overall, 21 Dec 2026
 
 Later the same day (owner): Outstanding on the card leaves it out again, so it's only what's

@@ -659,6 +659,17 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByRole("group", { name: "Net worth" })).toContainText(
     "Owe",
   );
+  // Show trend opens net worth and savings over time; Hide trend folds it.
+  const summary = page.getByRole("region", { name: "Goals summary" });
+  await summary.getByRole("button", { name: "Show trend" }).click();
+  await expect(
+    summary.getByRole("img", { name: /^Net worth: .* today$/ }),
+  ).toBeVisible();
+  await expect(
+    summary.getByRole("img", { name: /^Savings: .* today$/ }),
+  ).toBeVisible();
+  await summary.getByRole("button", { name: "Hide trend" }).click();
+  await expect(summary.getByRole("img")).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "What you owe" }),
   ).toBeVisible();

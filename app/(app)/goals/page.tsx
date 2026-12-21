@@ -14,9 +14,11 @@ import {
   loadCurrentNetWorth,
   loadGoals,
   loadLoans,
+  loadNetWorthSeries,
   loadRepayments,
   loadSnapshot,
 } from "@/lib/data";
+import { netWorthTrend } from "@/lib/net-worth-trend";
 import { sortGoals } from "@/lib/goal-summary";
 import { buildPortfolio } from "@/lib/portfolio";
 
@@ -45,14 +47,21 @@ export default async function GoalsPage({
   if (action === "plan") redirect("/goals/budget");
   // I have extra money lives on Status now.
   if (action === "extra") redirect("/cards?do=extra");
-  const [{ goals, investments, links, today }, snap, worth, loans, repayments] =
-    await Promise.all([
-      loadGoals(),
-      loadSnapshot(),
-      loadCurrentNetWorth(),
-      loadLoans(),
-      loadRepayments(),
-    ]);
+  const [
+    { goals, investments, links, today },
+    snap,
+    worth,
+    loans,
+    repayments,
+    history,
+  ] = await Promise.all([
+    loadGoals(),
+    loadSnapshot(),
+    loadCurrentNetWorth(),
+    loadLoans(),
+    loadRepayments(),
+    loadNetWorthSeries(),
+  ]);
   const initialCategory =
     action === "add" && PREFILL.includes(category ?? "") ? category! : null;
   const portfolio = buildPortfolio(investments);
@@ -114,6 +123,10 @@ export default async function GoalsPage({
               own: worth.assets,
               owe: worth.liabilities,
             }}
+            trend={netWorthTrend(history, today, {
+              own: worth.assets,
+              owe: worth.liabilities,
+            })}
           />
           {goals.length > 0 && (
             <GoalsActions

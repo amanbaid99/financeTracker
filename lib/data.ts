@@ -748,6 +748,18 @@ export const loadNetWorthHistory = cache(async (today: string) => {
   return rows.filter((r, i) => rows.findIndex((x) => x.day === r.day) === i);
 });
 
+/** All of the net worth history, oldest first, for the Goals card's trend. */
+export const loadNetWorthSeries = cache(async () => {
+  const { supabase, user } = await requireUser();
+  const { data, error } = await supabase
+    .from("net_worth_history")
+    .select("day,assets,liabilities")
+    .eq("user_id", user.id)
+    .order("day", { ascending: true });
+  // A nice-to-have: without it the trend is just today.
+  return error ? [] : (data ?? []);
+});
+
 /** Current balances only. No performance history or market-price fetch. */
 export const loadCurrentNetWorth = cache(async () => {
   const [g, loans] = await Promise.all([loadGoals(), loadLoans()]);
