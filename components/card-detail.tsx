@@ -426,10 +426,9 @@ function OutstandingSheet({
           />
         </Field>
         <p className="text-xs text-muted-foreground">
-          Copy it from your card app. Status uses it for On your cards, and
-          milestones count the unbilled part. Not debt, so net worth
-          doesn&apos;t change. Spends from alert emails after you save are added
-          on top.
+          Copy it from your card app. Status uses it for Overall, and milestones
+          count the unbilled part. Not debt, so net worth doesn&apos;t change.
+          Spends from alert emails after you save are added on top.
           {fromEmail &&
             " Saving starts the count fresh, so spends already listed drop off."}
         </p>

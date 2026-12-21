@@ -27,7 +27,7 @@ export function ExtraMoney({
   autoOpen = false,
 }: {
   goals: TrackedGoal[];
-  /** What Status is short now: could you clear every card today. */
+  /** What Status is short now: the big number (Overall, or This month). */
   short?: number;
   autoOpen?: boolean;
 }) {

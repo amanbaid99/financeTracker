@@ -1,6 +1,14 @@
 # Product decisions
 
-## Status: could you clear every card today? (owner, 20 Dec 2026)
+## Status: Overall is back (owner, 21 Dec 2026)
+
+The owner asked for the earlier card again: Overall as the big number (bank plus money coming
+back to you, minus everything on your cards with card EMIs not billed yet left out, minus other
+bills this month), "₹X left with future EMIs" under it, and one row: In your bank (underlined,
+tap to update), This month (bank minus what's due now) and Outstanding. This month is the big
+number until a card has an outstanding typed. The note below is kept for history.
+
+## Status: could you clear every card today? (owner, 20 Dec 2026, replaced 21 Dec)
 
 Overall (credit after everything) and a per-category Personal number were both dropped as the
 headline. Spends are dynamic, and the owner often pays for others (family, partner) and gets

@@ -70,8 +70,8 @@ export default async function CardsPage({
     items,
     today,
   });
-  // What Status is short: the big number, could you clear every card today.
-  const short = Math.max(0, -status.clear);
+  // What Status is short: the big number (Overall, or This month).
+  const short = Math.max(0, -(status.afterAll ?? status.status));
   return (
     <main className="page-wide">
       {/* I have extra money: the short first, then goals (Extra button). */}

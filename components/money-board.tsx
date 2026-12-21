@@ -124,6 +124,8 @@ export function MoneyBoard({
   fundUpdate?: React.ReactNode;
 }) {
   useDayRefresh(today);
+  // The big number: Overall, or This month until a card has an outstanding.
+  const big = status.afterAll ?? status.status;
   const [sheet, setSheet] = useState<SheetState>(() => {
     if (action === "card" || (action === "bill" && cards.length === 0))
       return { kind: "card", card: null };
@@ -273,24 +275,30 @@ export function MoneyBoard({
             to pay beside what you have (the two halves of the summary), then
             the cards behind the bills. */}
         <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
-          {/* The big card (owner, 20 Dec 2026): could you clear every card
-              today? Bank minus everything on your cards minus other bills
-              this month, plus money coming back to you (counted before it
-              lands, owner 20 Dec 2026). It never asks what a spend was for. */}
+          {/* The big card, back to Overall (owner, 21 Dec 2026): credit
+              (bank plus money coming back to you) after everything on your
+              cards and other bills this month, card EMIs not billed yet left
+              out and shown on the line below. Underneath: In your bank (tap
+              to update), This month (bank minus what's due now) and
+              Outstanding. This month until a card has an outstanding typed. */}
           <section
             aria-label="Status"
             className="hero-card rounded-[28px] p-6 lg:order-1 lg:col-span-2 lg:p-8"
           >
             <p className="text-sm text-hero-muted">
-              Could you clear every card today?
+              {status.afterAll === null ? "This month" : "Overall"}
             </p>
-            <ClearAmount
-              value={status.clear}
-              className="text-[2.5rem] lg:text-6xl"
-            />
-            <dl className="tabular mt-5 space-y-1.5 border-t border-white/10 pt-4 text-sm">
-              <div className="flex items-baseline justify-between gap-3">
-                <dt>
+            <StatusAmount value={big} className="text-[2.75rem] lg:text-6xl" />
+            {status.afterAll !== null && status.emisAhead > 0 && (
+              <p className="tabular mt-1 text-xs text-hero-muted">
+                {formatINR(Math.abs(status.afterAll - status.emisAhead))}{" "}
+                {status.afterAll - status.emisAhead < 0 ? "short" : "left"} with
+                future EMIs
+              </p>
+            )}
+            <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm">
+              <div>
+                <dt className="text-xs">
                   <button
                     type="button"
                     className="press text-left text-hero-muted underline decoration-white/30 underline-offset-4"
@@ -298,54 +306,39 @@ export function MoneyBoard({
                   >
                     In your bank
                   </button>
-                  {/* No "₹X out since ..." line here (owner, 20 Dec 2026):
-                      tap In your bank to see the moves from email. */}
+                </dt>
+                <dd className="font-medium">
+                  {formatINR(status.bank)}
                   {(!hasBank || !bankOn) && (
-                    <span className="block text-xs text-hero-muted/80">
+                    <span className="block text-xs font-normal text-hero-muted/80">
                       Not added yet
                     </span>
                   )}
-                </dt>
-                <dd className="font-medium">{formatINR(status.bank)}</dd>
+                </dd>
               </div>
-              {status.comingBack > 0 && (
-                <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-hero-muted">Coming back to you</dt>
+              {status.afterAll !== null &&
+                status.afterAll !== status.status && (
+                  <div className="text-center">
+                    <dt className="text-xs text-hero-muted">This month</dt>
+                    <dd className="font-medium">
+                      {formatINR(Math.abs(status.status))}{" "}
+                      <span className="text-hero-muted">
+                        {status.status < 0 ? "short" : "left"}
+                      </span>
+                    </dd>
+                  </div>
+                )}
+              {status.afterAll !== null && (
+                <div className="text-right">
+                  <dt className="text-xs text-hero-muted">Outstanding</dt>
                   <dd className="font-medium">
-                    +{formatINR(status.comingBack)}
+                    {formatINR(status.credit - status.afterAll)}
                   </dd>
                 </div>
               )}
-              <div className="flex items-baseline justify-between gap-3">
-                <dt className="text-hero-muted">On your cards</dt>
-                <dd className="font-medium">
-                  {status.cardsOwed > 0 ? "−" : ""}
-                  {formatINR(status.cardsOwed)}
-                </dd>
-              </div>
-              {/* Only when there's something (owner, 20 Dec 2026: no ₹0 row). */}
-              {status.otherBills > 0 && (
-                <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-hero-muted">Other bills this month</dt>
-                  <dd className="font-medium">
-                    −{formatINR(status.otherBills)}
-                  </dd>
-                </div>
-              )}
-              <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-white/15 pt-2.5">
-                <dt className="text-hero-muted">
-                  {status.clear < 0 ? "Short" : "Spare"}
-                </dt>
-                <dd className="font-semibold">
-                  {status.clear < 0 ? "−" : ""}
-                  {formatINR(Math.abs(status.clear))}
-                </dd>
-              </div>
             </dl>
-            {/* Card EMIs not billed yet are left out of On your cards, with
-                no note about it on the card (owner, 20 Dec 2026). */}
           </section>
-          {status.clear < 0 && (
+          {big < 0 && (
             <p
               role="status"
               className="rounded-2xl bg-warning-soft p-3 text-sm text-warning lg:order-1 lg:col-span-2"
@@ -585,7 +578,7 @@ export function MoneyBoard({
               )}
               {status.bills.count > 0 && (
                 <p className="border-t py-3 text-xs text-muted-foreground">
-                  Card bills are already counted in On your cards.
+                  Card bills are already counted in Outstanding.
                 </p>
               )}
             </div>
@@ -860,8 +853,8 @@ function ItemSheet({
         </div>
         <p className="text-xs text-muted-foreground">
           {owed
-            ? "Counts in the big number on Status right away. Tap Got it when it lands in your bank."
-            : "Counts in Other bills this month until you mark it paid. Your bank balance isn't changed."}
+            ? "Counts in Overall on Status right away. Tap Got it when it lands in your bank."
+            : "Comes off This month until you mark it paid. Your bank balance isn't changed."}
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>
@@ -888,8 +881,8 @@ function ItemSheet({
   );
 }
 
-/** "Yes, ₹8,200 spare" in green, or "₹6,800 short" in red. */
-function ClearAmount({
+/** "₹30,281 left" in green, or "₹61,009 short" in red. */
+function StatusAmount({
   value,
   className,
 }: {
@@ -898,18 +891,16 @@ function ClearAmount({
 }) {
   return (
     <p
+      data-testid="status-amount"
       className={cn(
         "tabular mt-1 break-words font-semibold leading-tight tracking-tight",
         value < 0 ? "text-hero-danger" : "text-hero-accent",
         className,
       )}
     >
-      {value >= 0 && <span className="text-[0.6em]">Yes, </span>}
-      <span className="whitespace-nowrap">
-        {formatINR(Math.abs(value))}
-      </span>{" "}
+      <span className="whitespace-nowrap">{formatINR(Math.abs(value))}</span>{" "}
       <span className="text-[0.4em] font-medium">
-        {value < 0 ? "short" : "spare"}
+        {value < 0 ? "short" : "left"}
       </span>
     </p>
   );

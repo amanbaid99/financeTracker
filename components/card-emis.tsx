@@ -188,7 +188,7 @@ function CardEmiSheet({
         </Field>
         <p className="text-xs text-muted-foreground">
           Copy these from your bank&apos;s EMI details. Status leaves the part
-          not billed yet out of On your cards, and net worth counts it as debt.
+          not billed yet out of Overall, and net worth counts it as debt.
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>

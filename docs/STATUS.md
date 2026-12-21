@@ -90,6 +90,14 @@ others and get it back. Status is now built on one rule (see DECISIONS):
   `cardsOwed`, `otherBills` and `comingBack`; `afterAll` stays for now.
 - Unit tests for the new number; e2e updated for the new wording and covers the Paying back row.
 
+## Status card back to Overall, 21 Dec 2026
+
+Owner asked for the earlier card: big Overall number (left or short), "₹X left with future
+EMIs" under it, then In your bank (still underlined, tap to update), This month and
+Outstanding in one row. The working rows (On your cards, Other bills, Spare) and "Yes, ... spare"
+are gone. Money coming back to you counts in Overall, not This month. I have extra money fills
+what the big number is short. e2e updated for the new card; not run here (no Docker).
+
 ## On my mind off Goals, What you owe smallest first, 21 Dec 2026
 
 - Owner asked to remove On my mind (money worries) from Goals. The section, its component and

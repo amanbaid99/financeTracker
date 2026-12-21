@@ -61,7 +61,8 @@ export interface MoneyStatus {
    */
   emisAhead: number;
   /**
-   * The big number on Status (owner, 20 Dec 2026): could you clear every
+   * Was the big number on Status for a day (20 Dec 2026), now Overall
+   * (`afterAll`) is back. Could you clear every
    * card today? The bank, minus everything on your cards (card EMIs not
    * billed yet left out), minus other bills still due this month. Money
    * owed to you isn't counted until it lands.
