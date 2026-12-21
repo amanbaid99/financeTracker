@@ -887,15 +887,22 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const face = page.getByRole("link", { name: "Open Regalia Gold" });
   await expect(face).toContainText("Bill on 20th · Due on 8th");
   await expect(face).toContainText("No bill to pay");
-  // The bank balance is in the big card, outside net worth. Tap "In your
-  // bank" to change it.
+  // The bank balance isn't a row on the big card (it updates from bank
+  // emails); the Bank button opens its sheet, which shows what's saved.
   const statusCard = page.getByRole("region", { name: "Status" });
-  const credit = statusCard;
-  await expect(statusCard).toContainText("Not added yet");
-  await statusCard.getByRole("button", { name: "In your bank" }).click();
+  const openBank = () =>
+    page.getByRole("button", { name: "Update bank balance" }).click();
+  const bankShows = async (amount: string) => {
+    await openBank();
+    await expect(page.getByLabel("Amount in the bank")).toHaveValue(amount);
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+  };
+  await expect(statusCard).toContainText("Bank balance not added yet");
+  await openBank();
   await page.getByLabel("Amount in the bank").fill("72810");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(statusCard).toContainText("₹72,810");
+  await expect(statusCard).not.toContainText("Bank balance not added yet");
+  await bankShows("72,810");
   // A new bill is unpaid: it shows under Due this month with its due date
   // worked out from the card's days, and the big number is the bank minus
   // what's on the cards minus other bills this month.
@@ -939,16 +946,15 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByText("Regalia Gold bill marked paid.")).toBeVisible();
   await expect(regalia).toHaveCount(0);
   await expect(statusCard).toContainText(leftOrShort(72810 - (toPay - 100000)));
-  await expect(credit).toContainText("₹72,810");
   // The toast offers to take the bill off the bank too; Undo puts it back.
   await page
     .getByRole("button", { name: "Also take ₹1,00,000 off bank" })
     .click();
   await expect(page.getByText(/Bank balance is now .*27,190\./)).toBeVisible();
-  await expect(credit).toContainText("27,190");
+  await bankShows("27,190");
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(page.getByText("Bank balance put back.")).toBeVisible();
-  await expect(credit).toContainText("₹72,810");
+  await bankShows("72,810");
   // Bank alert emails sent by the Gmail script move the bank balance until
   // it's typed again: money out comes off, money in goes on.
   {
@@ -990,17 +996,17 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     // Sending the same emails again changes nothing.
     expect(await (await sync()).json()).toMatchObject({ bankAdded: 0 });
     await page.reload();
-    await expect(credit).toContainText("₹73,208");
+    await bankShows("73,208");
     // No "₹X out since" line on the card; the moves are in the bank sheet.
-    await expect(credit).not.toContainText(/out since/);
-    await credit.getByRole("button", { name: "In your bank" }).click();
+    await expect(statusCard).not.toContainText(/out since/);
+    await openBank();
     const moves = page.getByRole("list", { name: "Bank payments from email" });
     await expect(moves).toContainText("CORNER SHOP");
     await expect(moves).toContainText("A FRIEND");
     // Typing the balance again starts afresh from what was typed.
     await page.getByLabel("Amount in the bank").fill("72810");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(credit).toContainText("₹72,810");
+    await bankShows("72,810");
   }
   // Logging the same month again doesn't overwrite it.
   await page.getByRole("button", { name: "Add a card bill" }).click();

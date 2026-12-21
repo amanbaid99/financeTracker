@@ -92,6 +92,11 @@ others and get it back. Status is now built on one rule (see DECISIONS):
 
 ## Status card back to Overall, 21 Dec 2026
 
+Same day (owner): the In your bank row is off the card too, since the balance updates from
+bank emails. The Bank quick button under the card opens the bank sheet to fix it by hand; the
+card says "Bank balance not added yet" until there is one. So the row under Overall is This
+month and Outstanding.
+
 Owner asked for the earlier card: big Overall number (left or short), "₹X left with future
 EMIs" under it, then In your bank (still underlined, tap to update), This month and
 Outstanding in one row. The working rows (On your cards, Other bills, Spare) and "Yes, ... spare"

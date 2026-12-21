@@ -4,8 +4,8 @@
 
 The owner asked for the earlier card again: Overall as the big number (bank plus money coming
 back to you, minus everything on your cards with card EMIs not billed yet left out, minus other
-bills this month), "₹X left with future EMIs" under it, and one row: In your bank (underlined,
-tap to update), This month (bank minus what's due now) and Outstanding. This month is the big
+bills this month), "₹X left with future EMIs" under it, and one row: This month (bank minus what's due
+now) and Outstanding. No bank row: it updates from bank emails, and the Bank button fixes it. This month is the big
 number until a card has an outstanding typed. The note below is kept for history.
 
 ## Status: could you clear every card today? (owner, 20 Dec 2026, replaced 21 Dec)
