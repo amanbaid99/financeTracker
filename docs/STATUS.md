@@ -68,6 +68,9 @@ Safety and tidy-up
 
 ## Paying back counts in Overall, 21 Dec 2026
 
+Later the same day (owner): Outstanding on the card leaves it out again, so it's only what's
+on your cards and other bills. Overall still takes it off.
+
 Owner asked for the money paid back to mom to count in the overall and keep going down as they
 pay. It was already the "Close my loan" loan (no EMI) with its Paying back row and Log on
 Status. Now what's left on every loan with no EMI comes off Overall, so Outstanding includes it

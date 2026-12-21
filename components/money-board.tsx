@@ -332,7 +332,9 @@ export function MoneyBoard({
                 <div className="text-right">
                   <dt className="text-xs text-hero-muted">Outstanding</dt>
                   <dd className="font-medium">
-                    {formatINR(status.credit - status.afterAll)}
+                    {formatINR(
+                      status.credit - status.afterAll - status.payingBack,
+                    )}
                   </dd>
                 </div>
               )}
@@ -350,8 +352,8 @@ export function MoneyBoard({
           {/* Paying back (owner, 20 Dec 2026): each loan with no EMI, like
               money owed to family, as one small row with its progress and
               Log, so things bought toward it are quick to add. What's left
-              counts in Overall and Outstanding (owner, 21 Dec 2026), so each
-              payment logged brings it down. Not in This month: it isn't due. */}
+              counts in Overall (owner, 21 Dec 2026), so each payment logged
+              brings it down, but not in Outstanding, which is cards and bills. Not in This month: it isn't due. */}
           {payingBack.length > 0 && (
             <section
               aria-label="Paying back"
