@@ -25,22 +25,6 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
- * On my mind, on Goals: money worries, written down so you can stop
- * carrying them around.
- */
-export function OnMyMind({ items }: { items: MindItem[] }) {
-  return (
-    <MindList
-      kind="worry"
-      items={items}
-      personal={0}
-      title="On my mind"
-      empty="A money worry that keeps coming back? Write it here and let it go."
-    />
-  );
-}
-
-/**
  * The Wishlist tab's list: things you want. Nothing here changes your goals
  * or budget until you make one a goal (and save that goal).
  */

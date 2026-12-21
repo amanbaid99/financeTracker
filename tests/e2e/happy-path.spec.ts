@@ -1658,27 +1658,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .evaluate((e) => Math.round(e.getBoundingClientRect().left));
   expect(firstLeft).toBe(16);
 
-  // On my mind (Goals) holds worries. Wishlist (its own tab) holds wants,
-  // with a few plain sentences on top. A want with a price is sized against
-  // Personal; Make it a goal fills a new goal, and saving it moves the want
-  // to Dealt with.
+  // Wishlist (its own tab) holds wants, with a few plain sentences on top.
+  // A want with a price is sized against Personal; Make it a goal fills a
+  // new goal, and saving it moves the want to Dealt with.
   await page.goto("/goals");
-  const mind = page.getByRole("region", { name: "On my mind" });
-  await expect(mind).toContainText("Write it here and let it go.");
-  await mind.getByRole("button", { name: "Add" }).click();
-  let sheet = page.getByRole("dialog", { name: "Add to On my mind" });
-  await sheet.getByLabel("What's on your mind").fill("Job feels shaky");
-  await sheet
-    .getByLabel("What would fix it (optional)")
-    .fill("6 months of costs saved");
-  await sheet.getByRole("button", { name: "Save" }).click();
-  await expect(mind).toContainText(
-    "What would fix it: 6 months of costs saved",
-  );
-  await mind.getByRole("button", { name: /^Job feels shaky/ }).click();
-  await page.getByRole("button", { name: "Handled" }).click();
-  await expect(mind).toContainText("Dealt with (1)");
-
   await page
     .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "Wishlist", exact: true })
@@ -1688,7 +1671,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(about).toContainText("Nothing on your wishlist right now.");
   const wants = page.getByRole("region", { name: "Things you want" });
   await wants.getByRole("button", { name: "Add" }).click();
-  sheet = page.getByRole("dialog", { name: "Add to your wishlist" });
+  const sheet = page.getByRole("dialog", { name: "Add to your wishlist" });
   await sheet.getByLabel("What do you want?").fill("Electric guitar");
   await sheet.getByLabel("Rough price (optional)").fill("40000");
   await sheet.getByRole("button", { name: "Save" }).click();

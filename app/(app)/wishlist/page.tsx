@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Wishlist" };
 /**
  * Things you want (owner, 20 Dec 2026): a few plain sentences about them on
  * top, worked out from the list, Personal and goals made (no AI), then the
- * list. Worries stay in On my mind on Goals.
+ * list. On my mind was removed from Goals (owner, 21 Dec 2026).
  */
 export default async function WishlistPage() {
   const [items, personal] = await Promise.all([loadMind(), loadPersonal()]);

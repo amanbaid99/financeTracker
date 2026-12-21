@@ -90,6 +90,14 @@ others and get it back. Status is now built on one rule (see DECISIONS):
   `cardsOwed`, `otherBills` and `comingBack`; `afterAll` stays for now.
 - Unit tests for the new number; e2e updated for the new wording and covers the Paying back row.
 
+## On my mind off Goals, What you owe smallest first, 21 Dec 2026
+
+- Owner asked to remove On my mind (money worries) from Goals. The section, its component and
+  its e2e steps are gone. Wishlist keeps the shared list code and the `mind_items` table;
+  any saved worries stay in the database and in backups, just not shown.
+- What you owe on Goals is sorted smallest balance first, always (was largest first).
+- Lint, typecheck, unit and Python tests pass. e2e not run here (no Docker).
+
 ## Coming back to you counts in the big number, 20 Dec 2026
 
 Owner asked for money coming back to you to count in the overall. It is now a "Coming back to

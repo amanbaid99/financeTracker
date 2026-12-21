@@ -20,7 +20,8 @@ export function OweList({
   const all = loans.map((l) => loanView(l, today));
   const views = all
     .filter((v) => !v.closed)
-    .sort((a, b) => b.state.balance - a.state.balance);
+    // Smallest balance first, always (owner, 21 Dec 2026).
+    .sort((a, b) => a.state.balance - b.state.balance);
   const total = views.reduce((s, v) => s + v.state.balance, 0);
   return (
     // Heading above the card, like every other section, so it lines up with

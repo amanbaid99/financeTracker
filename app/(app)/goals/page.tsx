@@ -5,7 +5,6 @@ import Link from "next/link";
 import { GoalsActions } from "@/components/goals-actions";
 import { GoalsHero } from "@/components/goals-hero";
 import { GoalsOverview } from "@/components/goals-overview";
-import { OnMyMind } from "@/components/on-my-mind";
 import { OweList } from "@/components/owe-list";
 import { PortfolioOverview } from "@/components/portfolio-overview";
 import { UnallocatedMoney } from "@/components/unallocated-money";
@@ -18,7 +17,6 @@ import {
   loadRepayments,
   loadSnapshot,
 } from "@/lib/data";
-import { loadMind } from "@/lib/mind-data";
 import { sortGoals } from "@/lib/goal-summary";
 import { buildPortfolio } from "@/lib/portfolio";
 
@@ -47,21 +45,14 @@ export default async function GoalsPage({
   if (action === "plan") redirect("/goals/budget");
   // I have extra money lives on Status now.
   if (action === "extra") redirect("/cards?do=extra");
-  const [
-    { goals, investments, links, today },
-    snap,
-    worth,
-    loans,
-    repayments,
-    mind,
-  ] = await Promise.all([
-    loadGoals(),
-    loadSnapshot(),
-    loadCurrentNetWorth(),
-    loadLoans(),
-    loadRepayments(),
-    loadMind(),
-  ]);
+  const [{ goals, investments, links, today }, snap, worth, loans, repayments] =
+    await Promise.all([
+      loadGoals(),
+      loadSnapshot(),
+      loadCurrentNetWorth(),
+      loadLoans(),
+      loadRepayments(),
+    ]);
   const initialCategory =
     action === "add" && PREFILL.includes(category ?? "") ? category! : null;
   const portfolio = buildPortfolio(investments);
@@ -151,7 +142,6 @@ export default async function GoalsPage({
                   </Link>
                 </div>
               )}
-              <OnMyMind items={mind} />
             </div>
             <div className="space-y-5">
               <section aria-labelledby="own-h" className="space-y-2">
