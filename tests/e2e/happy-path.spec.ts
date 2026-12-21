@@ -1519,7 +1519,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(friendRow).toContainText("₹4,000 repaid of ₹25,000");
   await expect(friendRow.getByRole("progressbar")).toBeVisible();
   await page.screenshot({ path: "test-results/paying-back-375.png" });
-  // Not counted in the big number: it isn't due.
+  // What's left counts in Overall (the card shows the number, not the name).
   await expect(page.getByRole("region", { name: "Status" })).not.toContainText(
     "Friend loan",
   );

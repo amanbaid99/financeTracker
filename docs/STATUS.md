@@ -66,6 +66,15 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Paying back counts in Overall, 21 Dec 2026
+
+Owner asked for the money paid back to mom to count in the overall and keep going down as they
+pay. It was already the "Close my loan" loan (no EMI) with its Paying back row and Log on
+Status. Now what's left on every loan with no EMI comes off Overall, so Outstanding includes it
+too, and each payment logged brings it down. This month is unchanged (none of it is due now)
+and it isn't added to Due this month. `moneyStatus` gains `payingBack`. Unit test added; lint,
+typecheck, unit and Python tests pass. e2e not run here (no Docker); its wording was updated.
+
 ## Status: could you clear every card today? 20 Dec 2026
 
 Owner: Overall kept falling while paying back family, and Personal can't work when you pay for

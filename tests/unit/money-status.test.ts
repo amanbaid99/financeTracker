@@ -281,3 +281,30 @@ describe("could you clear every card today", () => {
     expect(s.emisAhead).toBe(170000);
   });
 });
+
+describe("paying back", () => {
+  it("counts what's left on a loan with no EMI in Overall, not This month", () => {
+    const family = loan({
+      id: "mom",
+      name: "Family",
+      type: "other",
+      principal: null,
+      emi: null,
+      ratePct: 0,
+      totalEmis: null,
+      outstanding: 55965,
+      asOf: "2026-12-03",
+    });
+    const base = {
+      cards: [card("a", [], { outstanding: 20000 })],
+      bank: 100000,
+      today,
+    };
+    const without = moneyStatus({ ...base, loans: [] });
+    const s = moneyStatus({ ...base, loans: [family] });
+    expect(s.payingBack).toBe(55965);
+    expect(s.afterAll).toBe(without.afterAll! - 55965);
+    expect(s.status).toBe(without.status);
+    expect(s.payables).toEqual([]);
+  });
+});

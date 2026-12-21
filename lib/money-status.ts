@@ -51,7 +51,8 @@ export interface MoneyStatus {
   byCard: Record<string, { unpaid: number; nextDue: string | null }>;
   /**
    * Credit minus everything owed on cards (the outstanding you typed, else
-   * unpaid bills), EMIs and other things to pay. Card EMIs not billed yet are
+   * unpaid bills), EMIs, other things to pay and what's left to pay back
+   * (`payingBack`). Card EMIs not billed yet are
    * left out (see `emisAhead`). Null until any card has an outstanding amount.
    */
   afterAll: number | null;
@@ -74,6 +75,12 @@ export interface MoneyStatus {
   otherBills: number;
   /** Money owed to you, counted in `clear`. */
   comingBack: number;
+  /**
+   * What's left on loans with no EMI (money owed to family, paid back bit by
+   * bit). Counted in Overall (owner, 21 Dec 2026), so it shrinks as payments
+   * are logged. Not in This month: none of it is due now.
+   */
+  payingBack: number;
 }
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -204,6 +211,11 @@ export function moneyStatus({
   );
   const withEmis = cards.reduce((s, c) => s + owedOn(c, 0), 0);
   const otherToPay = toPay - billRows.reduce((s, p) => s + p.amount, 0);
+  const payingBack = loans.reduce((s, l) => {
+    if (l.cardId || (l.emi ?? 0) > 0) return s;
+    const v = loanView(l, today);
+    return v.closed ? s : s + Math.max(0, v.state.balance);
+  }, 0);
   return {
     payables,
     toPay,
@@ -218,12 +230,13 @@ export function moneyStatus({
       late: !!nextDue && nextDue <= today,
     },
     byCard,
-    afterAll: typed ? credit - cardOwed - otherToPay : null,
+    afterAll: typed ? credit - cardOwed - otherToPay - payingBack : null,
     emisAhead: typed ? withEmis - cardOwed : 0,
     clear:
       inBank + owed.reduce((s, i) => s + i.amount, 0) - cardOwed - otherToPay,
     cardsOwed: cardOwed,
     otherBills: otherToPay,
     comingBack: owed.reduce((s, i) => s + i.amount, 0),
+    payingBack,
   };
 }
