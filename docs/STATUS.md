@@ -98,8 +98,9 @@ others and get it back. Status is now built on one rule (see DECISIONS):
 - What you owe on Goals is sorted smallest balance first, always (was largest first).
 - A loan's sheet drops the "Update this loan even if its payoff goal has been deleted" note and
   gains Edit details: the name, plus EMI, EMI day and interest rate for a loan with an EMI
-  (`updateLoanDetails`, owner-scoped). View payoff goal moved down beside Delete loan: it is the
-  only way to reach a payoff goal now that they're hidden from the goal list.
+  (`updateLoanDetails`, owner-scoped). View payoff goal is gone from the sheet too (owner), so
+  Delete loan now also deletes the loan's payoff goal (linked investments stay) instead of
+  refusing while one is linked.
 - Lint, typecheck, unit and Python tests pass. e2e not run here (no Docker).
 
 ## Coming back to you counts in the big number, 20 Dec 2026

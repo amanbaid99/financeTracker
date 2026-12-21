@@ -273,7 +273,7 @@ export function GoalList({
   const saving = ordered.filter((g) => !g.loanState && !isReached(g));
   const reachedGoals = ordered.filter((g) => !g.loanState && isReached(g));
   // Loans live in What you owe (owner, 19 Dec 2026). A payoff goal shows
-  // here only when opened from there ("View payoff goal") or just created.
+  // here only when opened by link (?open=) or just created.
   const loans = ordered.filter((g) => g.loanState && g.id === initialOpen);
   const [showReached, setShowReached] = useState(
     () => !!initialOpen && reachedGoals.some((g) => g.id === initialOpen),

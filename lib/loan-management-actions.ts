@@ -8,7 +8,7 @@ const inputSchema = z.object({
   confirmation: z.enum(["CLOSE_LOAN", "DELETE_LOAN"]),
 });
 
-/** Explicit owner-confirmed closure or removal, accessible without a payoff goal. */
+/** Explicit owner-confirmed closure, or removal of the loan and its payoff goal. */
 export async function manageLoan(input: unknown) {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success)
@@ -19,34 +19,27 @@ export async function manageLoan(input: unknown) {
   const { supabase, user } = await requireUser();
   const { id, confirmation } = parsed.data;
   if (confirmation === "DELETE_LOAN") {
-    const linked = await supabase
+    // Payoff goals can't be opened on their own (owner, 21 Dec 2026), so
+    // deleting the loan deletes its payoff goal too. Linked investments stay.
+    const goals = await supabase
       .from("goals")
-      .select("id")
+      .delete()
       .eq("user_id", user.id)
-      .eq("loan_id", id)
-      .limit(1);
-    if (linked.error)
+      .eq("loan_id", id);
+    if (goals.error)
       return {
         ok: false as const,
-        error: "Could not check the payoff goal. Try again.",
-      };
-    if (linked.data?.length)
-      return {
-        ok: false as const,
-        error:
-          "This loan still has a payoff goal. Mark it closed to keep that history, or delete the payoff goal before permanently removing the loan.",
+        error: "Could not delete the payoff goal. Try again.",
       };
   }
   const today = todayIST();
   const query =
     confirmation === "CLOSE_LOAN"
-      ? supabase
-          .from("loans")
-          .update({
-            outstanding: 0,
-            outstanding_as_of: today,
-            balance_confirmed_on: today,
-          })
+      ? supabase.from("loans").update({
+          outstanding: 0,
+          outstanding_as_of: today,
+          balance_confirmed_on: today,
+        })
       : supabase.from("loans").delete();
   const result = await query
     .eq("id", id)

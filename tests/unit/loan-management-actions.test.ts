@@ -48,17 +48,10 @@ it("requires a successful owner-scoped update", async () => {
   single.mockResolvedValue({ data: null, error: { message: "not found" } });
   expect((await manageLoan({ id, confirmation: "CLOSE_LOAN" })).ok).toBe(false);
 });
-it("does not leave a linked payoff goal with stale legacy loan fields", async () => {
-  limit.mockResolvedValue({ data: [{ id: "goal" }], error: null });
-  expect((await manageLoan({ id, confirmation: "DELETE_LOAN" })).ok).toBe(
-    false,
-  );
-  expect(remove).not.toHaveBeenCalled();
-  expect(eq).toHaveBeenCalledWith("user_id", "owner");
-});
-it("deletes only an unlinked owner loan after explicit confirmation", async () => {
+it("deletes the owner's loan and its payoff goal after explicit confirmation", async () => {
   expect((await manageLoan({ id, confirmation: "DELETE_LOAN" })).ok).toBe(true);
-  expect(remove).toHaveBeenCalledTimes(1);
+  expect(from).toHaveBeenCalledWith("goals");
+  expect(remove).toHaveBeenCalledTimes(2);
   expect(eq).toHaveBeenCalledWith("loan_id", id);
   expect(eq).toHaveBeenCalledWith("id", id);
   expect(eq).toHaveBeenCalledWith("user_id", "owner");

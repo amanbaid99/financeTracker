@@ -357,12 +357,26 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.screenshot({ path: "test-results/goals-375.png", fullPage: true });
   await expect(page.getByText(/not linked to a goal/)).toHaveCount(0);
 
-  // Loans sit under What you owe only; the payoff goal opens from there.
+  // Loans sit under What you owe only. The loan's sheet has no link to its
+  // payoff goal (owner, 21 Dec 2026); open the goal by its link instead.
   await expect(page.getByRole("heading", { name: "Payoff goal" })).toHaveCount(
     0,
   );
   await page.getByRole("button", { name: "Manage Close my loan" }).click();
-  await page.getByRole("link", { name: "View payoff goal" }).click();
+  await expect(
+    page.getByRole("link", { name: "View payoff goal" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  const payoff = await createClient(SUPABASE_URL, SECRET, {
+    auth: { persistSession: false },
+  })
+    .from("goals")
+    .select("id")
+    .eq("name", "Close my loan")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  await page.goto(`/goals?open=${payoff.data!.id}`);
   await expect(
     page.getByRole("button", { name: /^Close my loan/ }),
   ).toHaveAttribute("aria-expanded", "true");
