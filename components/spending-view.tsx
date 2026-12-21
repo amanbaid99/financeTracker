@@ -214,7 +214,91 @@ function ChartSlide({ chart, total }: { chart: Chart; total: number }) {
   );
 }
 
-/** A donut with a small gap between slices and the total in the middle. */
+// The chart's drawing box. Wider than tall, so names fit on both sides.
+const W = 360;
+const H = 220;
+const CX = W / 2;
+const CY = H / 2;
+const R = 56;
+const STROKE = 18;
+/** Every slice of 1% or more gets its name on the chart. */
+const LABEL_MIN_PCT = 1;
+/** Two lines of label (name, percent) need this much room. */
+const LABEL_GAP = 26;
+
+interface Placed {
+  key: string;
+  name: string;
+  pct: number;
+  color: string;
+  right: boolean;
+  /** Where the line leaves the ring, bends, and where the text sits. */
+  from: [number, number];
+  bend: [number, number];
+  y: number;
+}
+
+/**
+ * Names for the bigger slices, outside the ring with a short line to each.
+ * Labels on the same side are pushed apart so they never overlap.
+ */
+function placeLabels(slices: Chart["slices"], total: number): Placed[] {
+  let start = 0;
+  const raw = slices.flatMap((s) => {
+    const share = s.amount / total;
+    const mid = (start + share / 2) * 2 * Math.PI - Math.PI / 2;
+    start += share;
+    if (s.pct < LABEL_MIN_PCT) return [];
+    const cos = Math.cos(mid);
+    const sin = Math.sin(mid);
+    const edge = R + STROKE / 2 + 2;
+    return [
+      {
+        key: s.key,
+        name: s.label.length > 14 ? `${s.label.slice(0, 13)}…` : s.label,
+        pct: s.pct,
+        color: s.color,
+        right: cos >= 0,
+        from: [CX + edge * cos, CY + edge * sin] as [number, number],
+        want: CY + (R + 26) * sin,
+        bendX: CX + (R + 22) * cos,
+      },
+    ];
+  });
+  const placed: Placed[] = [];
+  for (const right of [true, false]) {
+    const side = raw
+      .filter((l) => l.right === right)
+      .sort((a, b) => a.want - b.want);
+    // Top down, keep a gap; then bottom up, keep inside the box.
+    const ys = side.map((l) => l.want);
+    for (let i = 0; i < ys.length; i++)
+      ys[i] = Math.max(ys[i], i ? ys[i - 1] + LABEL_GAP : 14);
+    for (let i = ys.length - 1; i >= 0; i--)
+      ys[i] = Math.min(
+        ys[i],
+        i < ys.length - 1 ? ys[i + 1] - LABEL_GAP : H - 20,
+      );
+    side.forEach((l, i) =>
+      placed.push({
+        key: l.key,
+        name: l.name,
+        pct: l.pct,
+        color: l.color,
+        right,
+        from: l.from,
+        bend: [l.bendX, ys[i]],
+        y: ys[i],
+      }),
+    );
+  }
+  return placed;
+}
+
+/**
+ * A donut with a small gap between slices, the total in the middle and the
+ * bigger slices named around it.
+ */
 function Donut({
   slices,
   total,
@@ -224,54 +308,97 @@ function Donut({
   total: number;
   label: string;
 }) {
-  const r = 42;
-  const c = 2 * Math.PI * r;
-  const gap = slices.length > 1 ? 1.2 : 0;
+  const c = 2 * Math.PI * R;
+  const gap = slices.length > 1 ? 2 : 0;
   const lens = slices.map((s) => (s.amount / total) * c);
   const starts = lens.map((_, i) =>
     lens.slice(0, i).reduce((t, n) => t + n, 0),
   );
+  const labels = placeLabels(slices, total);
+  const textX = (l: Placed) => (l.right ? CX + R + 40 : CX - R - 40);
   return (
-    <div className="relative mx-auto mt-2 size-52">
-      <svg
-        viewBox="0 0 100 100"
-        className="size-full -rotate-90"
-        role="img"
-        aria-label={`${label}: ${slices
-          .map((s) => `${s.label} ${s.pct}%`)
-          .join(", ")}`}
-      >
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      className="mx-auto mt-1 block w-full max-w-md"
+      role="img"
+      aria-label={`${label}: ${slices
+        .map((s) => `${s.label} ${s.pct}%`)
+        .join(", ")}`}
+    >
+      <g transform={`rotate(-90 ${CX} ${CY})`}>
         <circle
-          cx="50"
-          cy="50"
-          r={r}
+          cx={CX}
+          cy={CY}
+          r={R}
           fill="none"
           stroke="var(--muted)"
-          strokeWidth="11"
+          strokeWidth={STROKE}
         />
         {slices.map((s, i) => {
           const dash = Math.max(0.01, lens[i] - gap);
           return (
             <circle
               key={s.key}
-              cx="50"
-              cy="50"
-              r={r}
+              cx={CX}
+              cy={CY}
+              r={R}
               fill="none"
               stroke={s.color}
-              strokeWidth="11"
+              strokeWidth={STROKE}
               strokeDasharray={`${dash} ${c - dash}`}
               strokeDashoffset={-starts[i]}
             />
           );
         })}
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-xs text-muted-foreground">Spent</span>
-        <span className="tabular text-xl font-semibold">
-          {formatINR(total)}
-        </span>
-      </div>
-    </div>
+      </g>
+      <text
+        x={CX}
+        y={CY - 6}
+        textAnchor="middle"
+        className="fill-muted-foreground"
+        fontSize="10"
+      >
+        Spent
+      </text>
+      <text
+        x={CX}
+        y={CY + 11}
+        textAnchor="middle"
+        className="tabular fill-foreground"
+        fontSize="14"
+        fontWeight="600"
+      >
+        {formatINR(total)}
+      </text>
+      {labels.map((l) => (
+        <g key={l.key}>
+          <polyline
+            points={`${l.from.join(",")} ${l.bend.join(",")} ${textX(l) + (l.right ? -4 : 4)},${l.y}`}
+            fill="none"
+            stroke={l.color}
+            strokeWidth="1"
+          />
+          <text
+            x={textX(l)}
+            y={l.y - 2}
+            textAnchor={l.right ? "start" : "end"}
+            className="fill-foreground"
+            fontSize="11"
+            fontWeight="600"
+          >
+            {l.name}
+          </text>
+          <text
+            x={textX(l)}
+            y={l.y + 11}
+            textAnchor={l.right ? "start" : "end"}
+            className="tabular fill-muted-foreground"
+            fontSize="10"
+          >
+            {l.pct}%
+          </text>
+        </g>
+      ))}
+    </svg>
   );
 }

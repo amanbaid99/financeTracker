@@ -88,6 +88,9 @@ use the arrows to switch. A month picker lists this month and only months that h
   Health. No match is Others. Bank money out (Kotak alerts, all UPI) is UPI.
 - A bank payment to CRED or a card (`paysACard`) is a card bill, not spending: the card spends
   already count. Refunds and typed amounts aren't in it.
+- The donut is smaller and names every slice of 1% or more right on the chart, with its
+  percent and a short line to it (owner). Labels on one side are pushed apart so they don't
+  overlap. Same on By card.
 - Loads up to two years, a page of 1000 rows at a time (`lib/spending-data.ts`). Tested in
   `tests/unit/spending.test.ts` and the e2e test.
 
