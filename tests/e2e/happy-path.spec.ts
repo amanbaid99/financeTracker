@@ -654,6 +654,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await prepay.getByLabel("If you prepay").fill("200000");
   await expect(prepay).toContainText("Interest saved");
   await expect(prepay).toContainText(/Ends sooner by\s*34 EMIs/);
+  // Edit details changes the name (and EMI fields) from the same sheet.
+  await page.getByRole("button", { name: "Edit details" }).click();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+    "Close my loan",
+  );
+  await expect(page.getByLabel("EMI", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "What you own" }),

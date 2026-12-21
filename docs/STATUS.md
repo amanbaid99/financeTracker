@@ -96,6 +96,10 @@ others and get it back. Status is now built on one rule (see DECISIONS):
   its e2e steps are gone. Wishlist keeps the shared list code and the `mind_items` table;
   any saved worries stay in the database and in backups, just not shown.
 - What you owe on Goals is sorted smallest balance first, always (was largest first).
+- A loan's sheet drops the "Update this loan even if its payoff goal has been deleted" note and
+  gains Edit details: the name, plus EMI, EMI day and interest rate for a loan with an EMI
+  (`updateLoanDetails`, owner-scoped). View payoff goal moved down beside Delete loan: it is the
+  only way to reach a payoff goal now that they're hidden from the goal list.
 - Lint, typecheck, unit and Python tests pass. e2e not run here (no Docker).
 
 ## Coming back to you counts in the big number, 20 Dec 2026
