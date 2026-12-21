@@ -91,6 +91,7 @@ export function MoneyBoard({
   backupDue = false,
   cashback = null,
   fundUpdate = null,
+  plan = null,
   loans = [],
   repayments = [],
 }: {
@@ -123,6 +124,8 @@ export function MoneyBoard({
   cashback?: React.ReactNode;
   /** A CAS from email waiting for review (a small line with Review). */
   fundUpdate?: React.ReactNode;
+  /** The plan you wrote (server-rendered), under the big card. */
+  plan?: React.ReactNode;
 }) {
   useDayRefresh(today);
   // The big number: Overall, or This month until a card has an outstanding.
@@ -296,7 +299,7 @@ export function MoneyBoard({
             <p className="text-sm text-hero-muted">
               {status.afterAll === null ? "This month" : "Overall"}
             </p>
-            <StatusAmount value={big} className="text-[2.75rem] lg:text-6xl" />
+            <StatusAmount value={big} className="text-[2.25rem] lg:text-5xl" />
             {status.afterAll !== null && status.emisAhead > 0 && (
               <p className="tabular mt-1 text-xs text-hero-muted">
                 {formatINR(Math.abs(status.afterAll - status.emisAhead))}{" "}
@@ -348,6 +351,7 @@ export function MoneyBoard({
               )}
             </dl>
           </section>
+          {plan}
           {big < 0 && (
             <p
               role="status"

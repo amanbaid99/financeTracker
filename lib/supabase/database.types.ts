@@ -1484,6 +1484,7 @@ export type Database = {
           bank_balance_on: string | null;
           config_overrides: Json;
           last_cas_import_at: string | null;
+          plan_text: string | null;
           seen_guides: string[];
           update_snoozes: Json;
           updated_at: string;
@@ -1498,6 +1499,7 @@ export type Database = {
           bank_balance_on?: string | null;
           config_overrides?: Json;
           last_cas_import_at?: string | null;
+          plan_text?: string | null;
           seen_guides?: string[];
           update_snoozes?: Json;
           updated_at?: string;
@@ -1512,6 +1514,7 @@ export type Database = {
           bank_balance_on?: string | null;
           config_overrides?: Json;
           last_cas_import_at?: string | null;
+          plan_text?: string | null;
           seen_guides?: string[];
           update_snoozes?: Json;
           updated_at?: string;

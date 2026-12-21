@@ -66,6 +66,16 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Status: The plan, smaller big number, 21 Dec 2026
+
+A card called The plan sits under the big card on Status (owner): points the owner writes, one
+per line, numbered, so they're the first thing seen on every open. Edit opens a sheet with one
+text box; empty clears it. The big number is a size smaller (2.25rem, 5xl on a laptop).
+
+- `settings.plan_text` (migration `20261221090000_plan_text`, max 2,000 letters). `planPoints`
+  in `lib/plan.ts` drops list marks and blank lines, tested. Until the column is on the hosted
+  database the card shows empty and saving fails with "Could not save".
+
 ## Spending page, 21 Dec 2026
 
 Status has a Spending button (with Add bill, Bank and Extra money) that opens `/cards/spends`
