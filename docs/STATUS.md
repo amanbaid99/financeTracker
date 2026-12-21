@@ -66,6 +66,26 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Spending page, 21 Dec 2026
+
+Status has a Spending button (with Add bill, Bank and Extra money) that opens `/cards/spends`
+(owner). It opens on this month: a short note on top (total so far, where most went, and the
+change from last month), then two donut charts, By category and By card. Swipe the chart or
+use the arrows to switch. A month picker lists this month and only months that have spends.
+
+- Card spends (alert emails, `kind = spend`) get a category from fixed words in the merchant name
+  (`categoryOf` in `lib/spending.ts`, no AI): Food, Groceries, Shopping, Travel, Bills, Fun,
+  Health. No match is Others. Bank money out (Kotak alerts, all UPI) is UPI.
+- A bank payment to CRED or a card (`paysACard`) is a card bill, not spending: the card spends
+  already count. Refunds and typed amounts aren't in it.
+- Loads up to two years, a page of 1000 rows at a time (`lib/spending-data.ts`). Tested in
+  `tests/unit/spending.test.ts` and the e2e test.
+
+## Status: no Add a card button, 21 Dec 2026
+
+Add a card is off Your cards for now (owner); Sync now takes its place. `/cards?do=card` and
+Add bill with no cards still open the card form.
+
 ## Budget: each line has a type, 21 Dec 2026
 
 Each line under Each month on Budget has a type: Expenses, EMI, Save and invest or Personal

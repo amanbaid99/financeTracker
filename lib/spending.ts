@@ -1,0 +1,377 @@
+// Spending for a month: card spends from alert emails and bank money out
+// (Kotak UPI alerts). Card spends get a category from fixed words in the
+// merchant name; no AI. Bank payments are "UPI", and a card spend whose
+// merchant matches nothing is "Others". Pure: callers pass the rows in.
+
+import { formatINR } from "./format";
+
+export const CATEGORIES = [
+  "food",
+  "groceries",
+  "shopping",
+  "travel",
+  "bills",
+  "fun",
+  "health",
+  "upi",
+  "others",
+] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+export const CATEGORY_LABEL: Record<Category, string> = {
+  food: "Food",
+  groceries: "Groceries",
+  shopping: "Shopping",
+  travel: "Travel",
+  bills: "Bills",
+  fun: "Fun",
+  health: "Health",
+  upi: "UPI",
+  others: "Others",
+};
+
+// Words in the merchant name, lower case. First match wins, in this order.
+const WORDS: [Exclude<Category, "upi" | "others">, string[]][] = [
+  [
+    "groceries",
+    [
+      "blinkit",
+      "zepto",
+      "instamart",
+      "bigbasket",
+      "dmart",
+      "grofers",
+      "jiomart",
+      "supermarket",
+      "grocer",
+      "kirana",
+    ],
+  ],
+  [
+    "food",
+    [
+      "swiggy",
+      "zomato",
+      "restaurant",
+      "cafe",
+      "coffee",
+      "starbucks",
+      "domino",
+      "pizza",
+      "mcdonald",
+      "kfc",
+      "burger",
+      "bakery",
+      "kitchen",
+      "food",
+      "biryani",
+      "eatery",
+      "dhaba",
+      "chai",
+    ],
+  ],
+  [
+    "shopping",
+    [
+      "amazon",
+      "flipkart",
+      "myntra",
+      "ajio",
+      "nykaa",
+      "meesho",
+      "croma",
+      "reliance",
+      "decathlon",
+      "ikea",
+      "lifestyle",
+      "westside",
+      "zara",
+      "h&m",
+      "uniqlo",
+      "tata cliq",
+      "mall",
+    ],
+  ],
+  [
+    "travel",
+    [
+      "uber",
+      "ola",
+      "rapido",
+      "irctc",
+      "makemytrip",
+      "goibibo",
+      "cleartrip",
+      "indigo",
+      "air india",
+      "vistara",
+      "akasa",
+      "airline",
+      "airport",
+      "metro",
+      "fastag",
+      "petrol",
+      "fuel",
+      "hpcl",
+      "bpcl",
+      "iocl",
+      "indian oil",
+      "shell",
+      "hotel",
+      "booking.com",
+      "agoda",
+      "airbnb",
+    ],
+  ],
+  [
+    "bills",
+    [
+      "airtel",
+      "jio",
+      "vodafone",
+      "bsnl",
+      "electricity",
+      "bescom",
+      "tata power",
+      "adani",
+      "broadband",
+      "fibernet",
+      "tata play",
+      "recharge",
+      "insurance",
+      "gas",
+      "water",
+    ],
+  ],
+  [
+    "fun",
+    [
+      "netflix",
+      "spotify",
+      "hotstar",
+      "prime video",
+      "youtube",
+      "bookmyshow",
+      "pvr",
+      "inox",
+      "apple",
+      "google play",
+      "steam",
+      "playstation",
+    ],
+  ],
+  [
+    "health",
+    [
+      "pharmacy",
+      "apollo",
+      "medplus",
+      "1mg",
+      "pharmeasy",
+      "netmeds",
+      "hospital",
+      "clinic",
+      "practo",
+      "diagnostic",
+      "gym",
+      "cult",
+      "chemist",
+      "medical",
+    ],
+  ],
+];
+
+const escape = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const RULES = WORDS.map(
+  ([category, words]) =>
+    [
+      category,
+      // Whole words only, so "ola" doesn't match "cola".
+      new RegExp(`(^|[^a-z0-9])(${words.map(escape).join("|")})`, "i"),
+    ] as const,
+);
+
+/** A card spend's category from its merchant name; "others" if none match. */
+export function categoryOf(merchant: string | null): Category {
+  if (!merchant) return "others";
+  return RULES.find(([, re]) => re.test(merchant))?.[0] ?? "others";
+}
+
+export interface CardSpend {
+  cardId: string;
+  amount: number;
+  merchant: string | null;
+  /** yyyy-mm-dd in IST. */
+  date: string;
+}
+export interface BankSpend {
+  amount: number;
+  party: string | null;
+  date: string;
+}
+export interface Slice<K extends string = string> {
+  key: K;
+  label: string;
+  amount: number;
+  /** Whole percent of the month's total, adding up to 100. */
+  pct: number;
+}
+
+/** `yyyy-mm` of a `yyyy-mm-dd` date. */
+export const monthKey = (date: string) => date.slice(0, 7);
+
+/** "December 2026" for `2026-12`. */
+export function monthLabel(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** The month before `yyyy-mm`. */
+export function prevMonth(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+}
+
+/**
+ * A bank payment that pays a credit card bill: the card spends already
+ * count, so it isn't spending again.
+ */
+export function paysACard(party: string | null): boolean {
+  return !!party && /\b(cred|credit ?card|card ?payment|cards?)\b/i.test(party);
+}
+
+/** Whole percents adding up to 100 (largest remainder), largest first. */
+function slices<K extends string>(
+  parts: { key: K; label: string; amount: number }[],
+): Slice<K>[] {
+  const kept = parts
+    .filter((p) => p.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
+  const total = kept.reduce((s, p) => s + p.amount, 0);
+  if (total <= 0) return [];
+  const raw = kept.map((p) => (p.amount / total) * 100);
+  const pct = raw.map(Math.floor);
+  let left = 100 - pct.reduce((s, n) => s + n, 0);
+  raw
+    .map((r, i) => ({ i, rest: r - Math.floor(r) }))
+    .sort((a, b) => b.rest - a.rest)
+    .forEach(({ i }) => {
+      if (left > 0) {
+        pct[i] += 1;
+        left -= 1;
+      }
+    });
+  return kept.map((p, i) => ({ ...p, pct: pct[i] }));
+}
+
+export interface MonthSpending {
+  month: string;
+  total: number;
+  byCategory: Slice<Category>[];
+  byCard: Slice[];
+  /** Spends on cards, all cards together. */
+  cards: number;
+  /** Bank money out by UPI (card bill payments left out). */
+  upi: number;
+}
+
+/** One month's spending by category and by card. */
+export function monthSpending(
+  month: string,
+  cardSpends: CardSpend[],
+  bankSpends: BankSpend[],
+  cards: { id: string; label: string }[],
+): MonthSpending {
+  const card = cardSpends.filter((s) => monthKey(s.date) === month);
+  const bank = bankSpends.filter(
+    (s) => monthKey(s.date) === month && !paysACard(s.party),
+  );
+  const byCat = new Map<Category, number>();
+  for (const s of card) {
+    const c = categoryOf(s.merchant);
+    byCat.set(c, (byCat.get(c) ?? 0) + s.amount);
+  }
+  const upi = bank.reduce((t, s) => t + s.amount, 0);
+  if (upi > 0) byCat.set("upi", upi);
+  const byCardId = new Map<string, number>();
+  for (const s of card)
+    byCardId.set(s.cardId, (byCardId.get(s.cardId) ?? 0) + s.amount);
+  const cardsTotal = card.reduce((t, s) => t + s.amount, 0);
+  return {
+    month,
+    total: cardsTotal + upi,
+    byCategory: slices(
+      [...byCat].map(([key, amount]) => ({
+        key,
+        label: CATEGORY_LABEL[key],
+        amount,
+      })),
+    ),
+    byCard: slices(
+      [...byCardId].map(([id, amount]) => ({
+        key: id,
+        label: cards.find((c) => c.id === id)?.label ?? "A removed card",
+        amount,
+      })),
+    ),
+    cards: cardsTotal,
+    upi,
+  };
+}
+
+/** Months with any spending, newest first. */
+export function spendingMonths(
+  cardSpends: CardSpend[],
+  bankSpends: BankSpend[],
+): string[] {
+  const months = new Set<string>();
+  for (const s of cardSpends) months.add(monthKey(s.date));
+  for (const s of bankSpends)
+    if (!paysACard(s.party)) months.add(monthKey(s.date));
+  return [...months].sort().reverse();
+}
+
+/**
+ * A short note on the month: the total, where most went, and the change
+ * from the month before when there's data for it. "So far" while the month
+ * is still running.
+ */
+export function spendingNote(
+  now: MonthSpending,
+  before: MonthSpending | null,
+  today: string,
+): string {
+  if (now.total <= 0) return "Nothing spent this month yet.";
+  const running = monthKey(today) === now.month;
+  const parts = [`${formatINR(now.total)} spent${running ? " so far" : ""}.`];
+  const top = now.byCategory[0];
+  if (top)
+    parts.push(
+      top.key === "others"
+        ? `Most of it didn't match a category (${top.pct}%).`
+        : `Most went to ${top.label} (${top.pct}%).`,
+    );
+  if (before && before.total > 0) {
+    const diff = now.total - before.total;
+    const when = monthLabel(before.month).split(" ")[0];
+    if (running) {
+      // Halfway through a month, compare with all of last month.
+      parts.push(
+        diff > 0
+          ? `Already ${formatINR(diff)} more than all of ${when}.`
+          : diff === 0
+            ? `Already the same as all of ${when}.`
+            : `${formatINR(-diff)} left before you pass ${when}.`,
+      );
+    } else if (diff !== 0)
+      parts.push(
+        `${formatINR(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than ${when}.`,
+      );
+    else parts.push(`Same as ${when}.`);
+  }
+  return parts.join(" ");
+}

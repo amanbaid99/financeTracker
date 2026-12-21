@@ -887,7 +887,11 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByText("Add your cards with their bill and due days."),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Add a card", exact: true }).click();
+  // No Add a card button for now (owner, 21 Dec 2026); ?do=card opens it.
+  await expect(
+    page.getByRole("button", { name: "Add a card", exact: true }),
+  ).toHaveCount(0);
+  await go("/cards?do=card");
   await page.getByLabel("Card name").fill("Regalia Gold");
   await page.getByLabel("Annual fee").fill("2500");
   await page.getByLabel("Card year starts").fill("2026-04-10");
@@ -1146,6 +1150,30 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await expect(spendList).toContainText("Amazon Pay India");
     await expect(spendList).toContainText(/Today, \d{1,2}:\d{2} [ap]m/);
     await spendList.screenshot({ path: "test-results/card-spends-375.png" });
+    // Spending, from Status: this month by category, then by card.
+    const back = page.url();
+    await go("/cards");
+    await page.getByRole("link", { name: "Spending this month" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Spending", exact: true }),
+    ).toBeVisible();
+    await expect(
+      // Card spends plus a UPI payment from the bank alert earlier.
+      page.getByText(/spent so far\. Most went to Shopping \(\d+%\)\./),
+    ).toBeVisible();
+    const byCategory = page.getByRole("list", { name: "By category" });
+    await expect(byCategory).toContainText("Shopping");
+    await expect(byCategory).toContainText("Food");
+    await expect(byCategory).toContainText("UPI");
+    await page.getByRole("button", { name: "Next chart" }).click();
+    await expect(page.getByRole("list", { name: "By card" })).toContainText(
+      "Regalia Gold",
+    );
+    await page.screenshot({
+      path: "test-results/spending-375.png",
+      fullPage: true,
+    });
+    await go(back);
     for (const amount of ["₹2,000", "₹494"])
       await page
         .getByRole("button", { name: `Remove ${amount} spend` })
@@ -1662,8 +1690,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   });
 
   // A second card, to swipe between.
-  await go("/cards");
-  await page.getByRole("button", { name: "Add a card", exact: true }).click();
+  await go("/cards?do=card");
   await page.getByLabel("Card name").fill("Second card");
   await page.getByLabel("Bill day").fill("5");
   await page.getByLabel("Due day").fill("25");

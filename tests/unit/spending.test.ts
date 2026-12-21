@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import {
+  categoryOf,
+  monthSpending,
+  paysACard,
+  prevMonth,
+  spendingMonths,
+  spendingNote,
+  type BankSpend,
+  type CardSpend,
+} from "@/lib/spending";
+
+const cards = [
+  { id: "a", label: "Card A" },
+  { id: "b", label: "Card B" },
+];
+const card: CardSpend[] = [
+  {
+    cardId: "a",
+    amount: 600,
+    merchant: "SWIGGY BANGALORE",
+    date: "2026-12-02",
+  },
+  { cardId: "a", amount: 300, merchant: "UBER INDIA", date: "2026-12-05" },
+  { cardId: "b", amount: 100, merchant: "THESOUTHSTATION", date: "2026-12-09" },
+  { cardId: "b", amount: 2000, merchant: "AMAZON PAY", date: "2026-11-20" },
+];
+const bank: BankSpend[] = [
+  { amount: 1000, party: "MOHMMAD AAKIB", date: "2026-12-10" },
+  { amount: 5000, party: "CRED CLUB", date: "2026-12-11" },
+];
+
+describe("categoryOf", () => {
+  it("reads fixed words in the merchant name", () => {
+    expect(categoryOf("SWIGGY BANGALORE")).toBe("food");
+    expect(categoryOf("Blinkit")).toBe("groceries");
+    expect(categoryOf("UBER INDIA")).toBe("travel");
+    expect(categoryOf("NETFLIX.COM")).toBe("fun");
+  });
+
+  it("matches whole words from the start, so cola isn't a cab", () => {
+    expect(categoryOf("COCA COLA")).toBe("others");
+    expect(categoryOf("OLA CABS")).toBe("travel");
+  });
+
+  it("is Others when nothing matches", () => {
+    expect(categoryOf("THESOUTHSTATION")).toBe("others");
+    expect(categoryOf(null)).toBe("others");
+  });
+});
+
+describe("monthSpending", () => {
+  const m = monthSpending("2026-12", card, bank, cards);
+
+  it("adds card spends and UPI, leaving out card bill payments", () => {
+    expect(paysACard("CRED CLUB")).toBe(true);
+    expect(paysACard("MOHMMAD AAKIB")).toBe(false);
+    expect(m.total).toBe(2000);
+    expect(m.cards).toBe(1000);
+    expect(m.upi).toBe(1000);
+  });
+
+  it("splits by category and by card, largest first, adding up to 100", () => {
+    expect(m.byCategory.map((s) => [s.key, s.amount, s.pct])).toEqual([
+      ["upi", 1000, 50],
+      ["food", 600, 30],
+      ["travel", 300, 15],
+      ["others", 100, 5],
+    ]);
+    expect(m.byCard.map((s) => [s.label, s.amount, s.pct])).toEqual([
+      ["Card A", 900, 90],
+      ["Card B", 100, 10],
+    ]);
+  });
+
+  it("is empty for a month with nothing", () => {
+    const none = monthSpending("2026-10", card, bank, cards);
+    expect(none.total).toBe(0);
+    expect(none.byCategory).toEqual([]);
+  });
+});
+
+describe("months and notes", () => {
+  it("lists only months with spends, newest first", () => {
+    expect(spendingMonths(card, bank)).toEqual(["2026-12", "2026-11"]);
+    expect(prevMonth("2026-01")).toBe("2025-12");
+  });
+
+  it("says where most went and compares with last month", () => {
+    const dec = monthSpending("2026-12", card, bank, cards);
+    const nov = monthSpending("2026-11", card, bank, cards);
+    expect(spendingNote(dec, nov, "2026-12-21")).toBe(
+      "₹2,000 spent so far. Most went to UPI (50%). Already the same as all of November.",
+    );
+    expect(spendingNote(dec, nov, "2027-01-05")).toBe(
+      "₹2,000 spent. Most went to UPI (50%). Same as November.",
+    );
+  });
+});

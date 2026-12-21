@@ -8,6 +8,7 @@ import {
   CreditCard,
   HandCoins,
   Landmark,
+  PieChart,
   Plus,
   Receipt,
   type LucideIcon,
@@ -226,6 +227,13 @@ export function MoneyBoard({
       />
       <QuickButton
         compact={compact}
+        icon={PieChart}
+        text="Spending"
+        label="Spending this month"
+        href="/cards/spends"
+      />
+      <QuickButton
+        compact={compact}
         icon={Coins}
         text="Extra money"
         label="I have extra money"
@@ -404,7 +412,7 @@ export function MoneyBoard({
           {/* Quick actions, instead of add rows in each list. */}
           <nav
             aria-label="Quick actions"
-            className="grid grid-cols-3 gap-2 lg:hidden"
+            className="grid grid-cols-4 gap-2 lg:hidden"
           >
             {quickActions(false)}
           </nav>
@@ -418,17 +426,9 @@ export function MoneyBoard({
               <h2 id="cards-title" className="mr-auto text-lg font-semibold">
                 Your cards
               </h2>
+              {/* Add a card is off for now (owner, 21 Dec 2026): Sync now
+                  takes its place. */}
               {canSyncNow && <SyncNowButton />}
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="min-h-11"
-                onClick={() => setSheet({ kind: "card", card: null })}
-              >
-                <Plus className="size-4" aria-hidden />
-                Add a card
-              </Button>
             </div>
             {cards.length === 0 ? (
               <div className="surface-card space-y-2 rounded-3xl border border-dashed border-border bg-card p-6 text-center">
