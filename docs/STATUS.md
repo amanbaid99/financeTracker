@@ -66,6 +66,19 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Budget: each line has a type, 21 Dec 2026
+
+Each line under Each month on Budget has a type: Expenses, EMI, Save and invest or Personal
+(owner). Pick it in the line's sheet; the type shows under the line's name. The bar at the top
+now has four parts, and each line counts in the part its type says: Save and invest adds lines
+marked Save and invest, Personal adds lines marked Personal. Every line still comes off the
+salary, so Personal (the big number) and Save and invest don't change.
+
+- `kind` on fixed lines (`LineKind`, `lineKind` in `lib/simple-budget.ts`), saved as `kind` on
+  the sheet row. Lines saved before have none: `emi-…` lines from loans read as EMI, the rest as
+  Expenses. No migration: it lives in the budget JSON.
+- `budgetShares(budget)` returns the four parts, tested.
+
 ## Goals card: Show trend, 21 Dec 2026
 
 Owner asked for the net worth card on Goals to open into graphs. Show trend at the bottom of the

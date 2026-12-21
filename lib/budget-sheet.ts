@@ -21,6 +21,8 @@ export const budgetRowSchema = z.object({
   category: z.enum(["fixed", "variable", "investing", "savings", "debt", "personal"]),
   mode: z.enum(["amount", "percent"]), value: z.number().finite().min(0).max(1e9),
   loanId: z.string().uuid().nullable(),
+  /** Budget line type for the salary bar (lib/simple-budget.ts LineKind). */
+  kind: z.enum(["expense", "emi", "save", "personal"]).optional(),
 }).superRefine((row, ctx) => {
   if (row.mode === "amount" && !Number.isInteger(row.value)) ctx.addIssue({ code: "custom", message: "Enter whole rupees." });
   if (row.mode === "percent" && (row.value > 10000 || Math.abs(row.value * 100 - Math.round(row.value * 100)) > 0.00001)) ctx.addIssue({ code: "custom", message: "Use a percentage with up to two decimal places." });

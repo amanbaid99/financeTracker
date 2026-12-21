@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { budgetSheetSchema, type BudgetSheet } from "./budget-sheet";
 import { requireUser } from "./data";
-import { toSheet, type SimpleBudget } from "./simple-budget";
+import { LINE_KINDS, toSheet, type SimpleBudget } from "./simple-budget";
 
 export const simpleBudgetSchema = z.object({
   salary: z.number().int().min(1, "Enter your monthly salary.").max(1e9),
@@ -13,6 +13,7 @@ export const simpleBudgetSchema = z.object({
         id: z.string().min(1).max(100),
         name: z.string().trim().min(1, "Name each cost.").max(80),
         amount: z.number().int().min(0).max(1e9),
+        kind: z.enum(LINE_KINDS).optional(),
       }),
     )
     .max(50),

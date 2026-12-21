@@ -15,9 +15,12 @@ import { saveSimpleBudget } from "@/lib/simple-budget-actions";
 import {
   budgetShares,
   budgetView,
+  LINE_KINDS,
+  lineKind,
   settle,
   type BudgetShare,
   type FixedLine,
+  type LineKind,
   type SaveLine,
   type SimpleBudget,
 } from "@/lib/simple-budget";
@@ -87,11 +90,7 @@ export function SimpleBudgetBoard({
   );
   const split = splitSave(budget.save, goals, pins);
   const over = v.personal < 0;
-  const shares = budgetShares(
-    budget.salary,
-    v.fixedTotal + v.emiTotal,
-    budget.save,
-  );
+  const shares = budgetShares(budget);
 
   if (budget.salary <= 0 && sheet === null)
     return (
@@ -160,6 +159,7 @@ export function SimpleBudgetBoard({
                 <Row
                   key={f.id}
                   label={f.name}
+                  detail={SHARE[lineKind(f)].label}
                   amount={f.amount}
                   onEdit={() => setSheet({ kind: "fixed", line: f })}
                 />
@@ -266,6 +266,7 @@ export function SimpleBudgetBoard({
         <LineSheet
           title={sheet.line ? `Edit ${sheet.line.name}` : "Add a fixed cost"}
           line={sheet.line ? { ...sheet.line, goalId: null } : null}
+          kind={sheet.line ? lineKind(sheet.line) : "expense"}
           budget={budget}
           save={(b, l) =>
             l === null
@@ -275,7 +276,12 @@ export function SimpleBudgetBoard({
                     ...b,
                     fixed: b.fixed.map((f) =>
                       f.id === l.id
-                        ? { id: l.id, name: l.name, amount: l.amount }
+                        ? {
+                            id: l.id,
+                            name: l.name,
+                            amount: l.amount,
+                            kind: l.kind,
+                          }
                         : f,
                     ),
                   }
@@ -283,7 +289,12 @@ export function SimpleBudgetBoard({
                     ...b,
                     fixed: [
                       ...b.fixed,
-                      { id: newId("fixed"), name: l.name, amount: l.amount },
+                      {
+                        id: newId("fixed"),
+                        name: l.name,
+                        amount: l.amount,
+                        kind: l.kind,
+                      },
                     ],
                   }
           }
@@ -445,9 +456,12 @@ function AmountSheet({
   );
 }
 
+type KindLine = SaveLine & { kind?: LineKind };
+
 function LineSheet({
   title,
   line,
+  kind: givenKind,
   budget,
   goals,
   save,
@@ -456,17 +470,20 @@ function LineSheet({
 }: {
   title: string;
   line: SaveLine | null;
+  /** Shown as a type picker when given (fixed lines). */
+  kind?: LineKind;
   budget: SimpleBudget;
   /** Shown only for Save and invest lines. */
   goals?: Option[];
   /** The budget after this change; `null` deletes the line. */
-  save: (b: SimpleBudget, l: SaveLine | null) => SimpleBudget;
+  save: (b: SimpleBudget, l: KindLine | null) => SimpleBudget;
   placeholder: string;
   onClose: () => void;
 }) {
   const [name, setName] = useState(line?.name ?? "");
   const [amount, setAmount] = useState<number | null>(line?.amount ?? null);
   const [goalId, setGoalId] = useState(line?.goalId ?? "");
+  const [kind, setKind] = useState(givenKind);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const persist = useContext(SaveTo);
   const { pending, run, errorText } = useRun(onClose);
@@ -483,6 +500,7 @@ function LineSheet({
                 name: name.trim(),
                 amount: amount ?? 0,
                 goalId: goals && goalId ? goalId : null,
+                ...(kind ? { kind } : {}),
               }),
             ),
           );
@@ -506,6 +524,37 @@ function LineSheet({
             required
           />
         </Field>
+        {kind && (
+          <fieldset className="space-y-1.5">
+            <legend className="text-sm font-medium">Type</legend>
+            <div
+              className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1"
+              role="radiogroup"
+              aria-label="Type"
+            >
+              {LINE_KINDS.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={kind === k}
+                  onClick={() => setKind(k)}
+                  className={cn(
+                    "min-h-11 rounded-md px-2 text-sm",
+                    kind === k
+                      ? "bg-card font-medium shadow-sm"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {SHARE[k].label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Sets where it counts in the bar at the top.
+            </p>
+          </fieldset>
+        )}
         {goals && (
           <Field label="For a goal (optional)" htmlFor="l-goal">
             <select
@@ -549,18 +598,22 @@ function LineSheet({
 }
 
 const SHARE = {
-  expenses: { label: "Expenses", short: null, bar: "bg-hero-muted/45" },
+  expense: { label: "Expenses", short: null, bar: "bg-hero-muted/45" },
+  emi: { label: "EMI", short: null, bar: "bg-hero-danger/75" },
   save: {
     label: "Save and invest",
     short: "Savings",
     bar: "bg-hero-foreground",
   },
   personal: { label: "Personal", short: null, bar: "bg-hero-accent" },
-} as const;
+} as const satisfies Record<
+  LineKind,
+  { label: string; short: string | null; bar: string }
+>;
 
 /**
- * Where the salary goes, as one bar and three figures: all expenses (fixed
- * costs and EMIs), Save and invest, and Personal, each with its share.
+ * Where the salary goes, as one bar and four figures: expenses, EMIs, Save
+ * and invest and Personal, each with its share. Lines count by their type.
  */
 function SplitBar({ shares }: { shares: BudgetShare[] }) {
   const whole = Math.max(
@@ -586,7 +639,7 @@ function SplitBar({ shares }: { shares: BudgetShare[] }) {
           ) : null,
         )}
       </div>
-      <dl className="mt-3 grid grid-cols-3 gap-2 lg:mt-4 lg:gap-6">
+      <dl className="mt-3 grid grid-cols-4 gap-2 lg:mt-4 lg:gap-6">
         {shares.map((x) => (
           <div key={x.key} className="min-w-0">
             <dt className="flex items-center gap-1.5 text-xs text-hero-muted">

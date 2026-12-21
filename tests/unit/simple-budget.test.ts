@@ -137,27 +137,75 @@ describe("simple budget", () => {
 });
 
 describe("budget shares", () => {
-  it("splits salary into whole percents that add up to 100", () => {
-    const s = budgetShares(162000, 87524, 50000);
+  const b = (
+    salary: number,
+    fixed: SimpleBudget["fixed"],
+    save: number,
+  ): SimpleBudget => ({
+    salary,
+    fixed,
+    save,
+    lines: [],
+    fundIds: [],
+    emiOverrides: {},
+  });
+
+  it("splits salary by line type into whole percents that add up to 100", () => {
+    const s = budgetShares(
+      b(
+        162000,
+        [
+          { id: "rent", name: "Rent", amount: 60000 },
+          { id: "emi-x", name: "Car EMI", amount: 20000 },
+          { id: "rd", name: "RD", amount: 5000, kind: "save" },
+          { id: "gym", name: "Gym", amount: 2524, kind: "personal" },
+        ],
+        50000,
+      ),
+    );
     expect(s.map((x) => [x.key, x.amount, x.pct])).toEqual([
-      ["expenses", 87524, 54],
-      ["save", 50000, 31],
-      ["personal", 24476, 15],
+      ["expense", 60000, 37],
+      ["emi", 20000, 12],
+      ["save", 55000, 34],
+      ["personal", 27000, 17],
     ]);
     // 33.3 each: the rounding still adds up to 100.
-    expect(budgetShares(300, 100, 100).reduce((n, x) => n + x.pct, 0)).toBe(
-      100,
+    const even = budgetShares(
+      b(300, [{ id: "a", name: "A", amount: 100 }], 100),
     );
+    expect(even.reduce((n, x) => n + x.pct, 0)).toBe(100);
+  });
+
+  it("follows the type you pick over the EMI default", () => {
+    const s = budgetShares(
+      b(
+        100000,
+        [{ id: "emi-x", name: "Phone", amount: 10000, kind: "expense" }],
+        0,
+      ),
+    );
+    expect(s.map((x) => x.amount)).toEqual([10000, 0, 0, 90000]);
   });
 
   it("shows Personal below zero when over", () => {
-    expect(budgetShares(100000, 80000, 30000).map((x) => x.pct)).toEqual([
-      80, 30, -10,
-    ]);
+    expect(
+      budgetShares(
+        b(100000, [{ id: "a", name: "A", amount: 80000 }], 30000),
+      ).map((x) => x.pct),
+    ).toEqual([80, 0, 30, -10]);
   });
 
   it("is all zero with no salary", () => {
-    expect(budgetShares(0, 0, 0).map((x) => x.pct)).toEqual([0, 0, 0]);
+    expect(budgetShares(b(0, [], 0)).map((x) => x.pct)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("keeps a line's type through the saved sheet", () => {
+    const withKind = b(
+      50000,
+      [{ id: "rd", name: "RD", amount: 5000, kind: "save" }],
+      10000,
+    );
+    expect(readSimpleBudget(toSheet(withKind)).fixed).toEqual(withKind.fixed);
   });
 });
 

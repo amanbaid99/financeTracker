@@ -1279,6 +1279,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Add a fixed cost" }).click();
   await page.getByLabel("Name").fill("Rent");
   await page.getByLabel("Amount a month").fill("23000");
+  // Each line has a type; a new one starts as Expenses.
+  await expect(
+    page.getByRole("radio", { name: "Expenses", exact: true }),
+  ).toHaveAttribute("aria-checked", "true");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("button", { name: "Edit Rent" })).toContainText(
     "₹23,000",
@@ -1301,6 +1305,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const carRow = page.getByRole("button", { name: "Edit Car loan" });
   await expect(carRow).toContainText("₹10,000");
   await expect(emiRow).toHaveCount(0);
+  // A line from a loan counts as an EMI.
+  await expect(carRow).toContainText("EMI");
   await phoneRow.click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page
@@ -1327,6 +1333,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   );
   // Where the salary goes, as shares that add up to 100.
   await expect(personal).toContainText("Expenses");
+  await expect(personal).toContainText("EMI");
   await expect(personal).toContainText(/\d+%/);
   // Save and invest is split by goal, in the Goals order, with the holdings
   // linked to each goal under it. Amounts round to ₹100; the total is exact.

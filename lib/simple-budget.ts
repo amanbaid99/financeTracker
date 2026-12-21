@@ -8,10 +8,25 @@
 
 import { isRuleRow, rowAmount, type BudgetSheet } from "./budget-sheet";
 
+/**
+ * What a line in Each month is (owner, 21 Dec 2026): a cost, an EMI, money
+ * put away (an RD, a premium) or personal spending. It only changes where
+ * the line counts in the salary bar; every line still comes off the salary.
+ */
+export const LINE_KINDS = ["expense", "emi", "save", "personal"] as const;
+export type LineKind = (typeof LINE_KINDS)[number];
+
 export interface FixedLine {
   id: string;
   name: string;
   amount: number;
+  /** Not set: an EMI line from a loan (`emi-…`) is an EMI, others a cost. */
+  kind?: LineKind;
+}
+
+/** A line's type, with the default for lines saved before types existed. */
+export function lineKind(f: Pick<FixedLine, "id" | "kind">): LineKind {
+  return f.kind ?? (f.id.startsWith("emi-") ? "emi" : "expense");
 }
 export interface SaveLine {
   id: string;
@@ -83,6 +98,7 @@ export function readSimpleBudget(sheet: BudgetSheet | null): SimpleBudget {
         id: r.id,
         name: r.name,
         amount: rowAmount(r, sheet.salary),
+        ...(r.kind ? { kind: r.kind } : {}),
       })),
     save,
     lines: (sheet.saveLines ?? []).map((l) => ({ ...l })),
@@ -127,6 +143,7 @@ export function toSheet(b: SimpleBudget): BudgetSheet {
       mode: "amount" as const,
       value: f.amount,
       loanId: null,
+      ...(f.kind ? { kind: f.kind } : {}),
     })),
     excludedLoanIds: [],
     rules: {
@@ -195,32 +212,35 @@ export function budgetView(b: SimpleBudget, emis: Emi[] = []) {
 }
 
 export interface BudgetShare {
-  key: "expenses" | "save" | "personal";
+  key: LineKind;
   amount: number;
-  /** Whole percent of salary; the three add up to 100 when nothing's over. */
+  /** Whole percent of salary; the four add up to 100 when nothing's over. */
   pct: number;
 }
 
 /**
- * Where the salary goes: all expenses (fixed costs and EMIs), Save and
- * invest, and Personal (what's left), as whole percents of salary. Rounded
- * so they add up to 100 (largest remainder). Over budget, Personal is
- * negative and the percents are plain rounding.
+ * Where the salary goes, by type: expenses, EMIs, Save and invest (plus
+ * lines marked as saving) and Personal (what's left, plus lines marked
+ * personal), as whole percents of salary. Rounded so they add up to 100
+ * (largest remainder). Over budget, Personal is negative and the percents
+ * are plain rounding.
  */
-export function budgetShares(
-  salary: number,
-  expenses: number,
-  save: number,
-): BudgetShare[] {
-  const personal = salary - expenses - save;
-  const parts = [
-    { key: "expenses" as const, amount: expenses },
-    { key: "save" as const, amount: save },
-    { key: "personal" as const, amount: personal },
+export function budgetShares(b: SimpleBudget): BudgetShare[] {
+  const sum = (k: LineKind) =>
+    b.fixed.reduce((s, f) => s + (lineKind(f) === k ? f.amount : 0), 0);
+  const expenses = sum("expense");
+  const emi = sum("emi");
+  const save = b.save + sum("save");
+  const personal = b.salary - expenses - emi - save;
+  const parts: { key: LineKind; amount: number }[] = [
+    { key: "expense", amount: expenses },
+    { key: "emi", amount: emi },
+    { key: "save", amount: save },
+    { key: "personal", amount: personal },
   ];
-  if (salary <= 0) return parts.map((p) => ({ ...p, pct: 0 }));
-  const raw = parts.map((p) => (p.amount / salary) * 100);
-  if (personal < 0 || expenses < 0 || save < 0)
+  if (b.salary <= 0) return parts.map((p) => ({ ...p, pct: 0 }));
+  const raw = parts.map((p) => (p.amount / b.salary) * 100);
+  if (parts.some((p) => p.amount < 0))
     return parts.map((p, i) => ({ ...p, pct: Math.round(raw[i]) }));
   const pct = raw.map(Math.floor);
   let left = 100 - pct.reduce((s, n) => s + n, 0);
