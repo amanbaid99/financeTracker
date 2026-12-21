@@ -206,8 +206,10 @@ export function MoneyBoard({
     return [{ loan, balance: v.state.balance, bar: repaidBar(v, repayments) }];
   });
 
-  // The same three actions (Credit and To pay are the + Add on each list): round buttons under the summary on a phone, small
-  // buttons beside the title on a laptop.
+  // Add bill and Extra money: round buttons under the summary on a phone,
+  // small buttons beside the title on a laptop. No Bank button (owner, 21
+  // Dec 2026): the balance updates from bank emails, and In your bank on
+  // the card opens the same sheet.
   const quickActions = (compact: boolean) => (
     <>
       <QuickButton
@@ -216,13 +218,6 @@ export function MoneyBoard({
         text="Add bill"
         label="Add a card bill"
         onClick={pickBill}
-      />
-      <QuickButton
-        compact={compact}
-        icon={Landmark}
-        text="Bank"
-        label="Update bank balance"
-        onClick={() => setSheet({ kind: "bank" })}
       />
       <QuickButton
         compact={compact}
@@ -401,7 +396,7 @@ export function MoneyBoard({
           {/* Quick actions, instead of add rows in each list. */}
           <nav
             aria-label="Quick actions"
-            className="grid grid-cols-3 gap-2 lg:hidden"
+            className="grid grid-cols-2 gap-2 lg:hidden"
           >
             {quickActions(false)}
           </nav>

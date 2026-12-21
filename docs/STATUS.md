@@ -95,7 +95,9 @@ others and get it back. Status is now built on one rule (see DECISIONS):
 Owner asked for the earlier card: big Overall number (left or short), "₹X left with future
 EMIs" under it, then In your bank (still underlined, tap to update), This month and
 Outstanding in one row. The working rows (On your cards, Other bills, Spare) and "Yes, ... spare"
-are gone. Money coming back to you counts in Overall, not This month. I have extra money fills
+are gone. Money coming back to you counts in Overall, not This month. The Bank quick button under the
+card is gone too (the balance updates from bank emails; In your bank on the card opens the
+same sheet), leaving Add bill and Extra money. I have extra money fills
 what the big number is short. e2e updated for the new card; not run here (no Docker).
 
 ## On my mind off Goals, What you owe smallest first, 21 Dec 2026
