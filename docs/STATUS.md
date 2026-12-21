@@ -101,6 +101,10 @@ others and get it back. Status is now built on one rule (see DECISIONS):
 
 ## Status card back to Overall, 21 Dec 2026
 
+Later the same day (owner): In your bank is back on the card, underlined, tap to update. It shows
+the balance the bank emails keep up to date. The Bank quick button stays. e2e back to tapping In
+your bank.
+
 Same day (owner): the In your bank row is off the card too, since the balance updates from
 bank emails. The Bank quick button under the card opens the bank sheet to fix it by hand; the
 card says "Bank balance not added yet" until there is one. So the row under Overall is This

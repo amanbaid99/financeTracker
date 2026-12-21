@@ -278,10 +278,9 @@ export function MoneyBoard({
           {/* The big card, back to Overall (owner, 21 Dec 2026): credit
               (bank plus money coming back to you) after everything on your
               cards and other bills this month, card EMIs not billed yet left
-              out and shown on the line below. Underneath: This month (bank
-              minus what's due now) and Outstanding. No bank row (owner, 21 Dec
-              2026): it updates from bank emails; the Bank button fixes it.
-              This month until a card has an outstanding typed. */}
+              out and shown on the line below. Underneath: In your bank (tap
+              to update), This month (bank minus what's due now) and
+              Outstanding. This month until a card has an outstanding typed. */}
           <section
             aria-label="Status"
             className="hero-card rounded-[28px] p-6 lg:order-1 lg:col-span-2 lg:p-8"
@@ -297,15 +296,29 @@ export function MoneyBoard({
                 future EMIs
               </p>
             )}
-            {(!hasBank || !bankOn) && (
-              <p className="mt-1 text-xs text-hero-muted">
-                Bank balance not added yet. Tap Bank below to add it.
-              </p>
-            )}
-            {status.afterAll !== null && (
-              <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm">
-                {status.afterAll !== status.status && (
-                  <div>
+            <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm">
+              <div>
+                <dt className="text-xs">
+                  <button
+                    type="button"
+                    className="press text-left text-hero-muted underline decoration-white/30 underline-offset-4"
+                    onClick={() => setSheet({ kind: "bank" })}
+                  >
+                    In your bank
+                  </button>
+                </dt>
+                <dd className="font-medium">
+                  {formatINR(status.bank)}
+                  {(!hasBank || !bankOn) && (
+                    <span className="block text-xs font-normal text-hero-muted/80">
+                      Not added yet
+                    </span>
+                  )}
+                </dd>
+              </div>
+              {status.afterAll !== null &&
+                status.afterAll !== status.status && (
+                  <div className="text-center">
                     <dt className="text-xs text-hero-muted">This month</dt>
                     <dd className="font-medium">
                       {formatINR(Math.abs(status.status))}{" "}
@@ -315,14 +328,15 @@ export function MoneyBoard({
                     </dd>
                   </div>
                 )}
-                <div className="ml-auto text-right">
+              {status.afterAll !== null && (
+                <div className="text-right">
                   <dt className="text-xs text-hero-muted">Outstanding</dt>
                   <dd className="font-medium">
                     {formatINR(status.credit - status.afterAll)}
                   </dd>
                 </div>
-              </dl>
-            )}
+              )}
+            </dl>
           </section>
           {big < 0 && (
             <p
