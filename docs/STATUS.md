@@ -66,6 +66,21 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Status: a line about money instead of the title, 22 Dec 2026
+
+The Status title and your own note are gone (owner). In their place, one short line about money
+or learning in Instrument Serif italic, a new one each day (`moneyLine(today)` in
+`lib/money-lines.ts`, our own lines, tested). The title stays for screen readers. The note's
+code is removed; `settings.plan_text` is left in the database, unused.
+
+Also from the design review:
+
+- The monthly backup reminder moved to the end of Status, so it no longer pushes the big card
+  down.
+- Budget: the bar says "Save" on a phone (it said "Savings"), its segment is dimmer so Personal
+  stands out, and only EMI, Save and invest and Personal lines show their type under the name.
+- Spending By card: each card's slice uses its face colour (Ink and repeats use chart colours).
+
 ## Spending: clearer totals, fewer Others, readable labels, 22 Dec 2026
 
 From a design review (owner said do all three):

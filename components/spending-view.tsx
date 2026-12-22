@@ -48,12 +48,15 @@ export function SpendingView({
   month,
   spending,
   note,
+  cardColors,
 }: {
   /** This month, then months with spends, newest first. */
   months: string[];
   month: string;
   spending: MonthSpending;
   note: string;
+  /** Each card's face colour, by card id. */
+  cardColors: Record<string, string>;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -71,10 +74,15 @@ export function SpendingView({
     },
     {
       title: "By card",
-      slices: spending.byCard.map((s, i) => ({
-        ...s,
-        color: SERIES[i % SERIES.length],
-      })),
+      slices: spending.byCard.map((s, i, all) => {
+        const own = cardColors[s.key];
+        // Two cards with the same face colour: the second uses a chart one.
+        const shared = all.some((o, j) => j < i && cardColors[o.key] === own);
+        return {
+          ...s,
+          color: own && !shared ? own : SERIES[i % SERIES.length],
+        };
+      }),
       empty: "No card spends this month.",
       centre: "On cards",
       // The note's total has UPI too: say why this one is smaller.

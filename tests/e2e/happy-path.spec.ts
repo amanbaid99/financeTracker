@@ -902,14 +902,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const face = page.getByRole("link", { name: "Open Regalia Gold" });
   await expect(face).toContainText("Bill on 20th · Due on 8th");
   await expect(face).toContainText("No bill to pay");
-  // Your note: your own words, big at the top of Status.
-  await page.getByRole("button", { name: "Write a note for the top" }).click();
-  await page.getByLabel("Shown big at the top").fill("Spend less, save more");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Edit your note" })).toHaveText(
-    "Spend less, save more",
-  );
-  await page.screenshot({ path: "test-results/status-plan-375.png" });
+  // A line about money instead of a visible title; the title stays for
+  // screen readers.
+  await expect(page.getByText("Write a note for the top")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/status-line-375.png" });
   // The bank balance is in the big card, outside net worth. Tap "In your
   // bank" to change it.
   const statusCard = page.getByRole("region", { name: "Status" });

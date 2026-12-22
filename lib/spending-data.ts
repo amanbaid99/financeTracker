@@ -38,7 +38,7 @@ export const loadSpending = cache(async () => {
   const [cards, card, bank] = await Promise.all([
     supabase
       .from("credit_cards")
-      .select("id,label")
+      .select("id,label,color")
       .eq("user_id", user.id)
       .order("created_at"),
     all((from, to) =>

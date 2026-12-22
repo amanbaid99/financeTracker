@@ -159,7 +159,12 @@ export function SimpleBudgetBoard({
                 <Row
                   key={f.id}
                   label={f.name}
-                  detail={SHARE[lineKind(f)].label}
+                  // Expenses is most lines: only other types say so.
+                  detail={
+                    lineKind(f) === "expense"
+                      ? undefined
+                      : SHARE[lineKind(f)].label
+                  }
                   amount={f.amount}
                   onEdit={() => setSheet({ kind: "fixed", line: f })}
                 />
@@ -602,8 +607,8 @@ const SHARE = {
   emi: { label: "EMI", short: null, bar: "bg-hero-danger/75" },
   save: {
     label: "Save and invest",
-    short: "Savings",
-    bar: "bg-hero-foreground",
+    short: "Save",
+    bar: "bg-hero-foreground/60",
   },
   personal: { label: "Personal", short: null, bar: "bg-hero-accent" },
 } as const satisfies Record<

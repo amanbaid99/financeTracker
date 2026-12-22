@@ -91,7 +91,7 @@ export function MoneyBoard({
   backupDue = false,
   cashback = null,
   fundUpdate = null,
-  plan = null,
+  line,
   loans = [],
   repayments = [],
 }: {
@@ -124,8 +124,8 @@ export function MoneyBoard({
   cashback?: React.ReactNode;
   /** A CAS from email waiting for review (a small line with Review). */
   fundUpdate?: React.ReactNode;
-  /** Your note (server-rendered), big under the title. */
-  plan?: React.ReactNode;
+  /** Today's line about money, in place of the page title. */
+  line: string;
 }) {
   useDayRefresh(today);
   // The big number: Overall, or This month until a card has an outstanding.
@@ -256,12 +256,19 @@ export function MoneyBoard({
       <div className="space-y-5">
         {/* Laptop: the quick actions sit beside the title. */}
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold tracking-tight">Status</h1>
-          <nav aria-label="Quick actions" className="hidden gap-2 lg:flex">
+          {/* A line about money or learning instead of the title (owner,
+              22 Dec 2026); the title stays for screen readers. */}
+          <h1 className="sr-only">Status</h1>
+          <p className="min-w-0 pr-10 font-serif text-[1.75rem] italic leading-tight tracking-tight lg:pr-0 lg:text-4xl">
+            {line}
+          </p>
+          <nav
+            aria-label="Quick actions"
+            className="hidden shrink-0 gap-2 whitespace-nowrap lg:flex"
+          >
             {quickActions(true)}
           </nav>
         </div>
-        {plan}
         {syncWarning && (
           <Link
             href="/settings"
@@ -270,15 +277,6 @@ export function MoneyBoard({
           >
             {syncWarning}{" "}
             <span className="text-primary underline">Settings</span>
-          </Link>
-        )}
-        {backupDue && (
-          <Link
-            href="/settings#backup"
-            className="block rounded-2xl border border-border/60 bg-card p-3 text-sm"
-          >
-            Time for this month&apos;s backup.{" "}
-            <span className="text-primary underline">Download it</span>
           </Link>
         )}
         {fundUpdate}
@@ -640,6 +638,17 @@ export function MoneyBoard({
             </div>
           </section>
         </div>
+        {/* The monthly backup reminder sits at the end, so it doesn't push
+            the big card down (owner, 22 Dec 2026). */}
+        {backupDue && (
+          <Link
+            href="/settings#backup"
+            className="block rounded-2xl border border-border/60 bg-card p-3 text-sm"
+          >
+            Time for this month&apos;s backup.{" "}
+            <span className="text-primary underline">Download it</span>
+          </Link>
+        )}
       </div>
 
       {sheet?.kind === "card" && (

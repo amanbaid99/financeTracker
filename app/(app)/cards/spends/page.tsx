@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
 import { SpendingView } from "@/components/spending-view";
+import { CARD_COLORS, type CardColor } from "@/lib/card-colors";
 import { loadSpending } from "@/lib/spending-data";
 import {
   monthKey,
@@ -37,6 +38,15 @@ export default async function SpendsPage({
   const before = withData.includes(prevMonth(month))
     ? at(prevMonth(month))
     : null;
+  // Each card's slice in its own face colour. Ink is too dark for the
+  // chart; it and cards without a colour use the chart colours.
+  const cardColors = Object.fromEntries(
+    data.cards.flatMap((c) =>
+      c.color && c.color !== "ink" && c.color in CARD_COLORS
+        ? [[c.id, CARD_COLORS[c.color as CardColor][0]]]
+        : [],
+    ),
+  );
   return (
     <main className="page-wide space-y-4">
       <BackLink fallback="/cards" label="Status" />
@@ -46,6 +56,7 @@ export default async function SpendsPage({
         month={month}
         spending={now}
         note={spendingNote(now, before, data.today)}
+        cardColors={cardColors}
       />
     </main>
   );
