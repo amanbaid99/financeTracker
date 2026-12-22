@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "./data";
+import { WANT_CATEGORIES } from "./mind";
 
 type Result = { ok: true; id?: string } | { ok: false; error: string };
 
@@ -20,6 +21,11 @@ const itemSchema = z.object({
     .min(1, "Write what you want.")
     .max(200, "Keep it under 200 letters."),
   kind: z.enum(["want", "worry"]),
+  category: z
+    .enum(WANT_CATEGORIES.map((c) => c.id) as [string, ...string[]], {
+      message: "Pick what kind of thing it is.",
+    })
+    .default("other"),
   price: z.number().int().positive().max(1_000_000_000).nullable(),
   fix: z
     .string()
@@ -39,6 +45,7 @@ function clean(input: unknown) {
     row: {
       text: v.text,
       kind: v.kind,
+      category: v.category,
       price: v.kind === "want" ? v.price : null,
       fix: v.kind === "worry" ? v.fix : null,
     },
@@ -87,24 +94,62 @@ export async function saveMindItem(input: {
   return { ok: true };
 }
 
-/** Handled, made into a goal, or back to open. */
+/**
+ * Bought (handled), made into a goal, skipped, or back to open. Leaving the
+ * list stamps done_at (how long you waited counts in the advice); putting
+ * it back clears that and any worth answer. A bought want can carry its
+ * worth answer in the same save.
+ */
 export async function setMindStatus(input: {
   id: unknown;
   status: unknown;
+  worth?: unknown;
 }): Promise<Result> {
   const id = idSchema.safeParse(input.id);
-  const status = z.enum(["open", "handled", "goal"]).safeParse(input.status);
-  if (!id.success || !status.success) return failed(gone);
+  const status = z
+    .enum(["open", "handled", "goal", "skipped"])
+    .safeParse(input.status);
+  const worth = z.boolean().nullable().optional().safeParse(input.worth);
+  if (!id.success || !status.success || !worth.success) return failed(gone);
+  const now = new Date().toISOString();
+  const open = status.data === "open";
   const { supabase, user } = await requireUser();
   const { data, error } = await supabase
     .from("mind_items")
-    .update({ status: status.data, updated_at: new Date().toISOString() })
+    .update({
+      status: status.data,
+      done_at: open ? null : now,
+      worth: status.data === "handled" ? (worth.data ?? null) : null,
+      updated_at: now,
+    })
     .eq("id", id.data)
     .eq("user_id", user.id)
     .select("id");
   if (error) return failed();
   if (!data?.length) return failed(gone);
   revalidatePath("/goals");
+  revalidatePath("/wishlist");
+  return { ok: true };
+}
+
+/** Answer (or change) "Was it worth it?" for a want you bought. */
+export async function setMindWorth(input: {
+  id: unknown;
+  worth: unknown;
+}): Promise<Result> {
+  const id = idSchema.safeParse(input.id);
+  const worth = z.boolean().nullable().safeParse(input.worth);
+  if (!id.success || !worth.success) return failed(gone);
+  const { supabase, user } = await requireUser();
+  const { data, error } = await supabase
+    .from("mind_items")
+    .update({ worth: worth.data, updated_at: new Date().toISOString() })
+    .eq("id", id.data)
+    .eq("user_id", user.id)
+    .eq("status", "handled")
+    .select("id");
+  if (error) return failed();
+  if (!data?.length) return failed(gone);
   revalidatePath("/wishlist");
   return { ok: true };
 }

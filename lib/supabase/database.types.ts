@@ -1016,7 +1016,9 @@ export type Database = {
       };
       mind_items: {
         Row: {
+          category: string;
           created_at: string;
+          done_at: string | null;
           fix: string | null;
           id: string;
           kind: string;
@@ -1025,10 +1027,13 @@ export type Database = {
           text: string;
           updated_at: string;
           user_id: string;
+          worth: boolean | null;
         };
         ComputedFields: never;
         Insert: {
+          category?: string;
           created_at?: string;
+          done_at?: string | null;
           fix?: string | null;
           id?: string;
           kind?: string;
@@ -1037,9 +1042,12 @@ export type Database = {
           text: string;
           updated_at?: string;
           user_id?: string;
+          worth?: boolean | null;
         };
         Update: {
+          category?: string;
           created_at?: string;
+          done_at?: string | null;
           fix?: string | null;
           id?: string;
           kind?: string;
@@ -1048,6 +1056,7 @@ export type Database = {
           text?: string;
           updated_at?: string;
           user_id?: string;
+          worth?: boolean | null;
         };
         Relationships: [];
       };

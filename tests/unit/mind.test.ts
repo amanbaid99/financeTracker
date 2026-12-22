@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   howLong,
   personalMonths,
+  ADVICE_MIN,
   goalFromWant,
+  wantAdvice,
   sortMind,
   wantDetail,
   wishlistGroups,
@@ -38,6 +40,9 @@ describe("sortMind", () => {
       status,
       createdAt: at,
       addedOn: at,
+      category: "other",
+      worth: null,
+      doneOn: null,
     }) satisfies MindItem;
   it("puts open notes first, newest on top", () => {
     const { open, done } = sortMind([
@@ -76,6 +81,9 @@ describe("wishlist", () => {
     status,
     createdAt: addedOn,
     addedOn,
+    category: "other",
+    worth: null,
+    doneOn: status === "open" ? null : addedOn,
   });
   const today = "2026-12-20";
   const items: MindItem[] = [
@@ -90,7 +98,8 @@ describe("wishlist", () => {
 
   it("splits wants into ready (a month or more), cooling off and past", () => {
     const { ready, cooling, past } = wishlistGroups(items, today);
-    expect(ready.map((i) => i.text)).toEqual(["electric guitar", "Desk"]);
+    // Cheapest first in each group, no price last.
+    expect(ready.map((i) => i.text)).toEqual(["Desk", "electric guitar"]);
     expect(cooling.map((i) => i.text)).toEqual(["Cult membership", "Trip"]);
     expect(past.map((i) => i.text)).toEqual(["Shoes", "Watch"]);
   });
@@ -145,5 +154,96 @@ describe("wishlist", () => {
     expect(goalFromWant(want("Trip", null, today))).toBe(
       "/goals/new?name=Trip&from=Trip",
     );
+  });
+});
+
+describe("wantAdvice", () => {
+  const bought = (
+    id: string,
+    category: MindItem["category"],
+    price: number | null,
+    worth: boolean | null,
+    addedOn: string,
+    doneOn: string,
+  ): MindItem => ({
+    id,
+    text: id,
+    kind: "want",
+    price,
+    fix: null,
+    status: "handled",
+    createdAt: addedOn,
+    addedOn,
+    category,
+    worth,
+    doneOn,
+  });
+  // Gadgets: 3 of 4 worth it. Clothes: 0 of 3 rated (c4 unanswered, s1
+  // skipped, so neither counts). Bought within a month: 1 of 5.
+  const history: MindItem[] = [
+    bought("g1", "gadget", 40000, true, "2026-08-01", "2026-09-15"),
+    bought("g2", "gadget", 25000, true, "2026-09-01", "2026-10-10"),
+    bought("g3", "gadget", 3000, true, "2026-10-01", "2026-10-03"),
+    bought("g4", "gadget", 2000, false, "2026-10-05", "2026-10-06"),
+    bought("c1", "clothes", 4000, false, "2026-11-01", "2026-11-02"),
+    bought("c2", "clothes", 3000, false, "2026-11-05", "2026-11-06"),
+    bought("c3", "clothes", 5000, false, "2026-11-10", "2026-11-12"),
+    bought("c4", "clothes", 9000, null, "2026-11-10", "2026-11-12"),
+    {
+      ...bought("s1", "clothes", 1000, null, "2026-11-10", "2026-11-12"),
+      status: "skipped",
+    },
+  ];
+
+  it("stays quiet without enough rated buys", () => {
+    expect(ADVICE_MIN).toBe(3);
+    expect(
+      wantAdvice(
+        { category: "gadget", price: 1000, days: 0 },
+        history.slice(0, 2),
+        30000,
+      ),
+    ).toBeNull();
+    expect(
+      wantAdvice({ category: "home", price: null, days: 40 }, history, 30000),
+    ).toBeNull();
+  });
+
+  it("leans yes when past gadgets and long waits paid off", () => {
+    expect(
+      wantAdvice(
+        { category: "gadget", price: 30000, days: 45 },
+        history,
+        30000,
+      ),
+    ).toEqual({
+      verdict: "yes",
+      headline: "Past you says: likely worth it.",
+      lines: ["You found 3 of 4 gadgets worth it."],
+    });
+  });
+
+  it("leans skip for clothes bought quickly", () => {
+    expect(
+      wantAdvice({ category: "clothes", price: 2000, days: 0 }, history, 30000),
+    ).toEqual({
+      verdict: "no",
+      headline: "Past you says: maybe skip this one.",
+      lines: [
+        "You found 0 of 3 clothes buys worth it.",
+        "Things you bought within a month: worth it 1 of 5 times.",
+        "Smaller buys: worth it 1 of 5 times.",
+      ],
+    });
+  });
+
+  it("is split when the patterns disagree", () => {
+    const advice = wantAdvice(
+      { category: "gadget", price: 2000, days: 0 },
+      history,
+      30000,
+    );
+    expect(advice?.verdict).toBe("mixed");
+    expect(advice?.headline).toBe("Past you is split on this one.");
   });
 });

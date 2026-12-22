@@ -664,6 +664,10 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
 - Wishlist groups wants by how long they've waited (owner, 22 Dec 2026): 30 days or more is
   Ready to plan, newer is Cooling off. One fixed rule, no setting. The top card shows figures
   and at most one hint, not sentences.
+- Wishlist advice comes from the owner's own rated buys, worked out by fixed rules (type,
+  waiting time, price against Personal), never AI. It stays quiet until a pattern has 3 rated
+  buys. It points a way; the owner still decides. Skipped wants are kept, not deleted, so
+  history stays.
 
 ## Look and feel
 

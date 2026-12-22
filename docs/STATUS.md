@@ -66,6 +66,32 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Wishlist learns what was worth it, 22 Dec 2026
+
+Owner asked for wants sorted smallest to largest, a "was it worth it?" after buying, and
+suggestions from that history.
+
+- Ready to plan and Cooling off are sorted cheapest first; wants with no price go last.
+- Adding a want asks **What kind of thing?** (Gadget, Clothes, Home, Trip or outing, Hobby,
+  Other), one tap, required for new wants. Older wants count as Other.
+- **Bought it** opens **Was it worth it?**: Worth it, Not worth it, or Not sure yet. Unanswered
+  ones show "Past wants (n) · 1 to rate" and Worth it / Not worth it buttons in Past wants; an
+  answer can be changed by tapping it.
+- **Don't want it** now keeps the want as **Skipped** in Past wants (Put back works) instead of
+  deleting it.
+- Advice (`wantAdvice` in `lib/mind.ts`, no AI): from bought wants that were rated, by type, by
+  waiting time (within a month or a month or more, `READY_DAYS`) and by price (half a month of
+  Personal or more, or smaller). A pattern only counts with 3 rated buys (`ADVICE_MIN`). The add
+  and edit sheet shows "Past you says: likely worth it" / "maybe skip this one" / "is split" with
+  one line per pattern ("You found 3 of 4 gadgets worth it."). Rows show a short "Past you:
+  likely worth it" or "maybe skip" when the verdict is clear.
+- Migration `20261222103000_wishlist_worth.sql`: `mind_items.category` (default other),
+  `worth`, `done_at` (set when a want leaves the list, cleared on Put back; old done rows
+  backfilled from `updated_at`), status adds `skipped`. New action `setMindWorth`. Applied to
+  the hosted project 22 Dec 2026; the 9 existing wants start as Other.
+- Unit tests cover sorting and advice; e2e covers the type picker, Bought it, Not sure yet and
+  rating from Past wants. Lint, typecheck, unit, Python and e2e pass.
+
 ## Wishlist: figures on top, wants grouped by waiting time, 22 Dec 2026
 
 Owner found Wishlist cluttered and not clear. Reworked (no migration, same `mind_items` rows):

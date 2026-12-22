@@ -3,7 +3,7 @@ import "server-only";
 import { loadBudgetSheet } from "./budget-ratio-data";
 import { loadBudget, requireUser } from "./data";
 import { todayIST } from "./dates";
-import type { MindItem } from "./mind";
+import { isWantCategory, type MindItem } from "./mind";
 import { emisAsLines, readSimpleBudget, settle } from "./simple-budget";
 
 /** Your notes, wants and worries. If they can't load, the lists stay empty. */
@@ -11,7 +11,9 @@ export async function loadMind(): Promise<MindItem[]> {
   const { supabase, user } = await requireUser();
   const { data } = await supabase
     .from("mind_items")
-    .select("id, text, kind, price, fix, status, created_at")
+    .select(
+      "id, text, kind, price, fix, status, created_at, category, worth, done_at",
+    )
     .eq("user_id", user.id);
   return (data ?? []).map((r) => ({
     id: r.id,
@@ -19,9 +21,15 @@ export async function loadMind(): Promise<MindItem[]> {
     kind: r.kind === "worry" ? "worry" : "want",
     price: r.price,
     fix: r.fix,
-    status: r.status === "goal" || r.status === "handled" ? r.status : "open",
+    status:
+      r.status === "goal" || r.status === "handled" || r.status === "skipped"
+        ? r.status
+        : "open",
     createdAt: r.created_at,
     addedOn: todayIST(new Date(r.created_at)),
+    category: isWantCategory(r.category) ? r.category : "other",
+    worth: r.worth,
+    doneOn: r.done_at ? todayIST(new Date(r.done_at)) : null,
   }));
 }
 

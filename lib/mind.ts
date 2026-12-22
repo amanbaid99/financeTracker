@@ -3,7 +3,21 @@
 // aren't shown. Pure helpers; actions live in mind-actions.ts.
 
 export type MindKind = "want" | "worry";
-export type MindStatus = "open" | "handled" | "goal";
+/** handled is "Bought" on Wishlist; skipped is "Don't want it". */
+export type MindStatus = "open" | "handled" | "goal" | "skipped";
+
+/** The one-tap type of a want, so past buys can be compared. */
+export const WANT_CATEGORIES = [
+  { id: "gadget", label: "Gadget", plural: "gadgets" },
+  { id: "clothes", label: "Clothes", plural: "clothes buys" },
+  { id: "home", label: "Home", plural: "things for home" },
+  { id: "trip", label: "Trip or outing", plural: "trips and outings" },
+  { id: "hobby", label: "Hobby", plural: "hobby buys" },
+  { id: "other", label: "Other", plural: "other buys" },
+] as const;
+export type WantCategory = (typeof WANT_CATEGORIES)[number]["id"];
+export const isWantCategory = (v: unknown): v is WantCategory =>
+  WANT_CATEGORIES.some((c) => c.id === v);
 
 export interface MindItem {
   id: string;
@@ -15,6 +29,11 @@ export interface MindItem {
   createdAt: string;
   /** The day it was added, yyyy-mm-dd in IST. */
   addedOn: string;
+  category: WantCategory;
+  /** A bought want: worth it (true), not (false), not answered (null). */
+  worth: boolean | null;
+  /** The day it left the list, yyyy-mm-dd in IST. Null while open. */
+  doneOn: string | null;
 }
 
 /**
@@ -71,12 +90,22 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const READY_DAYS = 30;
 
 export interface WishlistGroups {
-  /** Waited READY_DAYS or more, oldest first. */
+  /** Waited READY_DAYS or more, cheapest first. */
   ready: MindItem[];
-  /** Newer wants, oldest first (closest to ready on top). */
+  /** Newer wants, cheapest first. */
   cooling: MindItem[];
-  /** Bought or made a goal, newest first. */
+  /** Bought, made a goal or skipped, newest first. */
   past: MindItem[];
+}
+
+/** Cheapest first (owner, 22 Dec 2026), no price last, then oldest first. */
+function byPrice(a: MindItem, b: MindItem): number {
+  if (a.price !== b.price) {
+    if (a.price === null) return 1;
+    if (b.price === null) return -1;
+    return a.price - b.price;
+  }
+  return a.createdAt.localeCompare(b.createdAt);
 }
 
 /** Wants only (worries are ignored), split by how long they've waited. */
@@ -86,13 +115,11 @@ export function wishlistGroups(
 ): WishlistGroups {
   const wants = items.filter((i) => i.kind === "want");
   const { open, done } = sortMind(wants);
-  const oldest = open.toSorted((a, b) =>
-    a.createdAt.localeCompare(b.createdAt),
-  );
+  const cheapest = open.toSorted(byPrice);
   const isReady = (i: MindItem) => daysWaited(i, today) >= READY_DAYS;
   return {
-    ready: oldest.filter(isReady),
-    cooling: oldest.filter((i) => !isReady(i)),
+    ready: cheapest.filter(isReady),
+    cooling: cheapest.filter((i) => !isReady(i)),
     past: done,
   };
 }
@@ -161,7 +188,9 @@ export function wishlistNudge(
   items: MindItem[],
   today: string,
 ): { item: MindItem; text: string } | null {
-  const item = wishlistGroups(items, today).ready[0];
+  const item = wishlistGroups(items, today).ready.toSorted((a, b) =>
+    a.createdAt.localeCompare(b.createdAt),
+  )[0];
   if (!item) return null;
   return {
     item,
@@ -176,4 +205,91 @@ export function goalFromWant(item: MindItem): string {
     ...(item.price ? { target: String(item.price) } : {}),
     from: item.id,
   })}`;
+}
+
+/** Patterns need at least this many rated buys before the app speaks. */
+export const ADVICE_MIN = 3;
+
+export type Verdict = "yes" | "no" | "mixed";
+
+export interface WantAdvice {
+  verdict: Verdict;
+  /** "Past you says: likely worth it." */
+  headline: string;
+  /** One line per pattern with enough history, e.g. "You found 3 of 4 gadgets worth it." */
+  lines: string[];
+}
+
+/**
+ * What your past buys say about a want (owner, 22 Dec 2026). Worked out
+ * here from wants you bought and rated, never by AI: by type, by how long
+ * you waited, and by price against Personal. A pattern counts only with
+ * ADVICE_MIN rated buys behind it; with none, there's no advice.
+ */
+export function wantAdvice(
+  want: { category: WantCategory; price: number | null; days: number },
+  items: MindItem[],
+  personal: number,
+): WantAdvice | null {
+  const rated = items.filter(
+    (i) =>
+      i.kind === "want" &&
+      i.status === "handled" &&
+      i.worth !== null &&
+      i.doneOn !== null,
+  );
+  const found: { worth: number; of: number; line: (w: string) => string }[] =
+    [];
+  const add = (group: MindItem[], line: (w: string) => string) => {
+    if (group.length < ADVICE_MIN) return;
+    const worth = group.filter((i) => i.worth).length;
+    found.push({ worth, of: group.length, line });
+  };
+  const share = (worth: number, of: number) => `${worth} of ${of}`;
+
+  const type = WANT_CATEGORIES.find((c) => c.id === want.category)!;
+  add(
+    rated.filter((i) => i.category === want.category),
+    (w) => `You found ${w} ${type.plural} worth it.`,
+  );
+
+  const waited = (i: MindItem) => daysBetween(i.addedOn, i.doneOn!);
+  if (want.days >= READY_DAYS)
+    add(
+      rated.filter((i) => waited(i) >= READY_DAYS),
+      (w) => `Things you waited a month or more for: worth it ${w} times.`,
+    );
+  else
+    add(
+      rated.filter((i) => waited(i) < READY_DAYS),
+      (w) => `Things you bought within a month: worth it ${w} times.`,
+    );
+
+  if (want.price && personal > 0) {
+    const big = (p: number | null) => (p ?? 0) >= personal / 2;
+    if (big(want.price))
+      add(
+        rated.filter((i) => i.price && big(i.price)),
+        (w) => `Buys of half a month of Personal or more: worth it ${w} times.`,
+      );
+    else
+      add(
+        rated.filter((i) => i.price && !big(i.price)),
+        (w) => `Smaller buys: worth it ${w} times.`,
+      );
+  }
+
+  if (found.length === 0) return null;
+  const avg = found.reduce((s, f) => s + f.worth / f.of, 0) / found.length;
+  const verdict: Verdict = avg >= 2 / 3 ? "yes" : avg <= 1 / 3 ? "no" : "mixed";
+  return {
+    verdict,
+    headline:
+      verdict === "yes"
+        ? "Past you says: likely worth it."
+        : verdict === "no"
+          ? "Past you says: maybe skip this one."
+          : "Past you is split on this one.",
+    lines: found.map((f) => f.line(share(f.worth, f.of))),
+  };
 }

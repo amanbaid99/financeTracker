@@ -1736,6 +1736,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await about.getByRole("button", { name: "Add a want" }).click();
   const sheet = page.getByRole("dialog", { name: "Add to your wishlist" });
   await sheet.getByLabel("What do you want?").fill("Electric guitar");
+  await sheet.getByText("Hobby", { exact: true }).click();
   await sheet.getByLabel("Rough price (optional)").fill("40000");
   await sheet.getByRole("button", { name: "Save" }).click();
   const cooling = page.getByRole("region", { name: "Cooling off" });
@@ -1760,6 +1761,28 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.goto("/wishlist");
   await expect(page.getByText("Past wants (1)")).toBeVisible();
   await expect(about).toContainText("Nothing on your wishlist yet.");
+
+  // Bought it asks Was it worth it?; Not sure yet leaves it to rate later
+  // in Past wants. Don't want it keeps the want as Skipped.
+  await about.getByRole("button", { name: "Add a want" }).click();
+  await sheet.getByLabel("What do you want?").fill("Headphones");
+  await sheet.getByText("Gadget", { exact: true }).click();
+  await sheet.getByLabel("Rough price (optional)").fill("8000");
+  await page.screenshot({ path: "test-results/wishlist-sheet-375.png" });
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await cooling.getByRole("button", { name: /^Headphones/ }).click();
+  await page.getByRole("button", { name: "Bought it" }).click();
+  const worthSheet = page.getByRole("dialog", { name: "Was it worth it?" });
+  await worthSheet.getByRole("button", { name: "Not sure yet" }).click();
+  await expect(worthSheet).toHaveCount(0);
+  await page.getByText("Past wants (2) · 1 to rate").click();
+  await page
+    .getByRole("group", { name: "Was Headphones worth it?" })
+    .getByRole("button", { name: "Worth it", exact: true })
+    .click();
+  await expect(page.getByText("Bought · worth it")).toBeVisible();
+  await page.screenshot({ path: "test-results/wishlist-past-375.png" });
+  await expect(page.getByText("Past wants (2)", { exact: true })).toBeVisible();
 
   // Laptop: a sidebar replaces the bottom tab bar, and Status spreads out.
   await page.setViewportSize({ width: 1280, height: 800 });

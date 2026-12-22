@@ -3,10 +3,14 @@
 import {
   Check,
   ChevronRight,
+  Meh,
+  ThumbsDown,
+  ThumbsUp,
   Plus,
   ShoppingBag,
   Target,
   Undo2,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -18,6 +22,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatINR } from "@/lib/format";
 import {
+  daysWaited,
   goalFromWant,
   personalMonths,
   READY_DAYS,
@@ -25,13 +30,17 @@ import {
   wishlistGroups,
   wishlistNudge,
   wishlistTotals,
+  WANT_CATEGORIES,
+  wantAdvice,
   type MindItem,
+  type WantAdvice,
+  type WantCategory,
 } from "@/lib/mind";
 import {
   addMindItem,
-  deleteMindItem,
   saveMindItem,
   setMindStatus,
+  setMindWorth,
 } from "@/lib/mind-actions";
 import { cn } from "@/lib/utils";
 
@@ -56,11 +65,19 @@ export function Wishlist({
   const { ready, cooling, past } = wishlistGroups(items, today);
   const totals = wishlistTotals(items, personal);
   const nudge = wishlistNudge(items, today);
+  const toRate = past.filter(
+    (i) => i.status === "handled" && i.worth === null,
+  ).length;
   const row = (item: MindItem) => (
     <WantRow
       key={item.id}
       item={item}
       detail={wantDetail(item, personal, today)}
+      advice={wantAdvice(
+        { ...item, days: daysWaited(item, today) },
+        items,
+        personal,
+      )}
       onOpen={() => setSheet(item)}
     />
   );
@@ -139,7 +156,7 @@ export function Wishlist({
       {past.length > 0 && (
         <details className="px-1 text-sm">
           <summary className="press min-h-11 cursor-pointer py-2 text-muted-foreground">
-            Past wants ({past.length})
+            Past wants ({past.length}){toRate > 0 && ` · ${toRate} to rate`}
           </summary>
           <ul className="divide-y">
             {past.map((item) => (
@@ -152,6 +169,8 @@ export function Wishlist({
       {sheet && (
         <WantSheet
           item={sheet === "new" ? null : sheet}
+          items={items}
+          today={today}
           personal={personal}
           onClose={() => setSheet(null)}
         />
@@ -188,10 +207,12 @@ function Group({
 function WantRow({
   item,
   detail,
+  advice,
   onOpen,
 }: {
   item: MindItem;
   detail: string;
+  advice: WantAdvice | null;
   onOpen: () => void;
 }) {
   return (
@@ -213,6 +234,18 @@ function WantRow({
           <span className="block break-words text-xs text-muted-foreground">
             {detail}
           </span>
+          {advice && advice.verdict !== "mixed" && (
+            <span
+              className={cn(
+                "block text-xs font-medium",
+                advice.verdict === "yes" ? "text-success" : "text-danger",
+              )}
+            >
+              {advice.verdict === "yes"
+                ? "Past you: likely worth it"
+                : "Past you: maybe skip"}
+            </span>
+          )}
         </span>
         <ChevronRight
           className="size-4 shrink-0 text-muted-foreground"
@@ -225,62 +258,187 @@ function WantRow({
 
 function PastRow({ item }: { item: MindItem }) {
   const { pending, run, errorText } = useRun();
-  const goal = item.status === "goal";
+  const [changing, setChanging] = useState(false);
+  const bought = item.status === "handled";
+  const askWorth = bought && (item.worth === null || changing);
+  const label =
+    item.status === "goal"
+      ? "Made a goal"
+      : item.status === "skipped"
+        ? "Skipped"
+        : item.worth === true
+          ? "Bought · worth it"
+          : item.worth === false
+            ? "Bought · not worth it"
+            : "Bought · was it worth it?";
+  const rate = (worth: boolean) =>
+    run(async () => {
+      const res = await setMindWorth({ id: item.id, worth });
+      if (res.ok) setChanging(false);
+      return res;
+    });
   return (
-    <li className="flex items-center gap-3 py-2">
-      {goal ? (
-        <Target className="size-4 shrink-0 text-primary" aria-hidden />
-      ) : (
-        <Check className="size-4 shrink-0 text-success" aria-hidden />
+    <li className="space-y-2 py-2">
+      <div className="flex items-center gap-3">
+        {item.status === "goal" ? (
+          <Target className="size-4 shrink-0 text-primary" aria-hidden />
+        ) : item.status === "skipped" ? (
+          <X className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        ) : (
+          <Check className="size-4 shrink-0 text-success" aria-hidden />
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-muted-foreground">
+            {item.text}
+          </span>
+          {bought && item.worth !== null && !changing ? (
+            <button
+              type="button"
+              className="press text-xs text-muted-foreground underline underline-offset-2"
+              aria-label={`${label}. Change answer for ${item.text}`}
+              onClick={() => setChanging(true)}
+            >
+              {label}
+            </button>
+          ) : (
+            <span className="block text-xs text-muted-foreground">{label}</span>
+          )}
+        </span>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={pending}
+          aria-label={`Put back: ${item.text}`}
+          onClick={() =>
+            run(() => setMindStatus({ id: item.id, status: "open" }))
+          }
+        >
+          <Undo2 aria-hidden /> Put back
+        </Button>
+      </div>
+      {askWorth && (
+        <div
+          role="group"
+          aria-label={`Was ${item.text} worth it?`}
+          className="grid grid-cols-2 gap-2 pl-7"
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={() => rate(true)}
+          >
+            <ThumbsUp aria-hidden /> Worth it
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={() => rate(false)}
+          >
+            <ThumbsDown aria-hidden /> Not worth it
+          </Button>
+        </div>
       )}
-      <span className="min-w-0 flex-1">
-        <span className="block break-words text-muted-foreground">
-          {item.text}
-        </span>
-        <span className="block text-xs text-muted-foreground">
-          {goal ? "Made a goal" : "Bought"}
-        </span>
-        {errorText}
-      </span>
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        disabled={pending}
-        aria-label={`Put back: ${item.text}`}
-        onClick={() =>
-          run(() => setMindStatus({ id: item.id, status: "open" }))
-        }
-      >
-        <Undo2 aria-hidden /> Put back
-      </Button>
+      {errorText}
     </li>
   );
 }
 
 function WantSheet({
   item,
+  items,
+  today,
   personal,
   onClose,
 }: {
   item: MindItem | null;
+  items: MindItem[];
+  today: string;
   personal: number;
   onClose: () => void;
 }) {
   const [text, setText] = useState(item?.text ?? "");
   const [price, setPrice] = useState<number | null>(item?.price ?? null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [category, setCategory] = useState<WantCategory | null>(
+    item?.category ?? null,
+  );
+  const [step, setStep] = useState<"edit" | "worth">("edit");
   const saved = useRun(onClose);
-  const bought = useRun(onClose);
-  const deleted = useRun(onClose);
-  const pending = saved.pending || bought.pending || deleted.pending;
+  const done = useRun(onClose);
+  const pending = saved.pending || done.pending;
   const value = {
     text,
     kind: "want" as const,
+    category: category ?? undefined,
     price: price && price > 0 ? price : null,
     fix: null,
   };
   const sizing = personalMonths(value.price, personal);
+  const advice = category
+    ? wantAdvice(
+        {
+          category,
+          price: value.price,
+          days: item ? daysWaited(item, today) : 0,
+        },
+        items.filter((i) => i.id !== item?.id),
+        personal,
+      )
+    : null;
+
+  if (item && step === "worth")
+    return (
+      <Sheet title="Was it worth it?" onClose={onClose}>
+        <div className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Your answers teach the wishlist what&apos;s worth buying next time.
+            You can change it later in Past wants.
+          </p>
+          {done.errorText}
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                [true, "Worth it", ThumbsUp],
+                [false, "Not worth it", ThumbsDown],
+              ] as const
+            ).map(([worth, label, Icon]) => (
+              <Button
+                key={label}
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                disabled={pending}
+                onClick={() =>
+                  done.run(() =>
+                    setMindStatus({ id: item.id, status: "handled", worth }),
+                  )
+                }
+              >
+                <Icon aria-hidden /> {label}
+              </Button>
+            ))}
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-11 w-full"
+            disabled={pending}
+            onClick={() =>
+              done.run(() =>
+                setMindStatus({ id: item.id, status: "handled", worth: null }),
+              )
+            }
+          >
+            <Meh aria-hidden /> Not sure yet
+          </Button>
+        </div>
+      </Sheet>
+    );
+
   return (
     <Sheet
       title={item ? "Edit want" : "Add to your wishlist"}
@@ -307,6 +465,33 @@ function WantSheet({
             required
           />
         </Field>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">What kind of thing?</legend>
+          <div className="flex flex-wrap gap-2">
+            {WANT_CATEGORIES.map((c) => (
+              <label
+                key={c.id}
+                className={cn(
+                  "press inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                  category === c.id
+                    ? "border-primary bg-primary-soft text-primary"
+                    : "border-border",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="wish-category"
+                  value={c.id}
+                  checked={category === c.id}
+                  onChange={() => setCategory(c.id)}
+                  className="sr-only"
+                  required
+                />
+                {c.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <Field
           label="Rough price (optional)"
           htmlFor="wish-price"
@@ -314,9 +499,29 @@ function WantSheet({
         >
           <MoneyInput id="wish-price" value={price} onChange={setPrice} />
         </Field>
+        {advice && (
+          <div
+            role="note"
+            aria-label="What your past buys say"
+            className={cn(
+              "space-y-1 rounded-2xl p-3 text-sm",
+              advice.verdict === "yes"
+                ? "bg-success-soft"
+                : advice.verdict === "no"
+                  ? "bg-danger-soft"
+                  : "bg-muted",
+            )}
+          >
+            <p className="font-medium">{advice.headline}</p>
+            {advice.lines.map((line) => (
+              <p key={line} className="text-muted-foreground">
+                {line}
+              </p>
+            ))}
+          </div>
+        )}
         {saved.errorText}
-        {bought.errorText}
-        {deleted.errorText}
+        {done.errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>
           {saved.pending ? "Saving…" : "Save"}
         </Button>
@@ -339,27 +544,22 @@ function WantSheet({
               variant="outline"
               className="min-h-11"
               disabled={pending}
-              onClick={() =>
-                bought.run(() =>
-                  setMindStatus({ id: item.id, status: "handled" }),
-                )
-              }
+              onClick={() => setStep("worth")}
             >
-              <ShoppingBag aria-hidden />{" "}
-              {bought.pending ? "Saving…" : "Bought it"}
+              <ShoppingBag aria-hidden /> Bought it
             </Button>
             <Button
               type="button"
-              variant={confirmDelete ? "destructive" : "dangerGhost"}
+              variant="dangerGhost"
               className="min-h-11"
               disabled={pending}
               onClick={() =>
-                confirmDelete
-                  ? deleted.run(() => deleteMindItem({ id: item.id }))
-                  : setConfirmDelete(true)
+                done.run(() =>
+                  setMindStatus({ id: item.id, status: "skipped" }),
+                )
               }
             >
-              {confirmDelete ? "Tap again to remove" : "Don't want it"}
+              {done.pending ? "Saving…" : "Don't want it"}
             </Button>
           </div>
         </div>
