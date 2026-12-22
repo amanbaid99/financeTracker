@@ -3,7 +3,7 @@ import { CashbackCaps } from "@/components/cashback-caps";
 import { ExtraMoney } from "@/components/extra-money";
 import { FundUpdate } from "@/components/fund-update";
 import { MoneyBoard } from "@/components/money-board";
-import { PlanCard } from "@/components/plan-card";
+import { PlanNote } from "@/components/plan-note";
 import { sortGoals } from "@/lib/goal-summary";
 import { syncWarning } from "@/lib/card-sync-health";
 import { backupDue } from "@/lib/backup";
@@ -103,7 +103,7 @@ export default async function CardsPage({
         backupDue={backupDue(backupOn, today)}
         cashback={<CashbackCaps cards={cashback} />}
         fundUpdate={<FundUpdate statement={fundStatement} />}
-        plan={<PlanCard text={plan} />}
+        plan={<PlanNote text={plan} />}
         loans={loans}
         repayments={repayments}
       />

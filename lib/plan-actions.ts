@@ -6,10 +6,10 @@ import { requireUser } from "./data";
 
 const planSchema = z
   .string()
-  .max(2000, "Keep the plan under 2,000 letters.")
+  .max(2000, "Keep it under 2,000 letters.")
   .transform((s) => s.trim() || null);
 
-/** Saves the plan you wrote on Status. Empty clears it. */
+/** Saves your note for the top of Status. Empty clears it. */
 export async function savePlan(
   input: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {

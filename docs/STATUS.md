@@ -66,6 +66,12 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Status: your note on top instead of The plan, 22 Dec 2026
+
+The plan card is gone (owner). Instead, your own words show big and bold under the Status title,
+as plain text, no card. Tap them to change; empty removes them and leaves a small "Write a note
+for the top" link. Same `settings.plan_text` column (`components/plan-note.tsx`).
+
 ## Status: The plan, smaller big number, 21 Dec 2026
 
 A card called The plan sits under the big card on Status (owner): points the owner writes, one

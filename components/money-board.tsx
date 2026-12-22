@@ -124,7 +124,7 @@ export function MoneyBoard({
   cashback?: React.ReactNode;
   /** A CAS from email waiting for review (a small line with Review). */
   fundUpdate?: React.ReactNode;
-  /** The plan you wrote (server-rendered), under the big card. */
+  /** Your note (server-rendered), big under the title. */
   plan?: React.ReactNode;
 }) {
   useDayRefresh(today);
@@ -261,6 +261,7 @@ export function MoneyBoard({
             {quickActions(true)}
           </nav>
         </div>
+        {plan}
         {syncWarning && (
           <Link
             href="/settings"
@@ -351,7 +352,6 @@ export function MoneyBoard({
               )}
             </dl>
           </section>
-          {plan}
           {big < 0 && (
             <p
               role="status"

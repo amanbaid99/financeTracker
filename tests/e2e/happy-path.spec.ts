@@ -902,15 +902,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const face = page.getByRole("link", { name: "Open Regalia Gold" });
   await expect(face).toContainText("Bill on 20th · Due on 8th");
   await expect(face).toContainText("No bill to pay");
-  // The plan: points you write, shown under the big card.
-  await page.getByRole("button", { name: "Edit the plan" }).click();
-  await page.getByLabel("Your points").fill("- Pay cards in full\nNo new EMIs");
+  // Your note: your own words, big at the top of Status.
+  await page.getByRole("button", { name: "Write a note for the top" }).click();
+  await page.getByLabel("Shown big at the top").fill("Spend less, save more");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  const plan = page.getByRole("region", { name: "The plan" });
-  await expect(plan.getByRole("listitem")).toHaveText([
-    "1Pay cards in full",
-    "2No new EMIs",
-  ]);
+  await expect(page.getByRole("button", { name: "Edit your note" })).toHaveText(
+    "Spend less, save more",
+  );
   await page.screenshot({ path: "test-results/status-plan-375.png" });
   // The bank balance is in the big card, outside net worth. Tap "In your
   // bank" to change it.
