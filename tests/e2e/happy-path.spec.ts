@@ -1784,6 +1784,22 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.screenshot({ path: "test-results/wishlist-past-375.png" });
   await expect(page.getByText("Past wants (2)", { exact: true })).toBeVisible();
 
+  // Don't want it keeps the want as Skipped; Put back returns it to the list.
+  await about.getByRole("button", { name: "Add a want" }).click();
+  await sheet.getByLabel("What do you want?").fill("Smart watch");
+  await sheet.getByText("Gadget", { exact: true }).click();
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await cooling.getByRole("button", { name: /^Smart watch/ }).click();
+  await page.getByRole("button", { name: "Don't want it" }).click();
+  await expect(cooling).toHaveCount(0);
+  await expect(page.getByText("Past wants (3)", { exact: true })).toBeVisible();
+  await expect(page.getByText("Skipped", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Put back: Smart watch" }).click();
+  await expect(
+    cooling.getByRole("button", { name: /^Smart watch/ }),
+  ).toBeVisible();
+  await expect(page.getByText("Past wants (2)", { exact: true })).toBeVisible();
+
   // Laptop: a sidebar replaces the bottom tab bar, and Status spreads out.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/cards");

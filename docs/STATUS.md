@@ -90,7 +90,8 @@ suggestions from that history.
   backfilled from `updated_at`), status adds `skipped`. New action `setMindWorth`. Applied to
   the hosted project 22 Dec 2026; the 9 existing wants start as Other.
 - Unit tests cover sorting and advice; e2e covers the type picker, Bought it, Not sure yet and
-  rating from Past wants. Lint, typecheck, unit, Python and e2e pass.
+  rating from Past wants, and Don't want it then Put back. Lint, typecheck, unit, Python and
+  e2e pass.
 
 ## Wishlist: figures on top, wants grouped by waiting time, 22 Dec 2026
 
