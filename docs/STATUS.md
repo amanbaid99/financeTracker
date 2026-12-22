@@ -66,6 +66,20 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Spending: clearer totals, fewer Others, readable labels, 22 Dec 2026
+
+From a design review (owner said do all three):
+
+- By card's middle says "On cards", with "₹X by UPI isn't on a card." under it when there's UPI,
+  so its total no longer looks wrong next to the note's.
+- Others is smaller: bank names often run words together ("SwiggyLimited",
+  "BLUETOKAICOFFEEROAST"), so words of 5+ letters now match anywhere in the name (short ones
+  still need a word start). Added brands seen in the owner's own spends. On real December data
+  Others went from about ₹45,600 to about ₹23,900. Tap Others to see its merchants
+  (`others` in `monthSpending`), to spot words worth adding.
+- Chart labels are 12px (the drawing box is about the card's width), long card names are cut at
+  10 letters, a single slice gets no label, and UPI and Others are easier to tell apart.
+
 ## Status: your note on top instead of The plan, 22 Dec 2026
 
 The plan card is gone (owner). Instead, your own words show big and bold under the Status title,

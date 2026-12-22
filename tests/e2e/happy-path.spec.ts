@@ -1174,6 +1174,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await expect(byCategory).toContainText("Food");
     await expect(byCategory).toContainText("UPI");
     await page.getByRole("button", { name: "Next chart" }).click();
+    // By card leaves UPI out, and says so.
+    await expect(page.getByText(/by UPI isn't on a card\./)).toBeVisible();
     await expect(page.getByRole("list", { name: "By card" })).toContainText(
       "Regalia Gold",
     );

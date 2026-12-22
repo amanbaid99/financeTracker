@@ -43,6 +43,14 @@ describe("categoryOf", () => {
     expect(categoryOf("OLA CABS")).toBe("travel");
   });
 
+  it("finds long words inside run-together names", () => {
+    expect(categoryOf("SwiggyLimited")).toBe("food");
+    expect(categoryOf("BLUETOKAICOFFEEROAST")).toBe("food");
+    expect(categoryOf("SWIGGYINSTAMARTGROCE")).toBe("groceries");
+    expect(categoryOf("WELEMEDICALAND")).toBe("health");
+    expect(categoryOf("BHARAT PETROLEUM CORPO")).toBe("travel");
+  });
+
   it("is Others when nothing matches", () => {
     expect(categoryOf("THESOUTHSTATION")).toBe("others");
     expect(categoryOf(null)).toBe("others");
@@ -71,6 +79,10 @@ describe("monthSpending", () => {
       ["Card A", 900, 90],
       ["Card B", 100, 10],
     ]);
+  });
+
+  it("lists the merchants under Others, largest first", () => {
+    expect(m.others).toEqual([{ name: "THESOUTHSTATION", amount: 100 }]);
   });
 
   it("is empty for a month with nothing", () => {

@@ -23,14 +23,20 @@ const CATEGORY_COLOR: Record<Category, string> = {
   bills: SERIES[4],
   fun: SERIES[5],
   health: SERIES[6],
-  upi: "var(--muted-foreground)",
-  others: "color-mix(in srgb, var(--muted-foreground) 45%, transparent)",
+  upi: "color-mix(in srgb, var(--foreground) 70%, transparent)",
+  others: "color-mix(in srgb, var(--muted-foreground) 75%, transparent)",
 };
 
 interface Chart {
   title: string;
   slices: (Slice & { color: string })[];
   empty: string;
+  /** Word over the total in the middle of the donut. */
+  centre: string;
+  /** A line under the donut, or null. */
+  footnote: string | null;
+  /** Merchants under Others, to see what didn't match. */
+  others?: MonthSpending["others"];
 }
 
 /**
@@ -59,6 +65,9 @@ export function SpendingView({
         color: CATEGORY_COLOR[s.key],
       })),
       empty: "No spends this month.",
+      centre: "Spent",
+      footnote: null,
+      others: spending.others,
     },
     {
       title: "By card",
@@ -67,6 +76,12 @@ export function SpendingView({
         color: SERIES[i % SERIES.length],
       })),
       empty: "No card spends this month.",
+      centre: "On cards",
+      // The note's total has UPI too: say why this one is smaller.
+      footnote:
+        spending.upi > 0
+          ? `${formatINR(spending.upi)} by UPI isn't on a card.`
+          : null,
     },
   ];
   const [at, setAt] = useState(0);
@@ -191,40 +206,120 @@ function ChartSlide({ chart, total }: { chart: Chart; total: number }) {
     );
   return (
     <div className="expand-in">
-      <Donut slices={chart.slices} total={total} label={chart.title} />
+      <Donut
+        slices={chart.slices}
+        total={total}
+        label={chart.title}
+        centre={chart.centre}
+      />
+      {chart.footnote && (
+        <p className="tabular mt-1 text-center text-xs text-muted-foreground">
+          {chart.footnote}
+        </p>
+      )}
       <ul className="mt-4 divide-y text-sm" aria-label={chart.title}>
-        {chart.slices.map((s) => (
-          <li key={s.key} className="flex items-center gap-3 py-2.5">
-            <span
-              className="size-2.5 shrink-0 rounded-full"
-              style={{ background: s.color }}
-              aria-hidden
-            />
-            <span className="min-w-0 flex-1 break-words">{s.label}</span>
-            <span className="tabular shrink-0 text-muted-foreground">
-              {s.pct}%
-            </span>
-            <span className="tabular w-24 shrink-0 text-right font-semibold">
-              {formatINR(s.amount)}
-            </span>
-          </li>
-        ))}
+        {chart.slices.map((s) =>
+          s.key === "others" && chart.others?.length ? (
+            <OthersRow key={s.key} slice={s} merchants={chart.others} />
+          ) : (
+            <li key={s.key}>
+              <SliceLine slice={s} />
+            </li>
+          ),
+        )}
       </ul>
     </div>
   );
 }
 
+function SliceLine({
+  slice: s,
+  open,
+}: {
+  slice: Chart["slices"][number];
+  /** Set for a row that folds open. */
+  open?: boolean;
+}) {
+  return (
+    <span className="flex min-h-11 items-center gap-3 py-2.5">
+      <span
+        className="size-2.5 shrink-0 rounded-full"
+        style={{ background: s.color }}
+        aria-hidden
+      />
+      <span className="min-w-0 flex-1 break-words">
+        {s.label}
+        {open !== undefined && (
+          <span className="block text-xs text-muted-foreground">
+            {open ? "Tap to hide" : "Tap to see what's in it"}
+          </span>
+        )}
+      </span>
+      <span className="tabular shrink-0 text-muted-foreground">{s.pct}%</span>
+      <span className="tabular w-24 shrink-0 text-right font-semibold">
+        {formatINR(s.amount)}
+      </span>
+    </span>
+  );
+}
+
+/** Others folds open to the merchants that matched no category. */
+function OthersRow({
+  slice,
+  merchants,
+}: {
+  slice: Chart["slices"][number];
+  merchants: MonthSpending["others"];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="others-list"
+        onClick={() => setOpen((o) => !o)}
+        className="press block w-full text-left"
+      >
+        <SliceLine slice={slice} open={open} />
+      </button>
+      {open && (
+        <ul
+          id="others-list"
+          aria-label="Others"
+          className="expand-in divide-y pb-1 pl-5.5 text-sm"
+        >
+          {merchants.map((m) => (
+            <li
+              key={m.name}
+              className="flex items-center justify-between gap-3 py-2"
+            >
+              <span className="min-w-0 break-words text-muted-foreground">
+                {m.name}
+              </span>
+              <span className="tabular shrink-0">{formatINR(m.amount)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
 // The chart's drawing box. Wider than tall, so names fit on both sides.
-const W = 360;
-const H = 220;
+// About as wide as the card on a phone, so 12 here is close to 12px there.
+const W = 320;
+const H = 230;
 const CX = W / 2;
 const CY = H / 2;
-const R = 56;
-const STROKE = 18;
+const R = 50;
+const STROKE = 16;
 /** Every slice of 1% or more gets its name on the chart. */
 const LABEL_MIN_PCT = 1;
 /** Two lines of label (name, percent) need this much room. */
-const LABEL_GAP = 26;
+const LABEL_GAP = 30;
+/** Where label text starts, out from the centre. */
+const TEXT_AT = R + 30;
 
 interface Placed {
   key: string;
@@ -243,6 +338,8 @@ interface Placed {
  * Labels on the same side are pushed apart so they never overlap.
  */
 function placeLabels(slices: Chart["slices"], total: number): Placed[] {
+  // One slice: the list below says it all.
+  if (slices.length < 2) return [];
   let start = 0;
   const raw = slices.flatMap((s) => {
     const share = s.amount / total;
@@ -255,13 +352,14 @@ function placeLabels(slices: Chart["slices"], total: number): Placed[] {
     return [
       {
         key: s.key,
-        name: s.label.length > 14 ? `${s.label.slice(0, 13)}…` : s.label,
+        // About 80 wide at 12px: long card names are cut short.
+        name: s.label.length > 10 ? `${s.label.slice(0, 9)}…` : s.label,
         pct: s.pct,
         color: s.color,
         right: cos >= 0,
         from: [CX + edge * cos, CY + edge * sin] as [number, number],
-        want: CY + (R + 26) * sin,
-        bendX: CX + (R + 22) * cos,
+        want: CY + (R + 24) * sin,
+        bendX: CX + (R + 16) * cos,
       },
     ];
   });
@@ -273,7 +371,7 @@ function placeLabels(slices: Chart["slices"], total: number): Placed[] {
     // Top down, keep a gap; then bottom up, keep inside the box.
     const ys = side.map((l) => l.want);
     for (let i = 0; i < ys.length; i++)
-      ys[i] = Math.max(ys[i], i ? ys[i - 1] + LABEL_GAP : 14);
+      ys[i] = Math.max(ys[i], i ? ys[i - 1] + LABEL_GAP : 16);
     for (let i = ys.length - 1; i >= 0; i--)
       ys[i] = Math.min(
         ys[i],
@@ -303,10 +401,12 @@ function Donut({
   slices,
   total,
   label,
+  centre,
 }: {
   slices: Chart["slices"];
   total: number;
   label: string;
+  centre: string;
 }) {
   const c = 2 * Math.PI * R;
   const gap = slices.length > 1 ? 2 : 0;
@@ -315,7 +415,7 @@ function Donut({
     lens.slice(0, i).reduce((t, n) => t + n, 0),
   );
   const labels = placeLabels(slices, total);
-  const textX = (l: Placed) => (l.right ? CX + R + 40 : CX - R - 40);
+  const textX = (l: Placed) => (l.right ? CX + TEXT_AT : CX - TEXT_AT);
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
@@ -356,16 +456,16 @@ function Donut({
         y={CY - 6}
         textAnchor="middle"
         className="fill-muted-foreground"
-        fontSize="10"
+        fontSize="11"
       >
-        Spent
+        {centre}
       </text>
       <text
         x={CX}
-        y={CY + 11}
+        y={CY + 12}
         textAnchor="middle"
         className="tabular fill-foreground"
-        fontSize="14"
+        fontSize="15"
         fontWeight="600"
       >
         {formatINR(total)}
@@ -383,17 +483,17 @@ function Donut({
             y={l.y - 2}
             textAnchor={l.right ? "start" : "end"}
             className="fill-foreground"
-            fontSize="11"
+            fontSize="12"
             fontWeight="600"
           >
             {l.name}
           </text>
           <text
             x={textX(l)}
-            y={l.y + 11}
+            y={l.y + 12}
             textAnchor={l.right ? "start" : "end"}
             className="tabular fill-muted-foreground"
-            fontSize="10"
+            fontSize="11"
           >
             {l.pct}%
           </text>

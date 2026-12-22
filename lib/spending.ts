@@ -31,11 +31,14 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 };
 
 // Words in the merchant name, lower case. First match wins, in this order.
+// Bank alerts often run words together ("SwiggyLimited",
+// "BLUETOKAICOFFEEROAST"), so words of 5 letters or more match anywhere in
+// the name. Shorter ones must start a word, so "ola" doesn't match "cola".
 const WORDS: [Exclude<Category, "upi" | "others">, string[]][] = [
   [
     "groceries",
     [
-      "blinkit",
+      "blink",
       "zepto",
       "instamart",
       "bigbasket",
@@ -43,6 +46,10 @@ const WORDS: [Exclude<Category, "upi" | "others">, string[]][] = [
       "grofers",
       "jiomart",
       "supermarket",
+      "grocer",
+      "bazaar",
+      "countrydelight",
+      "country delight",
       "grocer",
       "kirana",
     ],
@@ -52,7 +59,12 @@ const WORDS: [Exclude<Category, "upi" | "others">, string[]][] = [
     [
       "swiggy",
       "zomato",
-      "restaurant",
+      "restaur",
+      "dining",
+      "beverage",
+      "chaayos",
+      "tokai",
+      "mc donald",
       "cafe",
       "coffee",
       "starbucks",
@@ -76,6 +88,11 @@ const WORDS: [Exclude<Category, "upi" | "others">, string[]][] = [
       "amazon",
       "flipkart",
       "myntra",
+      "westside",
+      "mr diy",
+      "perfume",
+      "fashion",
+      "aditya birla",
       "ajio",
       "nykaa",
       "meesho",
@@ -112,6 +129,7 @@ const WORDS: [Exclude<Category, "upi" | "others">, string[]][] = [
       "fastag",
       "petrol",
       "fuel",
+      "petroleum",
       "hpcl",
       "bpcl",
       "iocl",
@@ -137,6 +155,7 @@ const WORDS: [Exclude<Category, "upi" | "others">, string[]][] = [
       "broadband",
       "fibernet",
       "tata play",
+      "dreamplug",
       "recharge",
       "insurance",
       "gas",
@@ -177,19 +196,21 @@ const WORDS: [Exclude<Category, "upi" | "others">, string[]][] = [
       "cult",
       "chemist",
       "medical",
+      "health",
     ],
   ],
 ];
 
 const escape = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const RULES = WORDS.map(
-  ([category, words]) =>
-    [
-      category,
-      // Whole words only, so "ola" doesn't match "cola".
-      new RegExp(`(^|[^a-z0-9])(${words.map(escape).join("|")})`, "i"),
-    ] as const,
-);
+const RULES = WORDS.map(([category, words]) => {
+  const long = words.filter((w) => w.length >= 5).map(escape);
+  const short = words.filter((w) => w.length < 5).map(escape);
+  const parts = [
+    ...(long.length ? [`(${long.join("|")})`] : []),
+    ...(short.length ? [`(^|[^a-z0-9])(${short.join("|")})`] : []),
+  ];
+  return [category, new RegExp(parts.join("|"), "i")] as const;
+});
 
 /** A card spend's category from its merchant name; "others" if none match. */
 export function categoryOf(merchant: string | null): Category {
@@ -277,6 +298,8 @@ export interface MonthSpending {
   cards: number;
   /** Bank money out by UPI (card bill payments left out). */
   upi: number;
+  /** Card spends that matched no category, by merchant, largest first. */
+  others: { name: string; amount: number }[];
 }
 
 /** One month's spending by category and by card. */
@@ -301,6 +324,12 @@ export function monthSpending(
   for (const s of card)
     byCardId.set(s.cardId, (byCardId.get(s.cardId) ?? 0) + s.amount);
   const cardsTotal = card.reduce((t, s) => t + s.amount, 0);
+  const others = new Map<string, number>();
+  for (const s of card)
+    if (categoryOf(s.merchant) === "others") {
+      const name = s.merchant?.trim() || "No name";
+      others.set(name, (others.get(name) ?? 0) + s.amount);
+    }
   return {
     month,
     total: cardsTotal + upi,
@@ -320,6 +349,9 @@ export function monthSpending(
     ),
     cards: cardsTotal,
     upi,
+    others: [...others]
+      .map(([name, amount]) => ({ name, amount }))
+      .sort((a, b) => b.amount - a.amount),
   };
 }
 
