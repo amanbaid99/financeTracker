@@ -259,7 +259,7 @@ export function MoneyBoard({
           {/* A line about money or learning instead of the title (owner,
               22 Dec 2026); the title stays for screen readers. */}
           <h1 className="sr-only">Status</h1>
-          <p className="min-w-0 pr-10 font-serif text-[1.75rem] italic leading-tight tracking-tight lg:pr-0 lg:text-4xl">
+          <p className="min-w-0 pr-10 pt-5 font-serif text-[1.75rem] italic leading-tight tracking-tight lg:pr-0 lg:pt-0 lg:text-4xl">
             {line}
           </p>
           <nav
