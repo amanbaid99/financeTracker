@@ -1538,6 +1538,20 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await payments.getByLabel("Amount paid").fill("30000");
   await payments.getByRole("button", { name: "Log payment" }).click();
   await expect(payments).toContainText("That's more than you owe (₹20,000).");
+  // Tapping a payment fills the form to change it; what's owed moves by
+  // the difference.
+  await log.getByRole("button", { name: /^Edit the / }).click();
+  await expect(payments.getByLabel("Amount paid")).toHaveValue("5,000");
+  await expect(payments.getByLabel("Note (optional)")).toHaveValue(
+    "Paid by UPI",
+  );
+  await payments.getByLabel("Amount paid").fill("6000");
+  await payments.getByRole("button", { name: "Save changes" }).click();
+  await expect(payments).toContainText("₹19,000 left");
+  await expect(log).toContainText("₹6,000");
+  await expect(
+    payments.getByRole("button", { name: "Log payment" }),
+  ).toBeVisible();
   await log.getByRole("button", { name: /^Remove the / }).click();
   await log.getByRole("button", { name: /^Tap again to remove/ }).click();
   await expect(payments).toContainText("₹25,000 left");

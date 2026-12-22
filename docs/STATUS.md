@@ -66,6 +66,15 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Edit a logged loan payment, 22 Dec 2026
+
+Owner couldn't change payments logged on the mom loan: the log only had Remove. Now tapping a
+payment fills the Payments form with its amount, day and note; Save changes updates it and what's
+left moves by the difference (Cancel goes back to logging). Paying more than was owed before that
+payment is refused. `editRepayment` in `lib/loans-actions.ts`, UI in
+`components/loan-repayments.tsx`. No migration. Lint, typecheck, unit, Python and e2e pass (e2e
+edits the Friend loan payment).
+
 ## Wishlist learns what was worth it, 22 Dec 2026
 
 Owner asked for wants sorted smallest to largest, a "was it worth it?" after buying, and

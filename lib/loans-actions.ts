@@ -310,6 +310,65 @@ export async function logRepayment(
   }
 }
 
+const repaymentEditSchema = z.object({
+  id: uuid,
+  amount: z.number().int().min(1, "add an amount").max(1e11),
+  date: isoDate,
+  note: z.string().trim().max(200).nullable(),
+});
+
+/**
+ * Changes a logged payment (amount, day, note). What's owed moves by the
+ * difference. Only after the owner presses Save changes.
+ */
+export async function editRepayment(
+  input: z.input<typeof repaymentEditSchema>,
+): Promise<Result> {
+  try {
+    const v = repaymentEditSchema.parse(input);
+    if (v.date > todayIST())
+      return { ok: false, error: "Pick today or an earlier day." };
+    const { supabase, userId } = await session();
+    const { data: p, error } = await supabase
+      .from("loan_payments")
+      .select("id, loan_id, amount")
+      .eq("id", v.id)
+      .eq("user_id", userId)
+      .eq("kind", "repayment")
+      .single();
+    if (error) throw new Error("Could not find that payment.");
+    const loan = await loadLoan(supabase, p.loan_id);
+    const owedBefore = loan.outstanding + p.amount;
+    if (v.amount > owedBefore)
+      return {
+        ok: false,
+        error: `That's more than you owe (${formatINR(owedBefore)}).`,
+      };
+    const { error: payErr } = await supabase
+      .from("loan_payments")
+      .update({
+        amount: v.amount,
+        due_date: v.date,
+        paid_on: v.date,
+        note: v.note || null,
+      })
+      .eq("id", p.id)
+      .eq("user_id", userId);
+    if (payErr) throw new Error(payErr.message);
+    if (v.amount !== p.amount) {
+      const { error: upd } = await supabase
+        .from("loans")
+        .update({ outstanding: owedBefore - v.amount })
+        .eq("id", loan.id)
+        .eq("user_id", userId);
+      if (upd) throw new Error(upd.message);
+    }
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 /** Removes a logged payment: its amount goes back onto what's owed. */
 export async function removeRepayment(id: string): Promise<Result> {
   try {
@@ -340,4 +399,3 @@ export async function removeRepayment(id: string): Promise<Result> {
     return fail(e);
   }
 }
-

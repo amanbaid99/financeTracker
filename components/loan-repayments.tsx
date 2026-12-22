@@ -9,13 +9,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Repayment } from "@/lib/data";
 import { formatDate, formatINR } from "@/lib/format";
-import { logRepayment, removeRepayment } from "@/lib/loans-actions";
+import {
+  editRepayment,
+  logRepayment,
+  removeRepayment,
+} from "@/lib/loans-actions";
 import type { Loan } from "@/lib/loans";
 
 /**
  * For a loan with no EMI: log what you paid (amount, day, note) and it
- * comes off what you owe. The log lists every payment; removing one puts
- * its amount back.
+ * comes off what you owe. The log lists every payment; tap one to change
+ * it, and removing one puts its amount back.
  */
 export function LoanRepayments({
   loan,
@@ -30,12 +34,22 @@ export function LoanRepayments({
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  const { pending, run, errorText } = useRun(() => {
+  const [editId, setEditId] = useState<string | null>(null);
+  const reset = () => {
     setAmount(null);
     setNote("");
     setDate(today);
     setConfirmId(null);
-  });
+    setEditId(null);
+  };
+  const { pending, run, errorText } = useRun(reset);
+  const startEdit = (p: Repayment) => {
+    setEditId(p.id);
+    setAmount(p.amount);
+    setDate(p.date);
+    setNote(p.note ?? "");
+    setConfirmId(null);
+  };
   const paid = log.reduce((s, p) => s + p.amount, 0);
   const id = `repay-${loan.id}`;
 
@@ -54,16 +68,19 @@ export function LoanRepayments({
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
+          const fields = {
+            amount: amount ?? 0,
+            date,
+            note: note.trim() || null,
+          };
           run(() =>
-            logRepayment({
-              loanId: loan.id,
-              amount: amount ?? 0,
-              date,
-              note: note.trim() || null,
-            }),
+            editId
+              ? editRepayment({ id: editId, ...fields })
+              : logRepayment({ loanId: loan.id, ...fields }),
           );
         }}
       >
+        {editId && <p className="text-sm font-medium">Change this payment</p>}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Amount paid" htmlFor={`${id}-amount`}>
             <MoneyInput
@@ -98,8 +115,19 @@ export function LoanRepayments({
           className="min-h-11 w-full"
           disabled={pending || !amount}
         >
-          {pending ? "Saving…" : "Log payment"}
+          {pending ? "Saving…" : editId ? "Save changes" : "Log payment"}
         </Button>
+        {editId && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-11 w-full"
+            disabled={pending}
+            onClick={reset}
+          >
+            Cancel
+          </Button>
+        )}
       </form>
       {log.length > 0 && (
         <div className="space-y-1">
@@ -110,19 +138,30 @@ export function LoanRepayments({
           <ul className="divide-y" aria-label="Payment log">
             {log.map((p) => (
               <li key={p.id} className="flex items-center gap-3 py-2">
-                <span className="min-w-0 flex-1">
-                  <span className="block break-words text-sm">
-                    {p.note ?? formatDate(p.date)}
-                  </span>
-                  {p.note && (
-                    <span className="block text-xs text-muted-foreground">
-                      {formatDate(p.date)}
+                <button
+                  type="button"
+                  className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left"
+                  disabled={pending}
+                  aria-label={`Edit the ${formatDate(p.date)} payment`}
+                  aria-pressed={editId === p.id}
+                  onClick={() => startEdit(p)}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words text-sm">
+                      {p.note ?? formatDate(p.date)}
                     </span>
-                  )}
-                </span>
-                <span className="tabular shrink-0 text-sm font-medium">
-                  {formatINR(p.amount)}
-                </span>
+                    {p.note && (
+                      <span className="block text-xs text-muted-foreground">
+                        {formatDate(p.date)}
+                      </span>
+                    )}
+                  </span>
+                  <span
+                    className={`tabular shrink-0 text-sm font-medium ${editId === p.id ? "text-primary" : ""}`}
+                  >
+                    {formatINR(p.amount)}
+                  </span>
+                </button>
                 <Button
                   type="button"
                   size="sm"
