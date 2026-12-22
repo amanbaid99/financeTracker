@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   howLong,
   personalMonths,
+  goalFromWant,
   sortMind,
-  wishlistSummary,
+  wantDetail,
+  wishlistGroups,
+  wishlistNudge,
+  wishlistTotals,
   type MindItem,
 } from "@/lib/mind";
 
@@ -57,7 +61,7 @@ describe("howLong", () => {
   });
 });
 
-describe("wishlistSummary", () => {
+describe("wishlist", () => {
   const want = (
     text: string,
     price: number | null,
@@ -74,57 +78,72 @@ describe("wishlistSummary", () => {
     addedOn,
   });
   const today = "2026-12-20";
+  const items: MindItem[] = [
+    want("electric guitar", 40000, "2026-10-01"),
+    want("Cult membership", 20000, "2026-12-15"),
+    want("Trip", null, "2026-12-18"),
+    want("Desk", 8000, "2026-11-20"),
+    want("Watch", 15000, "2026-11-01", "goal"),
+    want("Shoes", 5000, "2026-11-05", "handled"),
+    { ...want("Job", null, "2026-09-01"), kind: "worry" },
+  ];
 
-  it("says so when the list is empty, and ignores worries", () => {
-    const worry: MindItem = { ...want("Job", null, today), kind: "worry" };
-    expect(wishlistSummary([worry], 30000, today)).toEqual([
-      "Nothing on your wishlist right now. When you catch yourself wanting something, add it here.",
-    ]);
+  it("splits wants into ready (a month or more), cooling off and past", () => {
+    const { ready, cooling, past } = wishlistGroups(items, today);
+    expect(ready.map((i) => i.text)).toEqual(["electric guitar", "Desk"]);
+    expect(cooling.map((i) => i.text)).toEqual(["Cult membership", "Trip"]);
+    expect(past.map((i) => i.text)).toEqual(["Shoes", "Watch"]);
   });
 
-  it("adds up prices against Personal and points at a long-held want", () => {
-    expect(
-      wishlistSummary(
-        [
-          want("electric guitar", 40000, "2026-10-01"),
-          want("Cult membership", 20000, "2026-12-15"),
-          want("Trip", null, "2026-12-18"),
-          want("Watch", 15000, "2026-11-01", "goal"),
-        ],
-        30000,
-        today,
-      ),
-    ).toEqual([
-      "You have 3 things on your wishlist.",
-      "The 2 with a price come to ₹60,000, about 2 months of Personal.",
-      "Electric guitar has been here 3 months. If you still want it, it may be worth making it a goal.",
-      "One want has become a goal so far.",
-    ]);
-  });
-
-  it("asks for prices and patience when everything is new", () => {
-    expect(
-      wishlistSummary(
-        [want("Guitar", null, "2026-12-18"), want("Shoes", null, "2026-12-19")],
-        30000,
-        today,
-      ),
-    ).toEqual([
-      "You have 2 things on your wishlist.",
-      "None has a price yet. Add a rough one to see how it fits your budget.",
-      "Everything here is fairly new. Give it a few weeks: the wants that stay are the ones worth planning for.",
-    ]);
-  });
-
-  it("names the cheapest when there's room", () => {
-    const lines = wishlistSummary(
-      [want("Guitar", 40000, "2026-12-10"), want("Shoes", 5000, "2026-12-12")],
-      30000,
-      today,
+  it("says how long each want has waited and what it's worth", () => {
+    const [guitar, cult, trip] = items;
+    expect(wantDetail(guitar, 30000, today)).toBe(
+      "Waited 3 months · about a month of Personal",
     );
-    expect(lines[1]).toBe(
-      "Together they come to ₹45,000, about 2 months of Personal.",
+    expect(wantDetail(cult, 30000, today)).toBe(
+      "Added 5 days ago · about half a month of Personal",
     );
-    expect(lines[3]).toBe("The easiest to get is Shoes at ₹5,000.");
+    expect(wantDetail(trip, 30000, today)).toBe(
+      "Added 2 days ago · no price yet",
+    );
+    expect(wantDetail(want("Bag", null, today), 0, today)).toBe(
+      "Added today · no price yet",
+    );
+    expect(wantDetail(want("Bag", 900, "2026-12-19"), 0, today)).toBe(
+      "Added yesterday",
+    );
+  });
+
+  it("adds up open wants only", () => {
+    expect(wishlistTotals(items, 30000)).toEqual({
+      count: 4,
+      total: 68000,
+      unpriced: 1,
+      size: "About 2 months of Personal",
+    });
+    expect(wishlistTotals([], 30000)).toEqual({
+      count: 0,
+      total: 0,
+      unpriced: 0,
+      size: null,
+    });
+  });
+
+  it("nudges about the longest-held want, once it has waited a month", () => {
+    expect(wishlistNudge(items, today)?.text).toBe(
+      "Electric guitar has waited 3 months. Still want it?",
+    );
+    expect(
+      wishlistNudge([want("Guitar", null, "2026-12-01")], today),
+    ).toBeNull();
+  });
+
+  it("fills a new goal from a want", () => {
+    expect(goalFromWant(want("Guitar", 40000, today))).toBe(
+      "/goals/new?name=Guitar&target=40000&from=Guitar",
+    );
+    expect(goalFromWant(want("Trip", null, today))).toBe(
+      "/goals/new?name=Trip&from=Trip",
+    );
   });
 });

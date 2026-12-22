@@ -661,6 +661,9 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
   Personal.
 - Wishlist's analysis is fixed sentences worked out by the app, not AI (owner asked for "a short
   analysis", 20 Dec 2026), for the same reason.
+- Wishlist groups wants by how long they've waited (owner, 22 Dec 2026): 30 days or more is
+  Ready to plan, newer is Cooling off. One fixed rule, no setting. The top card shows figures
+  and at most one hint, not sentences.
 
 ## Look and feel
 

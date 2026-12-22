@@ -1722,9 +1722,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .evaluate((e) => Math.round(e.getBoundingClientRect().left));
   expect(firstLeft).toBe(16);
 
-  // Wishlist (its own tab) holds wants, with a few plain sentences on top.
-  // A want with a price is sized against Personal; Make it a goal fills a
-  // new goal, and saving it moves the want to Dealt with.
+  // Wishlist (its own tab) holds wants: figures on top, then wants grouped
+  // by how long they've waited. A new want is Cooling off; Make it a goal
+  // fills a new goal, and saving it moves the want to Past wants.
   await page.goto("/goals");
   await page
     .getByRole("navigation", { name: "Main" })
@@ -1732,20 +1732,21 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/\/wishlist$/);
   const about = page.getByRole("region", { name: "About your wishlist" });
-  await expect(about).toContainText("Nothing on your wishlist right now.");
-  const wants = page.getByRole("region", { name: "Things you want" });
-  await wants.getByRole("button", { name: "Add" }).click();
+  await expect(about).toContainText("Nothing on your wishlist yet.");
+  await about.getByRole("button", { name: "Add a want" }).click();
   const sheet = page.getByRole("dialog", { name: "Add to your wishlist" });
   await sheet.getByLabel("What do you want?").fill("Electric guitar");
   await sheet.getByLabel("Rough price (optional)").fill("40000");
   await sheet.getByRole("button", { name: "Save" }).click();
+  const cooling = page.getByRole("region", { name: "Cooling off" });
   await expect(
-    wants.getByRole("button", { name: /^Electric guitar/ }),
-  ).toContainText("₹40,000");
-  await expect(about).toContainText("You have one thing on your wishlist.");
-  await expect(about).toContainText("It costs ₹40,000");
+    cooling.getByRole("button", { name: /^Electric guitar/ }),
+  ).toContainText("Added today");
+  await expect(about).toContainText("₹40,000");
+  await expect(about).toContainText("1 want");
   await page.screenshot({ path: "test-results/wishlist-375.png" });
-  await wants.getByRole("button", { name: /^Electric guitar/ }).click();
+  await cooling.getByRole("button", { name: /^Electric guitar/ }).click();
+  await expect(page.getByRole("dialog", { name: "Edit want" })).toBeVisible();
   await page.getByRole("link", { name: "Make it a goal" }).click();
   await expect(page).toHaveURL(/\/goals\/new\?/);
   await page.getByRole("button", { name: /^Something else/ }).click();
@@ -1757,8 +1758,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("button", { name: /^Electric guitar/ }).first(),
   ).toBeVisible();
   await page.goto("/wishlist");
-  await expect(wants).toContainText("Dealt with (1)");
-  await expect(about).toContainText("One want has become a goal so far.");
+  await expect(page.getByText("Past wants (1)")).toBeVisible();
+  await expect(about).toContainText("Nothing on your wishlist yet.");
 
   // Laptop: a sidebar replaces the bottom tab bar, and Status spreads out.
   await page.setViewportSize({ width: 1280, height: 800 });

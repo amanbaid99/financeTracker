@@ -66,6 +66,27 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Wishlist: figures on top, wants grouped by waiting time, 22 Dec 2026
+
+Owner found Wishlist cluttered and not clear. Reworked (no migration, same `mind_items` rows):
+
+- Top card is figures, not a paragraph: total of the priced wants, then "N wants · about X
+  months of Personal · N without a price". At most one hint under it: the want that has waited
+  longest, once it has waited 30 days ("Guitar has waited 6 weeks. Still want it?") with a Make
+  it a goal button. `wishlistSummary` is gone; `wishlistTotals`, `wishlistNudge`,
+  `wishlistGroups`, `wantDetail` and `goalFromWant` in `lib/mind.ts` replace it.
+- The list is split into **Ready to plan** (waited 30 days or more, `READY_DAYS`) and **Cooling
+  off** (newer), oldest first in each. Each row shows name and price, then "Waited 6 weeks ·
+  about 2 months of Personal" or "Added 5 days ago · no price yet", with a chevron. The repeated
+  sparkle icon and the "Things you want" heading are gone. **Add a want** is a full-width button
+  in the top card (the Settings gear owns the top right corner on phones).
+- The sheet: name, price, Save, then "Done with it?" with Make it a goal, **Bought it** (was
+  Handled, same `handled` status) and **Don't want it** (was Let it go, still tap twice).
+- "Dealt with" is now **Past wants**, each marked Made a goal or Bought, with Put back.
+- `components/on-my-mind.tsx` became `components/wishlist.tsx` (wants only; worry code removed).
+  Mind actions also refresh `/wishlist`.
+- Unit tests and e2e updated; lint, typecheck, unit, Python and e2e all pass.
+
 ## Status: a line about money instead of the title, 22 Dec 2026
 
 The Status title and your own note are gone (owner). In their place, one short line about money

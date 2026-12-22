@@ -17,7 +17,7 @@ const itemSchema = z.object({
   text: z
     .string()
     .trim()
-    .min(1, "Write what's on your mind.")
+    .min(1, "Write what you want.")
     .max(200, "Keep it under 200 letters."),
   kind: z.enum(["want", "worry"]),
   price: z.number().int().positive().max(1_000_000_000).nullable(),
@@ -61,6 +61,7 @@ export async function addMindItem(input: unknown): Promise<Result> {
     .single();
   if (error || !data) return failed();
   revalidatePath("/goals");
+  revalidatePath("/wishlist");
   return { ok: true, id: data.id };
 }
 
@@ -82,6 +83,7 @@ export async function saveMindItem(input: {
   if (error) return failed();
   if (!data?.length) return failed(gone);
   revalidatePath("/goals");
+  revalidatePath("/wishlist");
   return { ok: true };
 }
 
@@ -103,6 +105,7 @@ export async function setMindStatus(input: {
   if (error) return failed();
   if (!data?.length) return failed(gone);
   revalidatePath("/goals");
+  revalidatePath("/wishlist");
   return { ok: true };
 }
 
@@ -117,5 +120,6 @@ export async function deleteMindItem(input: { id: unknown }): Promise<Result> {
     .eq("user_id", user.id);
   if (error) return failed("Could not delete. Try again.");
   revalidatePath("/goals");
+  revalidatePath("/wishlist");
   return { ok: true };
 }
