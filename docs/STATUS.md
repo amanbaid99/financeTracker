@@ -71,9 +71,11 @@ Safety and tidy-up
 Owner asked for every Budget line to go into the bills, and for a button on Budget to add the
 whole budget to the bills.
 
-- The salary month (Start on Status) now adds Personal too, as one bill: what's left of the
-  salary, less lines already marked Personal. EMI lines from loans still stay out (owner chose:
-  Status already lists those EMIs and card bills, so they'd count twice). Start stays a tap.
+- The salary month (Start on Status) now adds every Budget line, EMIs included, and Personal as
+  one bill (what's left of the salary, less lines already marked Personal). Start stays a tap.
+- EMIs: the owner chose to include them knowing they're counted twice. Loan EMIs (HDFC) also
+  show in Due this month from the loans, and card EMIs sit in card bills, so Overall takes them
+  off twice until one is ticked off or removed.
 - Budget has **Add to Due this month** under the budget on screen (yours, or a budget idea). It
   adds the same lines now, salary or not, and counts as this month's salary month, so a month is
   added once ("This month's bills are already in Due this month."). Then "6 bills (₹X) added to

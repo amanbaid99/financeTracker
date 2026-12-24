@@ -107,9 +107,10 @@ spends) instead of a drag-to-order setting: it stays right without upkeep.
 
 The owner wants Budget's lines in Due this month once the salary lands, to tick off as paid.
 Salary is the credit from whoever pays it (`settings.salary_from`, saved the first time the owner
-confirms), at any amount, because pay changes some months. Personal stays out (not one payment),
-and so do EMI lines from loans, since Status already lists those EMIs. Nothing is added until the
-owner presses Start.
+confirms), at any amount, because pay changes some months. Every Budget line goes in, EMIs and
+Personal (as one bill) included (owner, 24 Dec 2026). The owner chose this knowing EMIs from
+loans and card bills also show on Status, so they count twice. Nothing is added until the owner
+presses Start, or Add to Due this month on Budget.
 
 ## Household is an account with Mom, 24 Dec 2026
 
