@@ -4,7 +4,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { isScriptUrl, readSyncReply, type SyncReply } from "@/lib/sync-now";
+import { isScriptUrl, type SyncReply } from "@/lib/sync-now";
+import { askScript } from "@/lib/sync-script";
 
 type Result = { ok: true; key?: string } | { ok: false; error: string };
 
@@ -95,48 +96,13 @@ export async function saveScriptUrl(url: string): Promise<Result> {
 }
 
 /**
- * Asks the Gmail script to check now. The script saves new spends through
- * /sync/card-alerts as usual and tells us how many it added.
+ * Sync now: asks the Gmail script to check straight away, whenever the last
+ * sync was. It also counts as a sync for sync on open (claim_sync).
  */
 export async function syncNow(): Promise<SyncReply> {
-  try {
-    const { supabase, userId } = await session();
-    const row = await supabase
-      .from("card_alert_keys")
-      .select("key_hash,script_url")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (!row.data)
-      return {
-        ok: false,
-        error: "Turn on card spends from email in Settings first.",
-      };
-    const url = row.data.script_url;
-    if (!url || !isScriptUrl(url)) {
-      return {
-        ok: false,
-        error: "Add the script's web app link in Settings first.",
-      };
-    }
-    // Google answers with a redirect to the result, which fetch follows.
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: row.data.key_hash }),
-      redirect: "follow",
-      cache: "no-store",
-      signal: AbortSignal.timeout(50_000),
-    });
-    const reply = readSyncReply(res.status, await res.text());
-    if (reply.ok) revalidatePath("/cards", "layout");
-    return reply;
-  } catch (e) {
-    const timeout = e instanceof Error && e.name === "TimeoutError";
-    return {
-      ok: false,
-      error: timeout
-        ? "The script took too long. It may still finish: refresh in a minute."
-        : "Couldn't reach the script. Try again.",
-    };
-  }
+  const { supabase, userId } = await session();
+  await supabase.rpc("claim_sync", { p_force: true });
+  const reply = await askScript(supabase, userId);
+  if (reply.ok) revalidatePath("/cards", "layout");
+  return reply;
 }

@@ -1,19 +1,29 @@
 import { redirect } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 import { AppTabs } from "@/components/app-tabs";
+import { AutoSync } from "@/components/auto-sync";
 import { NavHistory } from "@/components/back-link";
 import { ToastProvider } from "@/components/ui/toast";
 import { SettingsLink } from "@/components/nav-pending";
 import { SideNav } from "@/components/side-nav";
-import { needsPrivacyConsent } from "@/lib/data";
+import { needsPrivacyConsent, requireUser } from "@/lib/data";
 
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const needsConsent = await needsPrivacyConsent();
+  const [needsConsent, { supabase, user }] = await Promise.all([
+    needsPrivacyConsent(),
+    requireUser(),
+  ]);
   if (needsConsent) redirect("/consent");
+  // Sync on open only once the Gmail script's web app link is saved.
+  const script = await supabase
+    .from("card_alert_keys")
+    .select("script_url")
+    .eq("user_id", user.id)
+    .maybeSingle();
   return (
     <ToastProvider>
       <SideNav />
@@ -42,6 +52,7 @@ export default async function AppLayout({
         </div>
       </div>
       <AppTabs />
+      {script.data?.script_url && <AutoSync />}
       <Suspense fallback={null}>
         <NavHistory />
       </Suspense>

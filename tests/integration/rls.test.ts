@@ -1213,6 +1213,39 @@ describe("row level security", () => {
     await a.from("bank_transactions").delete().eq("source_id", move.source_id);
   });
 
+  it("sync on open runs at most once in 15 minutes, for the owner only", async () => {
+    await a
+      .from("card_alert_keys")
+      .update({
+        script_url: `https://script.google.com/macros/s/${"x".repeat(30)}/exec`,
+        last_used_at: null,
+        sync_tried_at: null,
+      })
+      .eq("user_id", idA);
+    expect((await a.rpc("claim_sync", { p_force: false })).data).toBe(true);
+    // Just ran: skipped, but Sync now always goes ahead.
+    expect((await a.rpc("claim_sync", { p_force: false })).data).toBe(false);
+    expect((await a.rpc("claim_sync", { p_force: true })).data).toBe(true);
+    // A run the script did on its own counts too.
+    const old = new Date(Date.now() - 20 * 60_000).toISOString();
+    await a
+      .from("card_alert_keys")
+      .update({ sync_tried_at: old, last_used_at: new Date().toISOString() })
+      .eq("user_id", idA);
+    expect((await a.rpc("claim_sync", { p_force: false })).data).toBe(false);
+    await a
+      .from("card_alert_keys")
+      .update({ last_used_at: old })
+      .eq("user_id", idA);
+    expect((await a.rpc("claim_sync", { p_force: false })).data).toBe(true);
+    // B has no key of its own and can't start A's.
+    expect((await b.rpc("claim_sync", { p_force: true })).data).toBe(false);
+    await a
+      .from("card_alert_keys")
+      .update({ script_url: null })
+      .eq("user_id", idA);
+  });
+
   it("user B cannot log a bill on user A's card", async () => {
     const { error } = await b.from("card_bills").insert({
       user_id: idB,

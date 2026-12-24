@@ -97,7 +97,8 @@ function syncCardAlerts() {
       threadOf[m.getId()] = t;
     });
   });
-  if (emails.length === 0) return { added: 0, repeats: 0, unmatched: [], statements: statements };
+  // Posts even with no new emails, so Tracker knows Gmail was checked
+  // (Last check in Settings, and sync on open skips for 15 minutes).
   const res = UrlFetchApp.fetch(TRACKER_URL, {
     method: "post",
     contentType: "application/json",

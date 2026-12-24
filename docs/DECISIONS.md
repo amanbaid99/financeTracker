@@ -103,6 +103,13 @@ Ask's amount answers); the Goals page keeps its own order.
 The owner wanted the most used cards first. One automatic rule (recent bills plus newer email
 spends) instead of a drag-to-order setting: it stays right without upkeep.
 
+## Sync on open, at most once in 15 minutes, 24 Dec 2026
+
+The owner wanted syncing to stop being manual. Opening the app (or coming back to it) runs the
+same sync as Sync now, unless any sync ran in the last 15 minutes: the script's own runs, runs on
+open and Sync now all count. One fixed gap, no setting. Sync now always runs. It's quiet unless
+something new came in, because a sync that finds nothing isn't news.
+
 ## Sync now calls the owner's Gmail script, 4 Dec 2026
 
 The owner wanted to pull new card spends from the app. The server still never reads Gmail: the

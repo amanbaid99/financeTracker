@@ -66,6 +66,30 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Sync on open, 24 Dec 2026
+
+Owner asked for Gmail to sync by itself when the app opens, unless any sync ran in the last 15
+minutes.
+
+- When the app opens or comes back to the front, `components/auto-sync.tsx` posts to
+  `/sync/auto` (`app/sync/auto/route.ts`). The route asks `claim_sync` in the database: it goes
+  ahead only if the script link is saved and nothing ran in the last 15 minutes, counting runs the
+  script did on its own (`last_used_at`) and runs the app asked for, on open or with Sync now
+  (`sync_tried_at`). One update, so two tabs can't both start one. Sync now always runs and
+  counts as a sync.
+- Quiet: a toast and a refresh only when something new came in ("2 new spends added."). Errors
+  stay silent; Sync now still shows them. Only mounted when the script link is saved.
+- A route, not a server action, so waiting up to 20 seconds for Google never holds up a Save.
+- The script now posts on every run, even with no new emails, so its own 4-hourly checks count
+  (and Last check in Settings is right). **Owner: copy the new script from Settings once** (New
+  script, paste, Deploy, Manage deployments, edit, New version, so the web app link stays the
+  same). Until then, sync on open still works; quiet script runs just don't count.
+- `askScript` (`lib/sync-script.ts`) is shared by Sync now and sync on open.
+- Migration `20261224091239_sync_on_open.sql`: `card_alert_keys.sync_tried_at`, RPC
+  `claim_sync` (security invoker, owner only). RLS test covers the 15 minutes, a script run
+  counting, Sync now forcing, and another user. Checked against a local dev server: first open
+  calls the script, a second open is skipped, signed out is refused.
+
 ## Phone notifications for card spends and bank payments, 24 Dec 2026
 
 Owner asked for a phone notification when a card spend or bank payment is added from email.

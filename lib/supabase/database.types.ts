@@ -280,6 +280,7 @@ export type Database = {
           last_added: number;
           last_unmatched: string[];
           script_url: string | null;
+          sync_tried_at: string | null;
         };
         Insert: {
           user_id?: string;
@@ -289,6 +290,7 @@ export type Database = {
           last_added?: number;
           last_unmatched?: string[];
           script_url?: string | null;
+          sync_tried_at?: string | null;
         };
         Update: {
           user_id?: string;
@@ -298,6 +300,7 @@ export type Database = {
           last_added?: number;
           last_unmatched?: string[];
           script_url?: string | null;
+          sync_tried_at?: string | null;
         };
         Relationships: [];
       };
@@ -1578,6 +1581,7 @@ export type Database = {
         Args: { p_goal: string; p_rows: Json };
         Returns: undefined;
       };
+      claim_sync: { Args: { p_force?: boolean }; Returns: boolean };
       alert_notifications: {
         Args: { p_key: string; p_source_ids: string[] };
         Returns: Json;
