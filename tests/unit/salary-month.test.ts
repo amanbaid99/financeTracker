@@ -37,13 +37,23 @@ const credits = [
 ];
 
 describe("salaryItems", () => {
-  it("takes every Budget line but Personal and loan EMIs, then Save and invest", () => {
+  it("takes every Budget line but loan EMIs, then Save and invest and Personal", () => {
+    // Salary 1,80,000: expenses 25,000, EMIs 15,000, saving 45,000, so
+    // Personal is 95,000, of which Eating out (8,000) is already a line.
     expect(salaryItems(budget)).toEqual([
       { label: "Rent", amount: 25000 },
       { label: "Phone EMI", amount: 3000 },
       { label: "RD", amount: 5000 },
+      { label: "Eating out", amount: 8000 },
       { label: "Save and invest", amount: 40000 },
+      { label: "Personal", amount: 87000 },
     ]);
+  });
+
+  it("leaves Personal out when nothing is left for it", () => {
+    expect(
+      salaryItems({ ...budget, salary: 50000 }).map((i) => i.label),
+    ).not.toContain("Personal");
   });
 });
 
@@ -86,7 +96,7 @@ describe("salaryMonthState", () => {
 
   it("offers to start when the salary lands", () => {
     const s = salaryMonthState(base);
-    expect(s).toMatchObject({ kind: "start", total: 73000 });
+    expect(s).toMatchObject({ kind: "start", total: 168000 });
   });
 
   it("offers Undo just after starting, then nothing for that month", () => {
@@ -129,7 +139,10 @@ describe("salaryMonthState", () => {
       kind: "none",
     });
     expect(
-      salaryMonthState({ ...base, budget: { ...budget, fixed: [], save: 0 } }),
+      salaryMonthState({
+        ...base,
+        budget: { ...budget, salary: 0, fixed: [], save: 0 },
+      }),
     ).toEqual({ kind: "none" });
   });
 });

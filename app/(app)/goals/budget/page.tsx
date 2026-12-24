@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BudgetIdeas } from "@/components/budget-ideas";
+import { BudgetToBills } from "@/components/budget-to-bills";
 import { SimpleBudgetBoard } from "@/components/simple-budget";
 import { loadBudgetSheet } from "@/lib/budget-ratio-data";
 import { loadBudget, loadGoals, requireUser } from "@/lib/data";
@@ -125,6 +126,10 @@ export default async function BudgetPage({
             budget={shown}
             ideaId={idea?.id}
             goals={needs}
+          />
+          <BudgetToBills
+            key={`bills-${idea?.id ?? "budget"}`}
+            ideaId={idea?.id ?? null}
           />
         </>
       )}

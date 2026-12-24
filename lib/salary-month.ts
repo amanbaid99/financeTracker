@@ -1,10 +1,10 @@
 // Salary month (owner, 24 Dec 2026): when the salary lands in the bank, one
 // tap puts Budget's lines into Due this month as To pay items, ticked off as
-// they're paid. Personal stays out (it isn't one payment), and so do EMI
-// lines that come from loans: Due this month already has those EMIs. Pure:
-// callers pass today and the data.
+// they're paid, Personal included as one bill. EMI lines that come from loans
+// stay out: Due this month already has those EMIs. Budget has the same
+// button for any time. Pure: callers pass today and the data.
 
-import { lineKind, type SimpleBudget } from "./simple-budget";
+import { budgetShares, lineKind, type SimpleBudget } from "./simple-budget";
 
 export interface SalaryItem {
   label: string;
@@ -29,19 +29,26 @@ export interface SalaryCredit {
 export const batchFor = (on: string) => `salary-${on.slice(0, 7)}`;
 
 /**
- * What one salary month adds: each Budget line except Personal and EMIs
- * from loans (`emi-…`), then Save and invest as one item.
+ * What one salary month adds: each Budget line except EMIs from loans
+ * (`emi-…`, Status already lists those), then Save and invest, then what's
+ * left for Personal as one bill (owner, 24 Dec 2026).
  */
 export function salaryItems(b: SimpleBudget): SalaryItem[] {
   const out: SalaryItem[] = [];
   for (const f of b.fixed) {
-    const kind = lineKind(f);
-    if (kind === "personal") continue;
-    if (kind === "emi" && f.id.startsWith("emi-")) continue;
+    if (lineKind(f) === "emi" && f.id.startsWith("emi-")) continue;
     if (f.amount > 0)
       out.push({ label: f.name.slice(0, 60), amount: f.amount });
   }
   if (b.save > 0) out.push({ label: "Save and invest", amount: b.save });
+  // Personal is what's left of the salary; lines marked Personal are
+  // already in, so only the rest is added.
+  const personal = budgetShares(b).find((p) => p.key === "personal")!.amount;
+  const marked = b.fixed
+    .filter((f) => lineKind(f) === "personal")
+    .reduce((s, f) => s + f.amount, 0);
+  if (personal - marked > 0)
+    out.push({ label: "Personal", amount: personal - marked });
   return out;
 }
 

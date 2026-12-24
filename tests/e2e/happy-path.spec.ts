@@ -1935,4 +1935,20 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     path: "test-results/goals-1280.png",
     fullPage: true,
   });
+  // Budget's Add to Due this month: every line goes in once a month, to tick
+  // off on Status. A second press is refused.
+  await page.goto("/goals/budget");
+  await page.getByRole("button", { name: "Add to Due this month" }).click();
+  await expect(
+    page.getByText(/bills \(₹[\d,]+\) added to Due this month/),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Add to Due this month" }).click();
+  await expect(
+    page.getByText("This month's bills are already in Due this month."),
+  ).toBeVisible();
+  await page.goto("/cards");
+  await expect(
+    page.getByRole("list", { name: "To pay" }).getByText("Personal"),
+  ).toBeVisible();
 });

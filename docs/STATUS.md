@@ -66,6 +66,22 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Budget to Due this month, Personal included, 24 Dec 2026
+
+Owner asked for every Budget line to go into the bills, and for a button on Budget to add the
+whole budget to the bills.
+
+- The salary month (Start on Status) now adds Personal too, as one bill: what's left of the
+  salary, less lines already marked Personal. EMI lines from loans still stay out (owner chose:
+  Status already lists those EMIs and card bills, so they'd count twice). Start stays a tap.
+- Budget has **Add to Due this month** under the budget on screen (yours, or a budget idea). It
+  adds the same lines now, salary or not, and counts as this month's salary month, so a month is
+  added once ("This month's bills are already in Due this month."). Then "6 bills (₹X) added to
+  Due this month. See them".
+- `addBudgetToBills` in `lib/salary-month-actions.ts` (shared `addBills`),
+  `components/budget-to-bills.tsx`. Both use the settled budget, as the Budget page shows it.
+  Unit tests updated; e2e presses it twice and finds Personal in Due this month.
+
 ## Status: tidier Household row and salary card, with Skip, 24 Dec 2026
 
 Owner found both cluttered.

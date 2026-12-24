@@ -6,11 +6,40 @@ import { budgetSheetSchema } from "@/lib/budget-sheet";
 import { requireUser } from "@/lib/data";
 import { todayIST } from "@/lib/dates";
 import { batchFor, salaryItems } from "@/lib/salary-month";
-import { readSimpleBudget } from "@/lib/simple-budget";
+import {
+  readSimpleBudget,
+  settle,
+  type SimpleBudget,
+} from "@/lib/simple-budget";
+import { simpleBudgetSchema } from "@/lib/simple-budget-check";
 
 type Result = { ok: true } | { ok: false; error: string };
+type Supabase = Awaited<ReturnType<typeof requireUser>>["supabase"];
 
-const fail = (e: unknown): Result => ({
+/** Puts a budget's lines into Due this month, tagged with one batch. */
+async function addBills(
+  supabase: Supabase,
+  userId: string,
+  batch: string,
+  budget: SimpleBudget,
+) {
+  const items = salaryItems(budget);
+  if (items.length === 0) throw new Error("!Add your costs in Budget first.");
+  const ins = await supabase.from("runway_items").insert(
+    items.map((i) => ({
+      user_id: userId,
+      kind: "to_pay",
+      label: i.label,
+      amount: i.amount,
+      due: null,
+      batch,
+    })),
+  );
+  if (ins.error) throw new Error(ins.error.message);
+  return items;
+}
+
+const fail = (e: unknown): { ok: false; error: string } => ({
   ok: false,
   error:
     e instanceof Error && e.message.startsWith("!")
@@ -68,23 +97,16 @@ export async function startSalaryMonth(input: {
       throw new Error("!Couldn't find that salary in your bank.");
     if (existing.data.length > 0)
       throw new Error("!This salary month is already started.");
-    const items = salaryItems(
-      readSimpleBudget(
-        budgetSheetSchema.safeParse(plan.data?.plan).data ?? null,
+    await addBills(
+      supabase,
+      user.id,
+      batch,
+      settle(
+        readSimpleBudget(
+          budgetSheetSchema.safeParse(plan.data?.plan).data ?? null,
+        ),
       ),
     );
-    if (items.length === 0) throw new Error("!Add your costs in Budget first.");
-    const ins = await supabase.from("runway_items").insert(
-      items.map((i) => ({
-        user_id: user.id,
-        kind: "to_pay",
-        label: i.label,
-        amount: i.amount,
-        due: null,
-        batch,
-      })),
-    );
-    if (ins.error) throw new Error(ins.error.message);
     // Next month, any amount from them counts as salary.
     await supabase
       .from("settings")
@@ -133,6 +155,61 @@ export async function skipSalaryMonth(on: string): Promise<Result> {
     if (error) throw new Error(error.message);
     revalidatePath("/cards");
     return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * Budget's "Add to Due this month": the budget on screen (yours, or an
+ * idea) goes into Due this month now, salary or not. Counts as this
+ * month's salary month, so it's added once.
+ */
+export async function addBudgetToBills(
+  ideaId: string | null,
+): Promise<
+  { ok: true; count: number; total: number } | { ok: false; error: string }
+> {
+  try {
+    const { supabase, user } = await requireUser();
+    const batch = batchFor(todayIST());
+    const [source, existing] = await Promise.all([
+      ideaId
+        ? supabase
+            .from("budget_ideas")
+            .select("budget")
+            .eq("user_id", user.id)
+            .eq("id", z.string().uuid().parse(ideaId))
+            .single()
+        : supabase
+            .from("budget_ratio_plans")
+            .select("plan")
+            .eq("user_id", user.id)
+            .maybeSingle(),
+      supabase
+        .from("runway_items")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("batch", batch)
+        .limit(1),
+    ]);
+    if (source.error || existing.error) throw new Error("load");
+    if (existing.data.length > 0)
+      throw new Error("!This month's bills are already in Due this month.");
+    const raw = source.data as { budget?: unknown; plan?: unknown } | null;
+    const budget = ideaId
+      ? (simpleBudgetSchema.safeParse(raw?.budget).data as
+          | SimpleBudget
+          | undefined)
+      : readSimpleBudget(budgetSheetSchema.safeParse(raw?.plan).data ?? null);
+    if (!budget) throw new Error("!That budget couldn't be read.");
+    const items = await addBills(supabase, user.id, batch, settle(budget));
+    revalidatePath("/cards");
+    return {
+      ok: true,
+      count: items.length,
+      total: items.reduce((t, i) => t + i.amount, 0),
+    };
   } catch (e) {
     return fail(e);
   }

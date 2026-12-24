@@ -4,7 +4,7 @@ import { budgetSheetSchema } from "@/lib/budget-sheet";
 import { requireUser } from "@/lib/data";
 import { todayIST } from "@/lib/dates";
 import { salaryMonthState, type SalaryMonthState } from "@/lib/salary-month";
-import { readSimpleBudget } from "@/lib/simple-budget";
+import { readSimpleBudget, settle } from "@/lib/simple-budget";
 
 /** Salary month on Status: offer to start it, or Undo for a day. */
 export const loadSalaryMonth = cache(async (): Promise<SalaryMonthState> => {
@@ -37,8 +37,10 @@ export const loadSalaryMonth = cache(async (): Promise<SalaryMonthState> => {
   if (settings.error || batches.error || plan.error || credits.error)
     return { kind: "none" };
   return salaryMonthState({
-    budget: readSimpleBudget(
-      budgetSheetSchema.safeParse(plan.data?.plan).data ?? null,
+    budget: settle(
+      readSimpleBudget(
+        budgetSheetSchema.safeParse(plan.data?.plan).data ?? null,
+      ),
     ),
     credits: credits.data,
     salaryFrom: settings.data?.salary_from ?? null,
