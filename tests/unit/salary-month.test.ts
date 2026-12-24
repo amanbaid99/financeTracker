@@ -89,7 +89,7 @@ describe("salaryMonthState", () => {
     expect(s).toMatchObject({ kind: "start", total: 73000 });
   });
 
-  it("offers Undo for a day after starting, then nothing for that month", () => {
+  it("offers Undo just after starting, then nothing for that month", () => {
     const batches = [
       {
         batch: batchFor("2026-12-24"),
@@ -102,14 +102,15 @@ describe("salaryMonthState", () => {
         amount: 48000,
       },
     ];
-    expect(salaryMonthState({ ...base, batches })).toEqual({
+    const justNow = { ...base, nowIso: "2026-12-24T09:00:30Z" };
+    expect(salaryMonthState({ ...justNow, batches })).toEqual({
       kind: "undo",
       batch: "salary-2026-12",
       total: 73000,
       count: 2,
     });
     expect(
-      salaryMonthState({ ...base, batches, nowIso: "2026-12-25T10:00:00Z" }),
+      salaryMonthState({ ...base, batches, nowIso: "2026-12-24T09:02:00Z" }),
     ).toEqual({ kind: "none" });
   });
 

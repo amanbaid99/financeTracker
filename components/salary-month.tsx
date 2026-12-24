@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { formatINR } from "@/lib/format";
 import type { SalaryMonthState } from "@/lib/salary-month";
@@ -19,7 +19,15 @@ export function SalaryMonth({ state }: { state: SalaryMonthState }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
-  if (state.kind === "none") return null;
+  // "Added" hides itself after 10 seconds (owner), once per salary month.
+  const [hiddenFor, setHiddenFor] = useState<string | null>(null);
+  const batch = state.kind === "undo" ? state.batch : null;
+  useEffect(() => {
+    if (!batch) return;
+    const t = setTimeout(() => setHiddenFor(batch), 10_000);
+    return () => clearTimeout(t);
+  }, [batch]);
+  if (state.kind === "none" || (batch && hiddenFor === batch)) return null;
 
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
     start(async () => {

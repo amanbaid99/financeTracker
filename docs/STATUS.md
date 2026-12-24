@@ -75,7 +75,8 @@ Owner found both cluttered.
   only. No chevron; the row still opens the page.
 - Salary card: two lines, "Salary ₹X came in" and "Add 6 Budget bills (₹X) to Due this month?",
   with Start and Skip. No sender, no list of lines, no extra note. Once started: "6 salary bills
-  added to Due this month" with Undo for a day.
+  added to Due this month" with Undo, which hides itself after 10 seconds (owner) and only
+  comes back on a reload within a minute (`UNDO_SECONDS`).
 - Skip stops asking for that salary month (`settings.salary_skip`, migration
   `20261224132149_salary_skip.sql`, applied to the hosted project). The next month asks again.
   Skipping a guessed salary doesn't save the sender.

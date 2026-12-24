@@ -101,8 +101,11 @@ export type SalaryMonthState =
     }
   | { kind: "undo"; batch: string; total: number; count: number };
 
-/** Undo stays on Status for a day after starting. */
-export const UNDO_HOURS = 24;
+/**
+ * Undo shows right after starting (owner, 24 Dec 2026: it hides itself after
+ * 10 seconds on screen), so it only comes back on a reload within a minute.
+ */
+export const UNDO_SECONDS = 60;
 
 /**
  * What Status shows. `batches` are the salary months already started, with
@@ -132,7 +135,7 @@ export function salaryMonthState({
   if (
     newest &&
     new Date(nowIso).getTime() - new Date(newest.created_at).getTime() <
-      UNDO_HOURS * 3600e3
+      UNDO_SECONDS * 1000
   ) {
     const rows = batches.filter((b) => b.batch === newest.batch);
     return {
