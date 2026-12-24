@@ -603,21 +603,14 @@ function LineSheet({
 }
 
 const SHARE = {
-  expense: { label: "Expenses", short: null, bar: "bg-hero-muted/45" },
-  emi: { label: "EMI", short: null, bar: "bg-hero-danger/75" },
-  save: {
-    label: "Save and invest",
-    short: "Save",
-    bar: "bg-hero-foreground/60",
-  },
-  personal: { label: "Personal", short: null, bar: "bg-hero-accent" },
-} as const satisfies Record<
-  LineKind,
-  { label: string; short: string | null; bar: string }
->;
+  expense: { label: "Expenses", bar: "bg-hero-muted/45" },
+  emi: { label: "EMI", bar: "bg-hero-danger/75" },
+  save: { label: "Save and invest", bar: "bg-hero-foreground/60" },
+  personal: { label: "Personal", bar: "bg-hero-accent" },
+} as const satisfies Record<LineKind, { label: string; bar: string }>;
 
 /**
- * Where the salary goes, as one bar and four figures: expenses, EMIs, Save
+ * Where the salary goes, as one bar and four rows: expenses, EMIs, Save
  * and invest and Personal, each with its share. Lines count by their type.
  */
 function SplitBar({ shares }: { shares: BudgetShare[] }) {
@@ -644,38 +637,27 @@ function SplitBar({ shares }: { shares: BudgetShare[] }) {
           ) : null,
         )}
       </div>
-      <dl className="mt-3 grid grid-cols-4 gap-2 lg:mt-4 lg:gap-6">
+      <dl className="mt-4 space-y-2.5 lg:mt-5 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:gap-y-3 lg:space-y-0">
         {shares.map((x) => (
-          <div key={x.key} className="min-w-0">
-            <dt className="flex items-center gap-1.5 text-xs text-hero-muted">
-              <span
-                className={cn("size-2 shrink-0 rounded-full", SHARE[x.key].bar)}
-                aria-hidden
-              />
-              {SHARE[x.key].short ? (
-                <>
-                  <span className="truncate lg:hidden">
-                    {SHARE[x.key].short}
-                  </span>
-                  <span className="hidden truncate lg:inline">
-                    {SHARE[x.key].label}
-                  </span>
-                </>
-              ) : (
-                <span className="truncate">{SHARE[x.key].label}</span>
-              )}
+          <div key={x.key} className="flex items-center gap-2.5 text-sm">
+            <span
+              className={cn("size-2 shrink-0 rounded-full", SHARE[x.key].bar)}
+              aria-hidden
+            />
+            <dt className="min-w-0 flex-1 truncate text-hero-muted">
+              {SHARE[x.key].label}
             </dt>
-            <dd className="mt-1">
+            <dd className="flex shrink-0 items-baseline gap-3">
               <span
                 className={cn(
-                  "tabular block text-lg font-semibold lg:text-xl",
+                  "tabular font-semibold",
                   x.amount < 0 && "text-hero-danger",
                 )}
               >
-                {x.pct}%
-              </span>
-              <span className="tabular block truncate text-xs text-hero-muted">
                 {signed(x.amount)}
+              </span>
+              <span className="tabular w-9 text-right text-xs text-hero-muted">
+                {x.pct}%
               </span>
             </dd>
           </div>

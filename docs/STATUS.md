@@ -66,6 +66,12 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Budget: tidier split under the hero, 24 Dec 2026
+
+The four squeezed columns under the bar (dot, label, big percent, amount) are now one row per
+share: dot, full name ("Save and invest", no more "Save"), amount, then the percent in small
+muted text. Laptop shows the rows in two columns. `SplitBar` in `components/simple-budget.tsx`.
+
 ## Edit a logged loan payment, 22 Dec 2026
 
 Owner couldn't change payments logged on the mom loan: the log only had Remove. Now tapping a
