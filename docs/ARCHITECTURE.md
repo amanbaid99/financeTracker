@@ -24,6 +24,11 @@ section wins.
   the same route: `lib/bank-alerts.ts` parses them, `ingest_bank_alerts` saves them in
   `bank_transactions`, and `loadBank` applies the ones after `settings.bank_balance_at` to the
   typed balance.
+- **Household** (`/cards/household`): `household_entries` rows loaded by `loadHousehold`
+  (`lib/household-data.ts`). `lib/household.ts` (pure) works out the balance with Mom
+  (`momBalance`), spends by month and type. `moneyStatus` takes it as `mom`. Saves in
+  `lib/household-actions.ts`; Quick add drafts with AI in `lib/household-ai.ts`.
+  `components/household.tsx` is the page, the Log sheet and the Status buttons.
 - **Sync on open:** `components/auto-sync.tsx` (in the app layout, only with a saved script
   link) posts to `app/sync/auto/route.ts` on open and on return to the front. `claim_sync`
   allows one sync per 15 minutes (script runs and app runs both count); `askScript` in

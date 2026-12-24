@@ -27,6 +27,9 @@ These come from the owner. Breaking one is a bug even if the tests pass.
    names the user typed (goals, holdings, bills). See `lib/ask/context.ts` (names become codes like
    `[G1]`), `lib/card-extract.ts` (`maskPersonal`) and `lib/statement/ai-categories.ts` (only
    public scheme names). AI never calculates; it explains or extracts, and its output is checked.
+   One owner-approved exception (24 Dec 2026): Quick add on Household sends the note the owner
+   types (masked with `maskPersonal`) to AI to draft logs, which the owner checks before saving
+   (`lib/household-ai.ts`). Don't widen it to other features.
 3. **Nothing is saved without the user confirming it.** Suggestions open a prefilled form; the
    user presses Save. Imports show a review step first. Don't write to the user's hosted data
    without asking them. Owner-approved exceptions: card spends from bank alert emails, and bank

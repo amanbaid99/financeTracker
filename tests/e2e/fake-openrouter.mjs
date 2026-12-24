@@ -107,6 +107,23 @@ http
         lastCard = data;
         return reply(res, JSON.stringify(CARD_READING));
       }
+      // Quick add on Household: two drafts from the typed note.
+      if (messages[0]?.content?.includes("short note about household money")) {
+        return reply(
+          res,
+          JSON.stringify({
+            items: [
+              { kind: "spent", amount: 3200, type: "Appliance", note: "Mixer" },
+              {
+                kind: "mom_paid",
+                amount: 1500,
+                type: "Groceries",
+                note: "Groceries",
+              },
+            ],
+          }),
+        );
+      }
       if (messages[0]?.content?.includes("Prioritise a portfolio review")) {
         lastReview = data;
         const facts = JSON.parse(messages[1].content);

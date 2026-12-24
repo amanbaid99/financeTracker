@@ -81,6 +81,8 @@ export interface MoneyStatus {
    * are logged. Not in This month: none of it is due now.
    */
   payingBack: number;
+  /** What Mom owes you (in `comingBack` and `credit`), 0 when she doesn't. */
+  momOwes: number;
 }
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -122,6 +124,7 @@ export function moneyStatus({
   loans,
   bank,
   items = [],
+  mom = 0,
   today,
 }: {
   cards: Card[];
@@ -129,6 +132,12 @@ export function moneyStatus({
   bank: number | null;
   /** Open items you typed in (not yet paid or received). */
   items?: MoneyItem[];
+  /**
+   * Where you and Mom stand (lib/household.ts): positive when Mom owes you
+   * (counted like money coming back), negative when you owe her (counted
+   * like paying back a loan).
+   */
+  mom?: number;
   today: string;
 }): MoneyStatus {
   const payables: Payable[] = [];
@@ -178,7 +187,9 @@ export function moneyStatus({
   const toPay = payables.reduce((s, p) => s + p.amount, 0);
   const inBank = bank ?? 0;
   const owed = items.filter((i) => i.kind === "owed_to_me").sort(byDue);
-  const credit = inBank + owed.reduce((s, i) => s + i.amount, 0);
+  const momOwes = Math.max(0, mom);
+  const comingBack = owed.reduce((s, i) => s + i.amount, 0) + momOwes;
+  const credit = inBank + comingBack;
   const billRows = payables.filter((p) => p.kind === "bill");
   const byCard: MoneyStatus["byCard"] = {};
   for (const c of cards) {
@@ -211,11 +222,12 @@ export function moneyStatus({
   );
   const withEmis = cards.reduce((s, c) => s + owedOn(c, 0), 0);
   const otherToPay = toPay - billRows.reduce((s, p) => s + p.amount, 0);
-  const payingBack = loans.reduce((s, l) => {
-    if (l.cardId || (l.emi ?? 0) > 0) return s;
-    const v = loanView(l, today);
-    return v.closed ? s : s + Math.max(0, v.state.balance);
-  }, 0);
+  const payingBack =
+    loans.reduce((s, l) => {
+      if (l.cardId || (l.emi ?? 0) > 0) return s;
+      const v = loanView(l, today);
+      return v.closed ? s : s + Math.max(0, v.state.balance);
+    }, 0) + Math.max(0, -mom);
   return {
     payables,
     toPay,
@@ -232,11 +244,11 @@ export function moneyStatus({
     byCard,
     afterAll: typed ? credit - cardOwed - otherToPay - payingBack : null,
     emisAhead: typed ? withEmis - cardOwed : 0,
-    clear:
-      inBank + owed.reduce((s, i) => s + i.amount, 0) - cardOwed - otherToPay,
+    clear: inBank + comingBack - cardOwed - otherToPay,
     cardsOwed: cardOwed,
     otherBills: otherToPay,
-    comingBack: owed.reduce((s, i) => s + i.amount, 0),
+    comingBack,
+    momOwes,
     payingBack,
   };
 }

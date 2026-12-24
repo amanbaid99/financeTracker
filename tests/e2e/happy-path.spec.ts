@@ -1651,6 +1651,65 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("region", { name: "What you owe" }),
   ).toBeVisible();
 
+  // Household and the account with Mom: log a spend that counts with Mom,
+  // Quick add two more with AI (checked, then saved together), and settle.
+  await page.goto("/cards/household");
+  await expect(page.getByText("All square")).toBeVisible();
+  await page.getByRole("button", { name: "Log", exact: true }).click();
+  const hh = page.getByRole("dialog", { name: "Household" });
+  await hh.getByRole("radio", { name: "I paid" }).click();
+  await hh.getByLabel("Amount").fill("2000");
+  await hh.getByRole("button", { name: "Appliance" }).click();
+  // Square with Mom, so Count with Mom starts off.
+  await expect(hh.getByLabel(/Count with Mom/)).not.toBeChecked();
+  await hh.getByLabel(/Count with Mom/).check();
+  await expect(hh.getByText("After this: Mom owes you ₹2,000")).toBeVisible();
+  await hh.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(hh).toHaveCount(0);
+  await expect(page.getByText("Mom owes you ₹2,000")).toBeVisible();
+  // Quick add uses AI, so it needs Ask on (turned off again below).
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Turn Ask on" }).click();
+  await expect(
+    page.getByRole("button", { name: "Turn Ask off" }),
+  ).toBeVisible();
+  await page.goto("/cards/household");
+  await page.getByRole("button", { name: "Quick add" }).click();
+  const qa = page.getByRole("dialog", { name: "Quick add" });
+  await qa
+    .getByLabel("What happened?")
+    .fill("Ordered a mixer 3200, Mom bought groceries 1500");
+  await qa.getByRole("button", { name: "Make logs" }).click();
+  await expect(qa.getByLabel("Log 1 note")).toHaveValue("Mixer");
+  await expect(qa.getByLabel("Log 2 kind")).toHaveValue("mom_paid");
+  await qa.getByRole("button", { name: "Save all (2 logs)" }).click();
+  await expect(qa).toHaveCount(0);
+  // The mixer is only tracked (Count with Mom off); Mom paid 1,500.
+  await expect(page.getByText("Mom owes you ₹500")).toBeVisible();
+  await expect(page.getByText("₹6,700 spent, ₹1,500 by Mom")).toBeVisible();
+  await page.screenshot({
+    path: "test-results/household-375.png",
+    fullPage: true,
+  });
+  // Mom owes you shows under Coming back to you on Status, with Settle.
+  await page.goto("/cards");
+  await expect(
+    page.getByRole("link", { name: "Open Household" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Settle with Mom" }).click();
+  const settle = page.getByRole("dialog", { name: "Household" });
+  await expect(
+    settle.getByRole("radio", { name: "Took off her monthly money" }),
+  ).toHaveAttribute("aria-checked", "true");
+  await expect(settle.getByText("After this: All square")).toBeVisible();
+  await settle.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Settle with Mom" }),
+  ).toHaveCount(0);
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Turn Ask off" }).click();
+  await expect(page.getByRole("button", { name: "Turn Ask on" })).toBeVisible();
+
   // Backup: Status nudges until there's one this month; Settings downloads
   // every table as CSVs in one .zip.
   await page.goto("/cards");

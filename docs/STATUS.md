@@ -66,6 +66,34 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Household and the account with Mom, 24 Dec 2026
+
+Owner asked for a household expenses page, then for the Mom loan to work as a running account.
+
+- **Household page** (`/cards/household`, from the Household row on Status). On top: where you
+  and Mom stand ("You owe Mom ₹X", "Mom owes you ₹X" or "All square"), spent this month, Log,
+  Quick add, and Settle with Mom when she owes you. Then one month at a time (arrows, or tap a bar
+  in Last 6 months): spends by type with shares, and every log (tap to change or remove). Usual
+  month and all time under the chart. "Started with ₹X owed to Mom" is tappable to fix it.
+- **Log** has four kinds: I paid, Mom paid, Gave Mom money, Took off her monthly money. Spends
+  have a type (House, Mom's, Appliance, or your own; your own ones are offered next time). I paid
+  has **Count with Mom**, on while you owe her and off once you're square. The sheet shows the
+  balance after the log before you save.
+- **Quick add**: type a note, AI drafts the logs (kind, amount, type, note), you check each one
+  (amounts not in the note are flagged) and press Save all. Needs Ask on. The owner's one
+  exception to the AI privacy rule (AGENTS rule 2, DECISIONS).
+- **Status**: a Household row (this month's spends and the balance, Log, opens the page). While
+  you owe Mom it counts like a loan in Overall (`moneyStatus` takes `mom`); when Mom owes you,
+  a Mom line under Coming back to you with Settle, counted like money coming back.
+- Migration `20261224124004_household_entries.sql`: table `household_entries` (owner read,
+  insert, update, delete). In the backup as `household.csv`. Not yet applied to the hosted
+  project; until it is, Household stays hidden and the Mom loan shows as before. Then the Mom
+  loan is moved over (an opening amount plus its 15 payments as I paid logs) and deleted.
+- Tests: `tests/unit/household.test.ts` (balance, summary, months, AI reply checks), Status
+  totals with the Mom balance, an RLS case, and e2e (Log with Count with Mom, Quick add with
+  the fake AI, Settle from Status). The e2e time limit went from 90 to 150 seconds: the single
+  happy path had reached about 90.
+
 ## Sync on open, 24 Dec 2026
 
 Owner asked for Gmail to sync by itself when the app opens, unless any sync ran in the last 15

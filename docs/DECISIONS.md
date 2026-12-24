@@ -103,6 +103,25 @@ Ask's amount answers); the Goals page keeps its own order.
 The owner wanted the most used cards first. One automatic rule (recent bills plus newer email
 spends) instead of a drag-to-order setting: it stays right without upkeep.
 
+## Household is an account with Mom, 24 Dec 2026
+
+The owner pays Mom back by buying things for the home, and sometimes Mom pays for things. The
+loan called Mom became one running account (`household_entries`): what was owed at the start,
+spends you paid (each with Count with Mom, on while you owe her, off once you're square), spends
+Mom paid, money given to Mom, and amounts taken off her monthly money. One number says where you
+stand. While you owe her it counts like a loan on Status; when she owes you it's one line under
+Coming back to you with Settle. Her regular monthly money isn't logged: only what's taken off it.
+Every spend is kept, whoever paid, so the page is also the household expense tracker.
+
+## Quick add sends typed text to AI, 24 Dec 2026
+
+The owner asked to type a note ("ordered a mixer 3200, Mom bought groceries 1500") and get
+several logs at once, and chose AI over fixed rules knowing it breaks the "typed text never goes
+to AI" rule. It's the one exception, for Quick add only. Emails, phone and card numbers are
+masked first, it needs Ask on, it counts against the daily AI limit, and AI only copies amounts:
+any amount not written in the note is flagged, and nothing saves until the owner presses Save
+all.
+
 ## Sync on open, at most once in 15 minutes, 24 Dec 2026
 
 The owner wanted syncing to stop being manual. Opening the app (or coming back to it) runs the

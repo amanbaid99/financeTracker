@@ -22,7 +22,8 @@ export type Task =
   | "card_features"
   | "ask"
   | "portfolio_review"
-  | "estimate";
+  | "estimate"
+  | "household";
 
 interface Policy {
   json: boolean;
@@ -34,6 +35,14 @@ interface Policy {
 }
 
 export const POLICIES: Record<Task, Policy> = {
+  // Quick add on Household: a short note into draft logs.
+  household: {
+    json: true,
+    maxTokens: 800,
+    timeoutMs: 20_000,
+    minContext: 4_000,
+    maxPaidInput: 1,
+  },
   // "What does this cost in India today?" for the goal calculator.
   estimate: {
     json: true,

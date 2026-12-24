@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { momBalance } from "@/lib/household";
+import { loadHousehold } from "@/lib/household-data";
 import { CashbackCaps } from "@/components/cashback-caps";
 import { ExtraMoney } from "@/components/extra-money";
 import { FundUpdate } from "@/components/fund-update";
@@ -41,6 +43,7 @@ export default async function CardsPage({
     { goals },
     fundStatement,
     repayments,
+    household,
   ] = await Promise.all([
     loadCards(),
     loadLoans(),
@@ -52,6 +55,7 @@ export default async function CardsPage({
     loadGoals(),
     loadPendingStatement(),
     loadRepayments(),
+    loadHousehold(),
   ]);
   const cashback = await loadCashbackCaps(monthOf(today));
   // Money owed to you and other things to pay, typed on this page.
@@ -69,6 +73,7 @@ export default async function CardsPage({
     loans,
     bank: bank.balance,
     items,
+    mom: momBalance(household),
     today,
   });
   // What Status is short: the big number (Overall, or This month).
@@ -103,6 +108,7 @@ export default async function CardsPage({
         line={moneyLine(today)}
         loans={loans}
         repayments={repayments}
+        household={household}
       />
     </main>
   );

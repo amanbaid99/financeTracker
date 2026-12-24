@@ -308,3 +308,33 @@ describe("paying back", () => {
     expect(s.payables).toEqual([]);
   });
 });
+
+describe("the account with Mom", () => {
+  const base = {
+    cards: [card("a", [], { outstanding: 20000 })],
+    loans: [],
+    bank: 100000,
+    today,
+  };
+  const square = moneyStatus(base);
+
+  it("counts what you owe Mom like paying back a loan", () => {
+    const s = moneyStatus({ ...base, mom: -53765 });
+    expect(s.payingBack).toBe(53765);
+    expect(s.afterAll).toBe(square.afterAll! - 53765);
+    expect(s.momOwes).toBe(0);
+    expect(s.comingBack).toBe(0);
+  });
+
+  it("counts what Mom owes you like money coming back", () => {
+    const s = moneyStatus({ ...base, mom: 4200 });
+    expect(s.momOwes).toBe(4200);
+    expect(s.comingBack).toBe(4200);
+    expect(s.credit).toBe(square.credit + 4200);
+    expect(s.afterAll).toBe(square.afterAll! + 4200);
+    expect(s.clear).toBe(square.clear + 4200);
+    expect(s.payingBack).toBe(0);
+    // This month is still only the bank and what's due now.
+    expect(s.status).toBe(square.status);
+  });
+});

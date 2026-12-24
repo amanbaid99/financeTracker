@@ -1275,6 +1275,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      household_entries: {
+        Row: {
+          amount: number;
+          category: string | null;
+          counts: boolean;
+          created_at: string;
+          id: string;
+          kind: string;
+          note: string | null;
+          on_date: string;
+          user_id: string;
+        };
+        Insert: {
+          amount: number;
+          category?: string | null;
+          counts?: boolean;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          note?: string | null;
+          on_date: string;
+          user_id?: string;
+        };
+        Update: {
+          amount?: number;
+          category?: string | null;
+          counts?: boolean;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          on_date?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           accent: string;

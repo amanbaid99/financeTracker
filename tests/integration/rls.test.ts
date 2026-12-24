@@ -457,6 +457,73 @@ describe("budget ideas", () => {
   });
 });
 
+describe("household and the account with Mom", () => {
+  it("keeps every log with its owner", async () => {
+    const ins = await a
+      .from("household_entries")
+      .insert({
+        kind: "spent",
+        amount: 3200,
+        on_date: "2026-12-01",
+        category: "Appliance",
+      })
+      .select("id")
+      .single();
+    expect(ins.error).toBeNull();
+    const id = ins.data!.id;
+    expect(
+      (await b.from("household_entries").select("id").eq("id", id)).data,
+    ).toEqual([]);
+    expect(
+      (
+        await b
+          .from("household_entries")
+          .insert({
+            user_id: idA,
+            kind: "spent",
+            amount: 1,
+            on_date: "2026-12-01",
+          })
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (
+        await b
+          .from("household_entries")
+          .update({ amount: 1 })
+          .eq("id", id)
+          .select("id")
+      ).data,
+    ).toEqual([]);
+    expect(
+      (await b.from("household_entries").delete().eq("id", id).select("id"))
+        .data,
+    ).toEqual([]);
+    expect(
+      (await a.from("household_entries").update({ user_id: idB }).eq("id", id))
+        .error,
+    ).toBeTruthy();
+    // Only the five kinds, and amounts above zero.
+    expect(
+      (
+        await a
+          .from("household_entries")
+          .insert({ kind: "gift", amount: 1, on_date: "2026-12-01" })
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (
+        await a
+          .from("household_entries")
+          .insert({ kind: "spent", amount: 0, on_date: "2026-12-01" })
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (await a.from("household_entries").delete().eq("id", id)).error,
+    ).toBeNull();
+  });
+});
+
 describe("on my mind", () => {
   it("keeps notes to their owner", async () => {
     const inserted = await a

@@ -4,7 +4,8 @@ const executablePath = process.env.PW_CHROMIUM_PATH;
 
 export default defineConfig({
   testDir: "tests/e2e",
-  timeout: 90_000,
+  // One long happy path through the whole app; it grows with each feature.
+  timeout: 150_000,
   fullyParallel: false,
   retries: 0,
   reporter: [["list"]],
