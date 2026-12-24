@@ -84,8 +84,8 @@ Owner asked for a phone notification when a card spend or bank payment is added 
 - Off until `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set in Vercel (docs/SETUP).
 - Migration `20261224053844_push_notifications.sql`: table `push_subscriptions` (owner read,
   insert, delete), `notified_at` on `card_transactions` and `bank_transactions` (old rows marked
-  as notified), RPCs `alert_notifications` and `forget_push_endpoints` (alert key only). Not yet
-  applied to the hosted project. Until it is, the sync works as before without notifications.
+  as notified), RPCs `alert_notifications` and `forget_push_endpoints` (alert key only). Applied
+  to the hosted project 24 Dec 2026.
 - Tests: `tests/unit/alert-push.test.ts`, an RLS case (owner only, sent once, gone phones
   removed), e2e checks the Settings card. Checked by hand against a local stand-in push server:
   one encrypted message per phone, none on a repeat run.
