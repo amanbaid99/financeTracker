@@ -399,3 +399,58 @@ export async function removeRepayment(id: string): Promise<Result> {
     return fail(e);
   }
 }
+
+const newLoanSchema = z
+  .object({
+    name: z.string().trim().min(1, "add a name").max(60),
+    outstanding: z.number().int().min(1, "add what you owe").max(1e11),
+    emi: money.nullable(),
+    emiDay: z.number().int().min(1).max(31).nullable(),
+    monthsLeft: z.number().int().min(1).max(600).nullable(),
+    ratePct: z.number().min(0).max(60),
+  })
+  .superRefine((v, ctx) => {
+    if (v.emi && !v.emiDay)
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMI date"],
+        message: "pick a day",
+      });
+  });
+
+/**
+ * Adds a loan straight from What you owe (owner, 24 Dec 2026), with no goal:
+ * with an EMI (amount, day, EMIs left, rate) or with none (money owed to
+ * someone, paid back bit by bit). The balance counts from today. Budget
+ * lines aren't added: EMIs there are typed by hand.
+ */
+export async function addLoan(
+  input: z.input<typeof newLoanSchema>,
+): Promise<Result> {
+  try {
+    const v = newLoanSchema.parse(input);
+    const { supabase, userId } = await session();
+    const today = todayIST();
+    const withEmi = !!v.emi && v.emi > 0;
+    const res = await supabase
+      .from("loans")
+      .insert({
+        user_id: userId,
+        name: v.name,
+        type: "other",
+        emi: withEmi ? v.emi : null,
+        emi_day: withEmi ? v.emiDay : null,
+        months_left: withEmi ? v.monthsLeft : null,
+        rate: withEmi ? v.ratePct : 0,
+        outstanding: v.outstanding,
+        outstanding_as_of: today,
+        balance_confirmed_on: today,
+      })
+      .select("id")
+      .single();
+    if (res.error) throw new Error(res.error.message);
+    return done(res.data.id);
+  } catch (e) {
+    return fail(e);
+  }
+}

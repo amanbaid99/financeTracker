@@ -1,4 +1,5 @@
 import { ChevronRight, Landmark } from "lucide-react";
+import { AddLoan } from "@/components/add-loan";
 import { LoanManagement } from "@/components/loan-management";
 import { Progress } from "@/components/ui/progress";
 import { formatINR, formatINRCompact } from "@/lib/format";
@@ -27,12 +28,15 @@ export function OweList({
     // Heading above the card, like every other section, so it lines up with
     // What you own beside it on a laptop.
     <section aria-labelledby="owe-h" className="space-y-2">
-      <div className="flex items-baseline justify-between gap-3 px-1">
+      <div className="flex items-center justify-between gap-3 px-1">
         <h2 id="owe-h" className="text-lg font-semibold">
           What you owe
         </h2>
-        <span className="tabular text-sm text-muted-foreground">
-          {formatINR(total)}
+        <span className="flex items-center gap-1">
+          <span className="tabular text-sm text-muted-foreground">
+            {formatINR(total)}
+          </span>
+          <AddLoan />
         </span>
       </div>
       <div className="surface-card rounded-3xl border border-border/60 bg-card px-4 py-2">

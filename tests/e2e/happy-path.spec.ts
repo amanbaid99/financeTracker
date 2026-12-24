@@ -1483,6 +1483,25 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .getByRole("button", { name: "Tap again to delete this idea" })
     .click();
   await expect(ideas.getByRole("link", { name: "New job" })).toHaveCount(0);
+  // A loan added straight from What you owe, no goal (owner, 24 Dec 2026).
+  await go("/goals");
+  await page.getByRole("button", { name: "Add a loan" }).click();
+  const addLoanSheet = page.getByRole("dialog", { name: "Add a loan" });
+  await addLoanSheet.getByLabel("Name").fill("Bike loan");
+  await addLoanSheet.getByLabel("What you owe now").fill("50000");
+  await addLoanSheet.getByLabel("EMI amount").fill("3000");
+  await addLoanSheet.getByLabel("EMI date").fill("10");
+  await addLoanSheet.getByRole("button", { name: "Add loan" }).click();
+  await expect(addLoanSheet).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Manage Bike loan" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Manage Bike loan" }).click();
+  await page.getByRole("button", { name: "Delete loan" }).click();
+  await page.getByRole("button", { name: "Permanently delete loan" }).click();
+  await expect(
+    page.getByRole("button", { name: "Manage Bike loan" }),
+  ).toHaveCount(0);
   // A loan with no EMI (a credit line, money you owe someone): just what's
   // owed, no EMI in the budget.
   await go("/goals");
