@@ -66,11 +66,19 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
-## Status: tidier Household row, 24 Dec 2026
+## Status: tidier Household row and salary card, with Skip, 24 Dec 2026
 
-Owner found the Household row cluttered. Now two short lines: Household and "₹X this month" on
-the left, what's owed on the right ("₹53,765 owed to Mom" or "₹500 Mom owes you", nothing when
-square), then Log. No chevron; the row still opens the page.
+Owner found both cluttered.
+
+- Household row: just "Household" on the left, what's owed on the right ("₹53,765 owed to Mom"
+  or "₹500 Mom owes you", nothing when square), then Log. This month's spends are on the page
+  only. No chevron; the row still opens the page.
+- Salary card: two lines, "Salary ₹X came in" and "Add 6 Budget bills (₹X) to Due this month?",
+  with Start and Skip. No sender, no list of lines, no extra note. Once started: "6 salary bills
+  added to Due this month" with Undo for a day.
+- Skip stops asking for that salary month (`settings.salary_skip`, migration
+  `20261224132149_salary_skip.sql`, applied to the hosted project). The next month asks again.
+  Skipping a guessed salary doesn't save the sender.
 
 ## Salary month, 24 Dec 2026
 

@@ -117,3 +117,23 @@ export async function undoSalaryMonth(batch: string): Promise<Result> {
     return fail(e);
   }
 }
+
+/** Skip: don't start this salary month, and stop asking for it. */
+export async function skipSalaryMonth(on: string): Promise<Result> {
+  try {
+    const d = z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .parse(on);
+    const { supabase, user } = await requireUser();
+    const { error } = await supabase
+      .from("settings")
+      .update({ salary_skip: batchFor(d) })
+      .eq("user_id", user.id);
+    if (error) throw new Error(error.message);
+    revalidatePath("/cards");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}

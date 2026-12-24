@@ -17,7 +17,7 @@ export const loadSalaryMonth = cache(async (): Promise<SalaryMonthState> => {
       .maybeSingle(),
     supabase
       .from("settings")
-      .select("salary_from")
+      .select("salary_from,salary_skip")
       .eq("user_id", user.id)
       .maybeSingle(),
     supabase
@@ -42,6 +42,7 @@ export const loadSalaryMonth = cache(async (): Promise<SalaryMonthState> => {
     ),
     credits: credits.data,
     salaryFrom: settings.data?.salary_from ?? null,
+    skipped: settings.data?.salary_skip ?? null,
     batches: batches.data.map((b) => ({
       batch: b.batch!,
       created_at: b.created_at,

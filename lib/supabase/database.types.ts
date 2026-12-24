@@ -1562,6 +1562,7 @@ export type Database = {
       settings: {
         Row: {
           salary_from: string | null;
+          salary_skip: string | null;
           bank_balance: number | null;
           bank_balance_at: string | null;
           bank_balance_emailed: boolean;
@@ -1578,6 +1579,7 @@ export type Database = {
         };
         Insert: {
           salary_from?: string | null;
+          salary_skip?: string | null;
           bank_balance?: number | null;
           bank_balance_at?: string | null;
           bank_balance_emailed?: boolean;
@@ -1594,6 +1596,7 @@ export type Database = {
         };
         Update: {
           salary_from?: string | null;
+          salary_skip?: string | null;
           bank_balance?: number | null;
           bank_balance_at?: string | null;
           bank_balance_emailed?: boolean;

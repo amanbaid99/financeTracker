@@ -18,7 +18,7 @@ import Link from "next/link";
 import { CardFace } from "@/components/card-face";
 import { LoanManagement } from "@/components/loan-management";
 import { HouseholdLogButton } from "@/components/household";
-import { isSpend, momBalance, type HouseholdEntry } from "@/lib/household";
+import { momBalance, type HouseholdEntry } from "@/lib/household";
 import { useCallback, useRef, useState } from "react";
 import { BillSheet, useRun } from "@/components/bill-sheet";
 import {
@@ -220,9 +220,6 @@ export function MoneyBoard({
   });
 
   const momNow = momBalance(household);
-  const householdMonth = household
-    .filter((e) => isSpend(e) && e.date.slice(0, 7) === today.slice(0, 7))
-    .reduce((s, e) => s + e.amount, 0);
 
   // The same three actions (Credit and To pay are the + Add on each list): round buttons under the summary on a phone, small
   // buttons beside the title on a laptop.
@@ -394,13 +391,11 @@ export function MoneyBoard({
                   aria-label="Open Household"
                 >
                   <RowIcon icon={House} />
-                  {/* Left: name and this month's spends. Right: what's owed
-                      either way, when anything is. Tap opens the page. */}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">Household</span>
-                    <span className="tabular block text-xs text-muted-foreground">
-                      {formatINR(householdMonth)} this month
-                    </span>
+                  {/* Name on the left, what's owed either way on the right
+                      (nothing when square). This month's spends are on the
+                      page. Tap opens it. */}
+                  <span className="min-w-0 flex-1 text-sm font-medium">
+                    Household
                   </span>
                   {momNow !== 0 && (
                     <span className="shrink-0 text-right">

@@ -113,6 +113,16 @@ describe("salaryMonthState", () => {
     ).toEqual({ kind: "none" });
   });
 
+  it("stops asking once that salary month is skipped", () => {
+    expect(salaryMonthState({ ...base, skipped: "salary-2026-12" })).toEqual({
+      kind: "none",
+    });
+    // A later month asks again.
+    expect(
+      salaryMonthState({ ...base, skipped: "salary-2026-11" }),
+    ).toMatchObject({ kind: "start" });
+  });
+
   it("stays quiet with no salary or nothing in Budget", () => {
     expect(salaryMonthState({ ...base, credits: [] })).toEqual({
       kind: "none",

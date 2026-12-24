@@ -112,6 +112,7 @@ export function salaryMonthState({
   budget,
   credits,
   salaryFrom,
+  skipped = null,
   batches,
   today,
   nowIso,
@@ -119,6 +120,8 @@ export function salaryMonthState({
   budget: SimpleBudget;
   credits: BankCredit[];
   salaryFrom: string | null;
+  /** The salary month the owner skipped (`salary-yyyy-mm`). */
+  skipped?: string | null;
   batches: { batch: string; created_at: string; amount: number }[];
   today: string;
   nowIso: string;
@@ -141,7 +144,10 @@ export function salaryMonthState({
   }
   const salary = findSalary(credits, salaryFrom, budget.salary, today);
   if (!salary) return { kind: "none" };
-  if (batches.some((b) => b.batch === batchFor(salary.on)))
+  if (
+    skipped === batchFor(salary.on) ||
+    batches.some((b) => b.batch === batchFor(salary.on))
+  )
     return { kind: "none" };
   const items = salaryItems(budget);
   if (items.length === 0) return { kind: "none" };
