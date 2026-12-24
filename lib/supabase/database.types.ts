@@ -115,6 +115,7 @@ export type Database = {
           happened_at: string;
           id: string;
           kind: string;
+          notified_at: string | null;
           party: string | null;
           source_id: string;
           user_id: string;
@@ -126,6 +127,7 @@ export type Database = {
           happened_at: string;
           id?: string;
           kind: string;
+          notified_at?: string | null;
           party?: string | null;
           source_id: string;
           user_id: string;
@@ -137,6 +139,7 @@ export type Database = {
           happened_at?: string;
           id?: string;
           kind?: string;
+          notified_at?: string | null;
           party?: string | null;
           source_id?: string;
           user_id?: string;
@@ -224,6 +227,7 @@ export type Database = {
           kind: string;
           merchant: string | null;
           happened_at: string;
+          notified_at: string | null;
           source_id: string;
           created_at: string;
           via_upi: boolean;
@@ -237,6 +241,7 @@ export type Database = {
           kind?: string;
           merchant?: string | null;
           happened_at: string;
+          notified_at?: string | null;
           source_id: string;
           created_at?: string;
           via_upi?: boolean;
@@ -250,6 +255,7 @@ export type Database = {
           kind?: string;
           merchant?: string | null;
           happened_at?: string;
+          notified_at?: string | null;
           source_id?: string;
           created_at?: string;
           via_upi?: boolean;
@@ -1239,6 +1245,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      push_subscriptions: {
+        Row: {
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          id: string;
+          p256dh: string;
+          user_id: string;
+        };
+        Insert: {
+          auth: string;
+          created_at?: string;
+          endpoint: string;
+          id?: string;
+          p256dh: string;
+          user_id?: string;
+        };
+        Update: {
+          auth?: string;
+          created_at?: string;
+          endpoint?: string;
+          id?: string;
+          p256dh?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           accent: string;
@@ -1543,6 +1576,14 @@ export type Database = {
       };
       save_goal_coverage: {
         Args: { p_goal: string; p_rows: Json };
+        Returns: undefined;
+      };
+      alert_notifications: {
+        Args: { p_key: string; p_source_ids: string[] };
+        Returns: Json;
+      };
+      forget_push_endpoints: {
+        Args: { p_endpoints: string[]; p_key: string };
         Returns: undefined;
       };
       ingest_bank_alerts: {

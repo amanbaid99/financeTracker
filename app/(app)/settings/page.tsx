@@ -9,6 +9,7 @@ import {
 import { InviteSettings } from "@/components/invite-settings";
 import { BackupButton } from "@/components/backup-button";
 import { CardEmailSettings } from "@/components/card-email-settings";
+import { PushSettings } from "@/components/push-settings";
 import { headers } from "next/headers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -95,6 +96,16 @@ export default async function SettingsPage() {
               missingLast4={(cardRows.error ? [] : cardRows.data)
                 .filter((c) => !c.last4)
                 .map((c) => c.label)}
+            />
+          </CardContent>
+        </Card>
+        <Card id="notifications">
+          <CardHeader>
+            <CardTitle>Phone notifications</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <PushSettings
+              publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || null}
             />
           </CardContent>
         </Card>

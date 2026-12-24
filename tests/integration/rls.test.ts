@@ -1137,6 +1137,82 @@ describe("row level security", () => {
     expect(theirs.data?.bank_balance).not.toBe(190064);
   });
 
+  it("phone notifications stay with their owner and go out once", async () => {
+    const keyA = `key-a-${run}-0123456789abcdef0123456789`;
+    const anon = createClient<Database>(url, anonKey, {
+      auth: { persistSession: false },
+    });
+    const phone = {
+      endpoint: `https://push.example.test/${run}`,
+      p256dh: "p".repeat(40),
+      auth: "a".repeat(16),
+    };
+    expect(
+      (await a.from("push_subscriptions").insert({ user_id: idA, ...phone }))
+        .error,
+    ).toBeNull();
+    expect(
+      (await b.from("push_subscriptions").select("endpoint")).data,
+    ).toEqual([]);
+    expect(
+      (
+        await b
+          .from("push_subscriptions")
+          .insert({ user_id: idA, ...phone, endpoint: `${phone.endpoint}/b` })
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (
+        await b
+          .from("push_subscriptions")
+          .delete()
+          .eq("endpoint", phone.endpoint)
+          .select("id")
+      ).data,
+    ).toEqual([]);
+
+    const move = {
+      source_id: `push-${run}`,
+      amount: 250,
+      kind: "debit",
+      party: "Shop",
+      account_last4: "2077",
+      happened_at: new Date().toISOString(),
+    };
+    await anon.rpc("ingest_bank_alerts", { p_key: keyA, p_alerts: [move] });
+    expect(
+      (
+        await anon.rpc("alert_notifications", {
+          p_key: "wrong-key-that-is-long-enough-000000",
+          p_source_ids: [move.source_id],
+        })
+      ).error,
+    ).toBeTruthy();
+    const first = await anon.rpc("alert_notifications", {
+      p_key: keyA,
+      p_source_ids: [move.source_id],
+    });
+    expect(first.data).toEqual({
+      subscriptions: [phone],
+      card: [],
+      bank: [{ amount: 250, kind: "debit", party: "Shop" }],
+    });
+    const again = await anon.rpc("alert_notifications", {
+      p_key: keyA,
+      p_source_ids: [move.source_id],
+    });
+    expect(again.data).toMatchObject({ bank: [] });
+
+    await anon.rpc("forget_push_endpoints", {
+      p_key: keyA,
+      p_endpoints: [phone.endpoint],
+    });
+    expect(
+      (await a.from("push_subscriptions").select("endpoint")).data,
+    ).toEqual([]);
+    await a.from("bank_transactions").delete().eq("source_id", move.source_id);
+  });
+
   it("user B cannot log a bill on user A's card", async () => {
     const { error } = await b.from("card_bills").insert({
       user_id: idB,

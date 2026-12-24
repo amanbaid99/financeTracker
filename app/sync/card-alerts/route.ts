@@ -7,6 +7,8 @@ import {
   type BankBalance,
 } from "@/lib/bank-alerts";
 import { parseCardAlert, type CardAlert } from "@/lib/card-alerts";
+import { alertMessages, type BankNote, type CardNote } from "@/lib/alert-push";
+import { sendPush, type PushTarget } from "@/lib/push";
 import type { Database } from "@/lib/supabase/database.types";
 import { supabaseEnv } from "@/lib/supabase/env";
 
@@ -97,6 +99,31 @@ export async function POST(request: Request) {
     if (d.error) {
       unread.push(...balances.map((x) => x.source_id));
       balancesRead = [];
+    }
+  }
+  // A phone notification for each new spend and payment (only new ones: the
+  // database marks them, so a repeat run sends nothing). Never fails the sync.
+  const sentIds = [...alerts, ...bank].map((a) => a.source_id);
+  if (sentIds.length > 0) {
+    const n = await supabase.rpc("alert_notifications", {
+      p_key: key,
+      p_source_ids: sentIds,
+    });
+    if (!n.error) {
+      const d = n.data as {
+        subscriptions: PushTarget[];
+        card: CardNote[];
+        bank: BankNote[];
+      };
+      const { gone } = await sendPush(
+        d.subscriptions,
+        alertMessages(d.card, d.bank),
+      );
+      if (gone.length > 0)
+        await supabase.rpc("forget_push_endpoints", {
+          p_key: key,
+          p_endpoints: gone,
+        });
     }
   }
   return Response.json({

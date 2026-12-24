@@ -40,8 +40,8 @@ Top picks
    statements from email wait on Status for review (see below). Next: fill fund values from
    AMFI prices every night, then units from INDmoney "Units allotted" and registrar
    redemption emails. Both save without a tap, so they need the owner's OK as an exception.
-7. **Notifications for card and bank updates** (owner, 10 Dec 2026). A phone notification when a
-   card spend or bank payment is added from email. Shares web push with due-date reminders (3).
+7. **Notifications for card and bank updates** (owner, 10 Dec 2026). Done 24 Dec 2026 (see
+   below). Due-date reminders (3) can reuse the same web push.
 
 Status and cards
 
@@ -65,6 +65,30 @@ Safety and tidy-up
 
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
+
+## Phone notifications for card spends and bank payments, 24 Dec 2026
+
+Owner asked for a phone notification when a card spend or bank payment is added from email.
+
+- Settings has **Phone notifications**: Turn on (asks the phone's permission), Send a test, Turn
+  off. Per phone. On an iPhone it only works in the app opened from the Home Screen, and the card
+  says so in Safari. `components/push-settings.tsx`, actions in `lib/push-actions.ts`.
+- When the Gmail script posts alerts, `app/sync/card-alerts/route.ts` calls
+  `alert_notifications`, which returns only the newly saved rows and marks them `notified_at`, so
+  a repeat run sends nothing. Up to 3 come one each ("₹270 on SBI", merchant underneath); more
+  than 3 at once come as one summary (`alertMessages` in `lib/alert-push.ts`). Tapping opens
+  Spending (cards) or Status (bank). A failed send never fails the sync.
+- `lib/push.ts` sends Web Push with the `web-push` package. Messages are encrypted for the phone,
+  so Apple or Google can't read them. Phones the push service reports as gone are removed
+  (`forget_push_endpoints`). `public/sw.js` shows the notification and opens the page on tap.
+- Off until `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set in Vercel (docs/SETUP).
+- Migration `20261224053844_push_notifications.sql`: table `push_subscriptions` (owner read,
+  insert, delete), `notified_at` on `card_transactions` and `bank_transactions` (old rows marked
+  as notified), RPCs `alert_notifications` and `forget_push_endpoints` (alert key only). Not yet
+  applied to the hosted project. Until it is, the sync works as before without notifications.
+- Tests: `tests/unit/alert-push.test.ts`, an RLS case (owner only, sent once, gone phones
+  removed), e2e checks the Settings card. Checked by hand against a local stand-in push server:
+  one encrypted message per phone, none on a repeat run.
 
 ## Budget: tidier split under the hero, 24 Dec 2026
 

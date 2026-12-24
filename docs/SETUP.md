@@ -51,6 +51,7 @@ lists them all with comments. Names only here.
 | `OPENROUTER_FREE_ALLOW_DATA_COLLECTION` | No | Leave unset unless you accept it |
 | `AI_DAILY_LIMIT`, `AI_PAID_DAILY_USD`, `AI_PAID_PER_USER_DAILY` | No | Cost limits |
 | `CAS_PARSER_DEV_URL` | Local only | Where `next dev` sends statement parsing |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | No | Phone notifications are off without them. Make a pair once with `npx web-push generate-vapid-keys`. A new pair means turning notifications on again on each phone |
 
 The secret (service role) key is never used in app code. It's only for the local security
 tests, as `SUPABASE_SECRET_KEY` from `npx supabase status -o env`.

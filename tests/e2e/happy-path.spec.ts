@@ -1671,6 +1671,15 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.goto("/cards");
   await expect(page.getByText("Time for this month's backup.")).toHaveCount(0);
   await page.goto("/settings");
+  // Phone notifications: the e2e build has no push keys, so it says so.
+  await expect(
+    page.getByRole("heading", { name: "Phone notifications" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Not set up yet: the app needs its notification keys first.",
+    ),
+  ).toBeVisible();
 
   // Theme from Settings.
   await page.getByRole("link", { name: "Settings" }).click();

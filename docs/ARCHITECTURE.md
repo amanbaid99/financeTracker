@@ -24,6 +24,10 @@ section wins.
   the same route: `lib/bank-alerts.ts` parses them, `ingest_bank_alerts` saves them in
   `bank_transactions`, and `loadBank` applies the ones after `settings.bank_balance_at` to the
   typed balance.
+- **Phone notifications:** after saving alerts, the sync route calls `alert_notifications`
+  (new rows only, marked `notified_at`) and sends Web Push (`lib/push.ts`, text from
+  `lib/alert-push.ts`) to each phone in `push_subscriptions`. `public/sw.js` shows them.
+  Settings turns them on per phone (`components/push-settings.tsx`).
 - **Cards:** `lib/money-status.ts` (`moneyStatus`, `billDueDate`) builds Debit from unpaid card
   bills and this month's EMIs; Credit is `settings.bank_balance` (`loadBank`, `saveBankBalance` in
   `lib/bank-actions.ts`) plus open `owed_to_me` items. Typed items live in `runway_items`
