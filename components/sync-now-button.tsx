@@ -64,12 +64,11 @@ export function SyncNowButton() {
         className={cn(
           "order-last basis-full px-1 text-right text-sm",
           note?.bad ? "text-danger" : "text-muted-foreground",
-          !note && !pending && "sr-only",
+          // While checking, the button's spinner says enough (owner).
+          (!note || pending) && "sr-only",
         )}
       >
-        {pending
-          ? "This can take up to 20 seconds."
-          : (note?.text ?? "")}
+        {pending ? "Checking Gmail" : (note?.text ?? "")}
       </p>
     </>
   );

@@ -66,6 +66,11 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Sync now: no "up to 20 seconds" note, 24 Dec 2026
+
+Owner asked to remove it. While checking, only the button shows ("Checking Gmail" with the
+spinning icon); the result line still shows after.
+
 ## Budget to Due this month, Personal included, 24 Dec 2026
 
 Owner asked for every Budget line to go into the bills, and for a button on Budget to add the
