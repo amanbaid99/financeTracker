@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { momBalance } from "@/lib/household";
 import { loadHousehold } from "@/lib/household-data";
+import { SalaryMonth } from "@/components/salary-month";
+import { loadSalaryMonth } from "@/lib/salary-month-data";
 import { CashbackCaps } from "@/components/cashback-caps";
 import { ExtraMoney } from "@/components/extra-money";
 import { FundUpdate } from "@/components/fund-update";
@@ -44,6 +46,7 @@ export default async function CardsPage({
     fundStatement,
     repayments,
     household,
+    salaryMonth,
   ] = await Promise.all([
     loadCards(),
     loadLoans(),
@@ -56,6 +59,7 @@ export default async function CardsPage({
     loadPendingStatement(),
     loadRepayments(),
     loadHousehold(),
+    loadSalaryMonth(),
   ]);
   const cashback = await loadCashbackCaps(monthOf(today));
   // Money owed to you and other things to pay, typed on this page.
@@ -109,6 +113,7 @@ export default async function CardsPage({
         loans={loans}
         repayments={repayments}
         household={household}
+        salaryMonth={<SalaryMonth state={salaryMonth} />}
       />
     </main>
   );

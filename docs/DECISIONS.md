@@ -103,6 +103,14 @@ Ask's amount answers); the Goals page keeps its own order.
 The owner wanted the most used cards first. One automatic rule (recent bills plus newer email
 spends) instead of a drag-to-order setting: it stays right without upkeep.
 
+## Salary month comes from the salary credit, 24 Dec 2026
+
+The owner wants Budget's lines in Due this month once the salary lands, to tick off as paid.
+Salary is the credit from whoever pays it (`settings.salary_from`, saved the first time the owner
+confirms), at any amount, because pay changes some months. Personal stays out (not one payment),
+and so do EMI lines from loans, since Status already lists those EMIs. Nothing is added until the
+owner presses Start.
+
 ## Household is an account with Mom, 24 Dec 2026
 
 The owner pays Mom back by buying things for the home, and sometimes Mom pays for things. The

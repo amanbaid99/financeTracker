@@ -1525,6 +1525,7 @@ export type Database = {
       };
       runway_items: {
         Row: {
+          batch: string | null;
           amount: number;
           created_at: string;
           done: boolean;
@@ -1535,6 +1536,7 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          batch?: string | null;
           amount: number;
           created_at?: string;
           done?: boolean;
@@ -1545,6 +1547,7 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          batch?: string | null;
           amount?: number;
           created_at?: string;
           done?: boolean;
@@ -1558,6 +1561,7 @@ export type Database = {
       };
       settings: {
         Row: {
+          salary_from: string | null;
           bank_balance: number | null;
           bank_balance_at: string | null;
           bank_balance_emailed: boolean;
@@ -1573,6 +1577,7 @@ export type Database = {
           whats_new_seen: string | null;
         };
         Insert: {
+          salary_from?: string | null;
           bank_balance?: number | null;
           bank_balance_at?: string | null;
           bank_balance_emailed?: boolean;
@@ -1588,6 +1593,7 @@ export type Database = {
           whats_new_seen?: string | null;
         };
         Update: {
+          salary_from?: string | null;
           bank_balance?: number | null;
           bank_balance_at?: string | null;
           bank_balance_emailed?: boolean;

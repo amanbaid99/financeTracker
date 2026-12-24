@@ -96,6 +96,7 @@ export function MoneyBoard({
   action,
   syncWarning = null,
   canSyncNow = false,
+  salaryMonth = null,
   backupDue = false,
   cashback = null,
   fundUpdate = null,
@@ -129,6 +130,8 @@ export function MoneyBoard({
   syncWarning?: string | null;
   /** The Gmail script's web app link is saved: show Sync now. */
   canSyncNow?: boolean;
+  /** Salary month: start it when the salary lands, or Undo. */
+  salaryMonth?: React.ReactNode;
   /** No backup yet, or the last one is a month old. */
   backupDue?: boolean;
   /** Cashback caps this month (server-rendered), under the summary. */
@@ -380,6 +383,8 @@ export function MoneyBoard({
               Log, so things bought toward it are quick to add. What's left
               counts in Overall (owner, 21 Dec 2026), so each payment logged
               brings it down, but not in Outstanding, which is cards and bills. Not in This month: it isn't due. */}
+          {salaryMonth}
+
           {/* Household (owner, 24 Dec 2026): where you and Mom stand and
               this month's home spends, Log, and the page with the rest. */}
           {household.length > 0 && (

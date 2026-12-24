@@ -66,6 +66,28 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Salary month, 24 Dec 2026
+
+Owner asked: when the salary lands (pay will differ for a few months: tax, half pay), offer to
+start the salary month, putting every Budget line except Personal into Due this month, ticked off
+as paid. (An earlier "Got paid?" line was removed on 20 Dec; this one is tied to the salary
+credit itself.)
+
+- Status shows a card when a Kotak credit in the last 10 days looks like salary: "Salary came in
+  ₹X, from <sender>, <day>", how many Budget lines and their total, See the lines, and Start
+  salary month. The first time it asks "Is this your salary?" (a credit at least half the Budget
+  salary, not a fund redemption, card or refund). Starting saves the sender as
+  `settings.salary_from`; after that any amount from them counts, so half pay is still caught.
+- Lines added: every Budget line except Personal, and except EMI lines that come from loans (Due
+  this month already lists those EMIs and card bills), plus Save and invest as one item. Each is a
+  To pay item tagged `salary-yyyy-mm`, so a month is added once; tick them off in Due this month
+  as you pay. Undo stays for a day and removes exactly those items.
+- `lib/salary-month.ts` (pure, `tests/unit/salary-month.test.ts`), `lib/salary-month-data.ts`,
+  `lib/salary-month-actions.ts` (the server works out the lines itself and checks the credit is
+  really in the bank), `components/salary-month.tsx`.
+- Migration `20261224131050_salary_month.sql`: `runway_items.batch`, `settings.salary_from`
+  (existing owner-only policies). Applied to the hosted project 24 Dec 2026.
+
 ## Household and the account with Mom, 24 Dec 2026
 
 Owner asked for a household expenses page, then for the Mom loan to work as a running account.
@@ -86,9 +108,10 @@ Owner asked for a household expenses page, then for the Mom loan to work as a ru
   you owe Mom it counts like a loan in Overall (`moneyStatus` takes `mom`); when Mom owes you,
   a Mom line under Coming back to you with Settle, counted like money coming back.
 - Migration `20261224124004_household_entries.sql`: table `household_entries` (owner read,
-  insert, update, delete). In the backup as `household.csv`. Not yet applied to the hosted
-  project; until it is, Household stays hidden and the Mom loan shows as before. Then the Mom
-  loan is moved over (an opening amount plus its 15 payments as I paid logs) and deleted.
+  insert, update, delete). In the backup as `household.csv`. Applied to the hosted project 24
+  Dec 2026, and the Mom loan moved over: an opening ₹67,000 (dated 10 Dec) plus its 15 payments
+  (₹13,235) as I paid logs that count with Mom, then the loan and its payoff goal were deleted.
+  The balance reads You owe Mom ₹53,765, as before.
 - Tests: `tests/unit/household.test.ts` (balance, summary, months, AI reply checks), Status
   totals with the Mom balance, an RLS case, and e2e (Log with Count with Mom, Quick add with
   the fake AI, Settle from Status). The e2e time limit went from 90 to 150 seconds: the single
