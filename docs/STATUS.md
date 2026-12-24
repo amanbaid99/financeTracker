@@ -66,6 +66,11 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Status: no "left with future EMIs" line, 24 Dec 2026
+
+Owner didn't need it. The line under Overall ("₹X left with future EMIs") is gone; Overall still
+leaves out card EMIs not billed yet (`emisAhead` is still worked out, just not shown).
+
 ## Sync now: no "up to 20 seconds" note, 24 Dec 2026
 
 Owner asked to remove it. While checking, only the button shows ("Checking Gmail" with the

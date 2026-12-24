@@ -310,13 +310,6 @@ export function MoneyBoard({
               {status.afterAll === null ? "This month" : "Overall"}
             </p>
             <StatusAmount value={big} className="text-[2.25rem] lg:text-5xl" />
-            {status.afterAll !== null && status.emisAhead > 0 && (
-              <p className="tabular mt-1 text-xs text-hero-muted">
-                {formatINR(Math.abs(status.afterAll - status.emisAhead))}{" "}
-                {status.afterAll - status.emisAhead < 0 ? "short" : "left"} with
-                future EMIs
-              </p>
-            )}
             <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm">
               <div>
                 <dt className="text-xs">

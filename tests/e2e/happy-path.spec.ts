@@ -1217,7 +1217,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   expect(o, "card page overflows at 375px").toBeLessThanOrEqual(0);
   await page.screenshot({ path: "test-results/card-375.png", fullPage: true });
   // Status counts the outstanding in Overall and Outstanding. Overall
-  // leaves out the EMIs not billed yet, and shows them on the line below.
+  // leaves out the EMIs not billed yet.
   await page.getByRole("link", { name: "Status" }).first().click();
   await expect(page.getByRole("region", { name: "Status" })).toContainText(
     "Overall",
@@ -1225,7 +1225,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Status" })).toContainText(
     "Outstanding",
   );
-  await expect(page.getByRole("region", { name: "Status" })).toContainText(
+  // The "with future EMIs" line was removed (owner, 24 Dec 2026).
+  await expect(page.getByRole("region", { name: "Status" })).not.toContainText(
     "with future EMIs",
   );
   await expect(page.getByRole("region", { name: "Status" })).not.toContainText(
