@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
+import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
-import { DeleteGoalButton, EditGoalButton } from "@/components/goal-actions";
+import { EditGoalButton } from "@/components/goal-actions";
 import { GoalIcon } from "@/components/goal-icon";
 import { RequiredLine } from "@/components/goal-holdings";
 import {
@@ -12,7 +13,7 @@ import {
   investmentTitle,
 } from "@/components/investment-sheet";
 import { Sheet } from "@/components/sheet";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { setGoalHoldings } from "@/lib/actions";
 import { formatDate, formatINR, formatINRCompact, pct } from "@/lib/format";
@@ -294,6 +295,22 @@ export function GoalList({
         : savedShare(g);
     const reached = !g.loanState && isReached(g);
     const reach = reachEstimate(g, today);
+    // One short line on the closed card (owner, 24 Dec 2026): short or on
+    // track by Required a month, the full working when opened.
+    const need = !reached && g.type !== "savings_fund" ? needs.get(g.id) : null;
+    const gap =
+      need && need.required !== null && !(g.loanState && g.emisCloseFirst)
+        ? need.required - need.ownMonthly
+        : null;
+    const status =
+      gap === null
+        ? reach
+        : gap > 0
+          ? {
+              text: `${formatINR(gap)} a month short`,
+              tone: "warning" as const,
+            }
+          : { text: "On track", tone: "success" as const };
     return (
       <li key={g.id} className={cn(isOpen && "bg-muted/40")}>
         <button
@@ -332,9 +349,14 @@ export function GoalList({
             <p className="tabular text-xs text-muted-foreground">
               {moneyLine(g)}
             </p>
-            {reach && (
-              <p className={cn("tabular text-xs", REACH[reach.tone])}>
-                {reach.text}
+            {status && (
+              <p
+                className={cn(
+                  "tabular text-xs font-medium",
+                  REACH[status.tone],
+                )}
+              >
+                {status.text}
               </p>
             )}
             {g.loanState && g.current > 0 && (
@@ -372,6 +394,11 @@ export function GoalList({
             {!reached && g.type !== "savings_fund" && needs.get(g.id) && (
               <RequiredLine group={needs.get(g.id)!} />
             )}
+            {gap !== null && reach && (
+              <p className="tabular text-xs text-muted-foreground">
+                {reach.text}
+              </p>
+            )}
             <section className="space-y-1" aria-label={`${g.name} money`}>
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-sm font-semibold">
@@ -380,9 +407,9 @@ export function GoalList({
                       ? "Saved to close it early"
                       : "Nothing saved to close it early"
                     : g.linkedBy === "you"
-                      ? "Picked by you"
+                      ? "Paid from"
                       : g.lines.length
-                        ? "Picked by the app"
+                        ? "Paid from, the app's pick"
                         : "No money linked"}
                 </h3>
                 <Button
@@ -390,9 +417,10 @@ export function GoalList({
                   variant="ghost"
                   size="sm"
                   className="-mr-2 min-h-11 text-primary"
+                  aria-label={`Change what pays for ${g.name}`}
                   onClick={() => setChoosing(g)}
                 >
-                  Choose investments
+                  Change
                 </Button>
               </div>
               {g.lines.length > 0 && (
@@ -454,8 +482,7 @@ export function GoalList({
                 </ul>
               </section>
             )}
-            <div className="flex items-start justify-between gap-3 border-t pt-3">
-              <DeleteGoalButton id={g.id} loanId={g.loanId} />
+            <div className="flex justify-end border-t pt-3">
               <EditGoalButton goal={g} today={today} />
             </div>
           </div>
@@ -467,15 +494,15 @@ export function GoalList({
   const group = (
     id: string,
     title: string,
-    note: string,
+    note: React.ReactNode,
     items: TrackedGoal[],
   ) => (
     <section aria-labelledby={id} className="space-y-2">
-      <div className="flex items-baseline justify-between gap-2 px-1">
+      <div className="flex items-center justify-between gap-2 px-1">
         <h2 id={id} className="text-lg font-semibold">
           {title}
         </h2>
-        <span className="text-xs text-muted-foreground">{note}</span>
+        {note}
       </div>
       <ul className="surface-card divide-y overflow-hidden rounded-3xl border border-border/60 bg-card">
         {items.map(row)}
@@ -486,9 +513,32 @@ export function GoalList({
   return (
     <div className="space-y-5">
       {saving.length > 0 &&
-        group("goals-saving-h", "Goals", "What you're saving for", saving)}
+        group(
+          "goals-saving-h",
+          "Goals",
+          <NextLink
+            href="/goals/new"
+            aria-label="Add a goal"
+            className={buttonVariants({
+              variant: "ghost",
+              size: "sm",
+              className: "min-h-11",
+            })}
+          >
+            <Plus className="size-4" aria-hidden />
+            Add
+          </NextLink>,
+          saving,
+        )}
       {loans.length > 0 &&
-        group("goals-loans-h", "Payoff goal", "What's left to repay", loans)}
+        group(
+          "goals-loans-h",
+          "Payoff goal",
+          <span className="text-xs text-muted-foreground">
+            What&apos;s left to repay
+          </span>,
+          loans,
+        )}
       {reachedGoals.length > 0 && (
         <section aria-labelledby="goals-reached-h" className="space-y-2">
           <h2 id="goals-reached-h" className="text-lg font-semibold">

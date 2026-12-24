@@ -210,10 +210,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(house).toContainText("₹3L of ₹20L");
   await house.click();
   await expect(
-    page.getByRole("heading", { name: "Picked by the app" }),
+    page.getByRole("heading", { name: "Paid from, the app's pick" }),
   ).toBeVisible();
-  // Choose investments: each one goes wholly to the goal.
-  await page.getByRole("button", { name: "Choose investments" }).click();
+  // Change what pays for it: each one goes wholly to the goal.
+  await page
+    .getByRole("button", { name: "Change what pays for House" })
+    .click();
   const choose = page.getByRole("dialog", { name: "Money for House" });
   await choose.getByRole("checkbox", { name: /Index SIP/ }).check();
   await choose.getByRole("checkbox", { name: /Bank FD/ }).check();
@@ -221,11 +223,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(choose).toHaveCount(0);
   await expect(house).toContainText("₹4L of ₹20L");
   await expect(
-    page.getByRole("heading", { name: "Picked by you" }),
+    page.getByRole("heading", { name: "Paid from", exact: true }),
   ).toBeVisible();
-  // No status words, but one line on when your SIPs get you there.
-  await expect(house).not.toContainText(/Required:|Behind|On track/);
-  await expect(house).toContainText(/At ₹10,000 a month, you reach it by/);
+  // The closed card says it in one short line; the full working is inside.
+  await expect(house).toContainText("₹7,500 a month short");
+  await expect(house).not.toContainText(/At ₹10,000 a month/);
+  await expect(
+    page.getByText(/At ₹10,000 a month, you reach it by/),
+  ).toBeVisible();
   await page.screenshot({
     path: "test-results/goal-house-375.png",
     fullPage: true,
@@ -291,12 +296,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toHaveCount(0);
   await expect(page.getByText("This month: principal")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Choose investments", exact: true }),
+    page.getByRole("button", { name: /^Change what pays for / }),
   ).toBeVisible();
   // Holdings already on House aren't offered to another goal.
-  await page
-    .getByRole("button", { name: "Choose investments", exact: true })
-    .click();
+  await page.getByRole("button", { name: /^Change what pays for / }).click();
   const chooseLoan = page.getByRole("dialog", { name: /^Money for / });
   await expect(chooseLoan).toContainText(
     "2 already on other goals are not shown.",
@@ -338,7 +341,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // Update amounts for everything in one go.
   await page.getByRole("button", { name: "Update values" }).click();
   await expect(
-    page.getByText("Type in what each investment is worth today."),
+    page.getByText(/Type in what each investment is worth today/),
   ).toBeVisible();
   await page.getByLabel("Bank FD value today").fill("120000");
   await expect(page.getByText("Was ₹1,00,000")).toBeVisible();
@@ -381,7 +384,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("button", { name: /^Close my loan/ }),
   ).toHaveAttribute("aria-expanded", "true");
 
-  // Deleting a goal keeps its investments.
+  // Deleting a goal keeps its investments. Delete is in Edit.
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByRole("button", { name: "Delete goal" }).click();
   await page
     .getByRole("button", { name: "Tap again to delete this goal" })
@@ -510,9 +514,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const PP = "Parag Parikh Flexi Cap Fund - Direct Plan Growth";
   const LIQ = "Edelweiss Liquid Fund - Direct Growth";
   const MYST = "Quant Mystery Opportunities Fund - Direct Growth";
-  // Goals has an Import button for statements.
+  // Goals: Update by What you own offers importing a statement.
   await go("/goals");
-  await page.getByRole("link", { name: "Import statement" }).click();
+  await page.getByRole("button", { name: "Update values" }).click();
+  await page.getByRole("link", { name: "import a statement" }).click();
   await expect(page).toHaveURL(/\/import$/);
   await page.getByRole("button", { name: "How to get your statement" }).click();
   await expect(
@@ -737,7 +742,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "Update values" }).click();
   await expect(
-    page.getByText("Type in what each investment is worth today."),
+    page.getByText(/Type in what each investment is worth today/),
   ).toBeVisible();
   // Funds from the CAS fill from today's prices; nothing saves until Save.
   await page

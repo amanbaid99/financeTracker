@@ -21,13 +21,13 @@ export function RequiredLine({ group: g }: { group: GoalHoldingGroup }) {
       aria-label={`${g.goal.name} required a month`}
     >
       <div className="min-w-0">
-        <p className="text-[11px] text-muted-foreground">Required a month</p>
+        <p className="text-xs text-muted-foreground">Required a month</p>
         <p className="tabular text-base font-semibold">
           {formatINR(g.required)}
         </p>
       </div>
       <div className="min-w-0 text-right">
-        <p className="tabular text-[11px] text-muted-foreground">
+        <p className="tabular text-xs text-muted-foreground">
           Your SIPs {formatINR(g.ownMonthly)}
         </p>
         {more > 0 ? (

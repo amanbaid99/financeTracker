@@ -2,10 +2,10 @@ import { redirect } from "next/navigation";
 import { FileUp, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GoalsActions } from "@/components/goals-actions";
 import { GoalsHero } from "@/components/goals-hero";
 import { GoalsOverview } from "@/components/goals-overview";
 import { OweList } from "@/components/owe-list";
+import { OwnActions } from "@/components/own-actions";
 import { PortfolioOverview } from "@/components/portfolio-overview";
 import { UnallocatedMoney } from "@/components/unallocated-money";
 import { UpdateButton } from "@/components/update-values";
@@ -77,16 +77,7 @@ export default async function GoalsPage({
 
   return (
     <main className="page-wide space-y-5">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Goals</h1>
-        {goals.length > 0 && (
-          <GoalsActions
-            canUpdate={updatable.length > 0}
-            compact
-            className="hidden lg:flex"
-          />
-        )}
-      </div>
+      <h1 className="text-2xl font-semibold tracking-tight">Goals</h1>
 
       {updatable.length > 0 && (
         <UpdateButton
@@ -128,12 +119,6 @@ export default async function GoalsPage({
               owe: worth.liabilities,
             })}
           />
-          {goals.length > 0 && (
-            <GoalsActions
-              canUpdate={updatable.length > 0}
-              className="lg:hidden"
-            />
-          )}
           {/* Phone: one column. Laptop: goals on the left (the main thing
               here), what you own, owe and haven't linked on the right. */}
           <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-6 lg:space-y-0">
@@ -158,9 +143,12 @@ export default async function GoalsPage({
             </div>
             <div className="space-y-5">
               <section aria-labelledby="own-h" className="space-y-2">
-                <h2 id="own-h" className="px-1 text-lg font-semibold">
-                  What you own
-                </h2>
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <h2 id="own-h" className="text-lg font-semibold">
+                    What you own
+                  </h2>
+                  <OwnActions canUpdate={updatable.length > 0} />
+                </div>
                 <PortfolioOverview
                   portfolio={portfolio}
                   investments={investments}

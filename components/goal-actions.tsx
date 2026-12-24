@@ -39,6 +39,10 @@ export function EditGoalButton({
               close();
             }}
           />
+          {/* Delete lives here, not on the card (owner, 24 Dec 2026). */}
+          <div className="mt-4 border-t pt-4">
+            <DeleteGoalButton id={goal.id} loanId={goal.loanId} />
+          </div>
         </Sheet>
       )}
     </>

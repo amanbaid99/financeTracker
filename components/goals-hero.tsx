@@ -46,6 +46,7 @@ export function GoalsHero({
     p.reached > 0 && `${p.reached} reached`,
   ].filter(Boolean) as string[];
   const gross = netWorth ? netWorth.own + netWorth.owe : 0;
+  const sameAsOwn = !!netWorth && Math.abs(netWorth.own - t.saved) < 1;
   return (
     <section
       aria-label="Goals summary"
@@ -87,13 +88,24 @@ export function GoalsHero({
       <div className={netWorth ? "space-y-3 lg:pl-7" : "space-y-3"}>
         <div>
           <p className="text-sm text-hero-muted">Saved for your goals</p>
-          <p className="tabular mt-1 text-3xl font-semibold tracking-tight lg:text-4xl">
-            {formatINRCompact(t.saved)}
-          </p>
+          {/* When it's everything you own, Own already says the amount
+              (owner, 24 Dec 2026): show how far along you are instead. */}
+          {sameAsOwn && t.target > 0 ? (
+            <p className="tabular mt-1 text-3xl font-semibold tracking-tight lg:text-4xl">
+              {pct(t.progress)}{" "}
+              <span className="text-base font-normal text-hero-muted">
+                of {formatINRCompact(t.target)}
+              </span>
+            </p>
+          ) : (
+            <p className="tabular mt-1 text-3xl font-semibold tracking-tight lg:text-4xl">
+              {formatINRCompact(t.saved)}
+            </p>
+          )}
         </div>
         {t.target > 0 && <Bar share={t.progress} />}
         <p className="tabular flex justify-between gap-3 text-xs text-hero-muted">
-          {t.target > 0 && (
+          {t.target > 0 && !sameAsOwn && (
             <span>
               {pct(t.progress)} of {formatINRCompact(t.target)}
             </span>

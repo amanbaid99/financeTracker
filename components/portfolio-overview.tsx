@@ -29,48 +29,41 @@ export function PortfolioOverview({
 }) {
   const [assetClass, setAssetClass] = useState<AssetClass | null>(null);
   const imported = editedDate(lastImportAt);
+  // One card (owner, 24 Dec 2026): how many and where the money is, then
+  // every holding. Update and Add sit by the What you own heading.
   return (
-    <>
+    <section
+      className="surface-card overflow-hidden rounded-3xl border border-border/60 bg-card"
+      aria-label="Holdings by asset"
+    >
       {p.holdings.length > 0 && (
-        <section
-          className="surface-card rounded-3xl border border-border/60 bg-card p-4"
-          aria-label="Portfolio overview"
-        >
+        <section className="border-b p-4" aria-label="Portfolio overview">
           <p className="text-xs text-muted-foreground">
             {p.holdings.length}{" "}
             {p.holdings.length === 1 ? "holding" : "holdings"}
             {p.monthlySips > 0 &&
               ` · ${formatINR(p.monthlySips)} a month going in`}
+            {imported && ` · CAS imported ${imported}`}
           </p>
           <div className="mt-3">
-            <h3 className="text-sm font-semibold">Where your money is</h3>
+            <h3 className="sr-only">Where your money is</h3>
             <AllocationBar
               classes={p.classes}
               active={assetClass}
               onSelect={setAssetClass}
             />
           </div>
-          {imported && (
-            <p className="mt-3 border-t pt-2 text-[11px] text-muted-foreground">
-              CAS imported {imported}
-            </p>
-          )}
         </section>
       )}
-      <section
-        className="surface-card overflow-hidden rounded-3xl border border-border/60 bg-card"
-        aria-label="Holdings by asset"
-      >
-        <PortfolioHoldings
-          holdings={p.holdings}
-          investments={investments}
-          links={links}
-          assetClass={assetClass}
-          onClearClass={() => setAssetClass(null)}
-          autoAdd={autoAdd}
-          initialCategory={initialCategory}
-        />
-      </section>
-    </>
+      <PortfolioHoldings
+        holdings={p.holdings}
+        investments={investments}
+        links={links}
+        assetClass={assetClass}
+        onClearClass={() => setAssetClass(null)}
+        autoAdd={autoAdd}
+        initialCategory={initialCategory}
+      />
+    </section>
   );
 }

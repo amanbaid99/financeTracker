@@ -5,7 +5,6 @@ import {
   type LucideIcon,
   Palmtree,
   PieChart,
-  Plus,
   ScrollText,
   Search,
   Shapes,
@@ -19,7 +18,6 @@ import { useQuickAction } from "@/components/quick-add";
 import { clearParam } from "@/lib/clear-param";
 import { Input } from "@/components/ui/input";
 import { visibleHoldings } from "@/lib/portfolio-view";
-import { Button } from "@/components/ui/button";
 import { formatINR } from "@/lib/format";
 import {
   ASSET_CLASSES,
@@ -115,17 +113,14 @@ export function PortfolioHoldings({
 
   return (
     <>
-      <div className="space-y-3 p-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 id="holdings-h" className="font-semibold">
-            Holdings
-          </h2>
+      {/* No heading or count of its own: the card above says how many
+          (owner, 24 Dec 2026). Shows only when there's a search or filter. */}
+      <div className="space-y-3 px-4 pt-1 empty:hidden">
+        {filtered && (
           <p className="text-xs text-muted-foreground" role="status">
-            {filtered
-              ? `${shown.length} of ${holdings.length}`
-              : holdings.length}
+            {shown.length} of {holdings.length}
           </p>
-        </div>
+        )}
         {holdings.length >= LONG_LIST && (
           <div className="relative">
             <Search
@@ -198,16 +193,11 @@ export function PortfolioHoldings({
           );
         })}
       </ul>
-      <div className="px-5 pb-4 pt-2 sm:px-6">
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          onClick={() => setOpen("new")}
-        >
-          <Plus /> Add an investment or saving
-        </Button>
-      </div>
+      {holdings.length === 0 && (
+        <p className="px-4 py-4 text-sm text-muted-foreground">
+          Nothing added yet. Tap Add to add an investment or saving.
+        </p>
+      )}
       {open && (
         <InvestmentSheet
           goalId={null}

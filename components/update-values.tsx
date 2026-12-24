@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { RefreshCw, TrendingUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
@@ -130,7 +131,11 @@ function UpdateSheet({
         }}
       >
         <p className="text-sm text-muted-foreground">
-          Type in what each investment is worth today.
+          Type in what each investment is worth today, or{" "}
+          <Link href="/import" className="text-primary underline">
+            import a statement
+          </Link>{" "}
+          instead.
         </p>
         {canPrice && (
           <div className="space-y-2">

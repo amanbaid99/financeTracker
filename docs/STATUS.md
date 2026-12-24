@@ -66,6 +66,34 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Goals page: less repeated, one way to add, 24 Dec 2026
+
+From a design review with the owner, all five fixes:
+
+- **Goal cards**: the closed card has one short line, "₹7,500 a month short" or "On track"
+  (Required a month against your SIPs). The full "At ₹X a month, you reach it by..." line is
+  inside, under Required a month. Goals without a date keep the reach line.
+- **One way to add**: a small **+ Add** by each heading (Goals, What you own, What you owe).
+  The round New goal, Update values and Import buttons at the top are gone (`goals-actions.tsx`
+  deleted), and so is the Add an investment or saving button inside the card. **Update** sits by
+  What you own; its sheet links to importing a statement.
+- **What you own is one card**: count, monthly SIPs and CAS import date, the asset split, then
+  the holdings. No separate Holdings heading or count.
+- **No repeats**: Goals has no "What you're saving for" note. When everything you own is for
+  your goals, the dark card shows "26% of ₹20L" instead of the same amount as Own.
+- **Delete goal** is in the Edit sheet, not on the card. "Picked by you" is "Paid from" (the
+  app's pick: "Paid from, the app's pick"), and "Choose investments" is "Change". Required a
+  month's small labels went from 11px to 12px.
+- e2e updated for the new labels and places.
+
+## Log EMI on a loan, 24 Dec 2026
+
+Owner: loans with an EMI should log one EMI instead of retyping the balance. The loan's sheet
+(tap it under What you owe) shows the next EMI ("₹12,668 EMI due 5 Jan 2027") with **Log
+EMI**, the same as ticking it off in Due this month (`markEmiPaid`: from the 1st of the month
+it's due; Undo stays in Due this month). Card loans don't show it: they're paid with the card
+bill. `components/loan-emi-log.tsx`. Not covered by e2e yet.
+
 ## Add a loan from What you owe, 24 Dec 2026
 
 Owner: if investments can be added directly, loans should be too, without making a goal. What
