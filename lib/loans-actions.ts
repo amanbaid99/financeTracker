@@ -421,7 +421,8 @@ const newLoanSchema = z
 /**
  * Adds a loan straight from What you owe (owner, 24 Dec 2026), with no goal:
  * with an EMI (amount, day, EMIs left, rate) or with none (money owed to
- * someone, paid back bit by bit). The balance counts from today. Budget
+ * someone, paid back bit by bit). The balance counts from today, and the
+ * repaid bar from what's owed now. Budget
  * lines aren't added: EMIs there are typed by hand.
  */
 export async function addLoan(
@@ -438,6 +439,8 @@ export async function addLoan(
         user_id: userId,
         name: v.name,
         type: "other",
+        // The bar shows repaid against this: what was owed when added.
+        principal: v.outstanding,
         emi: withEmi ? v.emi : null,
         emi_day: withEmi ? v.emiDay : null,
         months_left: withEmi ? v.monthsLeft : null,

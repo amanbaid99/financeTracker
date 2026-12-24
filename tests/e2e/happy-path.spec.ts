@@ -1501,6 +1501,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Manage Bike loan" }),
   ).toBeVisible();
+  // Its repaid bar starts from what was owed when added.
+  await expect(
+    page.getByRole("button", { name: "Manage Bike loan" }),
+  ).toContainText("repaid of ₹50,000");
   await page.getByRole("button", { name: "Manage Bike loan" }).click();
   await page.getByRole("button", { name: "Delete loan" }).click();
   await page.getByRole("button", { name: "Permanently delete loan" }).click();

@@ -100,7 +100,9 @@ Owner: if investments can be added directly, loans should be too, without making
 you owe on Goals has **Add**: name, With EMI or No EMI, what you owe now, and with an EMI the EMI
 amount, EMI date, EMIs left and interest (both optional). No goal is made, and Budget lines
 aren't added (EMIs there are typed by hand). The loan then works like any other: tap it to log
-payments, update the balance, close or delete it. `addLoan` in `lib/loans-actions.ts`,
+payments, update the balance, close or delete it. What you owe when adding is saved as the
+amount borrowed, so the repaid bar shows from day one (fixed the same day: the first version left
+it empty, so no bar showed). `addLoan` in `lib/loans-actions.ts`,
 `components/add-loan.tsx`. e2e adds and deletes one. New goal, Pay off a loan still works for a
 loan you want a payoff goal for.
 
