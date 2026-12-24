@@ -86,7 +86,7 @@ minutes.
   same). Until then, sync on open still works; quiet script runs just don't count.
 - `askScript` (`lib/sync-script.ts`) is shared by Sync now and sync on open.
 - Migration `20261224091239_sync_on_open.sql`: `card_alert_keys.sync_tried_at`, RPC
-  `claim_sync` (security invoker, owner only). RLS test covers the 15 minutes, a script run
+  `claim_sync` (security invoker, owner only), applied to the hosted project 24 Dec 2026. RLS test covers the 15 minutes, a script run
   counting, Sync now forcing, and another user. Checked against a local dev server: first open
   calls the script, a second open is skipped, signed out is refused.
 
