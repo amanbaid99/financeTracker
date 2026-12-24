@@ -66,6 +66,12 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Status: tidier Household row, 24 Dec 2026
+
+Owner found the Household row cluttered. Now two short lines: Household and "₹X this month" on
+the left, what's owed on the right ("₹53,765 owed to Mom" or "₹500 Mom owes you", nothing when
+square), then Log. No chevron; the row still opens the page.
+
 ## Salary month, 24 Dec 2026
 
 Owner asked: when the salary lands (pay will differ for a few months: tax, half pay), offer to

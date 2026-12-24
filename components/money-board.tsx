@@ -18,12 +18,7 @@ import Link from "next/link";
 import { CardFace } from "@/components/card-face";
 import { LoanManagement } from "@/components/loan-management";
 import { HouseholdLogButton } from "@/components/household";
-import {
-  balanceText,
-  isSpend,
-  momBalance,
-  type HouseholdEntry,
-} from "@/lib/household";
+import { isSpend, momBalance, type HouseholdEntry } from "@/lib/household";
 import { useCallback, useRef, useState } from "react";
 import { BillSheet, useRun } from "@/components/bill-sheet";
 import {
@@ -399,22 +394,29 @@ export function MoneyBoard({
                   aria-label="Open Household"
                 >
                   <RowIcon icon={House} />
-                  <span className="min-w-0 flex-1 space-y-0.5">
-                    <span className="flex items-baseline justify-between gap-2">
-                      <span className="text-sm font-medium">Household</span>
-                      <span className="tabular shrink-0 text-sm font-semibold">
-                        {formatINR(householdMonth)}
-                      </span>
-                    </span>
+                  {/* Left: name and this month's spends. Right: what's owed
+                      either way, when anything is. Tap opens the page. */}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium">Household</span>
                     <span className="tabular block text-xs text-muted-foreground">
-                      Spent this month
-                      {momNow !== 0 ? `. ${balanceText(momNow)}` : ""}
+                      {formatINR(householdMonth)} this month
                     </span>
                   </span>
-                  <ChevronRight
-                    className="size-4 shrink-0 text-muted-foreground"
-                    aria-hidden
-                  />
+                  {momNow !== 0 && (
+                    <span className="shrink-0 text-right">
+                      <span
+                        className={cn(
+                          "tabular block text-sm font-semibold",
+                          momNow > 0 && "text-success",
+                        )}
+                      >
+                        {formatINR(Math.abs(momNow))}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {momNow < 0 ? "owed to Mom" : "Mom owes you"}
+                      </span>
+                    </span>
+                  )}
                 </Link>
                 <HouseholdLogButton entries={household} today={today} />
               </div>

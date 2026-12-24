@@ -1696,6 +1696,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Open Household" }),
   ).toBeVisible();
+  await page
+    .getByRole("region", { name: "Household" })
+    .screenshot({ path: "test-results/household-row.png" });
   await page.getByRole("button", { name: "Settle with Mom" }).click();
   const settle = page.getByRole("dialog", { name: "Household" });
   await expect(
