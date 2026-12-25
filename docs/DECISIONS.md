@@ -1,5 +1,12 @@
 # Product decisions
 
+## Ascent look; goals grouped by kind (owner, 25 Dec 2026)
+
+The owner wants Tracker to share the style of their app Ascent: warm canvas, white cards, ink
+buttons, pastel categories and one tangerine used sparingly. Ink is the default accent; other
+accents stay in Settings. Goals are grouped on their own by goal type, with name words only for
+"Something else" goals, so there is no group to pick or set.
+
 ## Status: Overall is back (owner, 21 Dec 2026)
 
 The owner asked for the earlier card again: Overall as the big number (bank plus money coming

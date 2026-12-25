@@ -17,7 +17,7 @@ export default async function AskPage({
   return (
     <main className="space-y-4 pb-40">
       <div className="flex items-center gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Ask</h1>
+        <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">Ask</h1>
       </div>
       <AskChat
         initialTopic={

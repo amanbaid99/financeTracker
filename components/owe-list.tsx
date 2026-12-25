@@ -29,7 +29,7 @@ export function OweList({
     // What you own beside it on a laptop.
     <section aria-labelledby="owe-h" className="space-y-2">
       <div className="flex items-center justify-between gap-3 px-1">
-        <h2 id="owe-h" className="text-lg font-semibold">
+        <h2 id="owe-h" className="text-lg font-bold tracking-tight">
           What you owe
         </h2>
         <span className="flex items-center gap-1">

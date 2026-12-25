@@ -42,7 +42,7 @@ export default async function ImportPage({
       <BackLink fallback={back.href} label={back.label} />
       <div className="space-y-1">
         <div className="flex items-center gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">
             {fromEmail ? "Review fund update" : "Import a statement"}
           </h1>
         </div>

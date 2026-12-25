@@ -8,7 +8,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base sm:text-sm placeholder:text-muted-foreground disabled:opacity-50",
+        "h-12 w-full min-w-0 rounded-2xl border border-transparent bg-muted px-4 text-base placeholder:text-muted-foreground focus-visible:border-foreground disabled:opacity-50",
         className,
       )}
       {...props}
@@ -23,7 +23,7 @@ export function Select({
   return (
     <select
       className={cn(
-        "h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base sm:text-sm disabled:opacity-50",
+        "h-12 w-full min-w-0 rounded-2xl border border-transparent bg-muted px-4 text-base disabled:opacity-50",
         className,
       )}
       {...props}
@@ -46,7 +46,7 @@ export function Checkbox({
     <input
       type="checkbox"
       className={cn(
-        "mt-0.5 size-4 shrink-0 cursor-pointer accent-[var(--primary)]",
+        "mt-0.5 size-4 shrink-0 cursor-pointer accent-[var(--foreground)]",
         className,
       )}
       {...props}

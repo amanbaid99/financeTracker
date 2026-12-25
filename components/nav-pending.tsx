@@ -15,11 +15,11 @@ export function TabPending() {
     <span
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-x-3 top-0 h-0.5 overflow-hidden opacity-0",
+        "pointer-events-none absolute inset-x-6 bottom-1.5 h-0.5 overflow-hidden rounded-full opacity-0",
         pending && "nav-pending",
       )}
     >
-      <span className="nav-pending-bar block h-full w-1/2 rounded-full bg-primary" />
+      <span className="nav-pending-bar block h-full w-1/2 rounded-full bg-signature" />
     </span>
   );
 }
@@ -56,9 +56,9 @@ export function SettingsLink({
         aria-label="Settings"
         aria-current={active ? "page" : undefined}
         className={cn(
-          "press flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition-colors xl:flex-row xl:gap-3 xl:px-3 xl:py-2.5 xl:text-sm",
+          "press flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[11px] font-semibold transition-colors xl:flex-row xl:gap-3 xl:rounded-full xl:px-3 xl:py-2.5 xl:text-sm",
           active
-            ? "bg-primary-soft text-primary"
+            ? "bg-foreground text-background"
             : "text-muted-foreground hover:bg-muted hover:text-foreground",
         )}
       >
@@ -71,7 +71,7 @@ export function SettingsLink({
       href="/settings"
       transitionTypes={["tab"]}
       aria-label="Settings"
-      className="inline-flex size-11 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
+      className="press inline-flex size-11 items-center justify-center rounded-full bg-card text-foreground shadow-[0_1px_0_var(--border)] hover:bg-muted"
     >
       <SettingsIcon />
     </Link>

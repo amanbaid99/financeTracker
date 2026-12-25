@@ -18,7 +18,7 @@ export function PageSkeleton({
   if (SIDE.includes(title))
     return (
       <main className="page-wide space-y-5" aria-busy="true">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">{title}</h1>
         <div className="space-y-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[23rem_minmax(0,1fr)]">
           <div className="h-40 animate-pulse rounded-3xl border bg-card" />
           <div className="h-80 animate-pulse rounded-3xl border bg-card" />
@@ -31,7 +31,7 @@ export function PageSkeleton({
   return (
     <main className={cn("space-y-5", wide && "page-wide")} aria-busy="true">
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">{title}</h1>
         <div className="h-4 w-48 animate-pulse rounded bg-muted" />
       </div>
       <div

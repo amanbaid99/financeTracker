@@ -1859,7 +1859,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await savedBeige;
   await expect(
     page.getByRole("radiogroup", { name: "Accent colour" }).getByRole("radio"),
-  ).toHaveCount(10);
+  ).toHaveCount(11);
   // Saved as you tap: no Save button.
   const savedLook = page.waitForResponse(
     (r) => r.request().method() === "POST",

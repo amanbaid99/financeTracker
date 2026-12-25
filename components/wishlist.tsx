@@ -84,7 +84,7 @@ export function Wishlist({
 
   return (
     <main className="page-wide space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Wishlist</h1>
+      <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">Wishlist</h1>
 
       {/* Phone: one column. Laptop: the figures and past wants on the left,
           the wants on the right. */}
@@ -200,7 +200,7 @@ function Group({
   return (
     <section aria-labelledby={id} className="space-y-2">
       <div className="px-1">
-        <h2 id={id} className="text-lg font-semibold">
+        <h2 id={id} className="text-lg font-bold tracking-tight">
           {title}
         </h2>
         <p className="text-xs text-muted-foreground">{hint}</p>

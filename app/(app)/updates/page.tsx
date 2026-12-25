@@ -14,7 +14,7 @@ export default async function UpdatesPage({
   return (
     <main className="space-y-4">
       <BackLink fallback="/goals" label="Goals" />
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">
         Update loan balance
       </h1>
       {loan ? (

@@ -31,7 +31,7 @@ export function MoneyInput({
   const display = draft ?? (value == null ? "" : fmt.format(value));
   return (
     <div className={cn("relative", className)}>
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
         ₹
       </span>
       <input
@@ -42,7 +42,7 @@ export function MoneyInput({
         required={required}
         aria-label={ariaLabel}
         placeholder={placeholder}
-        className="tabular h-11 w-full min-w-0 rounded-lg border border-input bg-card pl-7 pr-3 text-base sm:text-sm placeholder:text-muted-foreground"
+        className="tabular h-12 w-full min-w-0 rounded-2xl border border-transparent bg-muted pl-8.5 pr-4 text-base focus-visible:border-foreground placeholder:text-muted-foreground"
         value={display}
         onFocus={(e) => {
           setDraft(value == null ? "" : fmt.format(value));

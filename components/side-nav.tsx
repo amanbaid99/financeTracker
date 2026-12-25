@@ -25,7 +25,7 @@ const INSIDE: Record<string, { href: string; label: string }[]> = {
 export function SideNav() {
   const path = usePathname();
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-20 flex-col items-center gap-6 border-r border-border/60 bg-card/60 px-3 py-5 backdrop-blur-xl lg:flex xl:w-60 xl:items-stretch xl:px-4">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-20 flex-col items-center gap-6 bg-background px-3 py-5 lg:flex xl:w-60 xl:items-stretch xl:px-4">
       <Link
         href="/cards"
         aria-label="Tracker home"
@@ -46,9 +46,9 @@ export function SideNav() {
                   transitionTypes={["tab"]}
                   aria-current={active && !here ? "page" : undefined}
                   className={cn(
-                    "press relative flex flex-col items-center gap-1 whitespace-nowrap rounded-xl px-1 py-2 text-[11px] font-medium transition-colors xl:flex-row xl:gap-3 xl:px-3 xl:py-2.5 xl:text-sm",
+                    "press relative flex flex-col items-center gap-1 whitespace-nowrap rounded-2xl px-1 py-2 text-[11px] font-semibold xl:rounded-full transition-colors xl:flex-row xl:gap-3 xl:px-3 xl:py-2.5 xl:text-sm",
                     active
-                      ? "bg-primary-soft text-primary"
+                      ? "bg-foreground text-background"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground",
                     // On a page inside, that page is the one marked.
                     here && "xl:bg-transparent xl:text-foreground",
@@ -68,9 +68,9 @@ export function SideNav() {
                             href={p.href}
                             aria-current={on ? "page" : undefined}
                             className={cn(
-                              "press relative flex items-center rounded-xl py-2 pl-11 pr-3 text-sm transition-colors",
+                              "press relative flex items-center rounded-full py-2 pl-11 pr-3 text-sm transition-colors",
                               on
-                                ? "bg-primary-soft font-medium text-primary"
+                                ? "bg-muted font-semibold text-foreground"
                                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
                             )}
                           >

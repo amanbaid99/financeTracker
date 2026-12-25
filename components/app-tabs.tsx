@@ -96,11 +96,16 @@ export function AppTabs() {
   if (!mounted) return null;
   return createPortal(
     <>
+      {/* A fade of the canvas behind the floating bar. */}
+      <div
+        aria-hidden
+        className="tabs-fade pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(6.5rem+env(safe-area-inset-bottom))] translate-y-(--tabs-drop,0px) lg:hidden"
+      />
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 translate-y-(--tabs-drop,0px) border-t lg:hidden border-border/60 bg-card/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
+        className="fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 translate-y-(--tabs-drop,0px) px-5 lg:hidden"
       >
-        <ul className={cn("mx-auto grid max-w-3xl", "grid-cols-4")}>
+        <ul className="mx-auto grid max-w-sm grid-cols-4 gap-1 rounded-full bg-nav p-2 shadow-[0_18px_40px_-16px_rgb(10_10_10/0.55)]">
           {TABS.map((t) => {
             const active = isActiveTab(t, path);
             return (
@@ -111,20 +116,13 @@ export function AppTabs() {
                     transitionTypes={["tab"]}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "press relative flex flex-col items-center gap-0.5 pb-2 pt-2 text-[11px] font-medium",
+                      "press relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition-colors focus-visible:outline-nav-foreground",
                       active
-                        ? "text-primary"
-                        : "text-muted-foreground hover:text-foreground",
+                        ? "bg-nav-foreground text-nav"
+                        : "text-nav-muted hover:text-nav-foreground",
                     )}
                   >
-                    <span
-                      className={cn(
-                        "flex h-7 w-14 items-center justify-center rounded-full transition-colors",
-                        active && "bg-primary-soft",
-                      )}
-                    >
-                      <t.icon className="size-5" aria-hidden />
-                    </span>
+                    <t.icon className="size-[22px]" aria-hidden />
                     {t.label}
                     <TabPending />
                   </Link>

@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import {
+  Geist_Mono,
+  Instrument_Serif,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import { cookies } from "next/headers";
 import { ServiceWorker } from "@/components/service-worker";
 import {
@@ -12,7 +16,11 @@ import {
 import splashSizes from "@/lib/splash-sizes.json";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+// Ascent type (owner, 25 Dec 2026).
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
+  subsets: ["latin"],
+});
 // The line at the top of Status.
 const serif = Instrument_Serif({
   variable: "--font-instrument-serif",
@@ -49,7 +57,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#15803d",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f2ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e0e10" },
+  ],
 };
 
 export default async function RootLayout({
@@ -65,7 +76,7 @@ export default async function RootLayout({
       lang="en-IN"
       data-theme={theme}
       data-accent={accent}
-      className={`${geistSans.variable} ${geistMono.variable} ${serif.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${geistMono.variable} ${serif.variable} h-full antialiased`}
       // The Automatic theme swaps data-theme for white or black before
       // React loads.
       suppressHydrationWarning

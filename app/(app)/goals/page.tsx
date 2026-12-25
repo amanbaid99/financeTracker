@@ -77,7 +77,7 @@ export default async function GoalsPage({
 
   return (
     <main className="page-wide space-y-5">
-      <h1 className="text-2xl font-semibold tracking-tight">Goals</h1>
+      <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">Goals</h1>
 
       {updatable.length > 0 && (
         <UpdateButton
@@ -154,7 +154,7 @@ export default async function GoalsPage({
                 className="space-y-2 max-lg:order-2"
               >
                 <div className="flex items-center justify-between gap-2 px-1">
-                  <h2 id="own-h" className="text-lg font-semibold">
+                  <h2 id="own-h" className="text-lg font-bold tracking-tight">
                     What you own
                   </h2>
                   <OwnActions canUpdate={updatable.length > 0} />

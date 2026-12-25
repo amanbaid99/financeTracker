@@ -394,7 +394,7 @@ export function CardMilestones({
     return (
       <section aria-labelledby="ms-title" className="space-y-2">
         <div className="flex items-center justify-between gap-2 px-1">
-          <h2 id="ms-title" className="text-lg font-semibold">
+          <h2 id="ms-title" className="text-lg font-bold tracking-tight">
             Milestones
           </h2>
           <Button
@@ -447,7 +447,7 @@ export function CardMilestones({
   return (
     <div className="space-y-5">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">
           Card milestones
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -506,7 +506,7 @@ export function CardMilestones({
               style={cardFaceStyle(cardColor(c.color, colorIndex(c)))}
             >
               <div className="flex items-start justify-between gap-2">
-                <h2 className="min-w-0 break-words text-lg font-semibold leading-snug">
+                <h2 className="min-w-0 break-words text-lg font-bold tracking-tight leading-snug">
                   {c.label}
                 </h2>
                 <button

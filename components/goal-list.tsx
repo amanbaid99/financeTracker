@@ -1,11 +1,10 @@
 "use client";
 
-import { ChevronDown, Plus } from "lucide-react";
+import { Check, ChevronDown, Plus } from "lucide-react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 import { EditGoalButton } from "@/components/goal-actions";
-import { GoalIcon } from "@/components/goal-icon";
 import { RequiredLine } from "@/components/goal-holdings";
 import {
   InvestmentSheet,
@@ -14,11 +13,11 @@ import {
 } from "@/components/investment-sheet";
 import { Sheet } from "@/components/sheet";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { setGoalHoldings } from "@/lib/actions";
 import { formatDate, formatINR, formatINRCompact, pct } from "@/lib/format";
 import { goalAim, isReached } from "@/lib/goal-aim";
 import { goalHoldings } from "@/lib/goal-holdings";
+import { groupGoals } from "@/lib/goal-groups";
 import { reachEstimate } from "@/lib/goal-reach";
 import { orderGoals } from "@/lib/goal-order";
 import { monthYear, type Tone } from "@/lib/goal-summary";
@@ -98,6 +97,54 @@ function moneyLine(g: TrackedGoal): string {
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+/** A small ring that fills as the goal fills, ticked once reached. */
+function ProgressRing({
+  share,
+  reached,
+  colour,
+}: {
+  share: number | null;
+  reached: boolean;
+  colour: string;
+}) {
+  if (reached)
+    return (
+      <span
+        className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-card"
+        aria-hidden
+      >
+        <Check className="size-4" strokeWidth={3} />
+      </span>
+    );
+  const r = 12;
+  const c = 2 * Math.PI * r;
+  const v = share === null ? 0 : Math.max(0, Math.min(1, share));
+  return (
+    <svg viewBox="0 0 28 28" className="size-7 shrink-0 -rotate-90" aria-hidden>
+      <circle
+        cx="14"
+        cy="14"
+        r={r}
+        fill="none"
+        strokeWidth="2.5"
+        className="stroke-muted-foreground/45"
+      />
+      {v > 0 && (
+        <circle
+          cx="14"
+          cy="14"
+          r={r}
+          fill="none"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          stroke={colour}
+          strokeDasharray={`${Math.max(1.5, v * c)} ${c}`}
+        />
+      )}
+    </svg>
+  );
 }
 
 /**
@@ -280,7 +327,7 @@ export function GoalList({
     () => !!initialOpen && reachedGoals.some((g) => g.id === initialOpen),
   );
 
-  const row = (g: TrackedGoal) => {
+  const row = (g: TrackedGoal, colour: string) => {
     const isOpen = open === g.id;
     const panelId = `goal-${g.id}`;
     const share = g.loanState
@@ -318,18 +365,18 @@ export function GoalList({
           aria-expanded={isOpen}
           aria-controls={panelId}
           onClick={() => setOpen(isOpen ? null : g.id)}
-          className="press flex w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="press flex w-full items-center gap-4 px-5 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
-          <GoalIcon type={g.type} tinted />
-          <div className="min-w-0 flex-1 space-y-1.5">
+          <ProgressRing share={share} reached={reached} colour={colour} />
+          <div className="min-w-0 flex-1 space-y-0.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="min-w-0 break-words text-sm font-semibold leading-snug">
+              <span className="min-w-0 break-words text-base font-medium leading-snug">
                 {g.name}
               </span>
               {share !== null && (
                 <span
                   className={cn(
-                    "tabular shrink-0 text-sm font-semibold",
+                    "tabular shrink-0 text-sm font-medium",
                     reached ? "text-success" : "text-muted-foreground",
                   )}
                 >
@@ -339,11 +386,13 @@ export function GoalList({
               )}
             </div>
             {share !== null && (
-              <Progress
-                className="h-1.5"
-                value={share * 100}
-                tone={reached ? "success" : "neutral"}
-                label={`${g.name} ${g.loanState ? "repaid" : "progress"}`}
+              <span
+                role="progressbar"
+                aria-valuenow={Math.round(Math.min(1, share) * 100)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`${g.name} ${g.loanState ? "repaid" : "progress"}`}
+                className="sr-only"
               />
             )}
             <p className="tabular text-xs text-muted-foreground">
@@ -377,7 +426,7 @@ export function GoalList({
         {isOpen && (
           <div
             id={panelId}
-            className="expand-in space-y-3 border-t px-4 pb-3 pt-3"
+            className="expand-in space-y-3 border-t border-border/60 px-5 pb-3 pt-3"
           >
             {g.loanState && g.targetDate && (
               <p className="text-xs text-muted-foreground">
@@ -491,57 +540,93 @@ export function GoalList({
     );
   };
 
-  const group = (
+  /** One card: a dot, the name and count, its goals, then Add goal. */
+  const card = (
     id: string,
     title: string,
-    note: React.ReactNode,
+    colour: string,
     items: TrackedGoal[],
   ) => (
-    <section aria-labelledby={id} className="space-y-2">
-      <div className="flex items-center justify-between gap-2 px-1">
-        <h2 id={id} className="text-lg font-semibold">
-          {title}
-        </h2>
-        {note}
-      </div>
-      <ul className="surface-card divide-y overflow-hidden rounded-3xl border border-border/60 bg-card">
-        {items.map(row)}
+    <section
+      key={id}
+      aria-labelledby={id}
+      className="surface-card overflow-hidden rounded-3xl border border-border/60 bg-card"
+    >
+      <h3
+        id={id}
+        className="flex items-center gap-2.5 px-5 pb-1 pt-5 text-lg font-bold tracking-tight"
+      >
+        <span
+          className="size-2.5 shrink-0 rounded-full"
+          style={{ background: colour }}
+          aria-hidden
+        />
+        {title}
+        <span className="tabular text-sm font-normal text-muted-foreground">
+          {items.length}
+        </span>
+      </h3>
+      <ul className="divide-y divide-border/60">
+        {items.map((g) => row(g, colour))}
       </ul>
+      <NextLink
+        href="/goals/new"
+        className="press flex min-h-12 items-center gap-3 px-5 pb-4 pt-2 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        <Plus className="size-4" aria-hidden />
+        Add goal
+      </NextLink>
     </section>
   );
 
   return (
     <div className="space-y-5">
-      {saving.length > 0 &&
-        group(
-          "goals-saving-h",
-          "Goals",
-          <NextLink
-            href="/goals/new"
-            aria-label="Add a goal"
-            className={buttonVariants({
-              variant: "ghost",
-              size: "sm",
-              className: "min-h-11",
-            })}
-          >
-            <Plus className="size-4" aria-hidden />
-            Add
-          </NextLink>,
-          saving,
-        )}
-      {loans.length > 0 &&
-        group(
-          "goals-loans-h",
-          "Payoff goal",
-          <span className="text-xs text-muted-foreground">
-            What&apos;s left to repay
-          </span>,
-          loans,
-        )}
+      {saving.length > 0 && (
+        <section aria-labelledby="goals-saving-h" className="space-y-3">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <h2
+              id="goals-saving-h"
+              className="text-lg font-bold tracking-tight"
+            >
+              Goals
+            </h2>
+            <NextLink
+              href="/goals/new"
+              aria-label="Add a goal"
+              className={buttonVariants({
+                variant: "ghost",
+                size: "sm",
+                className: "min-h-11",
+              })}
+            >
+              <Plus className="size-4" aria-hidden />
+              Add
+            </NextLink>
+          </div>
+          {/* Grouped on their own by goal type (owner, 25 Dec 2026). */}
+          {groupGoals(saving).map((grp) =>
+            card(`goals-group-${grp.id}`, grp.label, grp.colour, grp.goals),
+          )}
+        </section>
+      )}
+      {loans.length > 0 && (
+        <section aria-labelledby="goals-loans-h" className="space-y-2">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <h2 id="goals-loans-h" className="text-lg font-bold tracking-tight">
+              Payoff goal
+            </h2>
+            <span className="text-xs text-muted-foreground">
+              What&apos;s left to repay
+            </span>
+          </div>
+          <ul className="surface-card divide-y divide-border/60 overflow-hidden rounded-3xl border border-border/60 bg-card">
+            {loans.map((g) => row(g, "var(--series-2)"))}
+          </ul>
+        </section>
+      )}
       {reachedGoals.length > 0 && (
         <section aria-labelledby="goals-reached-h" className="space-y-2">
-          <h2 id="goals-reached-h" className="text-lg font-semibold">
+          <h2 id="goals-reached-h" className="text-lg font-bold tracking-tight">
             <button
               type="button"
               aria-expanded={showReached}
@@ -567,9 +652,9 @@ export function GoalList({
           {showReached && (
             <ul
               id="goals-reached-list"
-              className="surface-card divide-y overflow-hidden rounded-3xl border border-border/60 bg-card"
+              className="surface-card divide-y divide-border/60 overflow-hidden rounded-3xl border border-border/60 bg-card"
             >
-              {reachedGoals.map(row)}
+              {reachedGoals.map((g) => row(g, "var(--success)"))}
             </ul>
           )}
         </section>

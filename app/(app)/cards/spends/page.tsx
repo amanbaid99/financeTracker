@@ -50,7 +50,7 @@ export default async function SpendsPage({
   return (
     <main className="page-wide space-y-4">
       <BackLink fallback="/cards" label="Status" />
-      <h1 className="text-2xl font-semibold tracking-tight">Spending</h1>
+      <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">Spending</h1>
       <SpendingView
         months={months}
         month={month}

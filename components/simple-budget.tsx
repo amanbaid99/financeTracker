@@ -144,7 +144,7 @@ export function SimpleBudgetBoard({
           <SplitBar shares={shares} />
         </section>
         <section aria-labelledby="month-title" className="space-y-2">
-          <h2 id="month-title" className="text-lg font-semibold">
+          <h2 id="month-title" className="text-lg font-bold tracking-tight">
             Each month
           </h2>
           <div className="rounded-2xl border bg-card px-4 lg:rounded-3xl">
@@ -190,7 +190,7 @@ export function SimpleBudgetBoard({
 
         <section aria-labelledby="save-title" className="space-y-2">
           <div className="flex items-baseline justify-between">
-            <h2 id="save-title" className="text-lg font-semibold">
+            <h2 id="save-title" className="text-lg font-bold tracking-tight">
               Save and invest
             </h2>
             <span className="tabular text-sm text-muted-foreground">

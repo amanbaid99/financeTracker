@@ -20,7 +20,7 @@ export default async function NewGoalPage({
   return (
     <main className="space-y-4">
       <BackLink fallback="/goals" label="Your goals" />
-      <h1 className="text-2xl font-semibold tracking-tight">New goal</h1>
+      <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">New goal</h1>
       <NewGoal
         today={todayIST()}
         initial={Object.keys(initial).length ? initial : undefined}

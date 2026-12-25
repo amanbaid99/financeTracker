@@ -33,7 +33,7 @@ export function CardEmis({
   return (
     <section aria-labelledby="emis-title" className="space-y-2">
       <div className="flex items-center justify-between gap-3 px-1">
-        <h2 id="emis-title" className="text-lg font-semibold">
+        <h2 id="emis-title" className="text-lg font-bold tracking-tight">
           EMIs
         </h2>
         <Button

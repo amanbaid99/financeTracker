@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useEffect, useId, useRef, useSyncExternalStore } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 
 const noop = () => () => {};
@@ -18,6 +19,32 @@ export function Sheet({
 }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Drag the grabber down to close; let go early and it springs back.
+  const drag = useRef<{ y: number; dy: number } | null>(null);
+  const onDragStart = (e: ReactPointerEvent<HTMLDivElement>) => {
+    drag.current = { y: e.clientY, dy: 0 };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    if (panelRef.current) panelRef.current.style.transition = "none";
+  };
+  const onDragMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const panel = panelRef.current;
+    if (!d || !panel) return;
+    d.dy = Math.max(0, e.clientY - d.y);
+    panel.style.transform = `translateY(${d.dy}px)`;
+  };
+  const onDragEnd = () => {
+    const d = drag.current;
+    const panel = panelRef.current;
+    drag.current = null;
+    if (!d || !panel) return;
+    panel.style.transition = "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)";
+    if (d.dy > Math.min(140, panel.offsetHeight * 0.25)) {
+      panel.style.transform = "translateY(100%)";
+      setTimeout(onClose, 180);
+    } else panel.style.transform = "";
+  };
   const mounted = useSyncExternalStore(
     noop,
     () => true,
@@ -115,32 +142,42 @@ export function Sheet({
       className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none items-end justify-center border-0 bg-transparent p-0 text-foreground open:flex backdrop:bg-transparent sm:items-center"
     >
       <div
-        className="sheet-backdrop absolute inset-0 bg-black/40"
+        className="sheet-backdrop absolute inset-0 bg-[rgb(10_10_10/0.4)] backdrop-blur-[2px]"
         onClick={onClose}
         aria-hidden
       />
       <div
+        ref={panelRef}
         data-sheet-panel
         tabIndex={-1}
-        className="sheet-panel relative max-h-[90%] outline-none w-full overflow-y-auto overscroll-contain rounded-t-3xl border bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl sm:max-w-md sm:rounded-3xl"
+        className="sheet-panel relative max-h-[94%] outline-none w-full overflow-y-auto overscroll-contain rounded-t-[2rem] bg-card px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2 shadow-xl sm:max-w-lg sm:rounded-[2rem] sm:pt-5"
       >
         <div
-          className="mx-auto mb-3 h-1 w-9 rounded-full bg-border sm:hidden"
+          className="-mx-5 flex h-6 cursor-grab touch-none items-center justify-center sm:hidden"
+          onPointerDown={onDragStart}
+          onPointerMove={onDragMove}
+          onPointerUp={onDragEnd}
+          onPointerCancel={onDragEnd}
           aria-hidden
-        />
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <h2 id={id} className="text-lg font-semibold">
-            {title}
-          </h2>
+        >
+          <div className="h-1.5 w-10 rounded-full bg-border" />
+        </div>
+        <div className="mb-2 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted"
+            className="press inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground hover:opacity-80"
           >
             <X className="size-5" aria-hidden />
           </button>
         </div>
+        <h2
+          id={id}
+          className="mb-4 text-2xl font-bold leading-tight tracking-tight"
+        >
+          {title}
+        </h2>
         {children}
       </div>
     </dialog>,

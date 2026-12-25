@@ -1,6 +1,7 @@
 /** "auto" follows the phone: White in light mode, Black in dark mode. */
 export const THEMES = ["auto", "white", "black", "beige"] as const;
 export const ACCENTS = [
+  "ink",
   "green",
   "teal",
   "blue",
@@ -26,7 +27,7 @@ export function asTheme(v: string | undefined | null): Theme {
 export function asAccent(v: string | undefined | null): Accent {
   return (ACCENTS as readonly string[]).includes(v ?? "")
     ? (v as Accent)
-    : "green";
+    : "ink";
 }
 
 export const THEME_LABELS: Record<Theme, string> = {
@@ -36,6 +37,7 @@ export const THEME_LABELS: Record<Theme, string> = {
   beige: "Beige",
 };
 export const ACCENT_LABELS: Record<Accent, string> = {
+  ink: "Ink",
   green: "Green",
   teal: "Teal",
   blue: "Blue",
@@ -48,6 +50,7 @@ export const ACCENT_LABELS: Record<Accent, string> = {
   graphite: "Graphite",
 };
 export const ACCENT_SWATCH: Record<Accent, string> = {
+  ink: "#141414",
   green: "#137a3a",
   teal: "#0f766e",
   blue: "#1d4ed8",
@@ -61,9 +64,9 @@ export const ACCENT_SWATCH: Record<Accent, string> = {
 };
 /** CSS backgrounds for the theme picker's circles. */
 export const THEME_SWATCH: Record<Theme, string> = {
-  auto: "linear-gradient(135deg, #ffffff 50%, #0b0b0c 50%)",
-  white: "#ffffff",
-  black: "#0b0b0c",
+  auto: "linear-gradient(135deg, #f4f2ee 50%, #0e0e10 50%)",
+  white: "#f4f2ee",
+  black: "#0e0e10",
   beige: "#f5efe4",
 };
 

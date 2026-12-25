@@ -385,7 +385,7 @@ export async function readGoals(): Promise<GoalsData> {
     links,
     today,
     theme: profile.data?.theme ?? "auto",
-    accent: profile.data?.accent ?? "green",
+    accent: profile.data?.accent ?? "ink",
     plan:
       profile.data &&
       (profile.data.plan_lump_sum !== null ||

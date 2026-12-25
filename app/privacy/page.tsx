@@ -25,7 +25,7 @@ export default function PrivacyPage() {
         <Logo />
       </Link>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Privacy policy</h1>
+        <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">Privacy policy</h1>
         <p className="text-sm text-muted-foreground">Version of {formatDate(PRIVACY_VERSION)}</p>
       </div>
 

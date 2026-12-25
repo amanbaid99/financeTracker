@@ -385,7 +385,7 @@ export function MoneyBoard({
               className="space-y-2 max-lg:order-9"
             >
               <div className="flex items-center justify-between gap-2 px-1">
-                <h2 id="debit-title" className="text-lg font-semibold">
+                <h2 id="debit-title" className="text-lg font-bold tracking-tight">
                   Due this month
                 </h2>
                 <Button
@@ -597,7 +597,7 @@ export function MoneyBoard({
               className="space-y-2 max-lg:order-10"
             >
               <div className="flex items-center justify-between gap-2 px-1">
-                <h2 id="credit-title" className="text-lg font-semibold">
+                <h2 id="credit-title" className="text-lg font-bold tracking-tight">
                   Coming back to you
                 </h2>
                 <Button
@@ -683,7 +683,7 @@ export function MoneyBoard({
             className="space-y-2 max-lg:order-8 lg:col-span-2"
           >
             <div className="flex flex-wrap items-center gap-x-1 px-1">
-              <h2 id="cards-title" className="mr-auto text-lg font-semibold">
+              <h2 id="cards-title" className="mr-auto text-lg font-bold tracking-tight">
                 Your cards
               </h2>
               {/* Add a card is off for now (owner, 21 Dec 2026): Sync now

@@ -20,7 +20,7 @@ export default async function HouseholdPage() {
   return (
     <main className="page-wide space-y-4">
       <BackLink fallback="/cards" label="Status" />
-      <h1 className="text-2xl font-semibold tracking-tight">Household</h1>
+      <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">Household</h1>
       <HouseholdView
         entries={entries}
         today={today}

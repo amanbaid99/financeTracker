@@ -94,7 +94,7 @@ export default async function BudgetPage({
     });
   return (
     <main className="page-wide relative space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Budget</h1>
+      <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">Budget</h1>
       {sheet.error ? (
         <p
           role="alert"

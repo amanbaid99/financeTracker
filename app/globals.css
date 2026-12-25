@@ -5,31 +5,42 @@
 
 :root,
 [data-theme="white"] {
-  /* A soft off-white page so white cards stand out without heavy borders. */
-  --background: #f4f4f6;
-  --foreground: #18181b;
+  /* Ascent light (owner, 25 Dec 2026): a warm off-white canvas, white
+     cards, near-black ink, pastel categories, one tangerine accent. */
+  --background: #f4f2ee;
+  --foreground: #141414;
   --card: #ffffff;
-  --card-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #6b6b74;
-  --border: #e7e7ea;
+  --card-foreground: #141414;
+  /* Inner tiles, inputs, secondary buttons and chips. */
+  --muted: #ebe8e2;
+  --muted-foreground: #6b675f;
+  --border: #e6e2db;
   /* Field edges: 3:1 on cards so empty fields are easy to see. */
-  --input: #8e8e96;
-  --ring: var(--primary);
-  --success: #15803d;
-  --warning: #b45309;
-  --danger: #b91c1c;
-  --success-soft: #dcfce7;
-  --warning-soft: #fef3c7;
-  --danger-soft: #fee2e2;
-  /* Chart series: validated categorical slots, fixed per category. */
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
-  --series-5: #e87ba4;
-  --series-6: #008300;
-  --series-7: #6250d6;
+  --input: #8e8a82;
+  --ring: var(--foreground);
+  --success: #1f7f4b;
+  --warning: #a35a07;
+  --danger: #c62f33;
+  --success-soft: #daf2e2;
+  --warning-soft: #fbefc6;
+  --danger-soft: #ffe0dc;
+  /* The one tangerine: chart lines, goal rings and one highlight. */
+  --signature: #f0703a;
+  --signature-soft: #fde5d8;
+  --signature-text: #d45a22;
+  --on-signature: #141414;
+  /* Category colours (the strong pastels), fixed per category. */
+  --series-1: #3d8bf2;
+  --series-2: #f0703a;
+  --series-3: #2f9e62;
+  --series-4: #d6a514;
+  --series-5: #c25bb8;
+  --series-6: #1f7f4b;
+  --series-7: #7a66f2;
+  --series-8: #e5605a;
+  --nav: #141414;
+  --nav-foreground: #f4f2ee;
+  --nav-muted: #b9b5ad;
   color-scheme: light;
 }
 
@@ -48,37 +59,54 @@
   --success-soft: #e3ead2;
   --warning-soft: #f3e2c2;
   --danger-soft: #f3d6cd;
+  --nav: #2b2420;
+  --nav-foreground: #fbf8f2;
+  --nav-muted: #c9bba9;
   color-scheme: light;
 }
 
 [data-theme="black"] {
-  --background: #0b0b0c;
-  --foreground: #f4f4f5;
-  --card: #151517;
-  --card-foreground: #f4f4f5;
-  --muted: #1f1f23;
-  --muted-foreground: #a1a1aa;
-  --border: #2c2c31;
+  --background: #0e0e10;
+  --foreground: #f4f2ee;
+  --card: #18181b;
+  --card-foreground: #f4f2ee;
+  --muted: #232327;
+  --muted-foreground: #9a968f;
+  --border: #2b2b30;
   --input: #6b6b74;
-  --success: #4ade80;
-  --warning: #fbbf24;
-  --danger: #f87171;
-  --success-soft: #12301f;
+  --success: #4cc38a;
+  --warning: #f0b43c;
+  --danger: #ff6b6f;
+  --success-soft: #16301f;
   --warning-soft: #33280d;
   --danger-soft: #3a1717;
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --series-4: #c98500;
-  --series-5: #d55181;
-  --series-6: #008300;
-  --series-7: #9085e9;
+  --signature: #f5824f;
+  --signature-soft: #3a2218;
+  --signature-text: #f5824f;
+  --on-signature: #141414;
+  --series-1: #5b9ef5;
+  --series-2: #f5824f;
+  --series-3: #3fb575;
+  --series-4: #e0b52e;
+  --series-5: #d272c8;
+  --series-6: #4cc38a;
+  --series-7: #9486f5;
+  --series-8: #ee7570;
+  --nav: #26262b;
+  --nav-foreground: #f4f2ee;
+  --nav-muted: #b9b5ad;
   color-scheme: dark;
 }
 
 /* Accents: deeper shades on light themes, lighter shades on black. Every
    pair is checked for 4.5:1 contrast (text, buttons, soft chips). */
 :root,
+[data-accent="ink"] {
+  /* Primary buttons are ink with white text (Ascent). */
+  --primary: #141414;
+  --primary-foreground: #ffffff;
+  --primary-soft: #ebe8e2;
+}
 [data-accent="green"] {
   --primary: #137a3a;
   --primary-foreground: #ffffff;
@@ -129,8 +157,13 @@
   --primary-foreground: #ffffff;
   --primary-soft: #e4e4e7;
 }
-[data-theme="black"][data-accent="green"],
+[data-theme="black"][data-accent="ink"],
 [data-theme="black"]:not([data-accent]) {
+  --primary: #f4f2ee;
+  --primary-foreground: #141414;
+  --primary-soft: #232327;
+}
+[data-theme="black"][data-accent="green"] {
   --primary: #4ade80;
   --primary-foreground: #0b0b0c;
   --primary-soft: #12301f;
@@ -186,12 +219,13 @@
    shade, the one Black uses, so it reads on the dark card. */
 :root,
 [data-theme="white"] {
-  --hero: #121214;
-  --hero-foreground: #fafafa;
-  --hero-muted: #a1a1aa;
-  --hero-chip: #232327;
-  --hero-grid: #2a2a2f;
-  --hero-danger: #f87171;
+  /* The hero is an ink card: near-black here, warm white on Black. */
+  --hero: #141414;
+  --hero-foreground: #f4f2ee;
+  --hero-muted: #b0aca4;
+  --hero-chip: #26262b;
+  --hero-grid: #2b2b30;
+  --hero-danger: #ff8a8d;
 }
 [data-theme="beige"] {
   --hero: #2b2420;
@@ -210,6 +244,9 @@
   --hero-danger: #f87171;
 }
 :root,
+[data-accent="ink"] {
+  --primary-bright: #f5824f;
+}
 [data-accent="green"] {
   --primary-bright: #4ade80;
 }
@@ -276,6 +313,14 @@
   --color-series-5: var(--series-5);
   --color-series-6: var(--series-6);
   --color-series-7: var(--series-7);
+  --color-series-8: var(--series-8);
+  --color-signature: var(--signature);
+  --color-signature-soft: var(--signature-soft);
+  --color-signature-text: var(--signature-text);
+  --color-on-signature: var(--on-signature);
+  --color-nav: var(--nav);
+  --color-nav-foreground: var(--nav-foreground);
+  --color-nav-muted: var(--nav-muted);
   --color-hero: var(--hero);
   --color-hero-foreground: var(--hero-foreground);
   --color-hero-muted: var(--hero-muted);
@@ -283,11 +328,15 @@
   --color-hero-accent: var(--hero-accent);
   --color-hero-danger: var(--hero-danger);
   --color-hero-on-accent: var(--hero-on-accent);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-jakarta), -apple-system, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-serif: var(--font-instrument-serif), Georgia, serif;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
+  /* Inner tiles and inputs 16px, small tiles 24px, cards 28px. */
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.75rem;
+  --radius-4xl: 2rem;
 }
 
 @layer base {
@@ -325,7 +374,11 @@
   body {
     background: var(--background);
     color: var(--foreground);
-    font-family: var(--font-geist-sans), system-ui, sans-serif;
+    font-family:
+      var(--font-jakarta),
+      -apple-system,
+      system-ui,
+      sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
   /* iPhone and iPad: 1rem follows the text size in Settings, Display and
@@ -335,7 +388,11 @@
     @supports (font: -apple-system-body) {
       html {
         font: -apple-system-body;
-        font-family: var(--font-geist-sans), system-ui, sans-serif;
+        font-family:
+          var(--font-jakarta),
+          -apple-system,
+          system-ui,
+          sans-serif;
         line-height: 1.5;
       }
     }
@@ -416,10 +473,10 @@
   }
 }
 .sheet-backdrop {
-  animation: fade-in 180ms ease-out;
+  animation: fade-in 220ms ease-out;
 }
 .sheet-panel {
-  animation: sheet-up 240ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .expand-in {
   animation: expand-in 200ms ease-out;
@@ -431,7 +488,11 @@
     border-color 150ms;
 }
 .press:active {
-  transform: scale(0.98);
+  transform: scale(0.99);
+}
+button.press:active,
+a.press:active {
+  transform: scale(0.97);
 }
 /* With a mouse, a list row lights up as you point at it. The band reaches a
    little past the row on both sides, inside the card's padding. */
@@ -499,11 +560,38 @@
 [data-theme="black"] .hero-card {
   box-shadow: inset 0 0 0 1px var(--border);
 }
+/* The tab bar floats over a fade of the canvas, so nothing shows round it. */
+.tabs-fade {
+  background: linear-gradient(
+    to top,
+    var(--background) 55%,
+    color-mix(in srgb, var(--background) 0%, transparent)
+  );
+}
 
-/* A consistent, quiet surface for summary and goal cards in every theme. */
+/* Ascent: soft cards with almost no shadow and no borders. White on the
+   warm canvas is enough; hairlines stay for rows inside a card. Outside
+   any layer, so it wins over border utilities. */
 .surface-card {
-  box-shadow: 0 2px 8px -4px
-    color-mix(in srgb, var(--foreground) 12%, transparent);
+  box-shadow: none;
+}
+:is(
+    div,
+    section,
+    ul,
+    ol,
+    li,
+    article,
+    a,
+    button,
+    details,
+    dialog
+  ).bg-card.border,
+.surface-card.border {
+  border-color: transparent;
+}
+[data-theme="beige"] .surface-card.border {
+  border-color: var(--border);
 }
 
 /* Toasts rise in briefly; still with reduced motion. */

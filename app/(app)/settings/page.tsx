@@ -29,7 +29,7 @@ export default async function SettingsPage() {
     loadSnapshot(),
   ]);
   const theme = snap.profile?.theme ?? "auto";
-  const accent = snap.profile?.accent ?? "green";
+  const accent = snap.profile?.accent ?? "ink";
   const profile = snap.profile;
   const isAdmin = snap.is_admin;
   const [health, cardRows, h, backupOn] = await Promise.all([
@@ -53,7 +53,7 @@ export default async function SettingsPage() {
     <main className="page-wide space-y-5">
       <BackLink fallback="/goals" label="Goals" />
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+        <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground">
           Signed in as {user.email}
         </p>

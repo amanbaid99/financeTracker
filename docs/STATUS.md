@@ -66,6 +66,34 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Ascent look, and goals grouped on their own, 25 Dec 2026
+
+Owner: use the style of their other app, Ascent (the prompt they shared), and show goals in
+category cards. Style only: no screens or elements were copied.
+
+- **Look.** White and Black are now Ascent light and dark: a warm off-white canvas, white
+  cards with no borders or heavy shadows, near-black ink, pastel category colours, and
+  tangerine only for chart lines, the net worth bars and the tab loading hint. Plus Jakarta
+  Sans replaces Geist. Cards are 28px round, inputs are 16px round surface-2 tiles with no
+  border, and buttons are fully round (outline buttons are now the surface-2 pill). Page titles
+  are 34px bold; card headings bold. Beige keeps its card borders.
+- **Ink accent.** A new accent and the default for new profiles: ink buttons with white text
+  (warm white with ink text on Black). Migration `20261225090000_ink_accent.sql` allows it.
+  Existing choices are left alone: pick Ink in Settings to get the full look.
+- **Tab bar.** A floating dark pill above the safe area, the current tab a light pill, over a
+  fade of the canvas. The laptop sidebar marks the current tab with an ink pill.
+- **Sheets.** 32px top corners, a grabber you can drag down to close (springs back if let go
+  early), a round close button on its own row, then a 24px bold title. Backdrop has a 2px blur.
+- **Goals in groups.** Saving goals sit in cards by kind, sorted on their own by goal type
+  (`lib/goal-groups.ts`): Safety net, Home and big buys, Life and experiences, Retirement, Other.
+  A "Something else" goal goes by words in its name ("laptop", "trip"), else Other. Groups
+  follow the Goals order of their first goal. Each card has a coloured dot, a count, its goals
+  and Add goal. Each goal shows a ring that fills as it fills (ticked once reached) instead of
+  the icon and bar; the bar stays for screen readers.
+
+Not done: the hero card stays dark on Black (Ascent's light hero would need every hero colour
+re-checked for contrast).
+
 ## Laptop layout, every page, 25 Dec 2026
 
 Owner: the web version looked weird and stretched. It was the phone layout pulled wide. Reviewed

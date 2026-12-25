@@ -209,7 +209,7 @@ export function CardDetail({
       >
         {spends.length > 0 && (
           <section aria-labelledby="spends-title" className="space-y-2">
-            <h2 id="spends-title" className="px-1 text-lg font-semibold">
+            <h2 id="spends-title" className="px-1 text-lg font-bold tracking-tight">
               Spends since your update
             </h2>
             <ul
@@ -252,7 +252,7 @@ export function CardDetail({
         <CardEmis card={card} emis={emis} today={today} />
 
         <section aria-labelledby="bills-title" className="space-y-2">
-          <h2 id="bills-title" className="px-1 text-lg font-semibold">
+          <h2 id="bills-title" className="px-1 text-lg font-bold tracking-tight">
             Bills
           </h2>
           <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">

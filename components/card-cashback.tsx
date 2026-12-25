@@ -68,7 +68,7 @@ export function CardCashback({
     <div className="space-y-5">
       <header className="space-y-1 px-1 lg:px-0">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Cashback</h1>
+          <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">Cashback</h1>
           <nav aria-label="Month" className="flex items-center gap-1">
             <Link
               href={`${base}?m=${prev}`}
@@ -177,7 +177,7 @@ export function CardCashback({
             aria-labelledby="cb-spends"
             className="space-y-2 max-lg:order-1"
           >
-            <h2 id="cb-spends" className="px-1 text-lg font-semibold">
+            <h2 id="cb-spends" className="px-1 text-lg font-bold tracking-tight">
               Spends
             </h2>
             {spends.length === 0 ? (
