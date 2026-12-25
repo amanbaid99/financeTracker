@@ -39,6 +39,14 @@ describe("categoryOf", () => {
     expect(categoryOf("NETFLIX.COM")).toBe("fun");
   });
 
+  it("knows the owner's own merchants (25 Dec 2026)", () => {
+    expect(categoryOf("CONFIRMTICKET")).toBe("travel");
+    expect(categoryOf("MAKE MY TRIP INDIA P")).toBe("travel");
+    expect(categoryOf("Vijaycanteen")).toBe("food");
+    expect(categoryOf("YACHT")).toBe("food");
+    expect(categoryOf("BharatConnectUtilitie")).toBe("bills");
+  });
+
   it("matches whole words from the start, so cola isn't a cab", () => {
     expect(categoryOf("COCA COLA")).toBe("others");
     expect(categoryOf("OLA CABS")).toBe("travel");

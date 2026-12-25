@@ -66,6 +66,13 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Spending: more merchants sorted, 25 Dec 2026
+
+Owner sorted some Others: ConfirmTicket and Make My Trip are Travel ("make my trip" with
+spaces, "confirmticket"), canteens and Yacht are Food, and anything with "utilit" (Bharat
+Connect utilities) is Bills, now called **Bills and utilities**. Fixed words in
+`lib/spending.ts`, unit tested.
+
 ## Home card spends on Household, Unallocated in yellow, 25 Dec 2026
 
 Owner keeps one card (HDFC Millennia) for home spends that count with Mom, and asked whether to
