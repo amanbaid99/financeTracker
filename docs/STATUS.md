@@ -90,6 +90,9 @@ Owner feedback, all done the same day:
   PAID FROM with the holdings, and **Change money** and **Edit goal** side by side at the bottom
   (Change used to sit by the heading, Edit alone at the end). `components/goal-holdings.tsx`
   (RequiredLine) is gone.
+- **No left or short word in the big card** (owner, later the same day). The big number is
+  green when there's money left, and red with a minus when short. This month under it shows a
+  minus and red when short too.
 - No migration. Lint, typecheck, unit, Python and e2e tests pass.
 
 ## Ascent look, and Wishlist by type, 25 Dec 2026

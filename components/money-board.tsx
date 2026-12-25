@@ -340,11 +340,14 @@ export function MoneyBoard({
                   status.afterAll !== status.status && (
                     <div className="text-center lg:text-left">
                       <dt className="text-xs text-hero-muted">This month</dt>
-                      <dd className="font-medium">
-                        {formatINR(Math.abs(status.status))}{" "}
-                        <span className="text-hero-muted">
-                          {status.status < 0 ? "short" : "left"}
-                        </span>
+                      <dd
+                        className={cn(
+                          "font-medium",
+                          status.status < 0 && "text-hero-negative",
+                        )}
+                      >
+                        {status.status < 0 ? "−" : ""}
+                        {formatINR(Math.abs(status.status))}
                       </dd>
                     </div>
                   )}
@@ -990,7 +993,7 @@ function ItemSheet({
   );
 }
 
-/** "₹30,281 left" in green, or "−₹61,009 short" in red. */
+/** "₹30,281" in green, or "−₹61,009" in red. */
 function StatusAmount({
   value,
   className,
@@ -1007,12 +1010,11 @@ function StatusAmount({
         className,
       )}
     >
+      {/* No "left" or "short" word (owner, 25 Dec 2026): a minus and red
+          say it's short. */}
       <span className="whitespace-nowrap">
         {value < 0 ? "−" : ""}
         {formatINR(Math.abs(value))}
-      </span>{" "}
-      <span className="text-[0.4em] font-medium">
-        {value < 0 ? "short" : "left"}
       </span>
     </p>
   );

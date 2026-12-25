@@ -941,13 +941,15 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     `${n < 0 ? "−" : ""}₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))}`;
   // "₹30,281 left" or "₹61,009 short".
   const leftOrShort = (n: number) =>
-    `₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))} ${n < 0 ? "short" : "left"}`;
+    `${n < 0 ? "−" : ""}₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))}`;
   // No outstanding typed yet, so the big number is This month: the bank
   // minus what's due now (the bill and any EMIs this month).
   await expect(statusCard).toContainText("This month");
   await expect(statusCard).not.toContainText("Outstanding");
   const big = statusCard.getByTestId("status-amount");
-  await expect(big).toContainText("short");
+  // Short shows as a minus, no word (owner, 25 Dec 2026).
+  await expect(big).toContainText("−₹");
+  await expect(big).not.toContainText(/short|left/);
   const bigText = await big.innerText();
   const toPay = 72810 + rupees(bigText);
   expect(toPay).toBeGreaterThanOrEqual(100000);
@@ -1261,8 +1263,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // Status has I have extra money among its quick buttons. A one-time amount
   // first covers what Status is short, kept in the bank.
   await go("/cards");
+  // Short shows as a minus on the big number.
   const statusText = await page
     .getByRole("region", { name: "Status" })
+    .getByTestId("status-amount")
     .innerText();
   await page.getByRole("button", { name: "I have extra money" }).click();
   const extraSheet = page.getByRole("dialog", { name: "I have extra money" });
@@ -1270,7 +1274,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await extraSheet.getByLabel("How much?").fill("1000000");
   await expect(
     extraSheet.getByRole("group", { name: "Keep in the bank" }),
-  ).toHaveCount(/short/.test(statusText) ? 1 : 0);
+  ).toHaveCount(statusText.startsWith("−") ? 1 : 0);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   // Status opens its sheets from links too (?do=...). Money coming back and
   // To pay are the + Add on each list, not round buttons.
