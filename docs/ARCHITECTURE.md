@@ -24,6 +24,11 @@ section wins.
   the same route: `lib/bank-alerts.ts` parses them, `ingest_bank_alerts` saves them in
   `bank_transactions`, and `loadBank` applies the ones after `settings.bank_balance_at` to the
   typed balance.
+- **Laptop layout** (from 1024px): the app layout gives pages marked `page-wide` the full width
+  (max 1152px) and the rest a reading width, all from the same left edge. Tabs use a main and a
+  side column; detail pages use `20rem | 1fr` (`23rem` from 1280px), summary first. Where the
+  phone order differs from the columns, the two column wrappers are `contents` on a phone and each
+  block carries `max-lg:order-*`. A new block on Status or Goals needs an order and a column.
 - **Household** (`/cards/household`): `household_entries` rows loaded by `loadHousehold`
   (`lib/household-data.ts`). `lib/household.ts` (pure) works out the balance with Mom
   (`momBalance`), spends by month and type. `moneyStatus` takes it as `mom`. Saves in

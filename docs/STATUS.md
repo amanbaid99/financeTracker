@@ -66,6 +66,32 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Laptop layout, every page, 25 Dec 2026
+
+Owner: the web version looked weird and stretched. It was the phone layout pulled wide. Reviewed
+every page with realistic data at 1024, 1280, 1440 and 1920, in the white and black themes, and
+reworked it to one system. The phone layout didn't change: compared pixel by pixel at 390px, the
+only differences are the intended ones marked (phone too) below.
+
+- **Tabs** (Status, Goals, Budget) are a main column and a side column that end close together.
+  Status: the summary and Due this month, beside Household, Paying back, Coming back to you and
+  cashback, then the cards in one row (two a row under 1280px). Goals: goals and What you owe,
+  beside What you own and Not linked; the list shows the largest 8 holdings, then Show all.
+  Budget: the split sits beside Personal, and Add to Due this month is by the title.
+- **Detail pages** (Spending, Household, Cashback, Wishlist) have the summary on the left and the
+  lists on the right. Spending shows By category and By card together, with no tabs.
+- **Sidebar** lists Spending and Household under Status from 1280px.
+- Every page starts at the same left edge. Forms and buttons are sized to what's in them. The
+  Ask box lines up with the page and sits at the bottom; toasts centre on the content.
+- With a mouse: a hand over anything clickable, and list rows light up as you point at them.
+- Fixed on the way (phone too): Household's Last 6 months bars were squashed, so ₹8,824 looked as
+  tall as ₹12,087; now each is a true share of the tallest. Cashback's month arrows match the
+  other pages, a card's EMIs use + Add like every section, shop names under Others read normally
+  (merchantLabel), and the Delete account box is slimmer.
+- How it's built: `contents` wrappers with `max-lg:order-*` keep the phone order while a laptop
+  gets two real columns (`components/money-board.tsx`, `app/(app)/goals/page.tsx`). See
+  ARCHITECTURE. e2e checks the new laptop layout at 1280px.
+
 ## Spending: more merchants sorted, 25 Dec 2026
 
 Owner sorted some Others: ConfirmTicket and Make My Trip are Travel ("make my trip" with

@@ -276,7 +276,7 @@ export function ImportFlow({
   if (!ready) {
     return (
       <form
-        className="space-y-4 rounded-2xl border bg-card p-4"
+        className="space-y-4 rounded-2xl border bg-card p-4 lg:max-w-2xl lg:rounded-3xl lg:p-5"
         onSubmit={(e) => {
           e.preventDefault();
           read();

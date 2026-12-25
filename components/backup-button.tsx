@@ -59,7 +59,7 @@ export function BackupButton() {
       <Button
         type="button"
         variant="outline"
-        className="min-h-11 w-full"
+        className="min-h-11 w-full lg:w-auto"
         disabled={busy}
         onClick={download}
       >

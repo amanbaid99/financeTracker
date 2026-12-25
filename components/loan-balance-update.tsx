@@ -18,7 +18,7 @@ export function LoanBalanceUpdate({ loan }: { loan: Loan }) {
   const router = useRouter();
   return (
     <form
-      className="rounded-2xl border bg-card p-4 space-y-4"
+      className="rounded-2xl border bg-card p-4 space-y-4 lg:max-w-xl"
       onSubmit={(e) => {
         e.preventDefault();
         if (balance === null) return;

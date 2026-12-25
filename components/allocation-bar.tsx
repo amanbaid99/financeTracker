@@ -82,7 +82,10 @@ export function CompactAllocation({
         })}
       </div>
       {/* One row each, largest first: name, amount and share read across. */}
-      <ul className="-mx-2 space-y-0.5 pt-1" aria-label={`${label} legend`}>
+      <ul
+        className="-mx-2 space-y-0.5 pt-1 min-[1400px]:grid min-[1400px]:grid-cols-2 min-[1400px]:gap-x-3 min-[1400px]:space-y-0"
+        aria-label={`${label} legend`}
+      >
         {items.map((c) => {
           const chip = (
             <>
@@ -105,7 +108,7 @@ export function CompactAllocation({
             </>
           );
           const base =
-            "flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-sm";
+            "flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-sm lg:min-h-9 min-[1400px]:gap-2";
           return (
             <li key={c.key}>
               {onSelect ? (

@@ -67,7 +67,7 @@ export function ThemePicker({
         <div
           role="radiogroup"
           aria-labelledby="accent-label"
-          className="flex flex-wrap gap-3"
+          className="flex flex-wrap gap-3 lg:grid lg:w-fit lg:grid-cols-5"
         >
           {ACCENTS.map((a) => (
             <button

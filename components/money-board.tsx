@@ -3,8 +3,6 @@
 import {
   Coins,
   Banknote,
-  ChevronLeft,
-  ChevronRight,
   CreditCard,
   HandCoins,
   House,
@@ -19,7 +17,7 @@ import { CardFace } from "@/components/card-face";
 import { LoanManagement } from "@/components/loan-management";
 import { HouseholdLogButton } from "@/components/household";
 import { momBalance, type HouseholdEntry } from "@/lib/household";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { BillSheet, useRun } from "@/components/bill-sheet";
 import {
   CreditPaymentButton,
@@ -239,13 +237,16 @@ export function MoneyBoard({
         label="Update bank balance"
         onClick={() => setSheet({ kind: "bank" })}
       />
-      <QuickButton
-        compact={compact}
-        icon={PieChart}
-        text="Spending"
-        label="Spending this month"
-        href="/cards/spends"
-      />
+      {/* From 1280px the sidebar lists Spending under Status. */}
+      <span className="contents xl:hidden">
+        <QuickButton
+          compact={compact}
+          icon={PieChart}
+          text="Spending"
+          label="Spending this month"
+          href="/cards/spends"
+        />
+      </span>
       <QuickButton
         compact={compact}
         icon={Coins}
@@ -270,7 +271,7 @@ export function MoneyBoard({
           {/* A line about money or learning instead of the title (owner,
               22 Dec 2026); the title stays for screen readers. */}
           <h1 className="sr-only">Status</h1>
-          <p className="min-w-0 pr-10 pt-5 font-serif text-[1.75rem] italic leading-tight tracking-tight lg:pr-0 lg:pt-0 lg:text-4xl">
+          <p className="min-w-0 pr-10 pt-5 font-serif text-[1.75rem] italic leading-tight tracking-tight lg:pr-0 lg:pt-0 xl:text-4xl">
             {line}
           </p>
           <nav
@@ -292,184 +293,394 @@ export function MoneyBoard({
         )}
         {fundUpdate}
 
-        {/* Phone: one column. Laptop: the summary across the top, then what
-            to pay beside what you have (the two halves of the summary), then
-            the cards behind the bills. */}
-        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
-          {/* The big card, back to Overall (owner, 21 Dec 2026): credit
-              (bank plus money coming back to you) after everything on your
-              cards and other bills this month, card EMIs not billed yet left
-              out and shown on the line below. Underneath: In your bank (tap
-              to update), This month (bank minus what's due now) and
-              Outstanding. This month until a card has an outstanding typed. */}
-          <section
-            aria-label="Status"
-            className="hero-card rounded-[28px] p-6 lg:order-1 lg:col-span-2 lg:p-8"
-          >
-            <p className="text-sm text-hero-muted">
-              {status.afterAll === null ? "This month" : "Overall"}
-            </p>
-            <StatusAmount value={big} className="text-[2.25rem] lg:text-5xl" />
-            <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm">
-              <div>
-                <dt className="text-xs">
-                  <button
-                    type="button"
-                    className="press text-left text-hero-muted underline decoration-white/30 underline-offset-4"
-                    onClick={() => setSheet({ kind: "bank" })}
-                  >
-                    In your bank
-                  </button>
-                </dt>
-                <dd className="font-medium">
-                  {formatINR(status.bank)}
-                  {(!hasBank || !bankOn) && (
-                    <span className="block text-xs font-normal text-hero-muted/80">
-                      Not added yet
-                    </span>
-                  )}
-                </dd>
-              </div>
-              {status.afterAll !== null &&
-                status.afterAll !== status.status && (
-                  <div className="text-center">
-                    <dt className="text-xs text-hero-muted">This month</dt>
-                    <dd className="font-medium">
-                      {formatINR(Math.abs(status.status))}{" "}
-                      <span className="text-hero-muted">
-                        {status.status < 0 ? "short" : "left"}
-                      </span>
-                    </dd>
-                  </div>
-                )}
-              {status.afterAll !== null && (
-                <div className="text-right">
-                  <dt className="text-xs text-hero-muted">Outstanding</dt>
+        {/* Phone: one column, in the order given by max-lg:order-*. Laptop
+            (owner, 25 Dec 2026): a main column with the summary and what's due,
+            a side column with the small things, then the cards in a row. The
+            two wrappers disappear on a phone (display: contents). */}
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+            {/* The big card, back to Overall (owner, 21 Dec 2026): credit
+                (bank plus money coming back to you) after everything on your
+                cards and other bills this month, card EMIs not billed yet left
+                out and shown on the line below. Underneath: In your bank (tap
+                to update), This month (bank minus what's due now) and
+                Outstanding. This month until a card has an outstanding typed. */}
+            <section
+              aria-label="Status"
+              className="hero-card rounded-[28px] p-6 max-lg:order-1 lg:p-8"
+            >
+              <p className="text-sm text-hero-muted">
+                {status.afterAll === null ? "This month" : "Overall"}
+              </p>
+              <StatusAmount
+                value={big}
+                className="text-[2.25rem] lg:text-5xl"
+              />
+              <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm lg:justify-start lg:gap-14 lg:text-base">
+                <div>
+                  <dt className="text-xs">
+                    <button
+                      type="button"
+                      className="press text-left text-hero-muted underline decoration-white/30 underline-offset-4"
+                      onClick={() => setSheet({ kind: "bank" })}
+                    >
+                      In your bank
+                    </button>
+                  </dt>
                   <dd className="font-medium">
-                    {formatINR(
-                      status.credit - status.afterAll - status.payingBack,
+                    {formatINR(status.bank)}
+                    {(!hasBank || !bankOn) && (
+                      <span className="block text-xs font-normal text-hero-muted/80">
+                        Not added yet
+                      </span>
                     )}
                   </dd>
                 </div>
-              )}
-            </dl>
-          </section>
-          {big < 0 && (
-            <p
-              role="status"
-              className="rounded-2xl bg-warning-soft p-3 text-sm text-warning lg:order-1 lg:col-span-2"
-            >
-              Go easy on the cards until there&apos;s more in the bank.
-            </p>
-          )}
-
-          {/* Paying back (owner, 20 Dec 2026): each loan with no EMI, like
-              money owed to family, as one small row with its progress and
-              Log, so things bought toward it are quick to add. What's left
-              counts in Overall (owner, 21 Dec 2026), so each payment logged
-              brings it down, but not in Outstanding, which is cards and bills. Not in This month: it isn't due. */}
-          {salaryMonth}
-
-          {/* Household (owner, 24 Dec 2026): where you and Mom stand and
-              this month's home spends, Log, and the page with the rest. */}
-          {household.length > 0 && (
-            <section
-              aria-label="Household"
-              className="surface-card rounded-3xl border border-border/60 bg-card px-4 lg:order-1 lg:col-span-2"
-            >
-              <div className="flex items-center gap-3 py-3">
-                <Link
-                  href="/cards/household"
-                  className="press flex min-w-0 flex-1 items-center gap-3"
-                  aria-label="Open Household"
-                >
-                  <RowIcon icon={House} />
-                  {/* Name on the left, what's owed either way on the right
-                      (nothing when square). This month's spends are on the
-                      page. Tap opens it. */}
-                  <span className="min-w-0 flex-1 text-sm font-medium">
-                    Household
-                  </span>
-                  {momNow !== 0 && (
-                    <span className="shrink-0 text-right">
-                      <span
-                        className={cn(
-                          "tabular block text-sm font-semibold",
-                          momNow > 0 && "text-success",
-                        )}
-                      >
-                        {formatINR(Math.abs(momNow))}
-                      </span>
-                      <span className="block text-xs text-muted-foreground">
-                        {momNow < 0 ? "owed to Mom" : "Mom owes you"}
-                      </span>
-                    </span>
+                {status.afterAll !== null &&
+                  status.afterAll !== status.status && (
+                    <div className="text-center lg:text-left">
+                      <dt className="text-xs text-hero-muted">This month</dt>
+                      <dd className="font-medium">
+                        {formatINR(Math.abs(status.status))}{" "}
+                        <span className="text-hero-muted">
+                          {status.status < 0 ? "short" : "left"}
+                        </span>
+                      </dd>
+                    </div>
                   )}
-                </Link>
-                <HouseholdLogButton entries={household} today={today} />
+                {status.afterAll !== null && (
+                  <div className="text-right lg:text-left">
+                    <dt className="text-xs text-hero-muted">Outstanding</dt>
+                    <dd className="font-medium">
+                      {formatINR(
+                        status.credit - status.afterAll - status.payingBack,
+                      )}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+            {big < 0 && (
+              <p
+                role="status"
+                className="rounded-2xl bg-warning-soft p-3 text-sm text-warning max-lg:order-2"
+              >
+                Go easy on the cards until there&apos;s more in the bank.
+              </p>
+            )}
+
+            {/* Quick actions, instead of add rows in each list. */}
+            <nav
+              aria-label="Quick actions"
+              className="grid grid-cols-4 gap-2 max-lg:order-7 lg:hidden"
+            >
+              {quickActions(false)}
+            </nav>
+
+            {/* Due this month: everything to pay, soonest first. Card bills
+                are listed for their dates but already counted in On your
+                cards. */}
+            <section
+              aria-labelledby="debit-title"
+              className="space-y-2 max-lg:order-9"
+            >
+              <div className="flex items-center justify-between gap-2 px-1">
+                <h2 id="debit-title" className="text-lg font-semibold">
+                  Due this month
+                </h2>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="min-h-11"
+                  aria-label="Add something to pay"
+                  onClick={() =>
+                    setSheet({ kind: "item", itemKind: "to_pay", item: null })
+                  }
+                >
+                  <Plus className="size-4" aria-hidden />
+                  Add
+                </Button>
+              </div>
+              <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
+                {status.payables.length === 0 ? (
+                  <p className="py-4 text-sm text-muted-foreground">
+                    Nothing to pay right now. Add a bill when a statement comes
+                    in.
+                  </p>
+                ) : (
+                  <ul className="divide-y" aria-label="To pay">
+                    {status.payables.map((p) => {
+                      const d = dueText(p.due, today);
+                      const payment: Payment =
+                        p.kind === "bill"
+                          ? {
+                              kind: "bill",
+                              id: p.id,
+                              label: `${p.name} bill`,
+                              amount: p.amount,
+                            }
+                          : p.kind === "item"
+                            ? { kind: "item", id: p.id, label: p.name }
+                            : {
+                                kind: "emi",
+                                id: p.id,
+                                date: p.due!,
+                                label: `${p.name} EMI`,
+                              };
+                      const paidFrom = emiPaidFrom(payment);
+                      return (
+                        <SwipeToPay
+                          key={p.key}
+                          payment={payment}
+                          className="flex items-center gap-3 py-3"
+                        >
+                          <RowIcon
+                            icon={
+                              p.kind === "bill"
+                                ? CreditCard
+                                : p.kind === "emi"
+                                  ? Banknote
+                                  : Receipt
+                            }
+                          />
+                          <button
+                            type="button"
+                            className="press min-w-0 flex-1 text-left disabled:cursor-default"
+                            disabled={p.kind === "emi"}
+                            onClick={() => editBill(p)}
+                            aria-label={
+                              p.kind === "emi"
+                                ? undefined
+                                : `Edit ${p.name}${p.kind === "bill" ? " bill" : ""}`
+                            }
+                          >
+                            <span className="flex items-baseline justify-between gap-3">
+                              <span className="min-w-0 break-words text-sm font-medium">
+                                {p.name}
+                              </span>
+                              <span
+                                className={cn(
+                                  "tabular shrink-0 text-sm font-semibold",
+                                  p.kind !== "emi" && EDITABLE,
+                                )}
+                              >
+                                {formatINR(p.amount)}
+                              </span>
+                            </span>
+                            <span className="mt-0.5 block text-xs text-muted-foreground">
+                              {p.detail} ·{" "}
+                              <span
+                                className={cn(
+                                  d.late && "font-medium text-danger",
+                                )}
+                              >
+                                {d.text}
+                              </span>
+                            </span>
+                            {paidFrom && (
+                              <span className="block text-xs text-muted-foreground">
+                                {paidFrom}
+                              </span>
+                            )}
+                          </button>
+                          <CreditPaymentButton payment={payment} />
+                        </SwipeToPay>
+                      );
+                    })}
+                  </ul>
+                )}
+                {status.bills.count > 0 && (
+                  <p className="border-t py-3 text-xs text-muted-foreground">
+                    Card bills are already counted in Outstanding.
+                  </p>
+                )}
               </div>
             </section>
-          )}
-
-          {payingBack.length > 0 && (
-            <section
-              aria-label="Paying back"
-              className="surface-card rounded-3xl border border-border/60 bg-card px-4 lg:order-1 lg:col-span-2"
-            >
-              <ul className="divide-y">
-                {payingBack.map(({ loan, balance, bar }) => (
-                  <li key={loan.id} className="flex items-center gap-3 py-3">
-                    <RowIcon icon={HandCoins} />
-                    <span className="min-w-0 flex-1 space-y-1">
-                      <span className="flex items-baseline justify-between gap-2">
-                        <span className="min-w-0 break-words text-sm font-medium">
-                          {loan.name}
+          </div>
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+            <div className="empty:hidden max-lg:order-3">{salaryMonth}</div>
+            {/* Household (owner, 24 Dec 2026): where you and Mom stand and
+                this month's home spends, Log, and the page with the rest. */}
+            {household.length > 0 && (
+              <section
+                aria-label="Household"
+                className="surface-card rounded-3xl border border-border/60 bg-card px-4 max-lg:order-4"
+              >
+                <div className="flex items-center gap-3 py-3">
+                  <Link
+                    href="/cards/household"
+                    className="press flex min-w-0 flex-1 items-center gap-3"
+                    aria-label="Open Household"
+                  >
+                    <RowIcon icon={House} />
+                    {/* Name on the left, what's owed either way on the right
+                        (nothing when square). This month's spends are on the
+                        page. Tap opens it. */}
+                    <span className="min-w-0 flex-1 text-sm font-medium">
+                      Household
+                    </span>
+                    {momNow !== 0 && (
+                      <span className="shrink-0 text-right">
+                        <span
+                          className={cn(
+                            "tabular block text-sm font-semibold",
+                            momNow > 0 && "text-success",
+                          )}
+                        >
+                          {formatINR(Math.abs(momNow))}
                         </span>
-                        <span className="tabular shrink-0 text-sm font-semibold">
-                          {formatINR(balance)} left
+                        <span className="block text-xs text-muted-foreground">
+                          {momNow < 0 ? "owed to Mom" : "Mom owes you"}
                         </span>
                       </span>
-                      {bar && (
-                        <Progress
-                          className="h-1.5"
-                          value={(bar.repaid / bar.of) * 100}
-                          tone="neutral"
-                          label={`${loan.name} repaid`}
-                        />
-                      )}
-                      <span className="tabular block text-xs text-muted-foreground">
-                        {bar
-                          ? `${formatINR(bar.repaid)} repaid of ${formatINR(bar.of)}`
-                          : "Nothing logged yet"}
+                    )}
+                  </Link>
+                  <HouseholdLogButton entries={household} today={today} />
+                </div>
+              </section>
+            )}
+
+            {/* Paying back (owner, 20 Dec 2026): each loan with no EMI, like
+                money owed to family, as one small row with its progress and
+                Log, so things bought toward it are quick to add. What's left
+                counts in Overall (owner, 21 Dec 2026), so each payment logged
+                brings it down, but not in Outstanding, which is cards and bills. Not in This month: it isn't due. */}
+            {payingBack.length > 0 && (
+              <section
+                aria-label="Paying back"
+                className="surface-card rounded-3xl border border-border/60 bg-card px-4 max-lg:order-5"
+              >
+                <ul className="divide-y">
+                  {payingBack.map(({ loan, balance, bar }) => (
+                    <li key={loan.id} className="flex items-center gap-3 py-3">
+                      <RowIcon icon={HandCoins} />
+                      <span className="min-w-0 flex-1 space-y-1">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="min-w-0 break-words text-sm font-medium">
+                            {loan.name}
+                          </span>
+                          <span className="tabular shrink-0 text-sm font-semibold">
+                            {formatINR(balance)} left
+                          </span>
+                        </span>
+                        {bar && (
+                          <Progress
+                            className="h-1.5"
+                            value={(bar.repaid / bar.of) * 100}
+                            tone="neutral"
+                            label={`${loan.name} repaid`}
+                          />
+                        )}
+                        <span className="tabular block text-xs text-muted-foreground">
+                          {bar
+                            ? `${formatINR(bar.repaid)} repaid of ${formatINR(bar.of)}`
+                            : "Nothing logged yet"}
+                        </span>
+                      </span>
+                      <LoanManagement
+                        loan={loan}
+                        today={today}
+                        log={repayments.filter((r) => r.loanId === loan.id)}
+                        buttonLabel="Log"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* Coming back to you: money people owe you. Counted in the big
+                card; Got it when it lands (the bank balance does the rest). */}
+            <section
+              aria-labelledby="credit-title"
+              className="space-y-2 max-lg:order-10"
+            >
+              <div className="flex items-center justify-between gap-2 px-1">
+                <h2 id="credit-title" className="text-lg font-semibold">
+                  Coming back to you
+                </h2>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="min-h-11"
+                  aria-label="Add money coming back to you"
+                  onClick={() =>
+                    setSheet({
+                      kind: "item",
+                      itemKind: "owed_to_me",
+                      item: null,
+                    })
+                  }
+                >
+                  <Plus className="size-4" aria-hidden />
+                  Add
+                </Button>
+              </div>
+              <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
+                {status.momOwes > 0 && (
+                  <div className="flex items-center gap-3 border-b py-3 last:border-b-0">
+                    <RowIcon icon={House} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium">Mom</span>
+                      <span className="block text-xs text-muted-foreground">
+                        Off her next monthly money
                       </span>
                     </span>
-                    <LoanManagement
-                      loan={loan}
+                    <span className="tabular text-sm font-semibold">
+                      {formatINR(status.momOwes)}
+                    </span>
+                    <HouseholdLogButton
+                      entries={household}
                       today={today}
-                      log={repayments.filter((r) => r.loanId === loan.id)}
-                      buttonLabel="Log"
+                      settle={status.momOwes}
                     />
-                  </li>
-                ))}
-              </ul>
+                  </div>
+                )}
+                {status.owed.length === 0 ? (
+                  status.momOwes > 0 ? null : (
+                    <p className="py-4 text-sm text-muted-foreground">
+                      Paid for someone? Add what they owe you here.
+                    </p>
+                  )
+                ) : (
+                  <ul className="divide-y" aria-label="Coming back">
+                    {status.owed.map((i) => (
+                      <OwedRow
+                        key={i.id}
+                        item={i}
+                        onEdit={() =>
+                          setSheet({
+                            kind: "item",
+                            itemKind: "owed_to_me",
+                            item: i,
+                          })
+                        }
+                      />
+                    ))}
+                  </ul>
+                )}
+              </div>
             </section>
-          )}
-
-          {/* Cashback caps this month, just under the summary. */}
-          {cashback}
-
-          {/* Quick actions, instead of add rows in each list. */}
-          <nav
-            aria-label="Quick actions"
-            className="grid grid-cols-4 gap-2 lg:hidden"
-          >
-            {quickActions(false)}
-          </nav>
-
+            {/* Cashback caps this month. */}
+            <div className="empty:hidden max-lg:order-6">{cashback}</div>
+            {/* The monthly backup reminder sits at the end, so it doesn't push
+              the big card down (owner, 22 Dec 2026). */}
+            {backupDue && (
+              <Link
+                href="/settings#backup"
+                className="block rounded-2xl border border-border/60 bg-card p-3 text-sm max-lg:order-11"
+              >
+                Time for this month&apos;s backup.{" "}
+                <span className="text-primary underline">Download it</span>
+              </Link>
+            )}
+          </div>
           {/* Your cards: swipe through the faces, tap one to open it. */}
           <section
             aria-labelledby="cards-title"
-            className="space-y-2 lg:order-4 lg:col-span-2"
+            className="space-y-2 max-lg:order-8 lg:col-span-2"
           >
             <div className="flex flex-wrap items-center gap-x-1 px-1">
               <h2 id="cards-title" className="mr-auto text-lg font-semibold">
@@ -499,7 +710,7 @@ export function MoneyBoard({
                   return (
                     <li
                       key={c.id}
-                      className="w-[80%] max-w-80 shrink-0 snap-start lg:w-[calc((100%-1.5rem)/3)] lg:max-w-none"
+                      className="w-[80%] max-w-80 shrink-0 snap-start lg:w-auto lg:max-w-none"
                     >
                       <CardFace
                         card={c}
@@ -514,209 +725,7 @@ export function MoneyBoard({
               </CardRail>
             )}
           </section>
-
-          {/* Due this month: everything to pay, soonest first. Card bills
-              are listed for their dates but already counted in On your
-              cards. */}
-          <section
-            aria-labelledby="debit-title"
-            className="space-y-2 lg:order-2"
-          >
-            <div className="flex items-center justify-between gap-2 px-1">
-              <h2 id="debit-title" className="text-lg font-semibold">
-                Due this month
-              </h2>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="min-h-11"
-                aria-label="Add something to pay"
-                onClick={() =>
-                  setSheet({ kind: "item", itemKind: "to_pay", item: null })
-                }
-              >
-                <Plus className="size-4" aria-hidden />
-                Add
-              </Button>
-            </div>
-            <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
-              {status.payables.length === 0 ? (
-                <p className="py-4 text-sm text-muted-foreground">
-                  Nothing to pay right now. Add a bill when a statement comes
-                  in.
-                </p>
-              ) : (
-                <ul className="divide-y" aria-label="To pay">
-                  {status.payables.map((p) => {
-                    const d = dueText(p.due, today);
-                    const payment: Payment =
-                      p.kind === "bill"
-                        ? {
-                            kind: "bill",
-                            id: p.id,
-                            label: `${p.name} bill`,
-                            amount: p.amount,
-                          }
-                        : p.kind === "item"
-                          ? { kind: "item", id: p.id, label: p.name }
-                          : {
-                              kind: "emi",
-                              id: p.id,
-                              date: p.due!,
-                              label: `${p.name} EMI`,
-                            };
-                    const paidFrom = emiPaidFrom(payment);
-                    return (
-                      <SwipeToPay
-                        key={p.key}
-                        payment={payment}
-                        className="flex items-center gap-3 py-3"
-                      >
-                        <RowIcon
-                          icon={
-                            p.kind === "bill"
-                              ? CreditCard
-                              : p.kind === "emi"
-                                ? Banknote
-                                : Receipt
-                          }
-                        />
-                        <button
-                          type="button"
-                          className="press min-w-0 flex-1 text-left disabled:cursor-default"
-                          disabled={p.kind === "emi"}
-                          onClick={() => editBill(p)}
-                          aria-label={
-                            p.kind === "emi"
-                              ? undefined
-                              : `Edit ${p.name}${p.kind === "bill" ? " bill" : ""}`
-                          }
-                        >
-                          <span className="flex items-baseline justify-between gap-3">
-                            <span className="min-w-0 break-words text-sm font-medium">
-                              {p.name}
-                            </span>
-                            <span
-                              className={cn(
-                                "tabular shrink-0 text-sm font-semibold",
-                                p.kind !== "emi" && EDITABLE,
-                              )}
-                            >
-                              {formatINR(p.amount)}
-                            </span>
-                          </span>
-                          <span className="mt-0.5 block text-xs text-muted-foreground">
-                            {p.detail} ·{" "}
-                            <span
-                              className={cn(
-                                d.late && "font-medium text-danger",
-                              )}
-                            >
-                              {d.text}
-                            </span>
-                          </span>
-                          {paidFrom && (
-                            <span className="block text-xs text-muted-foreground">
-                              {paidFrom}
-                            </span>
-                          )}
-                        </button>
-                        <CreditPaymentButton payment={payment} />
-                      </SwipeToPay>
-                    );
-                  })}
-                </ul>
-              )}
-              {status.bills.count > 0 && (
-                <p className="border-t py-3 text-xs text-muted-foreground">
-                  Card bills are already counted in Outstanding.
-                </p>
-              )}
-            </div>
-          </section>
-
-          {/* Coming back to you: money people owe you. Counted in the big
-              card; Got it when it lands (the bank balance does the rest). */}
-          <section
-            aria-labelledby="credit-title"
-            className="space-y-2 lg:order-3"
-          >
-            <div className="flex items-center justify-between gap-2 px-1">
-              <h2 id="credit-title" className="text-lg font-semibold">
-                Coming back to you
-              </h2>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="min-h-11"
-                aria-label="Add money coming back to you"
-                onClick={() =>
-                  setSheet({ kind: "item", itemKind: "owed_to_me", item: null })
-                }
-              >
-                <Plus className="size-4" aria-hidden />
-                Add
-              </Button>
-            </div>
-            <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
-              {status.momOwes > 0 && (
-                <div className="flex items-center gap-3 border-b py-3 last:border-b-0">
-                  <RowIcon icon={House} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">Mom</span>
-                    <span className="block text-xs text-muted-foreground">
-                      Off her next monthly money
-                    </span>
-                  </span>
-                  <span className="tabular text-sm font-semibold">
-                    {formatINR(status.momOwes)}
-                  </span>
-                  <HouseholdLogButton
-                    entries={household}
-                    today={today}
-                    settle={status.momOwes}
-                  />
-                </div>
-              )}
-              {status.owed.length === 0 ? (
-                status.momOwes > 0 ? null : (
-                  <p className="py-4 text-sm text-muted-foreground">
-                    Paid for someone? Add what they owe you here.
-                  </p>
-                )
-              ) : (
-                <ul className="divide-y" aria-label="Coming back">
-                  {status.owed.map((i) => (
-                    <OwedRow
-                      key={i.id}
-                      item={i}
-                      onEdit={() =>
-                        setSheet({
-                          kind: "item",
-                          itemKind: "owed_to_me",
-                          item: i,
-                        })
-                      }
-                    />
-                  ))}
-                </ul>
-              )}
-            </div>
-          </section>
         </div>
-        {/* The monthly backup reminder sits at the end, so it doesn't push
-            the big card down (owner, 22 Dec 2026). */}
-        {backupDue && (
-          <Link
-            href="/settings#backup"
-            className="block rounded-2xl border border-border/60 bg-card p-3 text-sm"
-          >
-            Time for this month&apos;s backup.{" "}
-            <span className="text-primary underline">Download it</span>
-          </Link>
-        )}
       </div>
 
       {sheet?.kind === "card" && (
@@ -1035,8 +1044,8 @@ function OwedRow({ item, onEdit }: { item: MoneyItem; onEdit: () => void }) {
 }
 
 /**
- * The card faces in one row you slide through. On a phone you swipe; from
- * 1024px three fit side by side, with arrows to slide to the rest.
+ * The card faces: one row you swipe through on a phone. From 1024px they're
+ * two across, and from 1280px up to four, all in view.
  */
 function CardRail({
   count,
@@ -1045,67 +1054,15 @@ function CardRail({
   count: number;
   children: React.ReactNode;
 }) {
-  const rail = useRef<HTMLUListElement>(null);
-  const [edge, setEdge] = useState({ start: true, end: count <= 3 });
-  const onScroll = () => {
-    const el = rail.current;
-    if (!el) return;
-    setEdge({
-      start: el.scrollLeft <= 4,
-      end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4,
-    });
-  };
-  const slide = (dir: 1 | -1) =>
-    rail.current?.scrollBy({
-      left: dir * rail.current.clientWidth,
-      behavior: "smooth",
-    });
   return (
-    <div className="relative">
-      <ul
-        ref={rail}
-        aria-label="Card faces"
-        onScroll={onScroll}
-        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:scroll-px-0 lg:px-0"
-      >
-        {children}
-      </ul>
-      {count > 3 && (
-        <>
-          <RailArrow
-            side="left"
-            hidden={edge.start}
-            onClick={() => slide(-1)}
-          />
-          <RailArrow side="right" hidden={edge.end} onClick={() => slide(1)} />
-        </>
+    <ul
+      aria-label="Card faces"
+      className={cn(
+        "-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0",
+        count === 4 ? "xl:grid-cols-4" : "xl:grid-cols-3",
       )}
-    </div>
-  );
-}
-
-function RailArrow({
-  side,
-  hidden,
-  onClick,
-}: {
-  side: "left" | "right";
-  hidden: boolean;
-  onClick: () => void;
-}) {
-  const Icon = side === "left" ? ChevronLeft : ChevronRight;
-  return (
-    <button
-      type="button"
-      aria-label={side === "left" ? "Earlier cards" : "More cards"}
-      onClick={onClick}
-      tabIndex={hidden ? -1 : 0}
-      aria-hidden={hidden}
-      className={`absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-md transition-opacity hover:bg-muted lg:flex ${
-        side === "left" ? "-left-5" : "-right-5"
-      } ${hidden ? "pointer-events-none opacity-0" : "opacity-100"}`}
     >
-      <Icon className="size-5" aria-hidden />
-    </button>
+      {children}
+    </ul>
   );
 }

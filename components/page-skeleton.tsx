@@ -2,6 +2,8 @@ import { cn } from "@/lib/utils";
 
 /** Tabs laid out in two columns on a laptop. */
 const WIDE = ["Status", "Goals", "Budget", "Settings"];
+/** Summary on the left, lists on the right, on a laptop. */
+const SIDE = ["Spending", "Household", "Wishlist"];
 
 /** Shown the moment a tab is tapped, while its content loads. */
 export function PageSkeleton({
@@ -13,6 +15,19 @@ export function PageSkeleton({
 }) {
   // Same shape as the loaded page on a laptop: a summary band, then two columns.
   const wide = WIDE.includes(title);
+  if (SIDE.includes(title))
+    return (
+      <main className="page-wide space-y-5" aria-busy="true">
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <div className="space-y-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[23rem_minmax(0,1fr)]">
+          <div className="h-40 animate-pulse rounded-3xl border bg-card" />
+          <div className="h-80 animate-pulse rounded-3xl border bg-card" />
+        </div>
+        <span className="sr-only" role="status">
+          Loading {title}
+        </span>
+      </main>
+    );
   return (
     <main className={cn("space-y-5", wide && "page-wide")} aria-busy="true">
       <div className="space-y-2">

@@ -31,6 +31,8 @@ const slotOf = (key: string) =>
   ASSET_CLASSES.find((c) => c.key === key)?.slot ?? 7;
 /** Search only helps once the list is long. */
 const LONG_LIST = 8;
+/** How many holdings a laptop shows before "Show all". */
+const LAPTOP_ROWS = 8;
 const ICONS: Record<AssetClass, LucideIcon> = {
   equity: TrendingUp,
   debt: ScrollText,
@@ -110,12 +112,16 @@ export function PortfolioHoldings({
     onClearClass?.();
   };
   const byId = new Map(investments.map((i) => [i.id, i]));
+  // Laptop: a long list would run far past the goals beside it, so it shows
+  // the largest few until asked. A search or filter shows every match.
+  const [showAll, setShowAll] = useState(false);
+  const folded = !showAll && !filtered && shown.length > LAPTOP_ROWS + 1;
 
   return (
     <>
       {/* No heading or count of its own: the card above says how many
           (owner, 24 Dec 2026). Shows only when there's a search or filter. */}
-      <div className="space-y-3 px-4 pt-1 empty:hidden">
+      <div className="space-y-3 px-4 pt-1 empty:hidden lg:pb-1 lg:pt-3">
         {filtered && (
           <p className="text-xs text-muted-foreground" role="status">
             {shown.length} of {holdings.length}
@@ -164,10 +170,13 @@ export function PortfolioHoldings({
         </div>
       )}
       <ul className="divide-y" aria-label="Holdings">
-        {shown.map((h) => {
+        {shown.map((h, i) => {
           const inv = byId.get(h.id);
           return (
-            <li key={h.id}>
+            <li
+              key={h.id}
+              className={folded && i >= LAPTOP_ROWS ? "lg:hidden" : undefined}
+            >
               <button
                 type="button"
                 disabled={!inv}
@@ -193,6 +202,18 @@ export function PortfolioHoldings({
           );
         })}
       </ul>
+      {(folded || showAll) && !filtered && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          className={cn(
+            "press hidden min-h-11 w-full items-center justify-center text-sm font-medium text-primary hover:bg-muted/60 lg:flex",
+            !folded && "border-t",
+          )}
+        >
+          {folded ? `Show all ${shown.length}` : "Show fewer"}
+        </button>
+      )}
       {holdings.length === 0 && (
         <p className="px-4 py-4 text-sm text-muted-foreground">
           Nothing added yet. Tap Add to add an investment or saving.

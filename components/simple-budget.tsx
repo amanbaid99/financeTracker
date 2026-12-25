@@ -94,7 +94,7 @@ export function SimpleBudgetBoard({
 
   if (budget.salary <= 0 && sheet === null)
     return (
-      <section className="space-y-3 rounded-2xl border bg-card p-4 lg:mx-auto lg:max-w-xl">
+      <section className="space-y-3 rounded-2xl border bg-card p-4 lg:max-w-xl">
         <p className="text-sm">
           Start with your monthly salary. Then add your fixed costs and how much
           you save and invest.
@@ -115,9 +115,9 @@ export function SimpleBudgetBoard({
       <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">
         <section
           aria-label="Personal"
-          className="hero-card rounded-[28px] p-5 lg:col-span-2 lg:p-7"
+          className="hero-card rounded-[28px] p-5 lg:col-span-2 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-center lg:gap-8 lg:p-7"
         >
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start justify-between gap-4 lg:block">
             <div className="min-w-0">
               <p className="text-sm text-hero-muted">Personal</p>
               <p
@@ -134,9 +134,9 @@ export function SimpleBudgetBoard({
                   : "Left for you each month"}
               </p>
             </div>
-            <div className="shrink-0 text-right">
-              <p className="text-xs text-hero-muted">Salary</p>
-              <p className="tabular mt-0.5 text-base font-semibold lg:text-lg">
+            <div className="shrink-0 text-right lg:mt-4 lg:flex lg:items-baseline lg:gap-2">
+              <p className="text-xs text-hero-muted lg:text-sm">Salary</p>
+              <p className="tabular mt-0.5 text-base font-semibold lg:mt-0">
                 {formatINR(budget.salary)}
               </p>
             </div>
@@ -147,7 +147,7 @@ export function SimpleBudgetBoard({
           <h2 id="month-title" className="text-lg font-semibold">
             Each month
           </h2>
-          <div className="rounded-2xl border bg-card px-4">
+          <div className="rounded-2xl border bg-card px-4 lg:rounded-3xl">
             <ul className="divide-y" aria-label="Budget lines">
               <Row
                 label="Salary"
@@ -211,7 +211,7 @@ export function SimpleBudgetBoard({
               Add a goal with a date to split Save and invest by goal.
             </p>
           ) : (
-            <div className="rounded-2xl border bg-card px-4">
+            <div className="rounded-2xl border bg-card px-4 lg:rounded-3xl">
               <ul className="divide-y" aria-label="Save and invest by goal">
                 {split.goals.map((g) => (
                   <GoalSplitRow
@@ -619,7 +619,7 @@ function SplitBar({ shares }: { shares: BudgetShare[] }) {
     shares.reduce((s, x) => s + Math.max(0, x.amount), 0),
   );
   return (
-    <div className="mt-5 border-t border-white/10 pt-4 lg:mt-6 lg:pt-5">
+    <div className="mt-5 border-t border-white/10 pt-4 lg:mt-0 lg:border-l lg:border-t-0 lg:py-2 lg:pl-8">
       <div
         className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-hero-chip"
         aria-hidden
@@ -637,7 +637,7 @@ function SplitBar({ shares }: { shares: BudgetShare[] }) {
           ) : null,
         )}
       </div>
-      <dl className="mt-4 space-y-2.5 lg:mt-5 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:gap-y-3 lg:space-y-0">
+      <dl className="mt-4 space-y-2.5 lg:mt-5 xl:grid xl:grid-cols-2 xl:gap-x-10 xl:gap-y-3 xl:space-y-0">
         {shares.map((x) => (
           <div key={x.key} className="flex items-center gap-2.5 text-sm">
             <span

@@ -713,6 +713,10 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
 
 ## Look and feel
 
+- **25 Dec 2026, laptop:** no row or button stretches across the whole screen. Two columns that
+  end close together, one left edge for every page, and nothing hidden behind tabs that fits in
+  view. The phone design comes first and doesn't change for the laptop.
+
 - **Oct 31:** Settings saves the theme and accent on tap (no Save look button); Delete account is
   folded. Ask's consent screen is two lines plus example questions, with the full "What's sent"
   list one tap away. Import has a tap-or-drop upload area and returns to Portfolio when opened

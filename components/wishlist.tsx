@@ -83,88 +83,96 @@ export function Wishlist({
   );
 
   return (
-    <main className="space-y-6 lg:max-w-2xl">
+    <main className="page-wide space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Wishlist</h1>
 
-      <section
-        aria-label="About your wishlist"
-        className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
-      >
-        {totals.count === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Nothing on your wishlist yet. When you catch yourself wanting
-            something, add it here.
-          </p>
-        ) : (
-          <div>
-            <p className="tabular text-3xl font-semibold tracking-tight">
-              {formatINR(totals.total)}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {[
-                totals.count === 1 ? "1 want" : `${totals.count} wants`,
-                totals.size &&
-                  totals.size.charAt(0).toLowerCase() + totals.size.slice(1),
-                totals.unpriced > 0 &&
-                  (totals.unpriced === totals.count
-                    ? "no prices yet"
-                    : `${totals.unpriced} without a price`),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          </div>
-        )}
-        {nudge && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-primary/5 p-3">
-            <p className="min-w-0 flex-1 text-sm">{nudge.text}</p>
-            <Link
-              href={goalFromWant(nudge.item)}
-              className={buttonVariants({ size: "sm", variant: "outline" })}
+      {/* Phone: one column. Laptop: the figures and past wants on the left,
+          the wants on the right. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[23rem_minmax(0,1fr)]">
+        <div className="contents lg:flex lg:flex-col lg:gap-4">
+          <section
+            aria-label="About your wishlist"
+            className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
+          >
+            {totals.count === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Nothing on your wishlist yet. When you catch yourself wanting
+                something, add it here.
+              </p>
+            ) : (
+              <div>
+                <p className="tabular text-3xl font-semibold tracking-tight">
+                  {formatINR(totals.total)}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {[
+                    totals.count === 1 ? "1 want" : `${totals.count} wants`,
+                    totals.size &&
+                      totals.size.charAt(0).toLowerCase() +
+                        totals.size.slice(1),
+                    totals.unpriced > 0 &&
+                      (totals.unpriced === totals.count
+                        ? "no prices yet"
+                        : `${totals.unpriced} without a price`),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+            )}
+            {nudge && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-primary/5 p-3">
+                <p className="min-w-0 flex-1 text-sm">{nudge.text}</p>
+                <Link
+                  href={goalFromWant(nudge.item)}
+                  className={buttonVariants({ size: "sm", variant: "outline" })}
+                >
+                  <Target aria-hidden /> Make it a goal
+                </Link>
+              </div>
+            )}
+            <Button
+              type="button"
+              variant={nudge ? "outline" : "default"}
+              className="min-h-11 w-full"
+              onClick={openNew}
             >
-              <Target aria-hidden /> Make it a goal
-            </Link>
-          </div>
-        )}
-        <Button
-          type="button"
-          variant={nudge ? "outline" : "default"}
-          className="min-h-11 w-full"
-          onClick={openNew}
-        >
-          <Plus aria-hidden /> Add a want
-        </Button>
-      </section>
+              <Plus aria-hidden /> Add a want
+            </Button>
+          </section>
 
-      {ready.length > 0 && (
-        <Group
-          title="Ready to plan"
-          hint="You've wanted these for a month or more."
-        >
-          {ready.map(row)}
-        </Group>
-      )}
-      {cooling.length > 0 && (
-        <Group
-          title="Cooling off"
-          hint={`Wants under ${READY_DAYS} days old. Many fade on their own; the ones that stay move up.`}
-        >
-          {cooling.map(row)}
-        </Group>
-      )}
-
-      {past.length > 0 && (
-        <details className="px-1 text-sm">
-          <summary className="press min-h-11 cursor-pointer py-2 text-muted-foreground">
-            Past wants ({past.length}){toRate > 0 && ` · ${toRate} to rate`}
-          </summary>
-          <ul className="divide-y">
-            {past.map((item) => (
-              <PastRow key={item.id} item={item} />
-            ))}
-          </ul>
-        </details>
-      )}
+          {past.length > 0 && (
+            <details className="px-1 text-sm max-lg:order-2">
+              <summary className="press min-h-11 cursor-pointer py-2 text-muted-foreground">
+                Past wants ({past.length}){toRate > 0 && ` · ${toRate} to rate`}
+              </summary>
+              <ul className="divide-y">
+                {past.map((item) => (
+                  <PastRow key={item.id} item={item} />
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+        <div className="min-w-0 space-y-6 empty:hidden max-lg:order-1">
+          {ready.length > 0 && (
+            <Group
+              title="Ready to plan"
+              hint="You've wanted these for a month or more."
+            >
+              {ready.map(row)}
+            </Group>
+          )}
+          {cooling.length > 0 && (
+            <Group
+              title="Cooling off"
+              hint={`Wants under ${READY_DAYS} days old. Many fade on their own; the ones that stay move up.`}
+            >
+              {cooling.map(row)}
+            </Group>
+          )}
+        </div>
+      </div>
 
       {sheet && (
         <WantSheet

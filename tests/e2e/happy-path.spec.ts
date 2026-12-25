@@ -1182,7 +1182,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     });
     await page.getByRole("tab", { name: "By card" }).click();
     // By card leaves UPI out, and says so.
-    await expect(page.getByText(/paid by UPI isn't on a card/)).toBeVisible();
+    await expect(
+      page.getByText(/paid by UPI isn't on a card/).filter({ visible: true }),
+    ).toBeVisible();
     await expect(page.getByRole("list", { name: "By card" })).toContainText(
       "Regalia Gold",
     );
@@ -1984,8 +1986,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const sidebar = page.locator("aside");
   await expect(sidebar).toBeVisible();
   await expect(
+    // The four sections, plus Spending and Household under Status.
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveCount(4);
+  ).toHaveCount(6);
   await expect(sidebar.getByRole("link", { name: "Status" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -1993,8 +1996,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     sidebar.getByRole("button", { name: "Add or update" }),
   ).toHaveCount(0);
-  // The summary runs across the top; Due this month and Coming back to you
-  // sit side by side below.
+  // A main column (the summary, then Due this month) and a side column that
+  // starts level with the summary, then the cards across the bottom.
   const heroBox = await page
     .getByRole("region", { name: "Status" })
     .boundingBox();
@@ -2005,9 +2008,25 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .getByRole("heading", { name: "Coming back to you" })
     .boundingBox();
   expect(debitBox!.y).toBeGreaterThan(heroBox!.y + heroBox!.height);
-  expect(creditBox!.x).toBeGreaterThan(debitBox!.x + debitBox!.width);
-  expect(Math.abs(creditBox!.y - debitBox!.y)).toBeLessThan(4);
+  expect(creditBox!.x).toBeGreaterThan(heroBox!.x + heroBox!.width);
+  const cardsBox = await page
+    .getByRole("list", { name: "Card faces" })
+    .boundingBox();
+  expect(cardsBox!.y).toBeGreaterThan(debitBox!.y);
+  expect(cardsBox!.width).toBeGreaterThan(heroBox!.width);
   await page.screenshot({ path: "test-results/status-1280.png" });
+  // Spending opens from the sidebar, with both groupings in view (no tabs).
+  await sidebar.getByRole("link", { name: "Spending" }).click();
+  await expect(page).toHaveURL(/\/cards\/spends$/);
+  await expect(sidebar.getByRole("link", { name: "Spending" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(
+    page.getByRole("heading", { name: "By category" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "By card" })).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveCount(0);
   // Budget: where the salary goes, across the top.
   await page.goto("/goals/budget");
   await expect(
@@ -2024,6 +2043,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .getByRole("heading", { name: "What you own" })
     .boundingBox();
   expect(ownBox!.x).toBeGreaterThan(goalsBox!.x + goalsBox!.width);
+  // What you owe sits under the goals, so both columns end close together.
+  const oweBox = await page
+    .getByRole("heading", { name: "What you owe" })
+    .boundingBox();
+  expect(oweBox!.x).toBeLessThan(ownBox!.x);
+  expect(oweBox!.y).toBeGreaterThan(goalsBox!.y);
   await page.screenshot({
     path: "test-results/goals-1280.png",
     fullPage: true,

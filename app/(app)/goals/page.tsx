@@ -88,7 +88,7 @@ export default async function GoalsPage({
       )}
 
       {goals.length === 0 && investments.length === 0 ? (
-        <div className="space-y-3 rounded-2xl border bg-card p-6 text-center lg:mx-auto lg:max-w-xl">
+        <div className="space-y-3 rounded-2xl border bg-card p-6 text-center lg:max-w-xl">
           <p className="text-lg font-semibold">What are you saving for?</p>
           <p className="text-sm text-muted-foreground">
             Add a goal and your investments, and the app shows if you&apos;ll
@@ -119,30 +119,40 @@ export default async function GoalsPage({
               owe: worth.liabilities,
             })}
           />
-          {/* Phone: one column. Laptop: goals on the left (the main thing
-              here), what you own, owe and haven't linked on the right. */}
-          <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-6 lg:space-y-0">
-            <div className="space-y-5">
-              {goals.length > 0 ? (
-                <GoalsOverview
-                  goals={sortGoals(goals)}
-                  investments={investments}
-                  links={links}
-                  today={today}
-                  initialOpen={open ?? null}
-                  repayments={repayments}
-                />
-              ) : (
-                <div className="space-y-3 rounded-2xl border bg-card p-6 text-center">
-                  <p className="font-semibold">No goals yet</p>
-                  <Link href="/goals/new" className={buttonVariants()}>
-                    <Plus /> Add a goal
-                  </Link>
-                </div>
-              )}
+          {/* Phone: one column, in the order given by max-lg:order-*. Laptop:
+              goals and what you owe on the left, what you own and haven't
+              linked on the right, so both sides end close together. The two
+              wrappers disappear on a phone (display: contents). */}
+          <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-6">
+            <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+              <div className="max-lg:order-1">
+                {goals.length > 0 ? (
+                  <GoalsOverview
+                    goals={sortGoals(goals)}
+                    investments={investments}
+                    links={links}
+                    today={today}
+                    initialOpen={open ?? null}
+                    repayments={repayments}
+                  />
+                ) : (
+                  <div className="space-y-3 rounded-2xl border bg-card p-6 text-center">
+                    <p className="font-semibold">No goals yet</p>
+                    <Link href="/goals/new" className={buttonVariants()}>
+                      <Plus /> Add a goal
+                    </Link>
+                  </div>
+                )}
+              </div>
+              <div className="empty:hidden max-lg:order-3">
+                <OweList loans={loans} today={today} repayments={repayments} />
+              </div>
             </div>
-            <div className="space-y-5">
-              <section aria-labelledby="own-h" className="space-y-2">
+            <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+              <section
+                aria-labelledby="own-h"
+                className="space-y-2 max-lg:order-2"
+              >
                 <div className="flex items-center justify-between gap-2 px-1">
                   <h2 id="own-h" className="text-lg font-semibold">
                     What you own
@@ -158,10 +168,7 @@ export default async function GoalsPage({
                   initialCategory={initialCategory}
                 />
               </section>
-              <div className="empty:hidden">
-                <OweList loans={loans} today={today} repayments={repayments} />
-              </div>
-              <div className="empty:hidden">
+              <div className="empty:hidden max-lg:order-4">
                 <UnallocatedMoney
                   investments={investments}
                   links={links}

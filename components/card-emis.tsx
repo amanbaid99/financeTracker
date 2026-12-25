@@ -38,13 +38,13 @@ export function CardEmis({
         </h2>
         <Button
           size="sm"
-          variant="outline"
+          variant="ghost"
           className="min-h-11"
           aria-label={`Add an EMI on ${card.label}`}
           onClick={() => setEditing(null)}
         >
           <Plus className="size-4" aria-hidden />
-          EMI
+          Add
         </Button>
       </div>
       <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">

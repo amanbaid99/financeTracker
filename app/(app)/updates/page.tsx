@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { loadLoans } from "@/lib/data";
 import { LoanBalanceUpdate } from "@/components/loan-balance-update";
 
@@ -13,14 +13,16 @@ export default async function UpdatesPage({
   const loan = loans.find((l) => l.id === id);
   return (
     <main className="space-y-4">
-      <Link href="/goals" className="text-sm text-primary">
-        Back to Goals
-      </Link>
-      <h1 className="text-2xl font-semibold">Update loan balance</h1>
+      <BackLink fallback="/goals" label="Goals" />
+      <h1 className="text-2xl font-semibold tracking-tight">
+        Update loan balance
+      </h1>
       {loan ? (
         <LoanBalanceUpdate loan={loan} />
       ) : (
-        <p>Open a loan update from Goals or an update reminder.</p>
+        <p className="text-sm text-muted-foreground">
+          Pick a loan under What you owe on Goals, then Update loan balance.
+        </p>
       )}
     </main>
   );

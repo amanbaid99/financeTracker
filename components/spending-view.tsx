@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { merchantLabel } from "@/lib/card-alerts";
 import { formatINR } from "@/lib/format";
 import {
   monthLabel,
@@ -70,62 +71,98 @@ export function SpendingView({
     const shared = all.some((o, j) => j < i && cardColors[o.key] === own);
     return { ...s, color: own && !shared ? own : SERIES[i % SERIES.length] };
   });
-  const rows = view === "category" ? byCategory : byCard;
+  const categoryList = (
+    <SliceList
+      label="By category"
+      rows={byCategory}
+      others={spending.others}
+      empty="No spends this month."
+    />
+  );
+  const cardList = (
+    <>
+      <SliceList
+        label="By card"
+        rows={byCard}
+        empty="No card spends this month."
+      />
+      {spending.upi > 0 && (
+        <p className="tabular text-xs text-muted-foreground">
+          {formatINR(spending.upi)} paid by UPI isn&apos;t on a card, so
+          it&apos;s not here.
+        </p>
+      )}
+    </>
+  );
 
   return (
+    // Phone: one column with two tabs. Laptop: the month, its total and By
+    // card on the left, By category on the right, both in view.
     <div
       className={cn(
-        "space-y-4 transition-opacity lg:mx-auto lg:max-w-xl",
+        "space-y-4 transition-opacity lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[23rem_minmax(0,1fr)]",
         pending && "opacity-60",
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Earlier month"
-          disabled={at >= months.length - 1}
-          onClick={() => goMonth(months[at + 1])}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Earlier month"
+            disabled={at >= months.length - 1}
+            onClick={() => goMonth(months[at + 1])}
+          >
+            <ChevronLeft className="size-5" aria-hidden />
+          </Button>
+          <h2 className="text-base font-semibold">{monthLabel(month)}</h2>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Later month"
+            disabled={at <= 0}
+            onClick={() => goMonth(months[at - 1])}
+          >
+            <ChevronRight className="size-5" aria-hidden />
+          </Button>
+        </div>
+
+        <section
+          aria-label="Spent"
+          className="surface-card space-y-1 rounded-3xl border border-border/60 bg-card p-4"
         >
-          <ChevronLeft className="size-5" aria-hidden />
-        </Button>
-        <h2 className="text-base font-semibold">{monthLabel(month)}</h2>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Later month"
-          disabled={at <= 0}
-          onClick={() => goMonth(months[at - 1])}
+          <p className="text-sm text-muted-foreground">
+            {running ? "Spent so far" : "Spent"}
+          </p>
+          <p className="tabular text-3xl font-semibold tracking-tight">
+            {formatINR(spending.total)}
+          </p>
+          <p role="status" className="text-sm text-muted-foreground">
+            {note}
+          </p>
+        </section>
+
+        <section
+          aria-labelledby="by-card-h"
+          className="surface-card hidden rounded-3xl border border-border/60 bg-card p-4 lg:block"
         >
-          <ChevronRight className="size-5" aria-hidden />
-        </Button>
+          <h2 id="by-card-h" className="font-semibold">
+            By card
+          </h2>
+          {cardList}
+        </section>
       </div>
 
       <section
-        aria-label="Spent"
-        className="surface-card space-y-1 rounded-3xl border border-border/60 bg-card p-4"
-      >
-        <p className="text-sm text-muted-foreground">
-          {running ? "Spent so far" : "Spent"}
-        </p>
-        <p className="tabular text-3xl font-semibold tracking-tight">
-          {formatINR(spending.total)}
-        </p>
-        <p role="status" className="text-sm text-muted-foreground">
-          {note}
-        </p>
-      </section>
-
-      <section
         aria-label="Where it went"
-        className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
+        className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4 lg:space-y-1 lg:p-5"
       >
         <div
           role="tablist"
           aria-label="Group by"
-          className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1"
+          className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 lg:hidden"
         >
           {(
             [
@@ -145,38 +182,46 @@ export function SpendingView({
             </button>
           ))}
         </div>
-        {rows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            {view === "category"
-              ? "No spends this month."
-              : "No card spends this month."}
-          </p>
-        ) : (
-          <ul
-            className="divide-y text-sm"
-            aria-label={view === "category" ? "By category" : "By card"}
-          >
-            {rows.map((s) =>
-              view === "category" &&
-              s.key === "others" &&
-              spending.others.length ? (
-                <OthersRow key={s.key} slice={s} merchants={spending.others} />
-              ) : (
-                <li key={s.key}>
-                  <SliceLine slice={s} />
-                </li>
-              ),
-            )}
-          </ul>
-        )}
-        {view === "card" && spending.upi > 0 && (
-          <p className="tabular text-xs text-muted-foreground">
-            {formatINR(spending.upi)} paid by UPI isn&apos;t on a card, so
-            it&apos;s not here.
-          </p>
+        <h2 className="hidden font-semibold lg:block">By category</h2>
+        <div className={cn(view !== "category" && "hidden lg:block")}>
+          {categoryList}
+        </div>
+        {view === "card" && (
+          <div className="space-y-3 lg:hidden">{cardList}</div>
         )}
       </section>
     </div>
+  );
+}
+
+/** Rows for one grouping, or a line when there's nothing. */
+function SliceList({
+  label,
+  rows,
+  others = [],
+  empty,
+}: {
+  label: string;
+  rows: Row[];
+  others?: MonthSpending["others"];
+  empty: string;
+}) {
+  if (rows.length === 0)
+    return (
+      <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p>
+    );
+  return (
+    <ul className="divide-y text-sm" aria-label={label}>
+      {rows.map((s) =>
+        s.key === "others" && others.length ? (
+          <OthersRow key={s.key} slice={s} merchants={others} />
+        ) : (
+          <li key={s.key}>
+            <SliceLine slice={s} />
+          </li>
+        ),
+      )}
+    </ul>
   );
 }
 
@@ -257,7 +302,7 @@ function OthersRow({
               className="flex items-center justify-between gap-3 py-2"
             >
               <span className="min-w-0 break-words text-muted-foreground">
-                {m.name}
+                {merchantLabel(m.name)}
               </span>
               <span className="tabular shrink-0">{formatINR(m.amount)}</span>
             </li>

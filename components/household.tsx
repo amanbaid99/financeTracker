@@ -731,10 +731,12 @@ export function HouseholdView({
   const opening = entries.find((e) => e.kind === "opening");
 
   return (
-    <div className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-5 lg:space-y-0">
+    // Phone: one column. Laptop: where you stand and the last 6 months on the
+    // left, the month and its logs on the right.
+    <div className="space-y-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[23rem_minmax(0,1fr)]">
       <section
         aria-label="You and Mom"
-        className="surface-card space-y-4 rounded-3xl border border-border/60 bg-card p-4 lg:col-span-2"
+        className="surface-card space-y-4 rounded-3xl border border-border/60 bg-card p-4"
       >
         <div className="space-y-1">
           <p
@@ -801,7 +803,7 @@ export function HouseholdView({
 
       <section
         aria-label="Month"
-        className="surface-card space-y-4 rounded-3xl border border-border/60 bg-card p-4"
+        className="surface-card space-y-4 rounded-3xl border border-border/60 bg-card p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:p-5"
       >
         <div className="flex items-center justify-between gap-2">
           <Button
@@ -884,7 +886,7 @@ export function HouseholdView({
 
       <section
         aria-label="Last 6 months"
-        className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
+        className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4 lg:col-start-1 lg:row-start-2"
       >
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-base font-semibold">Last 6 months</h2>
@@ -908,15 +910,21 @@ export function HouseholdView({
                 <span className="tabular text-[10px] text-muted-foreground">
                   {m.amount > 0 ? formatINRCompact(m.amount) : ""}
                 </span>
-                <span
-                  className={cn(
-                    "w-full rounded-t-md",
-                    m.month === months[at]
-                      ? "bg-primary"
-                      : "bg-muted-foreground/40",
-                  )}
-                  style={{ height: `${Math.max(2, (m.amount / top) * 100)}%` }}
-                />
+                {/* The bar's own space, so its height is a true share of the
+                    tallest month (the labels don't squash it). */}
+                <span className="flex min-h-0 w-full flex-1 items-end">
+                  <span
+                    className={cn(
+                      "w-full rounded-t-md",
+                      m.month === months[at]
+                        ? "bg-primary"
+                        : "bg-muted-foreground/40",
+                    )}
+                    style={{
+                      height: `${Math.max(2, (m.amount / top) * 100)}%`,
+                    }}
+                  />
+                </span>
                 <span className="text-xs text-muted-foreground">{m.label}</span>
               </button>
             </li>

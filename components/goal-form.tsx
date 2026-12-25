@@ -252,7 +252,7 @@ export function GoalForm({
         <p className="text-sm text-muted-foreground">
           What are you working toward?
         </p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:gap-3">
           {GOAL_TYPES.map((t) => (
             <button
               key={t.value}
@@ -282,7 +282,7 @@ export function GoalForm({
                 if (!inflation) setInflation(String(t.inflation || 6));
                 setInflate(t.inflation > 0);
               }}
-              className="flex flex-col items-start gap-2 rounded-xl border p-3 text-left hover:border-primary hover:bg-primary-soft"
+              className="flex flex-col items-start gap-2 rounded-xl border p-3 text-left hover:border-primary hover:bg-primary-soft lg:bg-card lg:p-4"
             >
               <GoalIcon type={t.value} className="size-9" />
               <span className="text-sm font-semibold">{t.label}</span>
@@ -393,7 +393,7 @@ export function GoalForm({
 
   return (
     <form
-      className="space-y-4"
+      className="space-y-4 lg:max-w-xl"
       onSubmit={(e) => {
         e.preventDefault();
         submit();

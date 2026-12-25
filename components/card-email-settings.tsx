@@ -215,7 +215,7 @@ export function CardEmailSettings({
         <Button
           type="button"
           variant={on ? "outline" : "default"}
-          className="min-h-11 flex-1"
+          className="min-h-11 flex-1 lg:flex-none"
           disabled={pending}
           onClick={turnOn}
         >

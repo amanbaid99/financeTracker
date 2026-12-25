@@ -86,7 +86,8 @@ export function CardFace({
     <Link
       href={`/cards/${card.id}`}
       aria-label={`Open ${card.label}`}
-      className={className}
+      // Two wide faces a row on a small laptop: shorter, so they stay card-like.
+      className={cn(className, "lg:max-xl:aspect-[2.4]")}
       style={style}
     >
       {body}

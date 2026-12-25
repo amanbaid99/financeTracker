@@ -16,30 +16,20 @@ export function CashbackCaps({
   cards: { cardId: string; label: string; caps: CashbackCap[] }[];
 }) {
   if (cards.length === 0) return null;
-  const caps = cards.flatMap((c) => c.caps);
-  const earned = caps.reduce((s, c) => s + c.earned, 0);
-  const total = caps.reduce((s, c) => s + c.cap, 0);
   return (
     <section
       aria-labelledby="cashback-title"
-      className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4 lg:order-1 lg:col-span-2"
+      className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="cashback-title" className="font-semibold">
-          5% cashback this month
-        </h2>
-        <p className="tabular hidden text-xs text-muted-foreground lg:block">
-          {formatINR(earned)} of {formatINR(total)} earned
-        </p>
-      </div>
-      {/* Laptop: each card is its own tile side by side, so the bars don't
-          stretch across the whole page. */}
-      <ul className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
+      <h2 id="cashback-title" className="font-semibold">
+        5% cashback this month
+      </h2>
+      <ul className="space-y-3">
         {cards.map((c) => (
           <li key={c.cardId}>
             <Link
               href={`/cards/${c.cardId}/cashback`}
-              className="press block h-full space-y-2 rounded-2xl lg:bg-muted/50 lg:p-4"
+              className="press block space-y-2 rounded-2xl lg:-mx-2 lg:p-2 lg:hover:bg-muted/60"
             >
               <p className="flex items-center justify-between text-sm font-medium">
                 {c.label}
@@ -58,7 +48,7 @@ export function CashbackCaps({
                       </span>
                     ) : (
                       <span className="tabular text-muted-foreground">
-                        <span className="text-sm font-semibold text-foreground lg:text-base">
+                        <span className="text-sm font-semibold text-foreground">
                           {formatINR(cap.earned)}
                         </span>{" "}
                         of {formatINR(cap.cap)}

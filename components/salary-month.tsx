@@ -45,7 +45,7 @@ export function SalaryMonth({ state }: { state: SalaryMonthState }) {
     return (
       <section
         aria-label="Salary month"
-        className="surface-card flex items-center justify-between gap-3 rounded-3xl border border-border/60 bg-card p-4 text-sm lg:order-1 lg:col-span-2"
+        className="surface-card flex items-center justify-between gap-3 rounded-3xl border border-border/60 bg-card p-4 text-sm"
       >
         <p>
           {state.count} salary {state.count === 1 ? "bill" : "bills"} added to
@@ -71,7 +71,7 @@ export function SalaryMonth({ state }: { state: SalaryMonthState }) {
   return (
     <section
       aria-label="Salary month"
-      className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4 text-sm lg:order-1 lg:col-span-2"
+      className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4 text-sm"
     >
       <div>
         <p className="font-medium">

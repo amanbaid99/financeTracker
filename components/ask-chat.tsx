@@ -288,45 +288,48 @@ export function AskChat({
 
       <form
         data-guide="ask"
-        className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 border-t bg-background/95 px-4 py-3 backdrop-blur"
+        className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 border-t bg-background/95 px-4 py-3 backdrop-blur lg:bottom-0 lg:left-20 lg:px-0 xl:left-60"
         onSubmit={(e) => {
           e.preventDefault();
           send(draft);
         }}
       >
-        <div className="mx-auto flex max-w-3xl items-end gap-2">
-          <textarea
-            aria-label="Your question"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                send(draft);
+        {/* Laptop: lined up with the page above it (app/(app)/layout.tsx). */}
+        <div className="lg:mx-auto lg:max-w-6xl lg:px-8">
+          <div className="mx-auto flex max-w-3xl items-end gap-2 lg:mx-0">
+            <textarea
+              aria-label="Your question"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  send(draft);
+                }
+              }}
+              rows={1}
+              maxLength={1000}
+              placeholder={
+                topic === "cards"
+                  ? "Which card for this spend?"
+                  : "Ask about your money…"
               }
-            }}
-            rows={1}
-            maxLength={1000}
-            placeholder={
-              topic === "cards"
-                ? "Which card for this spend?"
-                : "Ask about your money…"
-            }
-            className="max-h-32 min-h-10 flex-1 resize-none rounded-lg border border-input bg-card px-3 py-2 text-base sm:text-sm"
-          />
-          <Button
-            type="submit"
-            size="icon"
-            className="size-10"
-            aria-label="Send"
-            disabled={pending || !draft.trim()}
-          >
-            <Send aria-hidden />
-          </Button>
+              className="max-h-32 min-h-10 flex-1 resize-none rounded-lg border border-input bg-card px-3 py-2 text-base sm:text-sm"
+            />
+            <Button
+              type="submit"
+              size="icon"
+              className="size-10"
+              aria-label="Send"
+              disabled={pending || !draft.trim()}
+            >
+              <Send aria-hidden />
+            </Button>
+          </div>
+          <p className="mx-auto mt-1 max-w-3xl text-[11px] text-muted-foreground lg:mx-0">
+            Don&apos;t type personal details like your PAN.
+          </p>
         </div>
-        <p className="mx-auto mt-1 max-w-3xl text-[11px] text-muted-foreground">
-          Don&apos;t type personal details like your PAN.
-        </p>
       </form>
     </div>
   );

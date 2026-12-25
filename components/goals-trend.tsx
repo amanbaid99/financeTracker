@@ -160,7 +160,7 @@ export function GoalsTrend({ points }: { points: TrendPoint[] }) {
         aria-expanded={open}
         aria-controls={panel}
         onClick={() => setOpen((o) => !o)}
-        className="press flex w-full items-center justify-between gap-3 py-1 text-sm text-hero-muted"
+        className="press flex w-full items-center justify-between gap-3 py-1 text-sm text-hero-muted hover:text-hero-foreground lg:w-auto lg:justify-start lg:gap-1.5"
       >
         {open ? "Hide trend" : "Show trend"}
         <ChevronDown
@@ -169,7 +169,7 @@ export function GoalsTrend({ points }: { points: TrendPoint[] }) {
         />
       </button>
       {open && (
-        <div id={panel} className="mt-4 grid gap-6 lg:grid-cols-2 lg:gap-7">
+        <div id={panel} className="mt-4 grid gap-6 lg:grid-cols-2 lg:gap-14">
           {points.length < 2 && (
             <p className="text-xs text-hero-muted lg:col-span-2">
               The line grows as your holdings and loans change.

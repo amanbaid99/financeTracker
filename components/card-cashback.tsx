@@ -65,10 +65,10 @@ export function CardCashback({
   const base = `/cards/${card.id}/cashback`;
 
   return (
-    <div className="space-y-5 lg:max-w-2xl">
-      <header className="space-y-1 px-1">
+    <div className="space-y-5">
+      <header className="space-y-1 px-1 lg:px-0">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-2xl font-semibold">Cashback</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Cashback</h1>
           <nav aria-label="Month" className="flex items-center gap-1">
             <Link
               href={`${base}?m=${prev}`}
@@ -81,7 +81,12 @@ export function CardCashback({
               {monthLabel(first)}
             </span>
             {current ? (
-              <span className="size-11" aria-hidden />
+              <span
+                className="flex size-11 items-center justify-center text-muted-foreground opacity-50"
+                aria-hidden
+              >
+                <ChevronRight className="size-5" />
+              </span>
             ) : (
               <Link
                 href={
@@ -121,42 +126,57 @@ export function CardCashback({
           </Button>
         </section>
       ) : (
-        <>
+        // Phone: one column. Laptop: the caps on the left, the spends that
+        // fill them on the right.
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6 xl:grid-cols-[23rem_minmax(0,1fr)]">
+          <div className="contents lg:flex lg:flex-col lg:gap-4">
+            <section
+              aria-label="Cashback summary"
+              className="surface-card flex items-end justify-between gap-3 rounded-3xl border border-border/60 bg-card p-4"
+            >
+              <span>
+                <span className="block text-xs text-muted-foreground">
+                  Cashback {current ? "so far" : "earned"}
+                </span>
+                <span className="tabular block text-2xl font-semibold">
+                  {formatINR(earned)}
+                </span>
+              </span>
+              <span className="text-right">
+                <span className="block text-xs text-muted-foreground">
+                  Spent on this card
+                </span>
+                <span className="tabular block text-sm font-medium">
+                  {formatINR(spent)}
+                </span>
+              </span>
+            </section>
+
+            <ul className="space-y-3" aria-label="Cashback caps">
+              {use.buckets.map((u) => (
+                <BucketRow key={u.bucket.key} use={u} current={current} />
+              ))}
+            </ul>
+            {use.none.count > 0 && (
+              <p className="px-1 text-xs text-muted-foreground">
+                {formatINR(use.none.spent)} in {use.none.count}{" "}
+                {use.none.count === 1 ? "spend" : "spends"} earns no cashback.
+              </p>
+            )}
+
+            <Button
+              variant="outline"
+              className="min-h-11 w-full max-lg:order-2"
+              onClick={() => setSetup(true)}
+            >
+              Edit rates and caps
+            </Button>
+          </div>
+
           <section
-            aria-label="Cashback summary"
-            className="surface-card flex items-end justify-between gap-3 rounded-3xl border border-border/60 bg-card p-4"
+            aria-labelledby="cb-spends"
+            className="space-y-2 max-lg:order-1"
           >
-            <span>
-              <span className="block text-xs text-muted-foreground">
-                Cashback {current ? "so far" : "earned"}
-              </span>
-              <span className="tabular block text-2xl font-semibold">
-                {formatINR(earned)}
-              </span>
-            </span>
-            <span className="text-right">
-              <span className="block text-xs text-muted-foreground">
-                Spent on this card
-              </span>
-              <span className="tabular block text-sm font-medium">
-                {formatINR(spent)}
-              </span>
-            </span>
-          </section>
-
-          <ul className="space-y-3" aria-label="Cashback caps">
-            {use.buckets.map((u) => (
-              <BucketRow key={u.bucket.key} use={u} current={current} />
-            ))}
-          </ul>
-          {use.none.count > 0 && (
-            <p className="px-1 text-xs text-muted-foreground">
-              {formatINR(use.none.spent)} in {use.none.count}{" "}
-              {use.none.count === 1 ? "spend" : "spends"} earns no cashback.
-            </p>
-          )}
-
-          <section aria-labelledby="cb-spends" className="space-y-2">
             <h2 id="cb-spends" className="px-1 text-lg font-semibold">
               Spends
             </h2>
@@ -185,15 +205,7 @@ export function CardCashback({
               its own.
             </p>
           </section>
-
-          <Button
-            variant="outline"
-            className="min-h-11 w-full"
-            onClick={() => setSetup(true)}
-          >
-            Edit rates and caps
-          </Button>
-        </>
+        </div>
       )}
 
       {setup && (

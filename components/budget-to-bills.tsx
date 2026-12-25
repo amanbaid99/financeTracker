@@ -8,8 +8,7 @@ import { addBudgetToBills } from "@/lib/salary-month-actions";
 
 /**
  * Budget: put the budget on screen into Due this month in one go (every
- * line but EMIs from loans, plus Save and invest and Personal), to tick off
- * on Status as you pay.
+ * line, plus Save and invest and Personal), to tick off on Status as you pay.
  */
 export function BudgetToBills({ ideaId }: { ideaId: string | null }) {
   const [pending, start] = useTransition();
@@ -20,7 +19,7 @@ export function BudgetToBills({ ideaId }: { ideaId: string | null }) {
 
   if (done)
     return (
-      <p className="text-sm text-muted-foreground" role="status">
+      <p className="text-sm text-muted-foreground lg:py-2.5" role="status">
         {done.count} bills ({formatINR(done.total)}) added to Due this month.{" "}
         <Link href="/cards" className="text-primary underline">
           See them
@@ -28,11 +27,11 @@ export function BudgetToBills({ ideaId }: { ideaId: string | null }) {
       </p>
     );
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 lg:text-right">
       <Button
         type="button"
         variant="outline"
-        className="min-h-11 w-full"
+        className="min-h-11 w-full lg:w-auto"
         disabled={pending}
         onClick={() =>
           start(async () => {

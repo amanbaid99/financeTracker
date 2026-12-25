@@ -93,7 +93,7 @@ export default async function BudgetPage({
       ];
     });
   return (
-    <main className="page-wide space-y-4">
+    <main className="page-wide relative space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Budget</h1>
       {sheet.error ? (
         <p
@@ -127,10 +127,15 @@ export default async function BudgetPage({
             ideaId={idea?.id}
             goals={needs}
           />
-          <BudgetToBills
-            key={`bills-${idea?.id ?? "budget"}`}
-            ideaId={idea?.id ?? null}
-          />
+          {/* Phone: last. Laptop: beside the title. Once there's a salary. */}
+          {shown.salary > 0 && (
+            <div className="lg:absolute lg:right-0 lg:top-0 lg:!mt-0">
+              <BudgetToBills
+                key={`bills-${idea?.id ?? "budget"}`}
+                ideaId={idea?.id ?? null}
+              />
+            </div>
+          )}
         </>
       )}
     </main>

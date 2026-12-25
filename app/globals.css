@@ -344,6 +344,13 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* A hand over anything you can click, as people expect on the web. */
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label:has(input[type="checkbox"], input[type="radio"]) {
+    cursor: pointer;
+  }
 }
 
 .tabular {
@@ -425,6 +432,17 @@
 }
 .press:active {
   transform: scale(0.98);
+}
+/* With a mouse, a list row lights up as you point at it. The band reaches a
+   little past the row on both sides, inside the card's padding. */
+@media (hover: hover) and (min-width: 1024px) {
+  main li > :is(a, button).press:not([style]):not(:disabled):hover {
+    --row-hover: color-mix(in srgb, var(--foreground) 5%, transparent);
+    background-color: var(--row-hover);
+    box-shadow:
+      -0.5rem 0 0 var(--row-hover),
+      0.5rem 0 0 var(--row-hover);
+  }
 }
 
 /* Tab changes: the page content fades and rises a touch; the header and
