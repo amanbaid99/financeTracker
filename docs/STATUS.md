@@ -66,9 +66,9 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
-## Ascent look, and goals grouped on their own, 25 Dec 2026
+## Ascent look, and Wishlist by type, 25 Dec 2026
 
-Owner: use the style of their other app, Ascent (the prompt they shared), and show goals in
+Owner: use the style of their other app, Ascent (the prompt they shared), and show wants in
 category cards. Style only: no screens or elements were copied.
 
 - **Look.** White and Black are now Ascent light and dark: a warm off-white canvas, white
@@ -84,12 +84,15 @@ category cards. Style only: no screens or elements were copied.
   fade of the canvas. The laptop sidebar marks the current tab with an ink pill.
 - **Sheets.** 32px top corners, a grabber you can drag down to close (springs back if let go
   early), a round close button on its own row, then a 24px bold title. Backdrop has a 2px blur.
-- **Goals in groups.** Saving goals sit in cards by kind, sorted on their own by goal type
-  (`lib/goal-groups.ts`): Safety net, Home and big buys, Life and experiences, Retirement, Other.
-  A "Something else" goal goes by words in its name ("laptop", "trip"), else Other. Groups
-  follow the Goals order of their first goal. Each card has a coloured dot, a count, its goals
-  and Add goal. Each goal shows a ring that fills as it fills (ticked once reached) instead of
-  the icon and bar; the bar stays for screen readers.
+- **Hero money colours.** Amounts on the dark hero cards are green when good and red when not,
+  with a minus sign on negatives: Status's left or short, net worth and its own vs owe bar, the
+  trend's change and Budget's Personal (`--hero-positive`, `--hero-negative`).
+- **Wishlist by type.** Ready to plan and Cooling off are gone: every open want is a want to
+  buy, in one card per type (Gadget, Clothes, Home, Trip or outing, Hobby, Other) with a dot,
+  a count and Add want (starts on that type). Cheapest first in a card
+  (`wishlistByCategory` in `lib/mind.ts`). The type is picked from the name as you type
+  ("guitar" is Hobby, `guessWantCategory`) until you tap one. The "has waited" nudge stays.
+- Goals stay one simple list (grouping them was tried the same day and taken out).
 
 Not done: the hero card stays dark on Black (Ascent's light hero would need every hero colour
 re-checked for contrast).

@@ -24,9 +24,10 @@ import { formatINR } from "@/lib/format";
 import {
   daysWaited,
   goalFromWant,
+  guessWantCategory,
   personalMonths,
-  READY_DAYS,
   wantDetail,
+  wishlistByCategory,
   wishlistGroups,
   wishlistNudge,
   wishlistTotals,
@@ -44,11 +45,21 @@ import {
 } from "@/lib/mind-actions";
 import { cn } from "@/lib/utils";
 
+/** A dot colour per want type. */
+const CATEGORY_COLOUR: Record<WantCategory, string> = {
+  gadget: "var(--series-1)",
+  clothes: "var(--series-5)",
+  home: "var(--series-3)",
+  trip: "var(--series-4)",
+  hobby: "var(--series-7)",
+  other: "var(--series-8)",
+};
+
 /**
- * The Wishlist tab (owner, 22 Dec 2026): figures on top, then wants split
- * into Ready to plan (waited a month or more) and Cooling off, then Past
- * wants. Nothing changes your goals or budget until you make one a goal
- * and save that goal.
+ * The Wishlist tab: figures on top, then every want to buy in one card per
+ * type (owner, 25 Dec 2026; no more Ready to plan and Cooling off), then
+ * Past wants. Nothing changes your goals or budget until you make one a
+ * goal and save that goal.
  */
 export function Wishlist({
   items,
@@ -60,9 +71,12 @@ export function Wishlist({
   personal: number;
   today: string;
 }) {
-  const [sheet, setSheet] = useState<MindItem | "new" | null>(null);
+  const [sheet, setSheet] = useState<MindItem | "new" | WantCategory | null>(
+    null,
+  );
   const openNew = () => setSheet("new");
-  const { ready, cooling, past } = wishlistGroups(items, today);
+  const { past } = wishlistGroups(items, today);
+  const cards = wishlistByCategory(items);
   const totals = wishlistTotals(items, personal);
   const nudge = wishlistNudge(items, today);
   const toRate = past.filter(
@@ -84,7 +98,9 @@ export function Wishlist({
 
   return (
     <main className="page-wide space-y-6">
-      <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">Wishlist</h1>
+      <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">
+        Wishlist
+      </h1>
 
       {/* Phone: one column. Laptop: the figures and past wants on the left,
           the wants on the right. */}
@@ -154,29 +170,58 @@ export function Wishlist({
             </details>
           )}
         </div>
-        <div className="min-w-0 space-y-6 empty:hidden max-lg:order-1">
-          {ready.length > 0 && (
-            <Group
-              title="Ready to plan"
-              hint="You've wanted these for a month or more."
+        {cards.length > 0 && (
+          <section
+            aria-labelledby="wish-wants-h"
+            className="min-w-0 space-y-3 max-lg:order-1"
+          >
+            <h2
+              id="wish-wants-h"
+              className="px-1 text-lg font-bold tracking-tight"
             >
-              {ready.map(row)}
-            </Group>
-          )}
-          {cooling.length > 0 && (
-            <Group
-              title="Cooling off"
-              hint={`Wants under ${READY_DAYS} days old. Many fade on their own; the ones that stay move up.`}
-            >
-              {cooling.map(row)}
-            </Group>
-          )}
-        </div>
+              Your wants
+            </h2>
+            {cards.map((c) => (
+              <section
+                key={c.id}
+                aria-labelledby={`wish-${c.id}-h`}
+                className="surface-card overflow-hidden rounded-3xl bg-card"
+              >
+                <h3
+                  id={`wish-${c.id}-h`}
+                  className="flex items-center gap-2.5 px-5 pb-1 pt-5 text-lg font-bold tracking-tight"
+                >
+                  <span
+                    className="size-2.5 shrink-0 rounded-full"
+                    style={{ background: CATEGORY_COLOUR[c.id] }}
+                    aria-hidden
+                  />
+                  {c.label}
+                  <span className="tabular text-sm font-normal text-muted-foreground">
+                    {c.items.length}
+                  </span>
+                </h3>
+                <ul className="divide-y divide-border/60 px-5">
+                  {c.items.map(row)}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => setSheet(c.id)}
+                  className="press flex min-h-12 w-full items-center gap-3 px-5 pb-4 pt-2 text-left text-sm text-muted-foreground hover:text-foreground"
+                >
+                  <Plus className="size-4" aria-hidden />
+                  Add want
+                </button>
+              </section>
+            ))}
+          </section>
+        )}
       </div>
 
       {sheet && (
         <WantSheet
-          item={sheet === "new" ? null : sheet}
+          item={typeof sheet === "string" ? null : sheet}
+          preset={typeof sheet === "string" && sheet !== "new" ? sheet : null}
           items={items}
           today={today}
           personal={personal}
@@ -184,31 +229,6 @@ export function Wishlist({
         />
       )}
     </main>
-  );
-}
-
-function Group({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint: string;
-  children: React.ReactNode;
-}) {
-  const id = `wish-${title.toLowerCase().replace(/\s+/g, "-")}`;
-  return (
-    <section aria-labelledby={id} className="space-y-2">
-      <div className="px-1">
-        <h2 id={id} className="text-lg font-bold tracking-tight">
-          {title}
-        </h2>
-        <p className="text-xs text-muted-foreground">{hint}</p>
-      </div>
-      <ul className="surface-card divide-y rounded-3xl border border-border/60 bg-card px-4">
-        {children}
-      </ul>
-    </section>
   );
 }
 
@@ -228,11 +248,13 @@ function WantRow({
       <button
         type="button"
         onClick={onOpen}
-        className="press flex w-full items-center gap-2 py-3 text-left"
+        className="press flex min-h-14 w-full items-center gap-3 py-3.5 text-left"
       >
         <span className="min-w-0 flex-1 space-y-0.5">
           <span className="flex items-baseline justify-between gap-2">
-            <span className="break-words text-sm font-medium">{item.text}</span>
+            <span className="break-words text-base font-medium leading-snug">
+              {item.text}
+            </span>
             {item.price ? (
               <span className="tabular shrink-0 text-sm">
                 {formatINR(item.price)}
@@ -358,21 +380,27 @@ function PastRow({ item }: { item: MindItem }) {
 
 function WantSheet({
   item,
+  preset = null,
   items,
   today,
   personal,
   onClose,
 }: {
   item: MindItem | null;
+  /** Add want from a card: start on that card's type. */
+  preset?: WantCategory | null;
   items: MindItem[];
   today: string;
   personal: number;
   onClose: () => void;
 }) {
   const [text, setText] = useState(item?.text ?? "");
+  // The type follows the name as you type ("guitar" is a hobby) until you
+  // tap one yourself.
+  const [picked, setPicked] = useState(!!item || !!preset);
   const [price, setPrice] = useState<number | null>(item?.price ?? null);
   const [category, setCategory] = useState<WantCategory | null>(
-    item?.category ?? null,
+    item?.category ?? preset,
   );
   const [step, setStep] = useState<"edit" | "worth">("edit");
   const saved = useRun(onClose);
@@ -467,7 +495,10 @@ function WantSheet({
           <Input
             id="wish-text"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              if (!picked) setCategory(guessWantCategory(e.target.value));
+            }}
             maxLength={200}
             placeholder="e.g. Electric guitar"
             required
@@ -480,10 +511,10 @@ function WantSheet({
               <label
                 key={c.id}
                 className={cn(
-                  "press inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                  "press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                   category === c.id
-                    ? "border-primary bg-primary-soft text-primary"
-                    : "border-border",
+                    ? "bg-foreground text-background"
+                    : "bg-muted text-foreground",
                 )}
               >
                 <input
@@ -491,9 +522,17 @@ function WantSheet({
                   name="wish-category"
                   value={c.id}
                   checked={category === c.id}
-                  onChange={() => setCategory(c.id)}
+                  onChange={() => {
+                    setCategory(c.id);
+                    setPicked(true);
+                  }}
                   className="sr-only"
                   required
+                />
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ background: CATEGORY_COLOUR[c.id] }}
+                  aria-hidden
                 />
                 {c.label}
               </label>

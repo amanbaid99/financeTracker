@@ -1,11 +1,12 @@
 # Product decisions
 
-## Ascent look; goals grouped by kind (owner, 25 Dec 2026)
+## Ascent look; wants grouped by type (owner, 25 Dec 2026)
 
 The owner wants Tracker to share the style of their app Ascent: warm canvas, white cards, ink
 buttons, pastel categories and one tangerine used sparingly. Ink is the default accent; other
-accents stay in Settings. Goals are grouped on their own by goal type, with name words only for
-"Something else" goals, so there is no group to pick or set.
+accents stay in Settings. Goals stay one list. Wants are all simply wants to buy (no cooling off
+split), grouped by their type, which the app guesses from the name. Hero money is green when
+good and red with a minus sign when not.
 
 ## Status: Overall is back (owner, 21 Dec 2026)
 

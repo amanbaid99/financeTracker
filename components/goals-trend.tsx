@@ -74,8 +74,8 @@ function Line({
           <span
             className={
               change < 0
-                ? "text-xs text-hero-danger"
-                : "text-xs text-hero-accent"
+                ? "text-xs text-hero-negative"
+                : "text-xs text-hero-positive"
             }
           >
             {signedChange(change)} since {shortDay(first.day)}

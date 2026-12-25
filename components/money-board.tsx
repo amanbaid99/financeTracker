@@ -974,7 +974,7 @@ function ItemSheet({
   );
 }
 
-/** "₹30,281 left" in green, or "₹61,009 short" in red. */
+/** "₹30,281 left" in green, or "−₹61,009 short" in red. */
 function StatusAmount({
   value,
   className,
@@ -987,11 +987,14 @@ function StatusAmount({
       data-testid="status-amount"
       className={cn(
         "tabular mt-1 break-words font-semibold leading-tight tracking-tight",
-        value < 0 ? "text-hero-danger" : "text-hero-accent",
+        value < 0 ? "text-hero-negative" : "text-hero-positive",
         className,
       )}
     >
-      <span className="whitespace-nowrap">{formatINR(Math.abs(value))}</span>{" "}
+      <span className="whitespace-nowrap">
+        {value < 0 ? "−" : ""}
+        {formatINR(Math.abs(value))}
+      </span>{" "}
       <span className="text-[0.4em] font-medium">
         {value < 0 ? "short" : "left"}
       </span>

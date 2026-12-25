@@ -285,6 +285,14 @@
 :root {
   --hero-accent: var(--primary-bright);
   --hero-on-accent: #0b0b0c;
+  /* Money on the hero: green when it's good, red when it's not (owner,
+     25 Dec 2026). Both pass 4.5:1 on every hero background. */
+  --hero-positive: #4cc38a;
+  --hero-negative: #ff6b6f;
+}
+[data-theme="beige"] {
+  --hero-positive: #7fd3a1;
+  --hero-negative: #ff8f80;
 }
 
 @theme inline {
@@ -327,6 +335,8 @@
   --color-hero-chip: var(--hero-chip);
   --color-hero-accent: var(--hero-accent);
   --color-hero-danger: var(--hero-danger);
+  --color-hero-positive: var(--hero-positive);
+  --color-hero-negative: var(--hero-negative);
   --color-hero-on-accent: var(--hero-on-accent);
   --font-sans: var(--font-jakarta), -apple-system, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);

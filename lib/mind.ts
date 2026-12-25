@@ -19,6 +19,36 @@ export type WantCategory = (typeof WANT_CATEGORIES)[number]["id"];
 export const isWantCategory = (v: unknown): v is WantCategory =>
   WANT_CATEGORIES.some((c) => c.id === v);
 
+/** Words in a want's name that suggest its type. First match wins. */
+const CATEGORY_WORDS: [RegExp, WantCategory][] = [
+  [
+    /\b(phone|iphone|pixel|laptop|macbook|ipad|tablet|kindle|watch|airpods|earbuds|headphones?|speaker|camera|console|ps5|playstation|xbox|switch|monitor|keyboard|mouse|tv|drone|charger|gadget|smartwatch)\b/i,
+    "gadget",
+  ],
+  [
+    /\b(shoes?|sneakers?|jacket|shirts?|t-?shirts?|jeans|dress|kurta|saree|hoodie|coat|clothes|trousers|suit|bag|wallet|sunglasses|belt|perfume)\b/i,
+    "clothes",
+  ],
+  [
+    /\b(sofa|couch|bed|mattress|chair|table|desk|lamp|curtains?|rug|carpet|fridge|ac|air ?conditioner|purifier|microwave|oven|mixer|washing machine|vacuum|furniture|decor|plants?|shelf|cupboard|wardrobe)\b/i,
+    "home",
+  ],
+  [
+    /\b(trip|travel|holiday|vacation|flight|hotel|stay|weekend|goa|ladakh|concert|show|tickets?|dinner|outing|getaway|trek)\b/i,
+    "trip",
+  ],
+  [
+    /\b(guitar|piano|keyboard|drums?|ukulele|violin|bike|cycle|bicycle|gym|dumbbells?|yoga|books?|paint|canvas|lego|board ?game|games?|fishing|golf|racket|football|cricket|camping|tent|course|class|lessons?)\b/i,
+    "hobby",
+  ],
+];
+
+/** The type a want's name suggests, or null if nothing fits. */
+export function guessWantCategory(text: string): WantCategory | null {
+  for (const [re, id] of CATEGORY_WORDS) if (re.test(text)) return id;
+  return null;
+}
+
 export interface MindItem {
   id: string;
   text: string;
@@ -122,6 +152,30 @@ export function wishlistGroups(
     cooling: cheapest.filter((i) => !isReady(i)),
     past: done,
   };
+}
+
+/**
+ * Open wants in one card per type (owner, 25 Dec 2026), all simply wants
+ * to buy: cheapest first inside a card, cards in the order of their first
+ * want.
+ */
+export function wishlistByCategory(
+  items: MindItem[],
+): { id: WantCategory; label: string; items: MindItem[] }[] {
+  const open = sortMind(items.filter((i) => i.kind === "want")).open.toSorted(
+    byPrice,
+  );
+  const map = new Map<WantCategory, MindItem[]>();
+  for (const i of open) {
+    const list = map.get(i.category);
+    if (list) list.push(i);
+    else map.set(i.category, [i]);
+  }
+  return [...map].map(([id, list]) => ({
+    id,
+    label: WANT_CATEGORIES.find((c) => c.id === id)!.label,
+    items: list,
+  }));
 }
 
 /** Whole days since the want was added (never below 0). */

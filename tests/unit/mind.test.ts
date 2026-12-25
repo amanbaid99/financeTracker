@@ -4,9 +4,11 @@ import {
   personalMonths,
   ADVICE_MIN,
   goalFromWant,
+  guessWantCategory,
   wantAdvice,
   sortMind,
   wantDetail,
+  wishlistByCategory,
   wishlistGroups,
   wishlistNudge,
   wishlistTotals,
@@ -245,5 +247,48 @@ describe("wantAdvice", () => {
     );
     expect(advice?.verdict).toBe("mixed");
     expect(advice?.headline).toBe("Past you is split on this one.");
+  });
+});
+
+describe("wishlist by type", () => {
+  const want = (
+    id: string,
+    category: MindItem["category"],
+    price: number | null,
+    status: MindItem["status"] = "open",
+  ) =>
+    ({
+      id,
+      text: id,
+      kind: "want",
+      price,
+      fix: null,
+      status,
+      createdAt: "2026-12-01",
+      addedOn: "2026-12-01",
+      category,
+      worth: null,
+      doneOn: null,
+    }) satisfies MindItem;
+
+  it("guesses the type from the name", () => {
+    expect(guessWantCategory("Electric guitar")).toBe("hobby");
+    expect(guessWantCategory("New AirPods")).toBe("gadget");
+    expect(guessWantCategory("Running shoes")).toBe("clothes");
+    expect(guessWantCategory("Ladakh trip")).toBe("trip");
+    expect(guessWantCategory("Air purifier")).toBe("home");
+    expect(guessWantCategory("Something nice")).toBeNull();
+  });
+
+  it("puts open wants in one card per type, cheapest first", () => {
+    const cards = wishlistByCategory([
+      want("watch", "gadget", 20000),
+      want("guitar", "hobby", 40000),
+      want("phone", "gadget", 5000),
+      want("old", "gadget", 100, "handled"),
+    ]);
+    expect(cards.map((c) => c.id)).toEqual(["gadget", "hobby"]);
+    expect(cards[0].items.map((i) => i.id)).toEqual(["phone", "watch"]);
+    expect(cards[0].label).toBe("Gadget");
   });
 });

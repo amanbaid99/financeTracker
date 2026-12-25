@@ -123,7 +123,7 @@ export function SimpleBudgetBoard({
               <p
                 className={cn(
                   "tabular mt-1 text-4xl font-semibold tracking-tight lg:text-5xl",
-                  over ? "text-hero-danger" : "text-hero-accent",
+                  over ? "text-hero-negative" : "text-hero-positive",
                 )}
               >
                 {signed(v.personal)}
@@ -651,7 +651,7 @@ function SplitBar({ shares }: { shares: BudgetShare[] }) {
               <span
                 className={cn(
                   "tabular font-semibold",
-                  x.amount < 0 && "text-hero-danger",
+                  x.amount < 0 && "text-hero-negative",
                 )}
               >
                 {signed(x.amount)}

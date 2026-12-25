@@ -1902,9 +1902,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .evaluate((e) => Math.round(e.getBoundingClientRect().left));
   expect(firstLeft).toBe(16);
 
-  // Wishlist (its own tab) holds wants: figures on top, then wants grouped
-  // by how long they've waited. A new want is Cooling off; Make it a goal
-  // fills a new goal, and saving it moves the want to Past wants.
+  // Wishlist (its own tab) holds wants: figures on top, then wants in one
+  // card per type, picked from the name as you type. Make it a goal fills a
+  // new goal, and saving it moves the want to Past wants.
   await page.goto("/goals");
   await page
     .getByRole("navigation", { name: "Main" })
@@ -1916,10 +1916,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await about.getByRole("button", { name: "Add a want" }).click();
   const sheet = page.getByRole("dialog", { name: "Add to your wishlist" });
   await sheet.getByLabel("What do you want?").fill("Electric guitar");
-  await sheet.getByText("Hobby", { exact: true }).click();
+  // "guitar" picks Hobby on its own.
+  await expect(sheet.getByRole("radio", { name: "Hobby" })).toBeChecked();
   await sheet.getByLabel("Rough price (optional)").fill("40000");
   await sheet.getByRole("button", { name: "Save" }).click();
-  const cooling = page.getByRole("region", { name: "Cooling off" });
+  const cooling = page.getByRole("region", { name: "Your wants" });
+  await expect(
+    cooling.getByRole("region", { name: /^Hobby/ }),
+  ).toContainText("Electric guitar");
   await expect(
     cooling.getByRole("button", { name: /^Electric guitar/ }),
   ).toContainText("Added today");

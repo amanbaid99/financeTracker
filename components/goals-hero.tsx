@@ -1,4 +1,5 @@
 import { GoalsTrend } from "@/components/goals-trend";
+import { cn } from "@/lib/utils";
 import { formatINR, formatINRCompact, pct } from "@/lib/format";
 import { goalsTotals } from "@/lib/goal-aim";
 import { goalsPulse } from "@/lib/goal-summary";
@@ -60,7 +61,14 @@ export function GoalsHero({
         >
           <div>
             <p className="text-sm text-hero-muted">Net worth</p>
-            <p className="tabular mt-1 text-3xl font-semibold tracking-tight lg:text-4xl">
+            <p
+              className={cn(
+                "tabular mt-1 text-3xl font-semibold tracking-tight lg:text-4xl",
+                netWorth.own - netWorth.owe < 0
+                  ? "text-hero-negative"
+                  : "text-hero-positive",
+              )}
+            >
               {signed(netWorth.own - netWorth.owe)}
             </p>
           </div>
@@ -68,14 +76,14 @@ export function GoalsHero({
             <div className="flex h-1.5 gap-1" aria-hidden>
               {netWorth.own > 0 && (
                 <span
-                  className="h-full rounded-full bg-hero-accent"
+                  className="h-full rounded-full bg-hero-positive"
                   style={{
                     width: `${Math.max(2, (netWorth.own / gross) * 100)}%`,
                   }}
                 />
               )}
               {netWorth.owe > 0 && (
-                <span className="h-full min-w-[2%] flex-1 rounded-full bg-hero-danger" />
+                <span className="h-full min-w-[2%] flex-1 rounded-full bg-hero-negative" />
               )}
             </div>
           )}
