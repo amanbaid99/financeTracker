@@ -1277,6 +1277,8 @@ export type Database = {
       };
       household_entries: {
         Row: {
+          card_txn_id: string | null;
+          ignored: boolean;
           amount: number;
           category: string | null;
           counts: boolean;
@@ -1288,6 +1290,8 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          card_txn_id?: string | null;
+          ignored?: boolean;
           amount: number;
           category?: string | null;
           counts?: boolean;
@@ -1299,6 +1303,8 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          card_txn_id?: string | null;
+          ignored?: boolean;
           amount?: number;
           category?: string | null;
           counts?: boolean;
@@ -1561,6 +1567,8 @@ export type Database = {
       };
       settings: {
         Row: {
+          household_card_id: string | null;
+          household_card_since: string | null;
           salary_from: string | null;
           salary_skip: string | null;
           bank_balance: number | null;
@@ -1578,6 +1586,8 @@ export type Database = {
           whats_new_seen: string | null;
         };
         Insert: {
+          household_card_id?: string | null;
+          household_card_since?: string | null;
           salary_from?: string | null;
           salary_skip?: string | null;
           bank_balance?: number | null;
@@ -1595,6 +1605,8 @@ export type Database = {
           whats_new_seen?: string | null;
         };
         Update: {
+          household_card_id?: string | null;
+          household_card_since?: string | null;
           salary_from?: string | null;
           salary_skip?: string | null;
           bank_balance?: number | null;

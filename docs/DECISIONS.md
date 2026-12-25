@@ -103,6 +103,13 @@ Ask's amount answers); the Goals page keeps its own order.
 The owner wanted the most used cards first. One automatic rule (recent bills plus newer email
 spends) instead of a drag-to-order setting: it stays right without upkeep.
 
+## Home card spends count with Mom by themselves, 25 Dec 2026
+
+The owner keeps one card for home spends. Its spends (already saved by themselves from alert
+emails) show on Household and count with Mom without a tap, because the card is only for that.
+Nothing new is written until the owner gives one a type or removes it; untyped ones say
+Unallocated in yellow so they're easy to spot.
+
 ## Salary month comes from the salary credit, 24 Dec 2026
 
 The owner wants Budget's lines in Due this month once the salary lands, to tick off as paid.

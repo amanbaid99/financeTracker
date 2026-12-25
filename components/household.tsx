@@ -35,6 +35,7 @@ import {
   saveHouseholdEntries,
   saveHouseholdEntry,
   saveOpening,
+  setHouseholdCard,
 } from "@/lib/household-actions";
 import type { Draft } from "@/lib/household-ai";
 import { cn } from "@/lib/utils";
@@ -258,7 +259,11 @@ function EntryForm({
               : setConfirm(true)
           }
         >
-          {confirm ? "Tap again to remove" : "Remove"}
+          {confirm
+            ? "Tap again to remove"
+            : editing.cardTxnId
+              ? "Not a home spend"
+              : "Remove"}
         </Button>
       )}
     </form>
@@ -652,7 +657,7 @@ function TypeRows({ rows }: { rows: TypeTotal[] }) {
             <span
               className={cn(
                 "min-w-0 break-words font-medium",
-                r.type === UNSORTED && "text-muted-foreground",
+                r.type === UNSORTED && "text-warning",
               )}
             >
               {r.type}
@@ -679,15 +684,24 @@ function TypeRows({ rows }: { rows: TypeTotal[] }) {
 /** How a log reads in the list. */
 function entryLine(e: HouseholdEntry) {
   if (e.kind === "spent" || e.kind === "mom_paid") {
-    const who = e.kind === "mom_paid" ? "Mom paid" : "You paid";
-    const type = e.category ?? UNSORTED;
+    const who = e.cardTxnId
+      ? "Home card"
+      : e.kind === "mom_paid"
+        ? "Mom paid"
+        : "You paid";
     const solo = e.kind === "spent" && !e.counts ? ", not with Mom" : "";
     return {
-      title: e.note ?? type,
-      detail: `${e.note ? `${type}, ` : ""}${who}${solo}`,
+      title: e.note ?? e.category ?? UNSORTED,
+      // No type yet: shown in yellow before the rest (owner, 25 Dec 2026).
+      unallocated: !e.category,
+      detail: `${e.note && e.category ? `${e.category}, ` : ""}${who}${solo}`,
     };
   }
-  return { title: KIND_LABEL[e.kind], detail: e.note ?? "" };
+  return {
+    title: KIND_LABEL[e.kind],
+    unallocated: false,
+    detail: e.note ?? "",
+  };
 }
 
 /**
@@ -699,10 +713,13 @@ export function HouseholdView({
   entries,
   today,
   summary,
+  homeCard,
 }: {
   entries: HouseholdEntry[];
   today: string;
   summary: HouseholdSummary;
+  /** The card kept for home spends, and the cards to pick from. */
+  homeCard?: { cardId: string | null; cards: { id: string; label: string }[] };
 }) {
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const balance = momBalance(entries);
@@ -836,6 +853,11 @@ export function HouseholdView({
                         {line.title}
                       </span>
                       <span className="block text-xs text-muted-foreground">
+                        {line.unallocated && (
+                          <span className="font-medium text-warning">
+                            {UNSORTED},{" "}
+                          </span>
+                        )}
                         {line.detail ? `${line.detail}, ` : ""}
                         {formatDate(e.date)}
                       </span>
@@ -914,6 +936,9 @@ export function HouseholdView({
             {formatDate(opening.date)}
           </button>
         )}
+        {homeCard && homeCard.cards.length > 0 && (
+          <HomeCardPicker homeCard={homeCard} />
+        )}
       </section>
 
       {sheet && (
@@ -925,6 +950,45 @@ export function HouseholdView({
           onQuick={() => setSheet({ mode: "quick" })}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * The card kept for home spends (owner, 25 Dec 2026). Its spends from alert
+ * emails show here by themselves, from the day it's picked, as Unallocated
+ * until you give each a type.
+ */
+function HomeCardPicker({
+  homeCard,
+}: {
+  homeCard: { cardId: string | null; cards: { id: string; label: string }[] };
+}) {
+  const { pending, run, errorText } = useRun();
+  return (
+    <div className="space-y-1 border-t pt-3">
+      <label className="flex items-center justify-between gap-3 text-sm">
+        <span>Home card</span>
+        <select
+          className="min-h-11 rounded-xl border bg-card px-2 text-base"
+          value={homeCard.cardId ?? ""}
+          disabled={pending}
+          onChange={(e) => run(() => setHouseholdCard(e.target.value || null))}
+        >
+          <option value="">None</option>
+          {homeCard.cards.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="text-xs text-muted-foreground">
+        {homeCard.cardId
+          ? "Its spends show here by themselves and count with Mom. Give each a type."
+          : "Pick the card you use for home spends, and they'll show here by themselves."}
+      </p>
+      {errorText}
     </div>
   );
 }

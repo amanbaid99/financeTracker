@@ -1748,6 +1748,64 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Turn Ask off" }).click();
   await expect(page.getByRole("button", { name: "Turn Ask on" })).toBeVisible();
 
+  // Home card: its spends show on Household by themselves, Unallocated (in
+  // yellow) until given a type. One not for the home can be removed.
+  await page.goto("/cards/household");
+  await page.getByLabel("Home card").selectOption({ label: "Regalia Gold" });
+  await expect(
+    page.getByText(/Its spends show here by themselves/),
+  ).toBeVisible();
+  {
+    const db = createClient(SUPABASE_URL, SECRET, {
+      auth: { persistSession: false },
+    });
+    const { data: card } = await db
+      .from("credit_cards")
+      .select("id,user_id")
+      .eq("label", "Regalia Gold")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .single();
+    const at = new Date(Date.now() + 1000).toISOString();
+    const { error } = await db.from("card_transactions").insert(
+      [
+        ["BIGBASKET", 750],
+        ["MOVIE TICKETS", 400],
+      ].map(([merchant, amount], i) => ({
+        user_id: card!.user_id,
+        card_id: card!.id,
+        amount,
+        merchant,
+        happened_at: at,
+        source_id: `e2e-home-${i}`,
+      })),
+    );
+    if (error) throw error;
+  }
+  await page.reload();
+  await expect(page.getByText("Mom owes you ₹1,150")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Change BIGBASKET/ }),
+  ).toContainText("Unallocated");
+  await page.getByRole("button", { name: /^Change MOVIE TICKETS/ }).click();
+  await page.getByRole("button", { name: "Not a home spend" }).click();
+  await page.getByRole("button", { name: "Tap again to remove" }).click();
+  await expect(page.getByText("Mom owes you ₹750")).toBeVisible();
+  await page.getByRole("button", { name: /^Change BIGBASKET/ }).click();
+  const homeSpend = page.getByRole("dialog", { name: "Change log" });
+  await homeSpend.getByRole("button", { name: "House", exact: true }).click();
+  await homeSpend.getByRole("button", { name: "Save changes" }).click();
+  await expect(homeSpend).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /^Change BIGBASKET/ }),
+  ).not.toContainText("Unallocated");
+  // Back to square for the steps after: remove it and drop the home card.
+  await page.getByRole("button", { name: /^Change BIGBASKET/ }).click();
+  await page.getByRole("button", { name: "Not a home spend" }).click();
+  await page.getByRole("button", { name: "Tap again to remove" }).click();
+  await expect(page.getByText("All square")).toBeVisible();
+  await page.getByLabel("Home card").selectOption({ label: "None" });
+
   // Backup: Status nudges until there's one this month; Settings downloads
   // every table as CSVs in one .zip.
   await page.goto("/cards");

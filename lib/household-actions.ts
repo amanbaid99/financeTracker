@@ -44,6 +44,59 @@ function row(v: z.infer<typeof entrySchema>) {
   };
 }
 
+type Supabase = Awaited<ReturnType<typeof session>>["supabase"];
+
+/** A spend on the owner's home card; anything else is refused. */
+async function homeCardSpend(
+  supabase: Supabase,
+  userId: string,
+  txnId: string,
+): Promise<string> {
+  const id = z.string().uuid().parse(txnId);
+  const [settings, txn] = await Promise.all([
+    supabase
+      .from("settings")
+      .select("household_card_id")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    supabase
+      .from("card_transactions")
+      .select("card_id")
+      .eq("id", id)
+      .eq("user_id", userId)
+      .maybeSingle(),
+  ]);
+  if (
+    !txn.data ||
+    !settings.data?.household_card_id ||
+    txn.data.card_id !== settings.data.household_card_id
+  )
+    throw new Error("That spend isn't on your home card.");
+  return id;
+}
+
+/**
+ * Picks the card kept for home spends (or none). Its spends from today on
+ * show on Household by themselves; changing card starts again from today.
+ */
+export async function setHouseholdCard(cardId: string | null): Promise<Result> {
+  try {
+    const id = z.string().uuid().nullable().parse(cardId);
+    const { supabase, userId } = await session();
+    const res = await supabase
+      .from("settings")
+      .update({
+        household_card_id: id,
+        household_card_since: id ? todayIST() : null,
+      })
+      .eq("user_id", userId);
+    if (res.error) throw new Error(res.error.message);
+    return done();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 function done(): Result {
   // The balance shows on Status (big number, Coming back to you) too.
   revalidatePath("/cards", "layout");
@@ -65,6 +118,15 @@ export async function saveHouseholdEntry(
     if (v.date > todayIST())
       return { ok: false, error: "Pick today or an earlier day." };
     const { supabase, userId } = await session();
+    // A home card spend not typed yet: saving it makes its own row.
+    if (input.id?.startsWith("card:")) {
+      const txn = await homeCardSpend(supabase, userId, input.id.slice(5));
+      const res = await supabase
+        .from("household_entries")
+        .insert({ user_id: userId, ...row(v), card_txn_id: txn });
+      if (res.error) throw new Error(res.error.message);
+      return done();
+    }
     const res = input.id
       ? await supabase
           .from("household_entries")
@@ -123,11 +185,47 @@ export async function saveOpening(id: string, amount: number): Promise<Result> {
 export async function deleteHouseholdEntry(id: string): Promise<Result> {
   try {
     const { supabase, userId } = await session();
-    const res = await supabase
+    // A home card spend that isn't a home spend: kept as removed, so it
+    // doesn't come back on the next load.
+    if (id.startsWith("card:")) {
+      const txn = await homeCardSpend(supabase, userId, id.slice(5));
+      const t = await supabase
+        .from("card_transactions")
+        .select("amount,happened_at")
+        .eq("id", txn)
+        .single();
+      if (t.error) throw new Error(t.error.message);
+      const res = await supabase.from("household_entries").insert({
+        user_id: userId,
+        kind: "spent",
+        amount: t.data.amount,
+        on_date: t.data.happened_at.slice(0, 10),
+        counts: false,
+        card_txn_id: txn,
+        ignored: true,
+      });
+      if (res.error) throw new Error(res.error.message);
+      return done();
+    }
+    const entryId = z.string().uuid().parse(id);
+    const own = await supabase
       .from("household_entries")
-      .delete()
-      .eq("id", z.string().uuid().parse(id))
-      .eq("user_id", userId);
+      .select("card_txn_id")
+      .eq("id", entryId)
+      .eq("user_id", userId)
+      .single();
+    if (own.error) throw new Error(own.error.message);
+    const res = own.data.card_txn_id
+      ? await supabase
+          .from("household_entries")
+          .update({ ignored: true })
+          .eq("id", entryId)
+          .eq("user_id", userId)
+      : await supabase
+          .from("household_entries")
+          .delete()
+          .eq("id", entryId)
+          .eq("user_id", userId);
     if (res.error) throw new Error(res.error.message);
     return done();
   } catch (e) {

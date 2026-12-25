@@ -25,6 +25,11 @@ export interface HouseholdEntry {
   note: string | null;
   /** For a spend you paid: whether it goes against what's owed with Mom. */
   counts: boolean;
+  /**
+   * From the home card's alert emails (owner, 25 Dec 2026). Set on spends
+   * not typed yet (`id` is "card:<transaction id>") and on ones typed since.
+   */
+  cardTxnId?: string | null;
 }
 
 /** What each kind is called on the Log sheet and in the list. */
@@ -41,8 +46,8 @@ export const LOG_KINDS: LogKind[] = ["spent", "mom_paid", "to_mom", "deducted"];
 
 /** Ready-made types; the owner can type their own. */
 export const HOUSEHOLD_TYPES = ["House", "Mom's", "Appliance"] as const;
-/** Spends from before types existed. */
-export const UNSORTED = "Not sorted";
+/** Spends with no type yet (owner, 25 Dec 2026: shown in yellow). */
+export const UNSORTED = "Unallocated";
 
 /** A household expense, whoever paid: what the breakdown counts. */
 export const isSpend = (e: HouseholdEntry) =>

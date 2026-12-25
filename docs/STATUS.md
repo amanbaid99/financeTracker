@@ -66,6 +66,25 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Home card spends on Household, Unallocated in yellow, 25 Dec 2026
+
+Owner keeps one card (HDFC Millennia) for home spends that count with Mom, and asked whether to
+add its spends by themselves or offer them to pick. Built by themselves (owner said "you tell me
+what's better"): picking each one by hand would be the same tap every time.
+
+- **Home card** at the bottom of Household: pick a card (or None). Its spends from alert emails,
+  from the day it's picked, show on Household as I paid spends that count with Mom.
+- Spends with no type show **Unallocated** in yellow (was "Not sorted"), in the list and in the
+  type breakdown. Tap one to give it a type (House, Mom's, Appliance, your own) and save; or
+  **Not a home spend** (tap twice) to remove it for good. The list says "Home card" for these.
+- Nothing is copied until you save: the loader adds the card's spends that have no Household row
+  yet (`loadHousehold`). Saving makes a row with `card_txn_id`; removing keeps a row marked
+  `ignored`, so it doesn't come back. A spend deleted from the card goes from Household too.
+- Migration `20261225050833_household_card.sql`: `settings.household_card_id`,
+  `household_card_since`, `household_entries.card_txn_id` (unique), `ignored`. Not yet applied
+  to the hosted project; until it is, Household works as before without the picker's effect.
+- e2e: pick the card, two spends arrive, one removed, one typed House, back to square.
+
 ## Spending page: one total, bars, tabs, 25 Dec 2026
 
 Owner found the page hard to read. After a design review:
