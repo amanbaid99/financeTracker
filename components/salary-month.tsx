@@ -13,7 +13,7 @@ import {
 
 /**
  * Status: when the salary lands, start the salary month (Budget's lines go
- * into Due this month), or Undo for a day after.
+ * into Debit), or Undo for a day after.
  */
 export function SalaryMonth({ state }: { state: SalaryMonthState }) {
   const router = useRouter();
@@ -49,7 +49,7 @@ export function SalaryMonth({ state }: { state: SalaryMonthState }) {
       >
         <p>
           {state.count} salary {state.count === 1 ? "bill" : "bills"} added to
-          Due this month.
+          Debit.
         </p>
         <Button
           type="button"
@@ -67,7 +67,7 @@ export function SalaryMonth({ state }: { state: SalaryMonthState }) {
 
   const { salary, items, total } = state;
   // Short on purpose (owner): the amount, one question, Start or Skip. The
-  // lines show up in Due this month once started, with Undo for a day.
+  // lines show up in Debit once started, with Undo for a day.
   return (
     <section
       aria-label="Salary month"

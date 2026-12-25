@@ -9,7 +9,7 @@ import { loanView, type Loan } from "@/lib/loans";
 /**
  * A loan with an EMI: log this month's EMI in one tap (owner, 24 Dec 2026)
  * instead of typing the whole balance. What's owed goes down by the EMI's
- * share of the loan, the same as ticking it off in Due this month.
+ * share of the loan, the same as ticking it off in Debit.
  */
 export function LoanEmiLog({ loan, today }: { loan: Loan; today: string }) {
   const { pending, run, errorText } = useRun();

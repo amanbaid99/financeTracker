@@ -66,6 +66,32 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Open: what Wishlist should do (owner, 25 Dec 2026)
+
+The owner asked what Wishlist should do and wants to discuss it in detail first. Nothing changed
+yet. Options raised: a plain 30-day cooling-off list (drop ratings, advice and type cards),
+saving toward each want, or taking the tab out of the bottom bar.
+
+## Status renames, card faces and the open goal, 25 Dec 2026
+
+Owner feedback, all done the same day:
+
+- **Debit and Credit.** Due this month is Debit again and Coming back to you is Credit, on
+  Status, in the bill and salary copy, and on Budget (**Add to Debit**). The Credit add button
+  is "Add a credit".
+- **No Got it.** Credit rows are one button that opens the sheet; Remove there marks the money
+  done (as Got it did), so it stays in backups. The sheet note says to remove it once it lands.
+- **Card faces.** The big number is the outstanding ("Outstanding · Updated 6:18 pm" under it,
+  the bill and due days at the bottom). Once a bill is generated it takes the big number, with
+  "Bill · Due 8 Jan" (or "Overdue since", "Due today", red once due) and "Outstanding ₹X ·
+  Updated" small at the bottom. Same face on the card's own page.
+- **Open goal.** One row of figures (Saved, Needs a month in amber or green, Your SIPs) instead
+  of the Required a month box that repeated the closed row's "short" line. Then the reach line,
+  PAID FROM with the holdings, and **Change money** and **Edit goal** side by side at the bottom
+  (Change used to sit by the heading, Edit alone at the end). `components/goal-holdings.tsx`
+  (RequiredLine) is gone.
+- No migration. Lint, typecheck, unit, Python and e2e tests pass.
+
 ## Ascent look, and Wishlist by type, 25 Dec 2026
 
 Owner: use the style of their other app, Ascent (the prompt they shared), and show wants in

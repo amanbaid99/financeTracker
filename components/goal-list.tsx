@@ -1,12 +1,11 @@
 "use client";
 
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, Plus, Wallet } from "lucide-react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 import { EditGoalButton } from "@/components/goal-actions";
 import { GoalIcon } from "@/components/goal-icon";
-import { RequiredLine } from "@/components/goal-holdings";
 import {
   InvestmentSheet,
   investmentSub,
@@ -18,7 +17,7 @@ import { Progress } from "@/components/ui/progress";
 import { setGoalHoldings } from "@/lib/actions";
 import { formatDate, formatINR, formatINRCompact, pct } from "@/lib/format";
 import { goalAim, isReached } from "@/lib/goal-aim";
-import { goalHoldings } from "@/lib/goal-holdings";
+import { goalHoldings, type GoalHoldingGroup } from "@/lib/goal-holdings";
 import { reachEstimate } from "@/lib/goal-reach";
 import { orderGoals } from "@/lib/goal-order";
 import { monthYear, type Tone } from "@/lib/goal-summary";
@@ -233,6 +232,59 @@ function ChooseSheet({
   );
 }
 
+/**
+ * An open goal's figures in one row: Saved, Needs a month and Your SIPs
+ * (Needs a month in amber when your SIPs fall short). A fund shows what's
+ * in it and what goes in a month; a reached goal just what's saved.
+ */
+function Figures({
+  goal: g,
+  need,
+}: {
+  goal: TrackedGoal;
+  need: GoalHoldingGroup | null | undefined;
+}) {
+  const items: { label: string; value: number; tone?: string }[] = [
+    {
+      label: g.loanState ? "Saved to close" : "Saved",
+      value: g.current,
+    },
+  ];
+  if (g.type === "savings_fund" && g.fundMonthly)
+    items.push({ label: "A month", value: g.fundMonthly });
+  const shows =
+    need && need.required !== null && !(g.loanState && g.emisCloseFirst);
+  if (shows) {
+    const short = need.required! > need.ownMonthly;
+    items.push(
+      {
+        label: "Needs a month",
+        value: need.required!,
+        tone: short ? "text-warning" : "text-success",
+      },
+      { label: "Your SIPs", value: need.ownMonthly },
+    );
+  }
+  return (
+    <dl
+      role="group"
+      aria-label={`${g.name} figures`}
+      className="grid grid-cols-3 gap-2 rounded-2xl bg-muted/60 p-3"
+    >
+      {items.map((f) => (
+        <div key={f.label} className="min-w-0">
+          <dt className="text-xs text-muted-foreground">{f.label}</dt>
+          <dd
+            className={cn("tabular truncate text-base font-semibold", f.tone)}
+          >
+            {formatINR(f.value)}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** Goals and loans as rows that open in place. */
 export function GoalList({
   goals,
@@ -391,17 +443,25 @@ export function GoalList({
                 years.
               </p>
             )}
-            {!reached && g.type !== "savings_fund" && needs.get(g.id) && (
-              <RequiredLine group={needs.get(g.id)!} />
-            )}
+            {/* The figures in one row (owner, 25 Dec 2026): what's saved,
+                what it needs a month and your SIPs. The short line on the
+                closed row already says how far off it is. */}
+            <Figures goal={g} need={need} />
+            {need &&
+              need.required === null &&
+              !(g.loanState && g.emisCloseFirst) && (
+                <p className="text-xs text-muted-foreground">
+                  Add a date to this goal to see what it needs a month.
+                </p>
+              )}
             {gap !== null && reach && (
               <p className="tabular text-xs text-muted-foreground">
                 {reach.text}
               </p>
             )}
             <section className="space-y-1" aria-label={`${g.name} money`}>
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-sm font-semibold">
+              <div className="pt-1">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {g.loanState
                     ? g.lines.length
                       ? "Saved to close it early"
@@ -412,16 +472,6 @@ export function GoalList({
                         ? "Paid from, the app's pick"
                         : "No money linked"}
                 </h3>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="-mr-2 min-h-11 text-primary"
-                  aria-label={`Change what pays for ${g.name}`}
-                  onClick={() => setChoosing(g)}
-                >
-                  Change
-                </Button>
               </div>
               {g.lines.length > 0 && (
                 <ul className="divide-y">
@@ -482,8 +532,19 @@ export function GoalList({
                 </ul>
               </section>
             )}
-            <div className="flex justify-end border-t pt-3">
-              <EditGoalButton goal={g} today={today} />
+            {/* Both actions side by side at the bottom. */}
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                aria-label={`Change what pays for ${g.name}`}
+                onClick={() => setChoosing(g)}
+              >
+                <Wallet /> Change money
+              </Button>
+              <EditGoalButton goal={g} today={today} className="min-h-11" />
             </div>
           </div>
         )}

@@ -604,7 +604,7 @@ function HouseholdSheet({
   );
 }
 
-/** Status: the Household row's Log, or Settle under Coming back to you. */
+/** Status: the Household row's Log, or Settle under Credit. */
 export function HouseholdLogButton({
   entries,
   today,

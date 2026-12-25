@@ -12,9 +12,11 @@ import type { TrackedGoal } from "@/lib/tracker";
 export function EditGoalButton({
   goal,
   today,
+  className,
 }: {
   goal: TrackedGoal;
   today: string;
+  className?: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -25,9 +27,10 @@ export function EditGoalButton({
         type="button"
         variant="outline"
         size="sm"
+        className={className}
         onClick={() => setOpen(true)}
       >
-        <Pencil /> Edit
+        <Pencil /> Edit goal
       </Button>
       {open && (
         <Sheet title="Edit goal" onClose={close}>

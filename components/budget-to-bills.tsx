@@ -7,7 +7,7 @@ import { formatINR } from "@/lib/format";
 import { addBudgetToBills } from "@/lib/salary-month-actions";
 
 /**
- * Budget: put the budget on screen into Due this month in one go (every
+ * Budget: put the budget on screen into Debit on Status in one go (every
  * line, plus Save and invest and Personal), to tick off on Status as you pay.
  */
 export function BudgetToBills({ ideaId }: { ideaId: string | null }) {
@@ -20,7 +20,7 @@ export function BudgetToBills({ ideaId }: { ideaId: string | null }) {
   if (done)
     return (
       <p className="text-sm text-muted-foreground lg:py-2.5" role="status">
-        {done.count} bills ({formatINR(done.total)}) added to Due this month.{" "}
+        {done.count} bills ({formatINR(done.total)}) added to Debit.{" "}
         <Link href="/cards" className="text-primary underline">
           See them
         </Link>
@@ -46,7 +46,7 @@ export function BudgetToBills({ ideaId }: { ideaId: string | null }) {
           })
         }
       >
-        {pending ? "Adding…" : "Add to Due this month"}
+        {pending ? "Adding…" : "Add to Debit"}
       </Button>
       {error && (
         <p role="alert" className="text-xs text-danger">

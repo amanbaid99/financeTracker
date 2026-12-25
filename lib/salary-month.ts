@@ -1,5 +1,5 @@
 // Salary month (owner, 24 Dec 2026): when the salary lands in the bank, one
-// tap puts Budget's lines into Due this month as To pay items, ticked off as
+// tap puts Budget's lines into Debit as To pay items, ticked off as
 // they're paid: every line, EMIs included, and Personal as one bill. Budget
 // has the same button for any time. Pure: callers pass today and the data.
 

@@ -333,7 +333,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: /^House/ }).click();
 
   // Turn on inflation for the House goal.
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("button", { name: "Edit goal", exact: true }).click();
   await page.getByLabel(/grow the target with inflation/).check();
   await page.getByRole("button", { name: "Save goal" }).click();
   await expect(page.getByText(/grown at 6% a year/)).toHaveCount(0);
@@ -385,7 +385,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toHaveAttribute("aria-expanded", "true");
 
   // Deleting a goal keeps its investments. Delete is in Edit.
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("button", { name: "Edit goal", exact: true }).click();
   await page.getByRole("button", { name: "Delete goal" }).click();
   await page
     .getByRole("button", { name: "Tap again to delete this goal" })
@@ -696,14 +696,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("heading", { name: "What you own" }),
   ).toBeVisible();
   await expect(page.getByText("Where your money is")).toBeVisible();
-  // An open goal shows the holdings under it and its Required a month.
+  // An open goal shows the holdings under it and its figures in one row.
   await page.getByRole("button", { name: /^House/ }).click();
   await expect(
     page.getByRole("button", { name: "Edit Index SIP in House" }),
   ).toBeVisible();
   await expect(
-    page.getByLabel("House required a month", { exact: true }),
-  ).toContainText("Required a month");
+    page.getByRole("group", { name: "House figures", exact: true }),
+  ).toContainText("Needs a month");
   await expect(
     page
       .getByRole("group", { name: "Where your money is" })
@@ -920,7 +920,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByLabel("Amount in the bank").fill("72810");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(statusCard).toContainText("₹72,810");
-  // A new bill is unpaid: it shows under Due this month with its due date
+  // A new bill is unpaid: it shows under Debit with its due date
   // worked out from the card's days, and the big number is the bank minus
   // what's on the cards minus other bills this month.
   await page.getByRole("button", { name: "Add a card bill" }).click();
@@ -928,7 +928,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByLabel("Due date")).toHaveValue("2026-10-08");
   await page.getByLabel("Bill amount").fill("100000");
   await page.getByRole("button", { name: "Add bill", exact: true }).click();
-  const debit = page.getByRole("region", { name: "Due this month" });
+  const debit = page.getByRole("region", { name: "Debit", exact: true });
   const regalia = debit
     .getByRole("listitem")
     .filter({ hasText: "Regalia Gold" });
@@ -954,8 +954,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(debit).toContainText(
     "Card bills are already counted in Outstanding.",
   );
-  // The face shows its own bill.
-  await expect(face).toContainText("₹1,00,000");
+  // The face shows its own bill as the big number, with its due date.
+  await expect(face).toContainText(/₹1,00,000Bill · (Due|Overdue since) 8 Oct/);
   // Marking it paid takes it off the list; the bank stays as typed.
   await regalia
     .getByRole("button", { name: "Mark Regalia Gold bill paid" })
@@ -1035,18 +1035,16 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByText("That month already has a bill. Edit it instead."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  // Money someone owes you shows under Coming back to you; it counts in
+  // Money someone owes you shows under Credit; it counts in
   // Overall, not This month. Something else to pay comes off This month and
   // the tick removes the line.
   const left = 72810 - (toPay - 100000);
-  const back = page.getByRole("region", { name: "Coming back to you" });
-  await page
-    .getByRole("button", { name: "Add money coming back to you" })
-    .click();
+  const back = page.getByRole("region", { name: "Credit", exact: true });
+  await page.getByRole("button", { name: "Add a credit" }).click();
   await page.getByLabel("What is it").fill("Friend");
   await page.getByLabel("Amount").fill("5000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(back.getByRole("list", { name: "Coming back" })).toContainText(
+  await expect(back.getByRole("list", { name: "Owed to you" })).toContainText(
     "₹5,000",
   );
   await expect(statusCard).toContainText(leftOrShort(left));
@@ -1059,8 +1057,11 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(statusCard).toContainText(leftOrShort(left - 2000));
   await rent.getByRole("button", { name: "Mark Rent share paid" }).click();
   await expect(rent).toHaveCount(0);
-  await back.getByRole("button", { name: "Got Friend back" }).click();
-  await expect(back.getByRole("list", { name: "Coming back" })).toHaveCount(0);
+  // No Got it button (owner, 25 Dec 2026): open the row and Remove it.
+  await back.getByRole("button", { name: "Update Friend" }).click();
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByRole("button", { name: "Tap again to remove" }).click();
+  await expect(back.getByRole("list", { name: "Owed to you" })).toHaveCount(0);
   await expect(statusCard).toContainText(leftOrShort(left));
   await page.screenshot({ path: "test-results/cards-375.png", fullPage: true });
   // Milestones are on the card's own page; paid and unpaid bills both count.
@@ -1245,9 +1246,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Status" })).not.toContainText(
     "EMIs ahead",
   );
+  // A bill is generated: it's the big number, and the outstanding sits
+  // small under it (owner, 25 Dec 2026).
   await expect(
     page.getByRole("link", { name: "Open Regalia Gold" }),
-  ).toContainText(/Outstanding ₹3,50,000 · Updated \d{1,2}:\d{2} [ap]m/);
+  ).toContainText(
+    /₹3,00,000Bill · .*Outstanding ₹3,50,000 · Updated \d{1,2}:\d{2} [ap]m/,
+  );
   await page.screenshot({
     path: "test-results/status-375.png",
     fullPage: true,
@@ -1278,9 +1283,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL(/\/cards$/);
-  await page
-    .getByRole("button", { name: "Add money coming back to you" })
-    .click();
+  await page.getByRole("button", { name: "Add a credit" }).click();
   await expect(
     page.getByRole("dialog", { name: "Money coming back" }),
   ).toBeVisible();
@@ -1728,7 +1731,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     path: "test-results/household-375.png",
     fullPage: true,
   });
-  // Mom owes you shows under Coming back to you on Status, with Settle.
+  // Mom owes you shows under Credit on Status, with Settle.
   await page.goto("/cards");
   await expect(
     page.getByRole("link", { name: "Open Household" }),
@@ -1921,9 +1924,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await sheet.getByLabel("Rough price (optional)").fill("40000");
   await sheet.getByRole("button", { name: "Save" }).click();
   const cooling = page.getByRole("region", { name: "Your wants" });
-  await expect(
-    cooling.getByRole("region", { name: /^Hobby/ }),
-  ).toContainText("Electric guitar");
+  await expect(cooling.getByRole("region", { name: /^Hobby/ })).toContainText(
+    "Electric guitar",
+  );
   await expect(
     cooling.getByRole("button", { name: /^Electric guitar/ }),
   ).toContainText("Added today");
@@ -2000,16 +2003,16 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     sidebar.getByRole("button", { name: "Add or update" }),
   ).toHaveCount(0);
-  // A main column (the summary, then Due this month) and a side column that
+  // A main column (the summary, then Debit) and a side column that
   // starts level with the summary, then the cards across the bottom.
   const heroBox = await page
     .getByRole("region", { name: "Status" })
     .boundingBox();
   const debitBox = await page
-    .getByRole("heading", { name: "Due this month" })
+    .getByRole("heading", { name: "Debit", exact: true })
     .boundingBox();
   const creditBox = await page
-    .getByRole("heading", { name: "Coming back to you" })
+    .getByRole("heading", { name: "Credit", exact: true })
     .boundingBox();
   expect(debitBox!.y).toBeGreaterThan(heroBox!.y + heroBox!.height);
   expect(creditBox!.x).toBeGreaterThan(heroBox!.x + heroBox!.width);
@@ -2057,17 +2060,17 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     path: "test-results/goals-1280.png",
     fullPage: true,
   });
-  // Budget's Add to Due this month: every line goes in once a month, to tick
+  // Budget's Add to Debit: every line goes in once a month, to tick
   // off on Status. A second press is refused.
   await page.goto("/goals/budget");
-  await page.getByRole("button", { name: "Add to Due this month" }).click();
+  await page.getByRole("button", { name: "Add to Debit" }).click();
   await expect(
-    page.getByText(/bills \(₹[\d,]+\) added to Due this month/),
+    page.getByText(/bills \(₹[\d,]+\) added to Debit/),
   ).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Add to Due this month" }).click();
+  await page.getByRole("button", { name: "Add to Debit" }).click();
   await expect(
-    page.getByText("This month's bills are already in Due this month."),
+    page.getByText("This month's bills are already in Debit."),
   ).toBeVisible();
   await page.goto("/cards");
   await expect(

@@ -16,7 +16,7 @@ import { simpleBudgetSchema } from "@/lib/simple-budget-check";
 type Result = { ok: true } | { ok: false; error: string };
 type Supabase = Awaited<ReturnType<typeof requireUser>>["supabase"];
 
-/** Puts a budget's lines into Due this month, tagged with one batch. */
+/** Puts a budget's lines into Debit, tagged with one batch. */
 async function addBills(
   supabase: Supabase,
   userId: string,
@@ -49,7 +49,7 @@ const fail = (e: unknown): { ok: false; error: string } => ({
 
 /**
  * Starts the salary month: Budget's lines (not Personal, not EMIs from
- * loans) go into Due this month as To pay items, tagged with one batch. Only
+ * loans) go into Debit as To pay items, tagged with one batch. Only
  * after the owner presses Start. The server works out the lines itself,
  * checks the salary credit is really there, and remembers who pays it.
  */
@@ -161,8 +161,8 @@ export async function skipSalaryMonth(on: string): Promise<Result> {
 }
 
 /**
- * Budget's "Add to Due this month": the budget on screen (yours, or an
- * idea) goes into Due this month now, salary or not. Counts as this
+ * Budget's "Add to Debit": the budget on screen (yours, or an
+ * idea) goes into Debit now, salary or not. Counts as this
  * month's salary month, so it's added once.
  */
 export async function addBudgetToBills(
@@ -195,7 +195,7 @@ export async function addBudgetToBills(
     ]);
     if (source.error || existing.error) throw new Error("load");
     if (existing.data.length > 0)
-      throw new Error("!This month's bills are already in Due this month.");
+      throw new Error("!This month's bills are already in Debit.");
     const raw = source.data as { budget?: unknown; plan?: unknown } | null;
     const budget = ideaId
       ? (simpleBudgetSchema.safeParse(raw?.budget).data as

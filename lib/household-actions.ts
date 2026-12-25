@@ -98,7 +98,7 @@ export async function setHouseholdCard(cardId: string | null): Promise<Result> {
 }
 
 function done(): Result {
-  // The balance shows on Status (big number, Coming back to you) too.
+  // The balance shows on Status (big number, Credit) too.
   revalidatePath("/cards", "layout");
   return { ok: true };
 }

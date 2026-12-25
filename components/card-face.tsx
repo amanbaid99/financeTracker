@@ -2,7 +2,7 @@ import { CreditCard } from "lucide-react";
 import Link from "next/link";
 import { cardColor, cardFaceStyle } from "@/lib/card-colors";
 import type { Card } from "@/lib/cards";
-import { formatINR, updatedWhen } from "@/lib/format";
+import { formatDate, formatINR, updatedWhen } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const nth = (d: number) =>
@@ -21,9 +21,10 @@ export function cardDays(c: Card) {
 }
 
 /**
- * A card in its colour: this month's unpaid bill with its bill and due days
- * below it (red once an unpaid bill is due), and the outstanding with its
- * updated date at the bottom. Links to the card's page unless `link` is false.
+ * A card in its colour (owner, 25 Dec 2026): the outstanding is the big
+ * number, and once a bill is generated the bill takes its place, with its
+ * due date under it (red once due) and the outstanding small at the bottom.
+ * Links to the card's page unless `link` is false.
  */
 export function CardFace({
   card,
@@ -41,6 +42,25 @@ export function CardFace({
   link?: boolean;
 }) {
   const late = unpaid > 0 && !!due && due <= today;
+  const updated = card.outstandingOn
+    ? `Updated ${updatedWhen(card.outstandingOn, card.outstandingAt, today, true)}`
+    : null;
+  const billed = unpaid > 0;
+  const big = billed ? unpaid : card.outstanding;
+  const dueShort = due ? formatDate(due).replace(/ \d{4}$/, "") : "";
+  const caption = billed
+    ? `Bill · ${
+        !due
+          ? cardDays(card)
+          : due < today
+            ? `Overdue since ${dueShort}`
+            : due === today
+              ? "Due today"
+              : `Due ${dueShort}`
+      }`
+    : card.outstanding != null
+      ? ["Outstanding", updated].filter(Boolean).join(" · ")
+      : null;
   const body = (
     <>
       <span className="flex items-start justify-between gap-2">
@@ -50,33 +70,34 @@ export function CardFace({
         <CreditCard className="size-6 shrink-0 opacity-80" aria-hidden />
       </span>
       <span className="block">
-        {unpaid > 0 ? (
-          <span className="tabular block text-2xl font-semibold leading-tight">
-            {formatINR(unpaid)}
+        {big != null ? (
+          <span className="tabular block text-[2rem] font-bold leading-none tracking-tight">
+            {formatINR(big)}
           </span>
         ) : (
           <span className="block text-sm font-medium text-white/85">
             No bill to pay
           </span>
         )}
-        {/* The due day sits under the bill, so it turns red once an unpaid bill is due. */}
-        <span
-          className={cn(
-            "mt-0.5 block text-[11px]",
-            late ? "font-semibold text-red-200" : "text-white/75",
-          )}
-        >
-          {cardDays(card)}
-        </span>
+        {caption && (
+          <span
+            className={cn(
+              "tabular mt-1 block text-xs",
+              late ? "font-semibold text-red-200" : "text-white/80",
+            )}
+          >
+            {caption}
+          </span>
+        )}
       </span>
-      {card.outstanding != null && (
-        <span className="tabular block text-xs text-white/75">
-          Outstanding {formatINR(card.outstanding)}
-          {/* The last change, typed or from an alert email. */}
-          {card.outstandingOn &&
-            ` · Updated ${updatedWhen(card.outstandingOn, card.outstandingAt, today, true)}`}
-        </span>
-      )}
+      {/* With a bill: the outstanding, small. Without: the bill and due days. */}
+      <span className="tabular block text-[11px] text-white/75">
+        {billed && card.outstanding != null
+          ? [`Outstanding ${formatINR(card.outstanding)}`, updated]
+              .filter(Boolean)
+              .join(" · ")
+          : cardDays(card)}
+      </span>
     </>
   );
   const className =

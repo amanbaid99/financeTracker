@@ -377,7 +377,7 @@ export function MoneyBoard({
               {quickActions(false)}
             </nav>
 
-            {/* Due this month: everything to pay, soonest first. Card bills
+            {/* Debit (owner, 25 Dec 2026, was Due this month): everything to pay, soonest first. Card bills
                 are listed for their dates but already counted in On your
                 cards. */}
             <section
@@ -385,8 +385,11 @@ export function MoneyBoard({
               className="space-y-2 max-lg:order-9"
             >
               <div className="flex items-center justify-between gap-2 px-1">
-                <h2 id="debit-title" className="text-lg font-bold tracking-tight">
-                  Due this month
+                <h2
+                  id="debit-title"
+                  className="text-lg font-bold tracking-tight"
+                >
+                  Debit
                 </h2>
                 <Button
                   type="button"
@@ -590,22 +593,26 @@ export function MoneyBoard({
               </section>
             )}
 
-            {/* Coming back to you: money people owe you. Counted in the big
-                card; Got it when it lands (the bank balance does the rest). */}
+            {/* Credit (owner, 25 Dec 2026, was Coming back to you): money
+                people owe you. Counted in the big card. No Got it button
+                (owner): tap a row and Remove it once it lands. */}
             <section
               aria-labelledby="credit-title"
               className="space-y-2 max-lg:order-10"
             >
               <div className="flex items-center justify-between gap-2 px-1">
-                <h2 id="credit-title" className="text-lg font-bold tracking-tight">
-                  Coming back to you
+                <h2
+                  id="credit-title"
+                  className="text-lg font-bold tracking-tight"
+                >
+                  Credit
                 </h2>
                 <Button
                   type="button"
                   size="sm"
                   variant="ghost"
                   className="min-h-11"
-                  aria-label="Add money coming back to you"
+                  aria-label="Add a credit"
                   onClick={() =>
                     setSheet({
                       kind: "item",
@@ -645,7 +652,7 @@ export function MoneyBoard({
                     </p>
                   )
                 ) : (
-                  <ul className="divide-y" aria-label="Coming back">
+                  <ul className="divide-y" aria-label="Owed to you">
                     {status.owed.map((i) => (
                       <OwedRow
                         key={i.id}
@@ -683,7 +690,10 @@ export function MoneyBoard({
             className="space-y-2 max-lg:order-8 lg:col-span-2"
           >
             <div className="flex flex-wrap items-center gap-x-1 px-1">
-              <h2 id="cards-title" className="mr-auto text-lg font-bold tracking-tight">
+              <h2
+                id="cards-title"
+                className="mr-auto text-lg font-bold tracking-tight"
+              >
                 Your cards
               </h2>
               {/* Add a card is off for now (owner, 21 Dec 2026): Sync now
@@ -946,7 +956,7 @@ function ItemSheet({
         </div>
         <p className="text-xs text-muted-foreground">
           {owed
-            ? "Counts in Overall on Status right away. Tap Got it when it lands in your bank."
+            ? "Counts in Overall on Status right away. Remove it once it lands in your bank."
             : "Comes off This month until you mark it paid. Your bank balance isn't changed."}
         </p>
         {errorText}
@@ -962,7 +972,13 @@ function ItemSheet({
             disabled={pending}
             onClick={() =>
               confirmDelete
-                ? run(() => deleteMoneyItem(item.id))
+                ? // Money owed to you is marked done, as Got it did, so it
+                  // stays in backups; something to pay is deleted.
+                  run(() =>
+                    owed
+                      ? setMoneyItemDone({ id: item.id, done: true })
+                      : deleteMoneyItem(item.id),
+                  )
                 : setConfirmDelete(true)
             }
           >
@@ -1002,46 +1018,35 @@ function StatusAmount({
   );
 }
 
-/** Money someone owes you: tap to change it, Got it when it lands. */
+/** Money someone owes you: tap to change it, or Remove it in the sheet once it lands. */
 function OwedRow({ item, onEdit }: { item: MoneyItem; onEdit: () => void }) {
-  const { pending, run, errorText } = useRun();
   return (
-    <li className="flex items-center gap-3 py-3">
-      <RowIcon icon={HandCoins} />
+    <li>
       <button
         type="button"
-        className="press min-w-0 flex-1 text-left"
+        className="press flex w-full items-center gap-3 py-3 text-left"
         aria-label={`Update ${item.label}`}
         onClick={onEdit}
       >
-        <span className="flex items-baseline justify-between gap-3">
-          <span className="min-w-0 break-words text-sm font-medium">
-            {item.label}
+        <RowIcon icon={HandCoins} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0 break-words text-sm font-medium">
+              {item.label}
+            </span>
+            <span
+              className={cn("tabular shrink-0 text-sm font-semibold", EDITABLE)}
+            >
+              {formatINR(item.amount)}
+            </span>
           </span>
-          <span
-            className={cn("tabular shrink-0 text-sm font-semibold", EDITABLE)}
-          >
-            {formatINR(item.amount)}
-          </span>
+          {item.due && (
+            <span className="block text-xs text-muted-foreground">
+              Expected {shortDate(item.due)}
+            </span>
+          )}
         </span>
-        {item.due && (
-          <span className="block text-xs text-muted-foreground">
-            Expected {shortDate(item.due)}
-          </span>
-        )}
-        {errorText}
       </button>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="shrink-0"
-        disabled={pending}
-        aria-label={`Got ${item.label} back`}
-        onClick={() => run(() => setMoneyItemDone({ id: item.id, done: true }))}
-      >
-        {pending ? "Saving…" : "Got it"}
-      </Button>
     </li>
   );
 }

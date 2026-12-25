@@ -24,7 +24,7 @@ paid back, so any number that tries to know what a spend was for is wrong most o
 The rule is the one careful card users follow: never have more on your cards than in your bank,
 and pay every bill in full. So the big number is the bank, minus everything on your cards
 (card EMIs not billed yet left out, they're paid month by month), minus other bills still due
-this month. It never asks what a spend was for. Money owed to you (Coming back to you) is added to it
+this month. It never asks what a spend was for. Money owed to you (Credit) is added to it
 right away, as its own row in the big card (owner, 20 Dec 2026, changed the same day from "not
 counted until it lands"). A loan with no EMI (money owed to family) isn't counted
 either, since nothing is due: it gets a small row under the big card with its progress and a
@@ -120,12 +120,12 @@ Unallocated in yellow so they're easy to spot.
 
 ## Salary month comes from the salary credit, 24 Dec 2026
 
-The owner wants Budget's lines in Due this month once the salary lands, to tick off as paid.
+The owner wants Budget's lines in Debit once the salary lands, to tick off as paid.
 Salary is the credit from whoever pays it (`settings.salary_from`, saved the first time the owner
 confirms), at any amount, because pay changes some months. Every Budget line goes in, EMIs and
 Personal (as one bill) included (owner, 24 Dec 2026). The owner chose this knowing EMIs from
 loans and card bills also show on Status, so they count twice. Nothing is added until the owner
-presses Start, or Add to Due this month on Budget.
+presses Start, or Add to Debit on Budget.
 
 ## Household is an account with Mom, 24 Dec 2026
 
@@ -134,7 +134,7 @@ loan called Mom became one running account (`household_entries`): what was owed 
 spends you paid (each with Count with Mom, on while you owe her, off once you're square), spends
 Mom paid, money given to Mom, and amounts taken off her monthly money. One number says where you
 stand. While you owe her it counts like a loan on Status; when she owes you it's one line under
-Coming back to you with Settle. Her regular monthly money isn't logged: only what's taken off it.
+Credit with Settle. Her regular monthly money isn't logged: only what's taken off it.
 Every spend is kept, whoever paid, so the page is also the household expense tracker.
 
 ## Quick add sends typed text to AI, 24 Dec 2026
@@ -721,6 +721,13 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
 
 ## Look and feel
 
+- **25 Dec 2026, Status names and card faces:** the lists are **Debit** (to pay) and **Credit**
+  (owed to you) again, the owner's own words. Credit has no Got it button: tap the row and
+  Remove it once the money lands (it's marked done, as Got it did). A card face's big number is
+  the outstanding, and the bill once one is generated, with the outstanding small under it.
+- **25 Dec 2026, an open goal:** one row of figures (Saved, Needs a month, Your SIPs), the reach
+  line, the holdings, then Change money and Edit goal side by side. Nothing repeats the closed
+  row's short line.
 - **25 Dec 2026, laptop:** no row or button stretches across the whole screen. Two columns that
   end close together, one left edge for every page, and nothing hidden behind tabs that fits in
   view. The phone design comes first and doesn't change for the laptop.
