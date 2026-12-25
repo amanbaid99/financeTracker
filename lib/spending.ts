@@ -407,3 +407,16 @@ export function spendingNote(
   }
   return parts.join(" ");
 }
+
+/**
+ * The note without its first sentence (the total), for under the big
+ * number on Spending, which already shows it.
+ */
+export function spendingDetail(
+  now: MonthSpending,
+  before: MonthSpending | null,
+  today: string,
+): string {
+  if (now.total <= 0) return "Nothing spent this month yet.";
+  return spendingNote(now, before, today).replace(/^[^.]*\.\s*/, "");
+}

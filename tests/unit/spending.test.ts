@@ -5,6 +5,7 @@ import {
   paysACard,
   prevMonth,
   spendingMonths,
+  spendingDetail,
   spendingNote,
   type BankSpend,
   type CardSpend,
@@ -107,5 +108,16 @@ describe("months and notes", () => {
     expect(spendingNote(dec, nov, "2027-01-05")).toBe(
       "₹2,000 spent. Most went to UPI (50%). Same as November.",
     );
+    // Under the big number: the same without the total.
+    expect(spendingDetail(dec, nov, "2027-01-05")).toBe(
+      "Most went to UPI (50%). Same as November.",
+    );
+    expect(
+      spendingDetail(
+        monthSpending("2027-03", card, bank, cards),
+        null,
+        "2027-03-02",
+      ),
+    ).toBe("Nothing spent this month yet.");
   });
 });

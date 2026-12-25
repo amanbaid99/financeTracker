@@ -1166,17 +1166,23 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await expect(
       page.getByRole("heading", { name: "Spending", exact: true }),
     ).toBeVisible();
-    await expect(
-      // Card spends plus a UPI payment from the bank alert earlier.
-      page.getByText(/spent so far\. Most went to Shopping \(\d+%\)\./),
-    ).toBeVisible();
+    // Card spends plus a UPI payment from the bank alert earlier: one big
+    // total, then a line on where most went.
+    const spent = page.getByRole("region", { name: "Spent" });
+    await expect(spent).toContainText("Spent so far");
+    await expect(spent).toContainText("₹2,596");
+    await expect(spent).toContainText(/Most went to Shopping \(\d+%\)\./);
     const byCategory = page.getByRole("list", { name: "By category" });
     await expect(byCategory).toContainText("Shopping");
     await expect(byCategory).toContainText("Food");
     await expect(byCategory).toContainText("UPI");
-    await page.getByRole("button", { name: "Next chart" }).click();
+    await page.screenshot({
+      path: "test-results/spending-category-375.png",
+      fullPage: true,
+    });
+    await page.getByRole("tab", { name: "By card" }).click();
     // By card leaves UPI out, and says so.
-    await expect(page.getByText(/by UPI isn't on a card\./)).toBeVisible();
+    await expect(page.getByText(/paid by UPI isn't on a card/)).toBeVisible();
     await expect(page.getByRole("list", { name: "By card" })).toContainText(
       "Regalia Gold",
     );

@@ -8,7 +8,7 @@ import {
   monthSpending,
   prevMonth,
   spendingMonths,
-  spendingNote,
+  spendingDetail,
 } from "@/lib/spending";
 
 export const metadata: Metadata = { title: "Spending" };
@@ -55,7 +55,8 @@ export default async function SpendsPage({
         months={months}
         month={month}
         spending={now}
-        note={spendingNote(now, before, data.today)}
+        note={spendingDetail(now, before, data.today)}
+        running={month === current}
         cardColors={cardColors}
       />
     </main>

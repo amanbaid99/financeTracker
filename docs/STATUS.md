@@ -66,6 +66,21 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Spending page: one total, bars, tabs, 25 Dec 2026
+
+Owner found the page hard to read. After a design review:
+
+- **Month** with ‹ › arrows (like Household), not a dropdown.
+- **One big total** ("Spent so far ₹2,596") in its own card, with a line under it on where most
+  went and how it compares with last month (`spendingDetail`: the note without its first
+  sentence). The green note box is gone.
+- **By category / By card** are two tabs, not a carousel with arrows, swipe and dots.
+- **Bars instead of the donut**: each row has its name and amount, then a bar for its share and
+  the percent. The donut and its labels repeated the list. Categories keep their colours; Others
+  still opens to its merchants.
+- By card says "₹X paid by UPI isn't on a card, so it's not here." in normal text.
+- e2e checks the total card and the By card tab, and saves screenshots of both tabs.
+
 ## Goals page: less repeated, one way to add, 24 Dec 2026
 
 From a design review with the owner, all five fixes:
