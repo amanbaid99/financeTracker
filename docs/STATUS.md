@@ -81,8 +81,8 @@ what's better"): picking each one by hand would be the same tap every time.
   yet (`loadHousehold`). Saving makes a row with `card_txn_id`; removing keeps a row marked
   `ignored`, so it doesn't come back. A spend deleted from the card goes from Household too.
 - Migration `20261225050833_household_card.sql`: `settings.household_card_id`,
-  `household_card_since`, `household_entries.card_txn_id` (unique), `ignored`. Not yet applied
-  to the hosted project; until it is, Household works as before without the picker's effect.
+  `household_card_since`, `household_entries.card_txn_id` (unique), `ignored`. Applied to the
+  hosted project 25 Dec 2026 (the owner's 17 Household logs unchanged).
 - e2e: pick the card, two spends arrive, one removed, one typed House, back to square.
 
 ## Spending page: one total, bars, tabs, 25 Dec 2026
