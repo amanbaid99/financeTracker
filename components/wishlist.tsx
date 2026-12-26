@@ -106,8 +106,6 @@ export function Wishlist({
       !!i.doneOn &&
       rateOn(i.doneOn) <= today,
   ).length;
-  const daysText =
-    plan.daysToSalary === 1 ? "1 day" : `${plan.daysToSalary} days`;
 
   return (
     <main className="page-wide space-y-6">
@@ -123,64 +121,43 @@ export function Wishlist({
             aria-label="About your wishlist"
             className="hero-card space-y-4 rounded-[28px] p-6"
           >
+            {/* Just what your wants are worth (owner, 26 Dec 2026): no
+                Personal left here, so it isn't confused with Overall. */}
             <div>
-              <p className="text-sm text-hero-muted">
-                Personal left till salary
-              </p>
-              <p
-                className={cn(
-                  "tabular mt-1 text-[2.25rem] font-semibold leading-tight tracking-tight",
-                  plan.left < 0 ? "text-hero-negative" : "text-hero-positive",
-                )}
-              >
-                {plan.left < 0 ? "−" : ""}
-                {formatINR(Math.abs(plan.left))}
+              <p className="text-sm text-hero-muted">Your wants are worth</p>
+              <p className="tabular mt-1 text-[2.25rem] font-semibold leading-tight tracking-tight">
+                {formatINR(plan.total)}
               </p>
               <p className="tabular mt-1 text-sm text-hero-muted">
-                {daysText} to salary
-                {plan.perDay !== null &&
-                  ` · about ${formatINR(plan.perDay)} a day`}
-              </p>
-              <p className="tabular text-xs text-hero-muted">
-                {formatINR(plan.spent)} spent since salary, of{" "}
-                {formatINR(personal)}
+                {plan.count === 1 ? "1 want" : `${plan.count} wants`}
+                {plan.unpriced > 0 && ` · ${plan.unpriced} without a price`}
               </p>
             </div>
-            <div className="tabular grid grid-cols-2 gap-3 border-t border-white/10 pt-4 text-sm">
-              <div>
-                <p className="text-xs text-hero-muted">Wishlist pot</p>
-                {pot.amount > 0 ? (
-                  <>
-                    <p className="font-medium">
-                      {formatINR(pot.amount)} a month
-                    </p>
-                    <p className="text-xs text-hero-muted">
-                      {pot.balance > 0
-                        ? `${formatINR(pot.balance)} in it`
-                        : pot.balance < 0
-                          ? `${formatINR(-pot.balance)} used ahead`
-                          : "Fills from your next salary"}
-                    </p>
-                  </>
-                ) : (
-                  <p className="font-medium">Not started</p>
+            <div className="tabular flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-sm">
+              <p className="min-w-0">
+                <span className="text-hero-muted">Wishlist pot </span>
+                <span className="font-medium">
+                  {pot.amount > 0
+                    ? `${formatINR(pot.amount)} a month`
+                    : "Not started"}
+                </span>
+                {pot.amount > 0 && (
+                  <span className="block text-xs text-hero-muted">
+                    {pot.balance > 0
+                      ? `${formatINR(pot.balance)} in it`
+                      : pot.balance < 0
+                        ? `${formatINR(-pot.balance)} used ahead`
+                        : "Fills from your next salary"}
+                  </span>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setSheet("pot")}
-                  className="press mt-1 min-h-11 text-left text-xs text-hero-muted underline decoration-white/30 underline-offset-4"
-                >
-                  {pot.amount > 0 ? "Change the pot" : "Start a pot"}
-                </button>
-              </div>
-              <div className="text-right">
-                <p className="text-xs text-hero-muted">Wants</p>
-                <p className="font-medium">{formatINR(plan.total)}</p>
-                <p className="text-xs text-hero-muted">
-                  {plan.count === 1 ? "1 want" : `${plan.count} wants`}
-                  {plan.unpriced > 0 && ` · ${plan.unpriced} without a price`}
-                </p>
-              </div>
+              </p>
+              <button
+                type="button"
+                onClick={() => setSheet("pot")}
+                className="press min-h-11 shrink-0 text-xs text-hero-muted underline decoration-white/30 underline-offset-4"
+              >
+                {pot.amount > 0 ? "Change the pot" : "Start a pot"}
+              </button>
             </div>
           </section>
 

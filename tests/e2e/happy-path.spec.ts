@@ -1920,8 +1920,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/\/wishlist$/);
   const about = page.getByRole("region", { name: "About your wishlist" });
-  await expect(about).toContainText("Personal left till salary");
-  await expect(about).toContainText(/\d+ days? to salary/);
+  // Just what the wants are worth, and the pot (owner, 26 Dec 2026).
+  await expect(about).toContainText("Your wants are worth");
+  await expect(about).not.toContainText("Personal left");
   await expect(about).toContainText("Not started");
   await expect(page.getByText("Nothing on your wishlist yet.")).toBeVisible();
   await page.getByRole("button", { name: "Add a want" }).click();
