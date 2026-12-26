@@ -300,6 +300,30 @@ describe("spending against Personal", () => {
     );
     expect(spent).toBe(1650);
   });
+  it("leaves out saving, settling up and money passed on", () => {
+    // From the owner's real week after salary (names changed): only the
+    // small shop payments are Personal spending.
+    const spent = personalSpend(
+      [],
+      [
+        { amount: 14000, date: "2026-12-24", party: "FLATMATE" },
+        { amount: 5000, date: "2026-12-24", party: "BROKER MF" },
+        { amount: 65000, date: "2026-12-20", party: "PORTFOLIO MONEY" },
+        { amount: 2200, date: "2026-12-24", party: "Own Name" },
+        { amount: 496, date: "2026-12-24", party: "SHOP ONE" },
+        { amount: 250, date: "2026-12-25", party: "SHOP TWO" },
+      ],
+      [],
+      "2026-12-20",
+      today,
+      paysACard,
+      [
+        { amount: 14000, date: "2026-12-24", party: "SOMEONE ELSE" },
+        { amount: 10000, date: "2026-12-21", party: "OWN NAME" },
+      ],
+    );
+    expect(spent).toBe(746);
+  });
   it("takes a buy from Personal when it fits, else the pot", () => {
     expect(paidFromFor(2000, 8500)).toBe("month");
     expect(paidFromFor(9000, 8500)).toBe("pot");

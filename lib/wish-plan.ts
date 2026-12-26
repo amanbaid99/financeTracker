@@ -606,10 +606,19 @@ export function paidFromFor(price: number | null, left: number) {
   return (price ?? 0) <= left ? ("month" as const) : ("pot" as const);
 }
 
+/** Money into savings or investments, by fixed words: not spending. */
+const SAVING =
+  /mutual ?fund|\bmf\b|\bsip\b|stocks|money|securities|broking|invest|demat|\bnps\b|\bppf\b|\brd\b|\bfd\b|deposit/i;
+const name = (p: string | null) => (p ?? "").trim().toLowerCase();
+
 /**
- * Spending that counts against Personal: card spends and UPI money out
- * (card bill payments left out, as on Spending), less UPI payments of
- * exactly a Budget line's amount, which are that bill (rent, say).
+ * Spending that counts against Personal (owner, 26 Dec 2026): card spends
+ * and UPI money out, less money that isn't spending, by fixed rules:
+ * card bill payments (as on Spending), UPI payments of exactly a Budget
+ * line's amount (that bill: rent, say), money into savings or investments,
+ * money to someone who has also paid you (settling up, and your own other
+ * accounts), and a payment the same amount came back for within 3 days
+ * (money passed on for someone else).
  */
 export function personalSpend(
   cardSpends: { amount: number; date: string }[],
@@ -618,16 +627,30 @@ export function personalSpend(
   from: string,
   to: string,
   paysACard: (party: string | null) => boolean,
+  credits: { amount: number; date: string; party: string | null }[] = [],
 ): number {
   const bills = new Set(billAmounts.filter((a) => a > 0));
+  const payers = new Set(credits.map((c) => name(c.party)).filter(Boolean));
   const inRange = (d: string) => d >= from && d <= to;
+  const cameBack = (s: { amount: number; date: string }) =>
+    credits.some(
+      (c) =>
+        c.amount === s.amount &&
+        Math.abs(Date.parse(c.date) - Date.parse(s.date)) <= 3 * 86_400_000,
+    );
   return (
     cardSpends
       .filter((s) => inRange(s.date))
       .reduce((t, s) => t + s.amount, 0) +
     bankSpends
       .filter(
-        (s) => inRange(s.date) && !paysACard(s.party) && !bills.has(s.amount),
+        (s) =>
+          inRange(s.date) &&
+          !paysACard(s.party) &&
+          !bills.has(s.amount) &&
+          !SAVING.test(s.party ?? "") &&
+          !payers.has(name(s.party)) &&
+          !cameBack(s),
       )
       .reduce((t, s) => t + s.amount, 0)
   );

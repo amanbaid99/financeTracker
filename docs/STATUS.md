@@ -66,6 +66,27 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Pace fixed to Personal spending only, label inline, tab bar again, 26 Dec 2026
+
+Owner: "Slow down, ₹8,789 a day" two days after salary was wrong, the label took too much
+room, and the tab bar was still off the bottom of the screen.
+
+- **Only Personal spending counts** against Personal left (owner: "compared with personal
+  amount left, not any kind of spending"). `personalSpend` now also leaves out UPI money into
+  savings or investments (fixed words: mutual fund, MF, SIP, stocks, money, securities,
+  broking, invest, demat, NPS, PPF, RD, FD, deposit), money to someone who has also paid you in
+  the last 100 days (settling up, your own other accounts), and a payment the same amount came
+  back for within 3 days (money passed on). On the owner's real data, spent since salary went
+  from about ₹26,400 to about ₹8,500. Wishlist uses the same rules.
+- **First week after salary:** the pace is your usual daily spend (last 3 months), not two
+  days of payday shopping; with no history, just what a day keeps you inside Personal. Your
+  own pace from day 7 (`PACE_MIN_DAYS`).
+- **Label inline** at the end of the sentence instead of its own column.
+- **Tab bar:** it can now also move up, by how much the page is laid out taller than what's
+  visible (capped at the screen height in a home-screen app), but never while typing or zoomed,
+  and not by more than 160px. Still only checkable on the phone.
+- Unit tests updated (a test from the owner's real week, names changed).
+
 ## Status card reads your spending pace, and a tab bar fix, 26 Dec 2026
 
 - **Spending pace** under Overall (owner chose: judged on Personal only, Overall stays the big

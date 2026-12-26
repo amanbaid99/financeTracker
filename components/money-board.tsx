@@ -323,14 +323,15 @@ export function MoneyBoard({
               {/* How spending is going against Personal (owner, 26 Dec
                   2026): Slow down only when it won't last till salary. */}
               {pace && (
-                <div
+                <p
                   role="group"
                   aria-label="Spending pace"
-                  className="mt-3 flex items-start gap-2.5"
+                  className="tabular mt-3 text-sm text-hero-muted"
                 >
+                  {pace.text}{" "}
                   <span
                     className={cn(
-                      "mt-px shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                      "inline-block whitespace-nowrap rounded-full px-2 py-px align-[1px] text-xs font-semibold",
                       pace.state === "fine"
                         ? "bg-hero-positive/15 text-hero-positive"
                         : "bg-hero-negative/15 text-hero-negative",
@@ -338,8 +339,7 @@ export function MoneyBoard({
                   >
                     {pace.label}
                   </span>
-                  <p className="tabular text-sm text-hero-muted">{pace.text}</p>
-                </div>
+                </p>
               )}
               <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm lg:justify-start lg:gap-14 lg:text-base">
                 <div>

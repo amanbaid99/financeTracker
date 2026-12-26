@@ -55,13 +55,30 @@ export function AppTabs() {
     const fix = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        // Only the height: offsetTop also moves while the page bounces at
-        // the top or bottom, and counting it pushed the bar off the bottom
-        // of the screen and left it there (owner, 26 Dec 2026). Pinch zoom
-        // changes the height too, so leave the bar alone while zoomed.
+        // Line the bar up with the bottom of what's really visible. iOS
+        // can keep a shorter layout after the keyboard closes (move down),
+        // and a home-screen app can lay the page out taller than the screen,
+        // which hid the bar's bottom (owner, 26 Dec 2026: move up). Only the
+        // height counts: offsetTop also moves while the page bounces. Never
+        // up while typing, so the bar doesn't ride on the keyboard, and
+        // never while zoomed.
         const zoomed = Math.abs(vv.scale - 1) > 0.01;
-        const gap = zoomed ? 0 : Math.round(vv.height - window.innerHeight);
-        root.style.setProperty("--tabs-drop", `${Math.max(0, gap)}px`);
+        const el = document.activeElement;
+        const typing =
+          !!el &&
+          (el instanceof HTMLInputElement ||
+            el instanceof HTMLTextAreaElement ||
+            (el as HTMLElement).isContentEditable);
+        // A home-screen app is never taller than the screen itself.
+        const standalone =
+          window.matchMedia("(display-mode: standalone)").matches ||
+          (navigator as { standalone?: boolean }).standalone === true;
+        const visible = standalone
+          ? Math.min(vv.height, window.screen.height)
+          : vv.height;
+        const gap = zoomed ? 0 : Math.round(visible - window.innerHeight);
+        const drop = gap > 0 ? gap : typing || gap < -160 ? 0 : gap;
+        root.style.setProperty("--tabs-drop", `${drop}px`);
       });
     };
     let last = vv.height;

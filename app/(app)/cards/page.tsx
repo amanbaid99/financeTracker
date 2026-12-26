@@ -126,6 +126,7 @@ export default async function CardsPage({
                 spent: personalMonth.spentSinceSalary,
                 lastSalary: personalMonth.lastSalary,
                 today,
+                usual: personalMonth.avgSpend,
               })
             : null
         }

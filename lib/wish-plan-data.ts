@@ -62,7 +62,8 @@ export const loadPersonalMonth = cache(async () => {
   const salaryFrom = settings.data?.salary_from ?? null;
 
   // Salary days: the last 70 days, and back to when the pot started.
-  const back = new Date(Date.now() - 70 * DAY).toISOString();
+  // 100 days: also the money in that the spending rules look at.
+  const back = new Date(Date.now() - 100 * DAY).toISOString();
   const from =
     since && `${since}T00:00:00Z` < back ? `${since}T00:00:00Z` : back;
   const credits = await supabase
@@ -77,13 +78,18 @@ export const loadPersonalMonth = cache(async () => {
     budget.salary,
   ).filter((d) => d <= today);
   const lastSalary = salaries.at(-1) ?? null;
+  const moneyIn = (credits.error ? [] : credits.data).map((c) => ({
+    amount: c.amount,
+    party: c.party,
+    date: todayIST(new Date(c.happened_at)),
+  }));
 
   // What's gone from Personal since the salary, and the usual month.
   const window = salaryWindow(lastSalary, today);
   const cards = spending?.cardSpends ?? [];
   const bank = spending?.bankSpends ?? [];
   const spend = (a: string, b: string) =>
-    personalSpend(cards, bank, bills, a, b, paysACard);
+    personalSpend(cards, bank, bills, a, b, paysACard, moneyIn);
   const earliest = [...cards, ...bank]
     .map((s) => s.date)
     .sort()

@@ -17,8 +17,12 @@ export interface PersonalPace {
   daysLeft: number;
 }
 
-/** A pace needs this many days since the salary before it means anything. */
-export const PACE_MIN_DAYS = 3;
+/**
+ * Until this many days after the salary, the pace is your usual daily
+ * spend (the last 3 months): a few days of spending after payday aren't a
+ * pace yet (owner, 26 Dec 2026).
+ */
+export const PACE_MIN_DAYS = 7;
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 const addDays = (iso: string, n: number) => {
@@ -38,11 +42,14 @@ export function personalPace({
   spent,
   lastSalary,
   today,
+  usual = null,
 }: {
   personal: number;
   spent: number;
   lastSalary: string | null;
   today: string;
+  /** Your usual Personal spending a month (last 3 months), or null. */
+  usual?: number | null;
 }): PersonalPace | null {
   if (personal <= 0) return null;
   const { from, next } = salaryWindow(lastSalary, today);
@@ -58,29 +65,31 @@ export function personalPace({
       text: `Personal is used up, ${formatINR(-left)} over. The rest comes out of savings. ${rest}.`,
       daysLeft,
     };
-  // Too soon after the salary for a pace: just the safe amount.
-  if (gone < PACE_MIN_DAYS || spent <= 0)
+  // Early on, your usual daily spend; with none, just the safe amount.
+  const early = gone < PACE_MIN_DAYS;
+  if ((early && !usual) || (!early && spent <= 0))
     return {
       state: "fine",
       label: "On track",
       text: `${formatINR(safe)} a day keeps you inside Personal for the ${rest}.`,
       daysLeft,
     };
-  const perDay = Math.round(spent / gone);
+  const perDay = Math.round(early ? usual! / 30 : spent / gone);
+  const pace = early ? `your usual ${formatINR(perDay)}` : formatINR(perDay);
   const atSalary = left - perDay * daysLeft;
   if (atSalary < 0) {
     const runsOut = addDays(today, Math.floor(left / perDay));
     return {
       state: "slow",
       label: "Slow down",
-      text: `At ${formatINR(perDay)} a day, Personal runs out on ${dayLabel(runsOut)}. Keep to ${formatINR(safe)} a day till salary.`,
+      text: `At ${pace} a day, Personal runs out on ${dayLabel(runsOut)}. Keep to ${formatINR(safe)} a day till salary.`,
       daysLeft,
     };
   }
   return {
     state: "fine",
     label: "On track",
-    text: `At ${formatINR(perDay)} a day you'll have ${formatINR(atSalary)} of Personal left at salary. Up to ${formatINR(safe)} a day is fine.`,
+    text: `At ${pace} a day you'll have ${formatINR(atSalary)} of Personal left at salary. Up to ${formatINR(safe)} a day is fine.`,
     daysLeft,
   };
 }
