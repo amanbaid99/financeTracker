@@ -224,7 +224,7 @@ export function moneyStatus({
   const otherToPay = toPay - billRows.reduce((s, p) => s + p.amount, 0);
   const payingBack =
     loans.reduce((s, l) => {
-      if (l.cardId || (l.emi ?? 0) > 0) return s;
+      if (l.cardId || (l.emi ?? 0) > 0 || l.inOverall === false) return s;
       const v = loanView(l, today);
       return v.closed ? s : s + Math.max(0, v.state.balance);
     }, 0) + Math.max(0, -mom);

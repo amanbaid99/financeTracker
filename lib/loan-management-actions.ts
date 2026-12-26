@@ -96,3 +96,27 @@ export async function updateLoanDetails(input: unknown) {
   revalidatePath("/", "layout");
   return { ok: true as const };
 }
+
+/**
+ * Count a loan with no EMI in Overall on Status, or leave it out (owner,
+ * 26 Dec 2026): money owed to family needn't weigh on the big number.
+ */
+export async function setLoanInOverall(input: unknown) {
+  const parsed = z
+    .object({ id: z.string().uuid(), on: z.boolean() })
+    .safeParse(input);
+  if (!parsed.success)
+    return {
+      ok: false as const,
+      error: "That loan is gone. Reload and try again.",
+    };
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase
+    .from("loans")
+    .update({ in_overall: parsed.data.on })
+    .eq("id", parsed.data.id)
+    .eq("user_id", user.id);
+  if (error) return { ok: false as const, error: "Could not save. Try again." };
+  revalidatePath("/", "layout");
+  return { ok: true as const };
+}

@@ -60,6 +60,8 @@ export interface Loan {
   payments: LoanPayment[];
   /** The goal saving to close it early, if any. */
   goal: { id: string; name: string } | null;
+  /** A loan with no EMI: counts in Overall on Status (off: left out). */
+  inOverall?: boolean;
 }
 
 /** The shape the loan maths (and goals) use. */

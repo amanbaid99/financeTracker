@@ -138,6 +138,7 @@ export interface Snapshot {
     | "balance_confirmed_on"
     | "foreclosure_pct"
     | "foreclosure_gst"
+    | "in_overall"
   >[];
   loan_payments: Pick<
     Row<"loan_payments">,
@@ -642,6 +643,7 @@ export const loadLoans = cache(async (): Promise<Loan[]> => {
       foreclosurePct:
         l.foreclosure_pct === null ? null : Number(l.foreclosure_pct),
       foreclosureGst: l.foreclosure_gst,
+      inOverall: l.in_overall ?? true,
       payments: ps
         .filter((p) => p.loan_id === l.id)
         .map((p) => ({

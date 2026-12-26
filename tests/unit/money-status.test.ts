@@ -306,6 +306,13 @@ describe("paying back", () => {
     expect(s.afterAll).toBe(without.afterAll! - 55965);
     expect(s.status).toBe(without.status);
     expect(s.payables).toEqual([]);
+    // Switched off, it's left out of Overall (owner, 26 Dec 2026).
+    const out = moneyStatus({
+      ...base,
+      loans: [{ ...family, inOverall: false }],
+    });
+    expect(out.payingBack).toBe(0);
+    expect(out.afterAll).toBe(without.afterAll);
   });
 });
 

@@ -469,43 +469,35 @@ export function GoalForm({
             </Field>
           ) : (
             <>
-              <div
-                className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1"
-                role="radiogroup"
-                aria-label="How to enter the loan"
-              >
-                {(
-                  [
-                    ["now", "I know what I owe now"],
-                    ["start", "Work it out from my loan"],
-                  ] as const
-                ).map(([m, label]) => (
-                  <button
-                    key={m}
-                    type="button"
-                    role="radio"
-                    aria-checked={loanMode === m}
-                    onClick={() => setLoanMode(m)}
-                    className={`rounded-md px-2 py-1.5 text-sm ${loanMode === m ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
               {loanMode === "now" ? (
+                // The few things the payoff needs (owner, 26 Dec 2026: the
+                // form was too much). The rest is under More details.
                 <div className="grid grid-cols-2 gap-3">
-                  <Field
-                    label="Owed after your latest EMI"
-                    htmlFor="g-out"
-                    className="col-span-2"
-                  >
+                  <div className="col-span-2 space-y-1">
+                    <Field label="What you owe now" htmlFor="g-out">
+                      <MoneyInput
+                        id="g-out"
+                        value={outstanding}
+                        onChange={setOutstanding}
+                        placeholder="e.g. 8,00,000"
+                        required
+                      />
+                    </Field>
+                    <button
+                      type="button"
+                      onClick={() => setLoanMode("start")}
+                      className="press min-h-11 text-left text-xs text-muted-foreground underline underline-offset-4"
+                    >
+                      Don&apos;t know? Work it out from the original loan
+                    </button>
+                  </div>
+                  <Field label="EMI" htmlFor="g-emi">
                     <MoneyInput
-                      id="g-out"
-                      value={outstanding}
-                      onChange={setOutstanding}
-                      placeholder="e.g. 8,00,000"
-                      required
+                      id="g-emi"
+                      value={emi}
+                      onChange={setEmi}
+                      placeholder="e.g. 18,000"
+                      required={!num(monthsLeft)}
                     />
                   </Field>
                   <Field label="EMI date" htmlFor="g-day">
@@ -515,7 +507,7 @@ export function GoalForm({
                       onChange={(e) => setEmiDay(e.target.value)}
                       required
                     >
-                      <option value="">Day of month</option>
+                      <option value="">Day</option>
                       {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
                         <option key={d} value={d}>
                           {d}
@@ -524,50 +516,34 @@ export function GoalForm({
                       ))}
                     </Select>
                   </Field>
-                  <Field label="Interest, % a year" htmlFor="g-rate">
+                  <Field
+                    label="Interest, % a year"
+                    htmlFor="g-rate"
+                    className="col-span-2"
+                  >
                     <RateInput value={rate} onChange={setRate} />
                   </Field>
-                  <Field label="EMI" htmlFor="g-emi">
-                    <MoneyInput
-                      id="g-emi"
-                      value={emi}
-                      onChange={setEmi}
-                      placeholder="e.g. 18,000"
-                    />
-                  </Field>
-                  {!emi && (
-                    <Field
-                      label="EMIs left"
-                      htmlFor="g-months"
-                      hint="If you don't know the EMI."
-                    >
-                      <Input
-                        id="g-months"
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        max={600}
-                        value={monthsLeft}
-                        onChange={(e) => setMonthsLeft(e.target.value)}
-                      />
-                    </Field>
-                  )}
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
-                  <Field
-                    label="Original loan amount"
-                    htmlFor="g-orig"
-                    className="col-span-2"
-                  >
-                    <MoneyInput
-                      id="g-orig"
-                      value={original}
-                      onChange={setOriginal}
-                      placeholder="e.g. 10,00,000"
-                      required
-                    />
-                  </Field>
+                  <div className="col-span-2 space-y-1">
+                    <Field label="Original loan amount" htmlFor="g-orig">
+                      <MoneyInput
+                        id="g-orig"
+                        value={original}
+                        onChange={setOriginal}
+                        placeholder="e.g. 10,00,000"
+                        required
+                      />
+                    </Field>
+                    <button
+                      type="button"
+                      onClick={() => setLoanMode("now")}
+                      className="press min-h-11 text-left text-xs text-muted-foreground underline underline-offset-4"
+                    >
+                      I know what I owe now
+                    </button>
+                  </div>
                   <Field label="First EMI date" htmlFor="g-first">
                     <Input
                       id="g-first"
@@ -602,34 +578,59 @@ export function GoalForm({
                   </Field>
                 </div>
               )}
-              <div className="space-y-2">
-                <Field
-                  label="Foreclosure charge, % of amount owed"
-                  htmlFor="g-fee"
-                  hint="What your lender charges to close early. Floating-rate home loans usually have none."
-                >
-                  <Input
-                    id="g-fee"
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    max={20}
-                    step={0.01}
-                    value={feePct}
-                    onChange={(e) => setFeePct(e.target.value)}
-                    placeholder="e.g. 4"
-                  />
-                </Field>
-                {num(feePct) ? (
-                  <label className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={feeGst}
-                      onChange={(e) => setFeeGst(e.target.checked)}
+              <details
+                className="rounded-2xl bg-muted/60 px-3"
+                open={!!num(feePct) || (!emi && !!num(monthsLeft))}
+              >
+                <summary className="press min-h-11 cursor-pointer py-3 text-sm font-medium">
+                  More details (optional)
+                </summary>
+                <div className="space-y-3 pb-3">
+                  {loanMode === "now" && (
+                    <Field
+                      label="EMIs left"
+                      htmlFor="g-months"
+                      hint="Instead of the EMI, if you don't know it."
+                    >
+                      <Input
+                        id="g-months"
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={600}
+                        value={monthsLeft}
+                        onChange={(e) => setMonthsLeft(e.target.value)}
+                      />
+                    </Field>
+                  )}
+                  <Field
+                    label="Foreclosure charge, % of amount owed"
+                    htmlFor="g-fee"
+                    hint="What your lender charges to close early. Floating-rate home loans usually have none."
+                  >
+                    <Input
+                      id="g-fee"
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      max={20}
+                      step={0.01}
+                      value={feePct}
+                      onChange={(e) => setFeePct(e.target.value)}
+                      placeholder="e.g. 4"
                     />
-                    Plus 18% GST on the charge
-                  </label>
-                ) : null}
-              </div>
+                  </Field>
+                  {num(feePct) ? (
+                    <label className="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={feeGst}
+                        onChange={(e) => setFeeGst(e.target.checked)}
+                      />
+                      Plus 18% GST on the charge
+                    </label>
+                  ) : null}
+                </div>
+              </details>
               {preview && (
                 <div
                   className="space-y-1 rounded-lg bg-muted p-3 text-sm"

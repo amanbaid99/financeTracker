@@ -240,7 +240,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await quick("New goal");
   await page.getByRole("button", { name: /^Pay off a loan/ }).click();
   // From the original loan: today's balance is worked out from EMIs paid.
-  await page.getByRole("radio", { name: "Work it out from my loan" }).click();
+  await page
+    .getByRole("button", { name: /Work it out from the original loan/ })
+    .click();
   await page.getByLabel("Original loan amount").fill("1000000");
   const first = new Date();
   first.setMonth(first.getMonth() - 10);
@@ -261,14 +263,16 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   });
 
   // What's owed now, with the EMI date.
-  await page.getByRole("radio", { name: "I know what I owe now" }).click();
-  await page.getByLabel("Owed after your latest EMI").fill("1000000");
+  await page.getByRole("button", { name: "I know what I owe now" }).click();
+  await page.getByLabel("What you owe now").fill("1000000");
   await page.getByLabel("EMI date").selectOption("5");
   await page.getByLabel("EMI", { exact: true }).fill("12668");
   await page.getByLabel("Interest, % a year").fill("9");
   await expect(page.getByText("₹7,500 interest")).toBeVisible();
   await expect(page.getByText("₹5,168 principal")).toBeVisible();
   await expect(page.getByText(/\(120 EMIs\)/)).toBeVisible();
+  // Foreclosure charge sits under More details.
+  await page.getByText("More details (optional)").click();
   await page.getByLabel("Foreclosure charge, % of amount owed").fill("4");
   await expect(page.getByLabel("Plus 18% GST on the charge")).toBeChecked();
   await expect(
@@ -2052,6 +2056,17 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // The label sits in the card's top right corner.
   await expect(paceCard).toContainText(/On track|Slow down|Over/);
   await page.screenshot({ path: "test-results/status-pace-375.png" });
+
+  // A loan with no EMI can be left out of Overall from its sheet.
+  const paying = page.getByRole("region", { name: "Paying back" });
+  await paying
+    .getByRole("button", { name: /^Log a payment to / })
+    .first()
+    .click();
+  await page.getByLabel(/Count in Overall on Status/).uncheck();
+  await expect(page.getByText("Left out of the big number.")).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(paying).toContainText("Not in Overall");
 
   // Laptop: a sidebar replaces the bottom tab bar, and Status spreads out.
   await page.setViewportSize({ width: 1280, height: 800 });

@@ -612,6 +612,7 @@ export function MoneyBoard({
                           {bar
                             ? `${formatINR(bar.repaid)} repaid of ${formatINR(bar.of)}`
                             : "Nothing logged yet"}
+                          {loan.inOverall === false && " · Not in Overall"}
                         </span>
                       </span>
                       <LoanManagement

@@ -66,6 +66,23 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Simpler loan form, loans out of Overall, edit a payoff goal, 26 Dec 2026
+
+- **Loan form** (New goal, Pay off a loan; owner: "too complicated"): What you owe now, EMI and
+  EMI date, Interest, Close it by. "Don't know? Work it out from the original loan" is a link,
+  not a second toggle (and "I know what I owe now" to go back). EMIs left and the foreclosure
+  charge are under More details (optional), open when they're filled in. EMI is required
+  unless EMIs left is given.
+- **Count in Overall on Status** (owner): a tick in a no-EMI loan's sheet, on by default. Off,
+  the loan is left out of Overall (`moneyStatus` skips it) and its Paying back row says "Not in
+  Overall". Migration `20261226130000_loan_in_overall.sql`: `loans.in_overall`, and
+  `app_snapshot` carries it (checked identical to the hosted function before, apart from the
+  column). Action `setLoanInOverall`, component `components/loan-in-overall.tsx`.
+- **Edit payoff goal (close it by)** in the loan sheet when the loan has a payoff goal: opens
+  it on Goals (`?open=`), where Edit goal has Close it by. Payoff goals still aren't listed under
+  Goals (loans live in What you owe, 19 Dec 2026).
+- Unit test for leaving a loan out; e2e covers the new form and the Overall tick.
+
 ## Wishlist in three sections, Archive and Add again, 26 Dec 2026
 
 Owner: anything up to ₹5,000 in one section headed "one of these can be bought this month",
@@ -86,8 +103,8 @@ moving to next month once one is bought; ₹5,000 to ₹10,000 saved for from th
   made a goal); tapping one puts it back, counted once more (`addMindItemAgain`). A want added
   more than once shows "2×", says so when opened, and goes higher in the order (after Really
   want).
-- Migration `20261226120000_wishlist_times_added.sql`: `mind_items.times_added`. Wishlist
-  loads without it; Add again needs it on the hosted database.
+- Migration `20261226120000_wishlist_times_added.sql`: `mind_items.times_added`. Applied to
+  the hosted project 26 Dec 2026.
 - Fixed "Headphones and 2 mores" in Your order of things.
 
 ## Payday is the last working day of the month, 26 Dec 2026
