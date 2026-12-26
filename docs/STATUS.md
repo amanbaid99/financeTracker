@@ -76,7 +76,8 @@ Safety and tidy-up
 - **Tab bar cut off at the top of a page** (owner's screenshots: fine after scrolling): as the
   app opens, iOS briefly reports the page a status bar shorter, and the keyboard workaround
   read that as its glitch and pushed the bar down. The workaround now only runs right after
-  typing (or once the visible height grows back), and stops once the layout catches up.
+  typing (or once the visible height grows back), and stops once the layout catches up. Owner
+  confirmed on the phone.
 - **Pace label** (On track, Slow down, Over) sits in the top right corner of the Status card,
   beside Overall (owner); the sentence stays under the big number.
 
