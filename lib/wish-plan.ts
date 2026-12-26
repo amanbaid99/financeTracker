@@ -75,14 +75,20 @@ export interface WishRow {
   ways: WishWay[] | null;
 }
 
-export type BucketKey =
-  "now" | "next" | "soon" | "later" | "after" | "nopot" | "noprice";
+export type BucketKey = "small" | "save" | "big" | "noprice";
+
+/** Small wants: up to this, one a month from Personal (owner, 26 Dec 2026). */
+export const SMALL_MAX = 5000;
+/** Save for it: up to this from the pot. Above it: a big buy. */
+export const SAVE_MAX = 10000;
 
 export interface WishBucket {
   key: BucketKey;
   title: string;
   note: string;
   hint: string | null;
+  /** good: a go-ahead (green); note: a heads-up (amber). */
+  hintTone: "good" | "note";
   rows: WishRow[];
 }
 
@@ -172,8 +178,9 @@ export function coolingDays(price: number, personal: number): number {
 }
 
 /**
- * The order inside the plan: Really want first, then the ones past you
- * didn't regret, then the longest wanted, then the cheapest.
+ * The order inside the plan: Really want first, then the ones added more
+ * than once, then the ones past you didn't regret, then the longest wanted,
+ * then the cheapest.
  */
 function priority(
   wants: MindItem[],
@@ -196,6 +203,8 @@ function priority(
     advice: skip,
     sorted: wants.toSorted((a, b) => {
       if (a.really !== b.really) return a.really ? -1 : 1;
+      // Wanted again after letting it go: it matters.
+      if (a.timesAdded !== b.timesAdded) return b.timesAdded - a.timesAdded;
       if (rank(a) !== rank(b)) return rank(a) - rank(b);
       if (a.addedOn !== b.addedOn) return a.addedOn.localeCompare(b.addedOn);
       return (a.price ?? 0) - (b.price ?? 0);
@@ -220,15 +229,26 @@ function potMonth(
   return m > HORIZON ? null : m;
 }
 
+/**
+ * The plan in three sections (owner, 26 Dec 2026):
+ * - Small wants (up to SMALL_MAX): one of them can be bought each salary
+ *   month, from Personal. Once one is bought this month, the rest wait for
+ *   next month.
+ * - Save for it (up to SAVE_MAX): from the pot, one at a time in order, so
+ *   each gets a month.
+ * - Big buys (above SAVE_MAX): wait for the emergency fund, then the pot,
+ *   with the ways to get there and what each costs.
+ */
 export function planWishlist(input: WishPlanInput): WishPlan {
   const { items, personal, salary, today, pot, emergency } = input;
-  const { next } = salaryWindow(input.lastSalary, today);
+  const { from, next } = salaryWindow(input.lastSalary, today);
   const daysToSalary = Math.max(1, daysBetween(today, next));
   const left = personal - input.spentSinceSalary;
-  const big = Math.max(1, personal / 2);
   const monthAt = (m: number) => paydayAfter(next, m - 1);
+  const sizeOf = (price: number): BucketKey =>
+    price <= SMALL_MAX ? "small" : price <= SAVE_MAX ? "save" : "big";
 
-  // The emergency fund holds big wants until it's full.
+  // The emergency fund holds big buys until it's full.
   const efWaiting = !!emergency && !emergency.reached;
   const efMonth =
     efWaiting && emergency.fullBy
@@ -243,45 +263,43 @@ export function planWishlist(input: WishPlanInput): WishPlan {
   const { advice, sorted } = priority(open, items, personal, today);
   const priced = sorted.filter((w) => (w.price ?? 0) > 0);
 
-  // Small wants that fit this month, each on its own: from Personal left,
-  // else from what's in the pot.
-  const nowIds = new Map<string, "month" | "pot">();
-  for (const w of priced) {
-    if (w.price! > big) continue;
-    if (w.price! <= left) nowIds.set(w.id, "month");
-    else if (w.price! <= pot.balance) nowIds.set(w.id, "pot");
-  }
+  // A small want already bought this salary month uses this month's one.
+  const boughtSmall = items.find(
+    (i) =>
+      i.kind === "want" &&
+      i.status === "handled" &&
+      !!i.doneOn &&
+      i.doneOn >= from &&
+      (i.price ?? 0) > 0 &&
+      i.price! <= SMALL_MAX,
+  );
 
-  // The rest of the small wants queue for the pot in priority order; big
-  // ones after them, not before the emergency fund is full.
+  // Save for it, then big buys, queue for the pot in priority order.
   const month = new Map<string, number | null>();
   let queued = 0;
   for (const w of priced) {
-    if (nowIds.has(w.id) || w.price! > big) continue;
+    if (sizeOf(w.price!) !== "save") continue;
     queued += w.price!;
     month.set(w.id, potMonth(queued, pot.balance, pot.amount));
   }
+  const saveMonths = [...month.values()];
   const queueBig = (amount: number) => {
     let sum = queued;
     const out = new Map<string, number | null>();
     for (const w of priced) {
-      if (w.price! <= big) continue;
+      if (sizeOf(w.price!) !== "big") continue;
       sum += w.price!;
       out.set(
         w.id,
-        efMonth === null && efWaiting
+        efMonth === null
           ? null
-          : potMonth(sum, pot.balance, amount, efMonth ?? 1),
+          : potMonth(sum, pot.balance, amount, Math.max(1, efMonth)),
       );
     }
     return out;
   };
   const bigMonths = queueBig(pot.amount);
   for (const [id, m] of bigMonths) month.set(id, m);
-  const lastSmall = [...month]
-    .filter(([id]) => priced.find((w) => w.id === id)!.price! <= big)
-    .map(([, m]) => m);
-
   const raised = Math.max(pot.amount * 2, 1000);
   const raisedMonths = queueBig(raised);
 
@@ -290,26 +308,6 @@ export function planWishlist(input: WishPlanInput): WishPlan {
     const a = advice.get(w.id) ?? null;
     const price = w.price ?? 0;
     const facts: string[] = [];
-    const figures =
-      price > 0
-        ? {
-            personal:
-              personal > 0
-                ? plural(
-                    Math.max(1, Math.round(price / (personal / 30))),
-                    "day",
-                  )
-                : "No budget",
-            work:
-              salary > 0
-                ? plural(
-                    Math.max(1, Math.round(price / (salary / WORK_DAYS))),
-                    "day",
-                  )
-                : "No salary",
-            waited: days === 0 ? "Today" : howLong(days),
-          }
-        : null;
     if (!price) {
       return {
         item: w,
@@ -317,69 +315,82 @@ export function planWishlist(input: WishPlanInput): WishPlan {
         source: "month",
         verdict: "Add a rough price to plan it",
         tone: "info",
-        facts: ["With a price, the plan can say when it fits."],
+        facts: ["With a price, the plan can say where it fits."],
         figures: null,
         ways: null,
       };
     }
+    const figures = {
+      personal:
+        personal > 0
+          ? plural(Math.max(1, Math.round(price / (personal / 30))), "day")
+          : "No budget",
+      work:
+        salary > 0
+          ? plural(Math.max(1, Math.round(price / (salary / WORK_DAYS))), "day")
+          : "No salary",
+      waited: days === 0 ? "Today" : howLong(days),
+    };
+    const bucket = sizeOf(price);
     const cool = coolingDays(price, personal);
     const coolUntil = days < cool ? addDays(w.addedOn, cool) : null;
-    const isBig = price > big;
-    const now = nowIds.get(w.id);
     const m = month.get(w.id) ?? null;
+    const when = m === null ? null : monthLabel(monthAt(m));
     const rethink = a?.verdict === "no" && !w.really;
-
-    let bucket: BucketKey;
-    if (now) bucket = "now";
-    else if (isBig && efWaiting) bucket = "after";
-    else if (m === null) bucket = "nopot";
-    else if (m === 1) bucket = "next";
-    else if (m <= 3) bucket = "soon";
-    else bucket = "later";
+    const fitsLeft = price <= left;
 
     let verdict: string;
     let tone: WishTone;
-    const when = m === null ? null : monthLabel(monthAt(m));
     if (rethink) {
       verdict = "Rethink: past you rarely loved these";
       tone = "danger";
-    } else if (bucket === "after") {
+    } else if (bucket === "small") {
+      if (boughtSmall) {
+        verdict = `Next month's pick, from ${dayLabel(next)}`;
+        tone = "info";
+      } else if (coolUntil) {
+        verdict = `Wait till ${dayLabel(coolUntil)}, then it can be this month's`;
+        tone = "warning";
+      } else if (!fitsLeft) {
+        verdict = `Personal left is ${formatINR(Math.max(0, left))}: next month`;
+        tone = "warning";
+      } else {
+        verdict = "Can be this month's buy";
+        tone = "success";
+      }
+    } else if (bucket === "big" && efWaiting) {
       verdict = "Save for it, after your emergency fund";
       tone = "plan";
-    } else if (coolUntil) {
-      verdict = `Wait till ${dayLabel(coolUntil)}, then ${
-        now ? "buy" : when ? `it's set for ${when.slice(0, 3)}` : "plan it"
-      }`;
-      tone = "warning";
-    } else if (now) {
-      verdict =
-        now === "month" ? "Buy now: fits this month" : "Buy now from the pot";
-      tone = "success";
-    } else if (when) {
-      verdict = `Ready in ${when} from the pot`;
+    } else if (m === null) {
+      verdict = "Start a Wishlist pot to save for it";
       tone = "info";
+    } else if (price <= pot.balance) {
+      verdict = "Buy now from the pot";
+      tone = "success";
+    } else if (coolUntil) {
+      verdict = `Wait till ${dayLabel(coolUntil)}, set for ${when}`;
+      tone = "warning";
     } else {
-      verdict = "Start a Wishlist pot to plan this";
+      verdict = `Ready in ${when} from the pot`;
       tone = "info";
     }
 
-    if (now === "month")
+    if (bucket === "small")
       facts.push(
-        `Comes from this month's Personal. Leaves ${formatINR(left - price)} till salary.`,
+        boughtSmall
+          ? `You bought ${boughtSmall.text} this month, so this waits for the next salary.`
+          : `One small want a month, from Personal. Leaves ${formatINR(left - price)} of Personal till salary.`,
       );
-    else if (now === "pot")
+    else if (bucket === "big" && efWaiting)
       facts.push(
-        `Comes from the pot. Leaves ${formatINR(pot.balance - price)} in it.`,
-      );
-    else if (bucket === "after")
-      facts.push(
-        `More than half a month of Personal, so it waits for your emergency fund${efFullText ? ` (full ${efFullText})` : ""}.`,
+        `Over ${formatINR(SAVE_MAX)}, so it waits for your emergency fund${efFullText ? ` (full ${efFullText})` : ""}.`,
       );
     else if (when)
       facts.push(`Paid from the pot in ${when}, after the wants above it.`);
-    else
+    else facts.push("A Wishlist pot gives it a month.");
+    if (w.timesAdded > 1)
       facts.push(
-        "It doesn't fit what's left this month. A pot gives it a month.",
+        `You've added this ${w.timesAdded} times, so it's higher in the order.`,
       );
     if (coolUntil)
       facts.push(
@@ -388,7 +399,7 @@ export function planWishlist(input: WishPlanInput): WishPlan {
     if (a) facts.push(...a.lines);
 
     let ways: WishWay[] | null = null;
-    if (isBig) {
+    if (bucket === "big") {
       const wait = bigMonths.get(w.id) ?? null;
       const fast = raisedMonths.get(w.id) ?? null;
       const late =
@@ -431,7 +442,9 @@ export function planWishlist(input: WishPlanInput): WishPlan {
     return {
       item: w,
       bucket,
-      source: now ?? (price <= left ? "month" : "pot"),
+      // Small wants come out of Personal; the rest out of the pot once
+      // there is one.
+      source: bucket === "small" || pot.amount <= 0 ? "month" : "pot",
       verdict,
       tone,
       facts,
@@ -442,76 +455,48 @@ export function planWishlist(input: WishPlanInput): WishPlan {
 
   const rows = sorted.map(row);
   const pick = (key: BucketKey) => rows.filter((r) => r.bucket === key);
-  const nowRows = pick("now");
-  const nowMonth = nowRows.filter((r) => r.source === "month");
-  const allFit = nowMonth.reduce((s, r) => s + (r.item.price ?? 0), 0) <= left;
-  const fitCount = (() => {
-    let sum = 0;
-    let n = 0;
-    for (const r of nowMonth.toSorted(
-      (a, b) => (a.item.price ?? 0) - (b.item.price ?? 0),
-    )) {
-      sum += r.item.price ?? 0;
-      if (sum <= left) n++;
-    }
-    return n;
-  })();
+  const nextMonth = monthLabel(next).split(" ")[0];
   const buckets: WishBucket[] = [
     {
-      key: "now" as const,
-      title: "This month",
-      note: `${formatINR(Math.max(0, left))} left`,
+      key: "small" as const,
+      title: boughtSmall ? "Next month" : "This month",
+      note: `Under ${formatINR(SMALL_MAX)}`,
+      hint: boughtSmall
+        ? `You've had this month's one. One of these can be bought from ${dayLabel(next)}.`
+        : "One of these can be bought this month.",
+      hintTone: boughtSmall ? ("note" as const) : ("good" as const),
+      rows: pick("small"),
+    },
+    {
+      key: "save" as const,
+      title: "Save for it",
+      note: `${formatINR(SMALL_MAX + 1)} to ${formatINR(SAVE_MAX)}, from the pot`,
       hint:
-        nowMonth.length > 1 && !allFit
-          ? fitCount <= 1
-            ? "Enough for one of these. Buy one and the rest move to the pot."
-            : `Enough for ${fitCount} of these together. The rest move to the pot.`
+        pot.amount <= 0
+          ? "Start a Wishlist pot and each of these gets a month."
           : null,
-      rows: nowRows,
+      hintTone: "note" as const,
+      rows: pick("save"),
     },
     {
-      key: "next" as const,
-      title: "Next month",
-      note: `${monthLabel(monthAt(1))}, from the pot`,
-      hint: null,
-      rows: pick("next"),
-    },
-    {
-      key: "soon" as const,
-      title: "In 3 months",
-      note: `${monthLabel(monthAt(2)).slice(0, 3)} to ${monthLabel(monthAt(3)).slice(0, 3)}`,
-      hint: null,
-      rows: pick("soon"),
-    },
-    {
-      key: "later" as const,
-      title: "Later",
-      note: `${monthLabel(monthAt(4)).slice(0, 3)} onwards`,
-      hint: null,
-      rows: pick("later"),
-    },
-    {
-      key: "after" as const,
-      title: "After your emergency fund",
-      note: efFullText ? `full ${efFullText}` : "no date yet",
+      key: "big" as const,
+      title: "Big buys",
+      note: `Over ${formatINR(SAVE_MAX)}`,
       hint:
         efWaiting && !emergency.fullBy
           ? "Add a date to your emergency fund to plan these."
-          : null,
-      rows: pick("after"),
-    },
-    {
-      key: "nopot" as const,
-      title: "Needs a pot",
-      note: "no month yet",
-      hint: "These don't fit this month. Start a Wishlist pot and each one gets a month.",
-      rows: pick("nopot"),
+          : efWaiting
+            ? `These wait for your emergency fund, full ${efFullText}.`
+            : null,
+      hintTone: "note" as const,
+      rows: pick("big"),
     },
     {
       key: "noprice" as const,
       title: "No price yet",
       note: "",
       hint: null,
+      hintTone: "note" as const,
       rows: pick("noprice"),
     },
   ].filter((b) => b.rows.length > 0);
@@ -522,7 +507,7 @@ export function planWishlist(input: WishPlanInput): WishPlan {
     ladder.push({
       title: emergency.name,
       sub: emergency.reached
-        ? "Full. Big wants don't wait for it."
+        ? "Full. Big buys don't wait for it."
         : `${formatINRCompact(emergency.current)} of ${formatINRCompact(emergency.aim)} · ${
             emergency.fullBy
               ? `full ${monthLabel(emergency.fullBy)} at ${formatINR(emergency.monthly)} a month`
@@ -538,21 +523,26 @@ export function planWishlist(input: WishPlanInput): WishPlan {
           ? `The ${formatINR(emergency.monthly)} frees up in ${monthLabel(addMonths(emergency.fullBy, 1))} and goes here first`
           : "Their monthly amounts come before any want",
     });
-  const smallLeft = lastSmall.filter((m): m is number => m !== null);
-  ladder.push({
-    title: "Small wants, from the pot",
-    sub:
-      pot.amount <= 0
-        ? "Start a pot to give each one a month"
-        : lastSmall.length === 0
-          ? nowRows.length > 0
-            ? "The rest fit this month"
-            : "Nothing waiting"
-          : smallLeft.length < lastSmall.length
+  if (pick("small").length > 0)
+    ladder.push({
+      title: "Small wants, one a month",
+      sub: boughtSmall
+        ? `Next one from ${dayLabel(next)}`
+        : `One this month, from Personal; then one each month from ${nextMonth}`,
+    });
+  if (saveMonths.length > 0) {
+    const dated = saveMonths.filter((m): m is number => m !== null);
+    ladder.push({
+      title: "Save for it, from the pot",
+      sub:
+        pot.amount <= 0
+          ? "Start a pot to give each one a month"
+          : dated.length < saveMonths.length
             ? "Some are more than 10 years away at this pot"
-            : `All planned by ${monthLabel(monthAt(Math.max(...smallLeft)))}`,
-  });
-  const bigs = rows.filter((r) => r.ways);
+            : `All planned by ${monthLabel(monthAt(Math.max(...dated)))}`,
+    });
+  }
+  const bigs = pick("big");
   if (bigs.length > 0) {
     const first = bigs[0];
     const wait = bigMonths.get(first.item.id) ?? null;
@@ -560,7 +550,7 @@ export function planWishlist(input: WishPlanInput): WishPlan {
       title:
         bigs.length === 1
           ? first.item.text
-          : `${first.item.text} and ${plural(bigs.length - 1, "more")}`,
+          : `${first.item.text} and ${plural(bigs.length - 1, "more", "more")}`,
       sub: wait
         ? `Ready ${monthLabel(monthAt(wait))} if you wait`
         : "No date yet: see its ways to get there",

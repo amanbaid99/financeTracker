@@ -11,12 +11,14 @@ export async function loadMind(): Promise<MindItem[]> {
   const { supabase, user } = await requireUser();
   const cols =
     "id, text, kind, price, fix, status, created_at, category, worth, done_at";
-  const full = await supabase
-    .from("mind_items")
-    .select(`${cols}, really, paid_from`)
-    .eq("user_id", user.id);
-  // Until the wishlist plan migration reaches the hosted database.
-  const rows: {
+  // Newest columns first; until a migration reaches the hosted database,
+  // fall back one step at a time so the rest still loads.
+  const tries = [
+    `${cols}, really, paid_from, times_added`,
+    `${cols}, really, paid_from`,
+    cols,
+  ];
+  let rows: {
     id: string;
     text: string;
     kind: string;
@@ -29,10 +31,18 @@ export async function loadMind(): Promise<MindItem[]> {
     done_at: string | null;
     really?: boolean;
     paid_from?: string | null;
-  }[] = full.error
-    ? ((await supabase.from("mind_items").select(cols).eq("user_id", user.id))
-        .data ?? [])
-    : (full.data ?? []);
+    times_added?: number;
+  }[] = [];
+  for (const select of tries) {
+    const res = await supabase
+      .from("mind_items")
+      .select(select)
+      .eq("user_id", user.id);
+    if (!res.error) {
+      rows = (res.data ?? []) as unknown as typeof rows;
+      break;
+    }
+  }
   return rows.map((r) => ({
     id: r.id,
     text: r.text,
@@ -51,6 +61,7 @@ export async function loadMind(): Promise<MindItem[]> {
     really: !!r.really,
     paidFrom:
       r.paid_from === "month" || r.paid_from === "pot" ? r.paid_from : null,
+    timesAdded: r.times_added ?? 1,
   }));
 }
 

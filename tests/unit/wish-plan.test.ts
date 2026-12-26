@@ -40,6 +40,7 @@ const want = (
   doneOn: null,
   really,
   paidFrom: null,
+  timesAdded: 1,
   ...extra,
 });
 
@@ -144,59 +145,75 @@ describe("cooling off", () => {
 });
 
 describe("planWishlist", () => {
-  it("puts each want in the month it fits", () => {
+  it("puts wants in three sections by price", () => {
     const plan = planWishlist(base);
     expect(plan.left).toBe(8500);
     expect(plan.daysToSalary).toBe(34);
-    expect(plan.perDay).toBe(250);
     expect(where(plan)).toEqual({
-      "Running shoes": "now",
-      "Desk lamp": "now",
-      Headphones: "soon",
-      "Weekend trip": "later",
-      Smartwatch: "later",
-      "New phone": "after",
+      "Desk lamp": "small",
+      "Running shoes": "save",
+      "Weekend trip": "save",
+      Headphones: "big",
+      "New phone": "big",
+      Smartwatch: "big",
     });
-    // Shoes and lamp don't both fit what's left.
-    expect(plan.buckets[0].hint).toBe(
-      "Enough for one of these. Buy one and the rest move to the pot.",
-    );
-    expect(rowOf(plan, "Headphones").verdict).toBe(
-      "Ready in Mar 2027 from the pot",
+    expect(plan.buckets.map((b) => [b.title, b.hint])).toEqual([
+      ["This month", "One of these can be bought this month."],
+      ["Save for it", null],
+      ["Big buys", "These wait for your emergency fund, full Dec 2027."],
+    ]);
+  });
+
+  it("gives each Save for it want a month from the pot, in order", () => {
+    const plan = planWishlist(base);
+    // Shoes (Really want) first: ₹6,500 needs two months of ₹5,000.
+    expect(rowOf(plan, "Running shoes").verdict).toBe(
+      "Ready in Feb 2027 from the pot",
     );
     expect(rowOf(plan, "Weekend trip").verdict).toBe(
       "Ready in Apr 2027 from the pot",
     );
-    expect(rowOf(plan, "Smartwatch").verdict).toBe(
-      "Ready in Jul 2027 from the pot",
-    );
-  });
-
-  it("says what a want costs you", () => {
-    const shoes = rowOf(planWishlist(base), "Running shoes");
-    expect(shoes.verdict).toBe("Buy now: fits this month");
-    expect(shoes.figures).toEqual({
+    expect(rowOf(plan, "Running shoes").figures).toEqual({
       personal: "8 days",
       work: "1 day",
       waited: "12 days",
     });
-    expect(shoes.facts[0]).toBe(
-      "Comes from this month's Personal. Leaves ₹2,000 till salary.",
+  });
+
+  it("asks a new small want to cool off first", () => {
+    const lamp = rowOf(planWishlist(base), "Desk lamp");
+    expect(lamp.verdict).toBe("Wait till 27 Dec, then it can be this month's");
+    expect(lamp.source).toBe("month");
+  });
+
+  it("moves small wants to next month once one is bought", () => {
+    const after = planWishlist({
+      ...base,
+      items: [
+        ...items,
+        want("Phone case", 900, "gadget", 20, false, {
+          status: "handled",
+          doneOn: today,
+          paidFrom: "month",
+        }),
+      ],
+    });
+    expect(after.buckets[0].title).toBe("Next month");
+    expect(after.buckets[0].hint).toBe(
+      "You've had this month's one. One of these can be bought from 29 Jan.",
+    );
+    expect(rowOf(after, "Desk lamp").verdict).toBe(
+      "Next month's pick, from 29 Jan",
     );
   });
 
-  it("asks a new want to cool off first", () => {
-    const lamp = rowOf(planWishlist(base), "Desk lamp");
-    expect(lamp.verdict).toBe("Wait till 27 Dec, then buy");
-    expect(lamp.tone).toBe("warning");
-  });
-
-  it("holds big wants for the emergency fund and shows the ways there", () => {
-    const phone = rowOf(planWishlist(base), "New phone");
+  it("holds big buys for the emergency fund and shows the ways there", () => {
+    const plan = planWishlist(base);
+    const phone = rowOf(plan, "New phone");
     expect(phone.verdict).toBe("Save for it, after your emergency fund");
     expect(phone.ways?.map((w) => [w.title, w.when])).toEqual([
-      ["Wait", "Jan 2030"],
-      ["Raise the pot to ₹10,000", "Jul 2028"],
+      ["Wait", "Dec 2029"],
+      ["Raise the pot to ₹10,000", "Jun 2028"],
       ["Use savings now", "Now"],
       ["Card EMI, 12 months", "Now"],
     ]);
@@ -218,42 +235,31 @@ describe("planWishlist", () => {
         title: "Travel, then Marriage",
         sub: "The ₹20,500 frees up in Jan 2028 and goes here first",
       },
-      { title: "Small wants, from the pot", sub: "All planned by Jul 2027" },
-      { title: "New phone", sub: "Ready Jan 2030 if you wait" },
+      {
+        title: "Small wants, one a month",
+        sub: "One this month, from Personal; then one each month from Jan",
+      },
+      { title: "Save for it, from the pot", sub: "All planned by Apr 2027" },
+      { title: "Headphones and 2 more", sub: "Ready Nov 2027 if you wait" },
     ]);
   });
 
-  it("replans when you buy: what no longer fits moves to the pot", () => {
-    const after = planWishlist({
-      ...base,
-      items: items.map((i) =>
-        i.text === "Running shoes"
-          ? { ...i, status: "handled", paidFrom: "month", doneOn: today }
-          : i,
-      ),
-      spentSinceSalary: 16500 + 6500,
-    });
-    // ₹2,000 left: the lamp joins the pot's queue, after the older wants.
-    expect(after.left).toBe(2000);
-    expect(rowOf(after, "Desk lamp").verdict).toBe(
-      "Wait till 27 Dec, then it's set for Jul",
-    );
-    expect(where(after)["Desk lamp"]).toBe("later");
-  });
-
-  it("puts Really want first in the pot's queue", () => {
+  it("puts Really want, then wants added again, first in the queue", () => {
     const plan = planWishlist({
       ...base,
       items: items.map((i) =>
-        i.text === "Smartwatch" ? { ...i, really: true } : i,
+        i.text === "Weekend trip" ? { ...i, really: true, timesAdded: 2 } : i,
       ),
     });
-    // Smartwatch (really) now goes before the trip.
-    expect(rowOf(plan, "Smartwatch").verdict).toBe(
-      "Ready in May 2027 from the pot",
-    );
+    // Both Really want; the trip was added twice, so it goes first.
     expect(rowOf(plan, "Weekend trip").verdict).toBe(
-      "Ready in Jul 2027 from the pot",
+      "Ready in Feb 2027 from the pot",
+    );
+    expect(rowOf(plan, "Running shoes").verdict).toBe(
+      "Ready in Apr 2027 from the pot",
+    );
+    expect(rowOf(plan, "Weekend trip").facts).toContain(
+      "You've added this 2 times, so it's higher in the order.",
     );
   });
 
@@ -263,19 +269,23 @@ describe("planWishlist", () => {
       items: [...items, want("Guitar", null, "hobby", 3)],
       pot: { amount: 0, balance: 0, since: null },
     });
-    expect(where(plan).Headphones).toBe("nopot");
+    expect(rowOf(plan, "Running shoes").verdict).toBe(
+      "Start a Wishlist pot to save for it",
+    );
     expect(where(plan).Guitar).toBe("noprice");
     expect(plan.count).toBe(7);
     expect(plan.unpriced).toBe(1);
   });
 
-  it("lets big wants through once the emergency fund is full", () => {
+  it("lets big buys through once the emergency fund is full", () => {
     const plan = planWishlist({
       ...base,
       emergency: { ...base.emergency!, reached: true, fullBy: null },
     });
-    expect(where(plan)["New phone"]).toBe("later");
-    expect(plan.ladder[0].sub).toBe("Full. Big wants don't wait for it.");
+    expect(rowOf(plan, "Headphones").verdict).toBe(
+      "Ready in Jun 2027 from the pot",
+    );
+    expect(plan.ladder[0].sub).toBe("Full. Big buys don't wait for it.");
   });
 });
 

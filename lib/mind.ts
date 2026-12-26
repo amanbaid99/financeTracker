@@ -68,6 +68,8 @@ export interface MindItem {
   really: boolean;
   /** A bought want: from this month's Personal or the Wishlist pot. */
   paidFrom: "month" | "pot" | null;
+  /** How many times it was added: archived or bought ones can come back. */
+  timesAdded: number;
 }
 
 /**

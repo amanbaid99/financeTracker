@@ -20,12 +20,7 @@ import type { Investment, Link, TrackedGoal } from "./tracker";
 
 /** The kinds of money goals draw from. */
 export type Pool =
-  | "cash"
-  | "debt"
-  | "hybrid"
-  | "equity"
-  | "gold"
-  | "retirement";
+  "cash" | "debt" | "hybrid" | "equity" | "gold" | "retirement";
 
 export const POOL_LABEL: Record<Pool, string> = {
   cash: "safe money",

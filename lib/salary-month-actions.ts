@@ -199,8 +199,7 @@ export async function addBudgetToBills(
     const raw = source.data as { budget?: unknown; plan?: unknown } | null;
     const budget = ideaId
       ? (simpleBudgetSchema.safeParse(raw?.budget).data as
-          | SimpleBudget
-          | undefined)
+          SimpleBudget | undefined)
       : readSimpleBudget(budgetSheetSchema.safeParse(raw?.plan).data ?? null);
     if (!budget) throw new Error("!That budget couldn't be read.");
     const items = await addBills(supabase, user.id, batch, settle(budget));

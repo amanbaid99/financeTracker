@@ -5,18 +5,31 @@
 import { scaleVehicleAmounts } from "./sip-vehicle-split";
 import { z } from "zod";
 
-export const sipRowSchema = z.object({
-  id: z.string().min(1).max(100),
-  /** One of your holdings, or null for one you haven't added yet. */
-  investmentId: z.string().uuid().nullable(),
-  label: z.string().trim().min(1, "Name the fund or account.").max(80),
-  amount: z.number().int().min(0).max(1e9),
-  goalId: z.string().uuid().nullable(),
-  /** Keeps its amount when Save & invest changes. */
-  locked: z.boolean().optional(),
-  /** Exact chosen fund amounts; untouched funds share the remainder. */
-  vehicleAmounts: z.record(z.string().uuid(),z.number().int().min(0).max(1e9)).refine(v=>Object.keys(v).length<=50,"Too many funds in one split.").optional(),
-}).refine(r=>Object.values(r.vehicleAmounts??{}).reduce((s,n)=>s+n,0)<=r.amount,"Chosen fund amounts exceed the goal total.");
+export const sipRowSchema = z
+  .object({
+    id: z.string().min(1).max(100),
+    /** One of your holdings, or null for one you haven't added yet. */
+    investmentId: z.string().uuid().nullable(),
+    label: z.string().trim().min(1, "Name the fund or account.").max(80),
+    amount: z.number().int().min(0).max(1e9),
+    goalId: z.string().uuid().nullable(),
+    /** Keeps its amount when Save & invest changes. */
+    locked: z.boolean().optional(),
+    /** Exact chosen fund amounts; untouched funds share the remainder. */
+    vehicleAmounts: z
+      .record(z.string().uuid(), z.number().int().min(0).max(1e9))
+      .refine(
+        (v) => Object.keys(v).length <= 50,
+        "Too many funds in one split.",
+      )
+      .optional(),
+  })
+  .refine(
+    (r) =>
+      Object.values(r.vehicleAmounts ?? {}).reduce((s, n) => s + n, 0) <=
+      r.amount,
+    "Chosen fund amounts exceed the goal total.",
+  );
 export type SipRow = z.infer<typeof sipRowSchema>;
 
 export const sipTotal = (rows: SipRow[]) =>
@@ -48,7 +61,21 @@ export function scaleSips(rows: SipRow[], total: number): SipRow[] {
   for (let i = 0; rest > 0 && order.length; i = (i + 1) % order.length, rest--)
     scaled.set(order[i].id, (scaled.get(order[i].id) ?? 0) + 1);
   return rows.map((r) =>
-    r.locked ? { ...r } : { ...r, amount: scaled.get(r.id) ?? 0, ...(r.vehicleAmounts ? {vehicleAmounts:scaleVehicleAmounts(r.vehicleAmounts,r.amount,scaled.get(r.id)??0)} : {}) },
+    r.locked
+      ? { ...r }
+      : {
+          ...r,
+          amount: scaled.get(r.id) ?? 0,
+          ...(r.vehicleAmounts
+            ? {
+                vehicleAmounts: scaleVehicleAmounts(
+                  r.vehicleAmounts,
+                  r.amount,
+                  scaled.get(r.id) ?? 0,
+                ),
+              }
+            : {}),
+        },
   );
 }
 
@@ -103,13 +130,28 @@ export function sipMix(
 }
 
 /** Editing feedback uses the saved SIP envelope when no salary budget applies. */
-export function sipEditComparison(rows: SipRow[], budget: number | null, saved: SipRow[]) {
+export function sipEditComparison(
+  rows: SipRow[],
+  budget: number | null,
+  saved: SipRow[],
+) {
   const savedTotal = sipTotal(saved);
   const limit = budget ?? (savedTotal > 0 ? savedTotal : null);
-  return { ...sipStatus(rows, limit), limit, source: budget !== null ? "budget" as const : limit !== null ? "saved_plan" as const : null };
+  return {
+    ...sipStatus(rows, limit),
+    limit,
+    source:
+      budget !== null
+        ? ("budget" as const)
+        : limit !== null
+          ? ("saved_plan" as const)
+          : null,
+  };
 }
 
 /** Legacy plans stay included unless the owner explicitly parks them as a draft. */
-export function includedSipRows(plan: {sips?: SipRow[]; sipsIncluded?: boolean} | null | undefined): SipRow[] {
-  return plan?.sipsIncluded === false ? [] : plan?.sips ?? [];
+export function includedSipRows(
+  plan: { sips?: SipRow[]; sipsIncluded?: boolean } | null | undefined,
+): SipRow[] {
+  return plan?.sipsIncluded === false ? [] : (plan?.sips ?? []);
 }

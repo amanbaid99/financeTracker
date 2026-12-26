@@ -9,11 +9,7 @@ import { addMonths } from "./dates";
 // you typed: outstanding minus unpaid bills.
 
 export type Period =
-  | "card_year"
-  | "calendar_year"
-  | "quarter"
-  | "month"
-  | "once";
+  "card_year" | "calendar_year" | "quarter" | "month" | "once";
 
 export const PERIOD_LABELS: Record<Period, string> = {
   card_year: "Each card year",
@@ -116,11 +112,7 @@ export interface EmiPurchase {
 }
 
 export type MilestoneStatus =
-  | "achieved"
-  | "on_pace"
-  | "behind"
-  | "missed"
-  | "no_end";
+  "achieved" | "on_pace" | "behind" | "missed" | "no_end";
 
 export interface MilestoneState extends Milestone {
   /** The period counting now; null end means no deadline. */

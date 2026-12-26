@@ -10,11 +10,7 @@ import { monthLabel, prevMonth } from "@/lib/spending";
 export type LogKind = "spent" | "mom_paid" | "to_mom" | "deducted";
 
 export type EntryKind =
-  | "opening"
-  | "spent"
-  | "mom_paid"
-  | "to_mom"
-  | "deducted";
+  "opening" | "spent" | "mom_paid" | "to_mom" | "deducted";
 
 export interface HouseholdEntry {
   id: string;

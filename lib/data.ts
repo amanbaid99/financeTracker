@@ -277,64 +277,61 @@ export async function readGoals(): Promise<GoalsData> {
   // Old hand-made links (goal_allocations) are no longer used: which money
   // covers which goal is worked out automatically (lib/auto-allocate.ts).
   void allocations;
-  const inputs: GoalInput[] = check(goals).map(
-    (g): GoalInput => ({
-      id: g.id,
-      name: g.name,
-      type: g.type,
-      target: g.target_today,
-      targetDate: g.target_date,
-      inflationPct: g.inflation_rate === null ? null : Number(g.inflation_rate),
-      loanId: g.loan_id,
-      niceToHave: (g.priority ?? 3) >= 4,
-      planRank: g.plan_rank ?? null,
-      priorityLevel:
-        (g.priority ?? 3) <= 2
-          ? "high"
-          : (g.priority ?? 3) >= 4
-            ? "low"
-            : "medium",
-      completed:
-        hybridContext.goalSettings.find((d) => d.id === g.id)?.status ===
-        "completed",
-      ...readGoalPlanning(
-        hybridContext.goalSettings.find((d) => d.id === g.id)
-          ?.planning_settings,
-      ),
-      // A linked loan is the source of truth; older goals kept their own copy.
-      loan:
-        g.type === "loan_payoff" && g.loan_id && loanById.has(g.loan_id)
-          ? loanInput(loanById.get(g.loan_id)!)
-          : g.type === "loan_payoff" && g.loan_outstanding !== null
-            ? {
-                outstanding: g.loan_outstanding,
-                emi: g.loan_emi,
-                ratePct: Number(g.loan_rate ?? 0),
-                monthsLeft: g.loan_months_left,
-                asOf: g.loan_as_of ?? g.created_at.slice(0, 10),
-                foreclosurePct:
-                  g.loan_foreclosure_pct === null
-                    ? null
-                    : Number(g.loan_foreclosure_pct),
-                foreclosureGst: g.loan_foreclosure_gst,
-                emiDay: g.loan_emi_day,
-                firstEmi: g.loan_first_emi,
-              }
-            : null,
-      bills:
-        g.type === "bills_fund"
-          ? billRows
-              .filter((b) => b.goal_id === g.id)
-              .map((b) => ({
-                id: b.id,
-                name: b.name,
-                amount: b.amount,
-                everyMonths: b.every_months,
-                nextDue: b.next_due,
-              }))
+  const inputs: GoalInput[] = check(goals).map((g): GoalInput => ({
+    id: g.id,
+    name: g.name,
+    type: g.type,
+    target: g.target_today,
+    targetDate: g.target_date,
+    inflationPct: g.inflation_rate === null ? null : Number(g.inflation_rate),
+    loanId: g.loan_id,
+    niceToHave: (g.priority ?? 3) >= 4,
+    planRank: g.plan_rank ?? null,
+    priorityLevel:
+      (g.priority ?? 3) <= 2
+        ? "high"
+        : (g.priority ?? 3) >= 4
+          ? "low"
+          : "medium",
+    completed:
+      hybridContext.goalSettings.find((d) => d.id === g.id)?.status ===
+      "completed",
+    ...readGoalPlanning(
+      hybridContext.goalSettings.find((d) => d.id === g.id)?.planning_settings,
+    ),
+    // A linked loan is the source of truth; older goals kept their own copy.
+    loan:
+      g.type === "loan_payoff" && g.loan_id && loanById.has(g.loan_id)
+        ? loanInput(loanById.get(g.loan_id)!)
+        : g.type === "loan_payoff" && g.loan_outstanding !== null
+          ? {
+              outstanding: g.loan_outstanding,
+              emi: g.loan_emi,
+              ratePct: Number(g.loan_rate ?? 0),
+              monthsLeft: g.loan_months_left,
+              asOf: g.loan_as_of ?? g.created_at.slice(0, 10),
+              foreclosurePct:
+                g.loan_foreclosure_pct === null
+                  ? null
+                  : Number(g.loan_foreclosure_pct),
+              foreclosureGst: g.loan_foreclosure_gst,
+              emiDay: g.loan_emi_day,
+              firstEmi: g.loan_first_emi,
+            }
           : null,
-    }),
-  );
+    bills:
+      g.type === "bills_fund"
+        ? billRows
+            .filter((b) => b.goal_id === g.id)
+            .map((b) => ({
+              id: b.id,
+              name: b.name,
+              amount: b.amount,
+              everyMonths: b.every_months,
+              nextDue: b.next_due,
+            }))
+        : null,
+  }));
   for (let index = 0; index < inputs.length; index++)
     inputs[index] = withEmergencyTarget(inputs[index], monthlyFixedCosts);
   const bare = inputs.map((g) => trackGoal(g, investments, [], today));

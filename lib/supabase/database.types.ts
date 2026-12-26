@@ -1036,6 +1036,7 @@ export type Database = {
           really: boolean;
           status: string;
           text: string;
+          times_added: number;
           updated_at: string;
           user_id: string;
           worth: boolean | null;
@@ -1053,6 +1054,7 @@ export type Database = {
           really?: boolean;
           status?: string;
           text: string;
+          times_added?: number;
           updated_at?: string;
           user_id?: string;
           worth?: boolean | null;
@@ -1069,6 +1071,7 @@ export type Database = {
           really?: boolean;
           status?: string;
           text?: string;
+          times_added?: number;
           updated_at?: string;
           user_id?: string;
           worth?: boolean | null;

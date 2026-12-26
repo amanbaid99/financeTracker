@@ -66,6 +66,30 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Wishlist in three sections, Archive and Add again, 26 Dec 2026
+
+Owner: anything up to ₹5,000 in one section headed "one of these can be bought this month",
+moving to next month once one is bought; ₹5,000 to ₹10,000 saved for from the pot; over
+₹10,000 as big buys. And a way to archive a want and pick it again later, counted twice.
+
+- **Top card** is just what your wants are worth, the count, and the pot (no Personal left, so
+  it isn't confused with Overall on Status).
+- **This month** (up to ₹5,000, `SMALL_MAX`): "One of these can be bought this month." Once a
+  small want is bought this salary month, the section is **Next month**, "One of these can be
+  bought from 29 Jan." Each says if it's still cooling off or more than the Personal left.
+- **Save for it** (₹5,001 to ₹10,000, `SAVE_MAX`): from the pot, one at a time in order, each
+  with its month.
+- **Big buys** (over ₹10,000): wait for the emergency fund, then the pot, with the four ways
+  to get there. (Before, "big" meant more than half a month of Personal.)
+- **Archive** (was Don't want it) moves a want to Past wants as Archived; Put back still works.
+  **Add again:** typing a name in Add a want lists matching past wants (archived, bought or
+  made a goal); tapping one puts it back, counted once more (`addMindItemAgain`). A want added
+  more than once shows "2×", says so when opened, and goes higher in the order (after Really
+  want).
+- Migration `20261226120000_wishlist_times_added.sql`: `mind_items.times_added`. Wishlist
+  loads without it; Add again needs it on the hosted database.
+- Fixed "Headphones and 2 mores" in Your order of things.
+
 ## Payday is the last working day of the month, 26 Dec 2026
 
 Owner: map the last working day of every month, moved back for weekends and public holidays,

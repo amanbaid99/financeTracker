@@ -2005,7 +2005,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByText("Bought · worth it")).toBeVisible();
   await page.screenshot({ path: "test-results/wishlist-past-375.png" });
 
-  // Don't want it keeps the want as Skipped; Put back returns it to the list.
+  // Archive keeps the want in Past wants; Put back returns it to the list.
   await page.getByRole("button", { name: "Add a want" }).click();
   await sheet.getByLabel("What do you want?").fill("Smart watch");
   await sheet.getByText("Gadget", { exact: true }).click();
@@ -2014,13 +2014,26 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(watch).toContainText("Add a rough price to plan it");
   await watch.click();
   await page.getByRole("button", { name: "Edit Smart watch" }).click();
-  await page.getByRole("button", { name: "Don't want it" }).click();
+  await page.getByRole("button", { name: "Archive", exact: true }).click();
   await expect(watch).toHaveCount(0);
   await expect(page.getByText("Past wants (3)", { exact: true })).toBeVisible();
-  await expect(page.getByText("Skipped", { exact: true })).toBeVisible();
+  await expect(page.getByText("Archived", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Put back: Smart watch" }).click();
   await expect(watch).toBeVisible();
   await expect(page.getByText("Past wants (2)", { exact: true })).toBeVisible();
+
+  // Archived again, then added again from the add sheet: it comes back
+  // counted twice. (Its row is still open from before.)
+  if ((await watch.getAttribute("aria-expanded")) !== "true")
+    await watch.click();
+  await page.getByRole("button", { name: "Edit Smart watch" }).click();
+  await page.getByRole("button", { name: "Archive", exact: true }).click();
+  await expect(watch).toHaveCount(0);
+  await page.getByRole("button", { name: "Add a want" }).click();
+  await sheet.getByLabel("What do you want?").fill("smart");
+  await sheet.getByRole("button", { name: "Add Smart watch again" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(watch).toContainText("2×");
 
   // Stopping the pot gives the money back to Personal.
   await about.getByRole("button", { name: "Change the pot" }).click();

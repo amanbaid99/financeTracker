@@ -1,7 +1,14 @@
 import { z } from "zod";
 export const goalPlanningSchema = z.object({
   emergencyTargetMonths: z.number().int().min(1).max(36).optional(),
-  retirementSpending: z.object({monthlyToday:z.number().int().min(1).max(1e9),years:z.number().int().min(1).max(60),inflationPct:z.number().min(0).max(20),afterTaxReturnPct:z.number().gt(-100).max(100)}).optional(),
+  retirementSpending: z
+    .object({
+      monthlyToday: z.number().int().min(1).max(1e9),
+      years: z.number().int().min(1).max(60),
+      inflationPct: z.number().min(0).max(20),
+      afterTaxReturnPct: z.number().gt(-100).max(100),
+    })
+    .optional(),
   emergencyReserve: z.number().int().min(0).max(1e13).optional(),
   emergencyReserveDate: z.iso.date().nullable().optional(),
   targetType: z.enum(["today", "future"]).optional(),

@@ -1,4 +1,4 @@
-import {futureValueDecimal,requiredMonthlyDecimal} from "./funding-math";
+import { futureValueDecimal, requiredMonthlyDecimal } from "./funding-math";
 // Goal tracking: how much each goal has, where it's heading and what it needs.
 // Pure functions; callers pass "today" in.
 
@@ -14,9 +14,9 @@ import {
 } from "./loan";
 
 export interface Investment {
-  availability?: "available"|"locked"|"pledged"|"unavailable";
-  accessibleOn?: string|null;
-  valuationDate?: string|null;
+  availability?: "available" | "locked" | "pledged" | "unavailable";
+  accessibleOn?: string | null;
+  valuationDate?: string | null;
   /** Kept, but no new money goes in: left out of SIP splits and suggestions. */
   noNewMoney?: boolean;
   /** Its monthly amount comes straight from salary (EPF, NPS), so goals need that much less from you. */
@@ -42,14 +42,19 @@ export interface Investment {
 export interface GoalInput {
   /** Emergency fund: months of Budget fixed costs to hold. */
   emergencyTargetMonths?: number;
-  retirementSpending?: {monthlyToday:number;years:number;inflationPct:number;afterTaxReturnPct:number};
-  emergencyReserve?:number;
-  emergencyReserveDate?:string|null;
-  targetType?: "today"|"future";
-  priorityLevel?: "high"|"medium"|"low";
-  goalCategory?: "essential"|"flexible";
+  retirementSpending?: {
+    monthlyToday: number;
+    years: number;
+    inflationPct: number;
+    afterTaxReturnPct: number;
+  };
+  emergencyReserve?: number;
+  emergencyReserveDate?: string | null;
+  targetType?: "today" | "future";
+  priorityLevel?: "high" | "medium" | "low";
+  goalCategory?: "essential" | "flexible";
   minimumMonthly?: number;
-  expectedReturnPct?: number|null;
+  expectedReturnPct?: number | null;
   completed?: boolean;
   id: string;
   name: string;
@@ -81,11 +86,7 @@ export interface Link {
 }
 
 export type GoalStatus =
-  | "reached"
-  | "on_track"
-  | "behind"
-  | "no_investments"
-  | "overdue";
+  "reached" | "on_track" | "behind" | "no_investments" | "overdue";
 
 export interface GoalLine {
   investment: Investment;
@@ -97,7 +98,7 @@ export interface GoalLine {
 }
 
 export interface TrackedGoal extends GoalInput {
-  confirmedMapping?:boolean;
+  confirmedMapping?: boolean;
   /** Who chose this goal's money: you (saved links), the app, or nobody yet. */
   linkedBy?: "you" | "auto" | null;
   lines: GoalLine[];
@@ -144,7 +145,7 @@ export function projectedValue(
   annualPct: number,
   months: number,
 ): number {
-  return futureValueDecimal(saved,sip,annualPct,months).toNumber();
+  return futureValueDecimal(saved, sip, annualPct, months).toNumber();
 }
 
 /** Monthly SIP needed to reach `target` in `months` from `saved`. Zero if already enough. */
@@ -154,7 +155,7 @@ export function requiredSip(
   annualPct: number,
   months: number,
 ): number {
-  return requiredMonthlyDecimal(target,saved,annualPct,months).toNumber();
+  return requiredMonthlyDecimal(target, saved, annualPct, months).toNumber();
 }
 
 /** Months until `target` is reached, or null if not within 50 years. */
@@ -226,7 +227,7 @@ export function trackGoal(
   if (goal.type === "savings_fund") return trackFund(base);
 
   const futureTarget =
-    months !== null && goal.targetType!=="future" && goal.inflationPct
+    months !== null && goal.targetType !== "future" && goal.inflationPct
       ? Math.round(
           goal.target * Math.pow(1 + goal.inflationPct / 100, months / 12),
         )
@@ -430,13 +431,38 @@ function trackBills(
   bills: Bill[],
   todayISO: string,
 ): TrackedGoal {
-  const reserve=base.emergencyReserve??0;
-  const reserveGap=Math.max(0,reserve-base.current);
-  const reserveMonths=Math.max(1,Math.min(12,base.emergencyReserveDate?monthsBetween(todayISO,base.emergencyReserveDate):12));
-  const reserveMonthly=Math.ceil(reserveGap/reserveMonths);
-  const raw=billsFundState(bills,Math.max(0,base.current-reserve),Math.max(0,base.monthlySip-reserveMonthly),todayISO);
-  const state={...raw,monthlyNeed:raw.monthlyNeed+reserveMonthly,needsToday:raw.needsToday+reserve,shouldHold:raw.shouldHold+reserve,topUpNow:raw.topUpNow+reserveGap,
-    short:reserveGap>0&&(!raw.short||reserveGap>raw.short.amount)?{amount:reserveGap,by:base.emergencyReserveDate??addMonths(todayISO,12)}:raw.short};
+  const reserve = base.emergencyReserve ?? 0;
+  const reserveGap = Math.max(0, reserve - base.current);
+  const reserveMonths = Math.max(
+    1,
+    Math.min(
+      12,
+      base.emergencyReserveDate
+        ? monthsBetween(todayISO, base.emergencyReserveDate)
+        : 12,
+    ),
+  );
+  const reserveMonthly = Math.ceil(reserveGap / reserveMonths);
+  const raw = billsFundState(
+    bills,
+    Math.max(0, base.current - reserve),
+    Math.max(0, base.monthlySip - reserveMonthly),
+    todayISO,
+  );
+  const state = {
+    ...raw,
+    monthlyNeed: raw.monthlyNeed + reserveMonthly,
+    needsToday: raw.needsToday + reserve,
+    shouldHold: raw.shouldHold + reserve,
+    topUpNow: raw.topUpNow + reserveGap,
+    short:
+      reserveGap > 0 && (!raw.short || reserveGap > raw.short.amount)
+        ? {
+            amount: reserveGap,
+            by: base.emergencyReserveDate ?? addMonths(todayISO, 12),
+          }
+        : raw.short,
+  };
   const status: GoalStatus = !bills.length
     ? "no_investments"
     : state.short

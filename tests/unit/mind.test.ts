@@ -55,6 +55,7 @@ describe("wishlist", () => {
     doneOn: status === "open" ? null : addedOn,
     really: false,
     paidFrom: null,
+    timesAdded: 1,
   });
   const today = "2026-12-20";
 
@@ -90,6 +91,7 @@ describe("wantAdvice", () => {
     doneOn,
     really: false,
     paidFrom: null,
+    timesAdded: 1,
   });
   // Gadgets: 3 of 4 worth it. Clothes: 0 of 3 rated (c4 unanswered, s1
   // skipped, so neither counts). Bought within a month: 1 of 5.

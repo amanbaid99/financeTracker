@@ -34,6 +34,7 @@ import {
 } from "@/lib/mind";
 import {
   addMindItem,
+  addMindItemAgain,
   saveMindItem,
   setMindStatus,
   setMindWorth,
@@ -289,7 +290,14 @@ function Bucket({
         )}
       </div>
       {b.hint && (
-        <p className="rounded-2xl bg-warning-soft px-3 py-2 text-sm text-warning">
+        <p
+          className={cn(
+            "rounded-2xl px-3 py-2 text-sm",
+            b.hintTone === "good"
+              ? "bg-success-soft text-success"
+              : "bg-warning-soft text-warning",
+          )}
+        >
           {b.hint}
         </p>
       )}
@@ -349,6 +357,11 @@ function WantRow({
                   />
                   <span className="sr-only"> (really want)</span>
                 </>
+              )}
+              {item.timesAdded > 1 && (
+                <span className="tabular ml-1.5 rounded-full bg-muted px-1.5 py-px align-[2px] text-[11px] font-semibold text-muted-foreground">
+                  {item.timesAdded}×<span className="sr-only"> added</span>
+                </span>
               )}
             </span>
             {item.price ? (
@@ -570,7 +583,7 @@ function PastRow({ item, today }: { item: MindItem; today: string }) {
     item.status === "goal"
       ? "Made a goal"
       : item.status === "skipped"
-        ? "Skipped"
+        ? "Archived"
         : item.worth === true
           ? "Bought · worth it"
           : item.worth === false
@@ -693,6 +706,20 @@ function WantSheet({
     really,
   };
   const sizing = personalMonths(value.price, personal);
+  // Past wants that match the name, to add again instead (owner).
+  const q = text.trim().toLowerCase();
+  const again =
+    item || q.length < 2
+      ? []
+      : items
+          .filter(
+            (i) =>
+              i.kind === "want" &&
+              i.status !== "open" &&
+              (i.text.toLowerCase().includes(q) ||
+                q.includes(i.text.toLowerCase())),
+          )
+          .slice(0, 3);
   const advice = category
     ? wantAdvice(
         {
@@ -739,6 +766,50 @@ function WantSheet({
             required
           />
         </Field>
+        {again.length > 0 && (
+          <section aria-label="Added before" className="space-y-1.5">
+            <p className="text-xs font-medium text-muted-foreground">
+              Added before? Add it again and it counts as wanted again.
+            </p>
+            <ul className="divide-y rounded-2xl bg-muted/60">
+              {again.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() =>
+                      done.run(() => addMindItemAgain({ id: p.id }))
+                    }
+                    className="press flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm"
+                    aria-label={`Add ${p.text} again`}
+                  >
+                    <span className="min-w-0">
+                      <span className="block break-words font-medium">
+                        {p.text}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {[
+                          p.price ? formatINR(p.price) : null,
+                          p.status === "skipped"
+                            ? "Archived"
+                            : p.status === "goal"
+                              ? "Made a goal"
+                              : "Bought",
+                          p.timesAdded > 1 ? `added ${p.timesAdded}×` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold text-primary">
+                      Add again
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <Field
           label="Rough price"
           htmlFor="wish-price"
@@ -846,7 +917,7 @@ function WantSheet({
                 )
               }
             >
-              {done.pending ? "Saving…" : "Don't want it"}
+              {done.pending ? "Saving…" : "Archive"}
             </Button>
           </div>
         </div>

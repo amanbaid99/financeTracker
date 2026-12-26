@@ -16,6 +16,11 @@ export function withEmergencyTarget<
   if (goal.type !== "emergency_fund" || !months || months < 1) return goal;
   const perMonth = emergencyMonthlyCost(monthlyCosts);
   return perMonth
-    ? { ...goal, target: perMonth * months, targetType: "future", inflationPct: null }
+    ? {
+        ...goal,
+        target: perMonth * months,
+        targetType: "future",
+        inflationPct: null,
+      }
     : goal;
 }

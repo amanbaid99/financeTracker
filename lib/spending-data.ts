@@ -70,20 +70,16 @@ export const loadSpending = cache(async () => {
   return {
     today: todayIST(),
     cards: cards.data ?? [],
-    cardSpends: card.map(
-      (s): CardSpend => ({
-        cardId: s.card_id,
-        amount: s.amount,
-        merchant: s.merchant,
-        date: ist(s.happened_at),
-      }),
-    ),
-    bankSpends: bank.map(
-      (s): BankSpend => ({
-        amount: s.amount,
-        party: s.party,
-        date: ist(s.happened_at),
-      }),
-    ),
+    cardSpends: card.map((s): CardSpend => ({
+      cardId: s.card_id,
+      amount: s.amount,
+      merchant: s.merchant,
+      date: ist(s.happened_at),
+    })),
+    bankSpends: bank.map((s): BankSpend => ({
+      amount: s.amount,
+      party: s.party,
+      date: ist(s.happened_at),
+    })),
   };
 });

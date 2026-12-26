@@ -729,11 +729,14 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
     it on a prefilled form. It grows by its amount at each salary after it starts (worked out,
     never saved on its own) and pays for wants one at a time in priority order, so each gets a
     month. Buying one out of order moves the rest later.
-  - **Big wants** (more than half a month of Personal) wait until the emergency fund is full.
+  - **Three sections by price** (owner, 26 Dec 2026): up to ₹5,000, one a salary month from
+    Personal (once one is bought, the rest are next month's); ₹5,001 to ₹10,000 saved for from
+    the pot; over ₹10,000 big buys. Fixed amounts, not a share of Personal.
+  - **Big buys** (over ₹10,000) wait until the emergency fund is full.
     Money the emergency fund frees goes to the next goals, not to wants: the plan's "Your order
     of things" shows goals first, then wants. Big wants show four ways with their cost: wait,
     raise the pot, use savings (emergency fund months late), card EMI.
-  - **Order:** Really want first, then not what past you regretted, then longest wanted, then
+  - **Order:** Really want first, then wants added more than once (Add again), then not what past you regretted, then longest wanted, then
     cheapest. **Cooling off:** 2 days up to ₹5,000, 7 days up to half of Personal, else 30.
   - **Worth it?** is asked two weeks after buying (Rate it now before that), not at once.
 - Wishlist advice comes from the owner's own rated buys, worked out by fixed rules (type,

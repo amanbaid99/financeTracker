@@ -69,9 +69,9 @@ export function budget(opts: {
     emis: opts.emis,
     sips: opts.sips,
     free,
-    planMonthly: Math.max(0,income-costs-opts.emis),
+    planMonthly: Math.max(0, income - costs - opts.emis),
     rateNow: rate(opts.sips),
-    rateWithPlan: rate(Math.max(0,income-costs-opts.emis)),
+    rateWithPlan: rate(Math.max(0, income - costs - opts.emis)),
   };
 }
 

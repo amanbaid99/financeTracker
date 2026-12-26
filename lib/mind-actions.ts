@@ -178,3 +178,39 @@ export async function deleteMindItem(input: { id: unknown }): Promise<Result> {
   revalidatePath("/wishlist");
   return { ok: true };
 }
+
+/**
+ * Add an archived, bought or goal want again (owner, 26 Dec 2026): it goes
+ * back on the list, counted once more, so a want that keeps coming back
+ * rises in the plan. Its first date stays, so it isn't cooling off again.
+ */
+export async function addMindItemAgain(input: {
+  id: unknown;
+}): Promise<Result> {
+  const id = idSchema.safeParse(input.id);
+  if (!id.success) return failed(gone);
+  const { supabase, user } = await requireUser();
+  const { data: row, error: readError } = await supabase
+    .from("mind_items")
+    .select("times_added")
+    .eq("id", id.data)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (readError) return failed();
+  if (!row) return failed(gone);
+  const { error } = await supabase
+    .from("mind_items")
+    .update({
+      status: "open",
+      done_at: null,
+      worth: null,
+      paid_from: null,
+      times_added: (row.times_added ?? 1) + 1,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id.data)
+    .eq("user_id", user.id);
+  if (error) return failed();
+  revalidatePath("/wishlist");
+  return { ok: true };
+}
