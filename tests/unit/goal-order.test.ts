@@ -104,3 +104,17 @@ it("uses IDs to break equal deadlines and always places reached goals last", () 
     ).map((g) => g.id),
   ).toEqual(["a", "b", "Covered safety"]);
 });
+
+describe("always-keep pots", () => {
+  it("come right after the emergency fund", () => {
+    const order = orderGoals(
+      [
+        g("Trip", { targetDate: "2027-03-01", months: 3 }),
+        g("Pot", { type: "custom", keepFull: true, targetDate: null }),
+        g("EF", { type: "emergency_fund" }),
+      ],
+      "2026-12-26",
+    ).map((x) => x.name);
+    expect(order).toEqual(["EF", "Pot", "Trip"]);
+  });
+});

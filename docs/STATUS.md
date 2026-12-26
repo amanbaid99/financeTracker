@@ -74,8 +74,11 @@ for "always first", then instead: the amount should always be there, not spread 
 - **Goal form, Something else: "Always keep this much"** (`keepFull` in the goal's planning
   settings, no migration). Hides By when and growth; saves no date.
 - **Budget asks for what tops it back up**: target minus what's in it now, to the next ₹100
-  (`goalRequiredSip`). Empty: the whole amount; ₹3,450 used: ₹3,500; full: nothing. It keeps
-  its usual place in the Goals order.
+  (`goalRequiredSip`). Empty: the whole amount; ₹3,450 used: ₹3,500; full: nothing.
+- **Right after the emergency fund** in Budget and on Goals, before loans to close and other
+  goals (owner: with no date it came last and got ₹0).
+- **Overall on the Status card has no + or −, only its colour**; Cashflow keeps its sign
+  (owner). Short is marked with `data-short` for tests.
 - Goals list: "Always kept", with **Full** or **Top up** and "Top up ₹X to keep ₹Y".
 - The automatic matching gives it safe money first (savings account, liquid funds), like the
   emergency fund.

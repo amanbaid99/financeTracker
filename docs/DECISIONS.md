@@ -748,7 +748,7 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
 
 - **26 Dec 2026, always keep:** a goal can be "always keep this much" (owner's Life happens pot).
   Budget asks only for what refills it to the target each month, never the target spread to a
-  date, and it doesn't jump the queue.
+  date. It comes right after the emergency fund.
 - **26 Dec 2026, statements:** a card statement email adds the bill to the card on its own (owner,
   a third exception to confirm-before-save, after card spends and bank payments). One bill per
   card per month; a bill already there is left alone. The Gmail script asks Tracker which senders

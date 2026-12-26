@@ -1214,17 +1214,18 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // first covers what Status is short, kept in the bank.
   await go("/cards");
   // Short shows as a minus on the big number.
-  const statusText = await page
+  // Overall has no sign, only its colour: short is marked on the number.
+  const statusShort = await page
     .getByRole("region", { name: "Status" })
     .getByTestId("status-amount")
-    .innerText();
+    .getAttribute("data-short");
   await page.getByRole("button", { name: "I have extra money" }).click();
   const extraSheet = page.getByRole("dialog", { name: "I have extra money" });
   await expect(extraSheet).toBeVisible();
   await extraSheet.getByLabel("How much?").fill("1000000");
   await expect(
     extraSheet.getByRole("group", { name: "Keep in the bank" }),
-  ).toHaveCount(statusText.startsWith("−") ? 1 : 0);
+  ).toHaveCount(statusShort ? 1 : 0);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   // Status opens its sheets from links too (?do=...). Money coming back and
   // To pay are the + Add on each list, not round buttons.

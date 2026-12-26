@@ -40,6 +40,8 @@ export function orderGoals<T extends TrackedGoal>(
       // Same order as the SIP plan: emergency fund, then bills, then the rest.
       Number(b.type === "emergency_fund") -
         Number(a.type === "emergency_fund") ||
+      // Always-keep pots right after it (owner, 26 Dec 2026).
+      Number(!!b.keepFull) - Number(!!a.keepFull) ||
       Number(!!b.billsFund) - Number(!!a.billsFund) ||
       Number(essential(b)) - Number(essential(a)) ||
       (essential(a) && essential(b)

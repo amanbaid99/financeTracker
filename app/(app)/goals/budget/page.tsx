@@ -142,11 +142,17 @@ export default async function BudgetPage({
       },
     ];
   });
+  // Order: the emergency fund, then always-keep pots (owner, 26 Dec 2026),
+  // then loans to close, then the rest.
   const efEnd = goalNeeds.findLastIndex((n) => n.type === "emergency_fund");
+  const before = goalNeeds.slice(0, efEnd + 1);
+  const after = goalNeeds.slice(efEnd + 1);
+  const keep = new Set(g.goals.filter((x) => x.keepFull).map((x) => x.id));
   const needs = [
-    ...goalNeeds.slice(0, efEnd + 1),
+    ...before,
+    ...after.filter((n) => keep.has(n.id)),
     ...loanNeeds,
-    ...goalNeeds.slice(efEnd + 1),
+    ...after.filter((n) => !keep.has(n.id)),
   ];
   return (
     <main className="page-wide relative space-y-4">

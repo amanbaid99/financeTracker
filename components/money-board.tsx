@@ -316,6 +316,7 @@ export function MoneyBoard({
               </div>
               <StatusAmount
                 value={big}
+                signed={status.afterAll === null}
                 className="text-[2.25rem] lg:text-5xl"
               />
               {/* How spending is going against Personal (owner, 26 Dec
@@ -962,14 +963,18 @@ function signed(n: number): string {
 
 function StatusAmount({
   value,
+  signed: withSign,
   className,
 }: {
   value: number;
+  /** Cashflow shows + or −; Overall only its colour (owner, 26 Dec 2026). */
+  signed: boolean;
   className?: string;
 }) {
   return (
     <p
       data-testid="status-amount"
+      data-short={value < 0 ? "true" : undefined}
       className={cn(
         "tabular mt-1 break-words font-semibold leading-tight tracking-tight",
         value < 0 ? "text-hero-negative" : "text-hero-positive",
@@ -978,7 +983,9 @@ function StatusAmount({
     >
       {/* No "left" or "short" word (owner, 25 Dec 2026): a minus and red
           say it's short, a plus and green that there's money over. */}
-      <span className="whitespace-nowrap">{signed(value)}</span>
+      <span className="whitespace-nowrap">
+        {withSign ? signed(value) : formatINR(Math.abs(value))}
+      </span>
     </p>
   );
 }
