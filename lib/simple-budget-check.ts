@@ -62,7 +62,11 @@ export async function checkSimpleBudget(input: unknown): Promise<Checked> {
       ...parsed.data.lines.flatMap((l) => (l.holdingId ? [l.holdingId] : [])),
     ]),
   ];
-  const loanIds = Object.keys(parsed.data.emiOverrides);
+  // A loan with a Close it by date is a row in Save and invest (owner, 26
+  // Dec 2026): an amount set on it names the loan as its goal.
+  const loanIds = [
+    ...new Set([...Object.keys(parsed.data.emiOverrides), ...goalIds]),
+  ];
   const owned = (table: "goals" | "holdings" | "loans", ids: string[]) =>
     ids.length
       ? supabase.from(table).select("id").eq("user_id", user.id).in("id", ids)
@@ -76,9 +80,9 @@ export async function checkSimpleBudget(input: unknown): Promise<Checked> {
     return { ok: false, error: "Could not check your budget. Try again." };
   const ids = (rows: { id: string }[] | null) =>
     new Set((rows ?? []).map((r) => r.id));
-  const ownGoals = ids(goals.data);
-  const ownFunds = ids(funds.data);
   const ownLoans = ids(loans.data);
+  const ownGoals = new Set([...ids(goals.data), ...ownLoans]);
+  const ownFunds = ids(funds.data);
   const budget: SimpleBudget = {
     ...parsed.data,
     lines: parsed.data.lines

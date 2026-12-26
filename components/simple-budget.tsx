@@ -740,7 +740,9 @@ function GoalSplitRow({
         >
           {holdings.length === 0 && g.outside.length === 0 && (
             <li className="py-2 text-xs text-muted-foreground">
-              No investment linked yet. Link one to this goal on Goals.
+              {g.type === "loan_payoff"
+                ? "Set aside to close this loan by its date. Log payments on it under What you owe on Goals."
+                : "No investment linked yet. Link one to this goal on Goals."}
             </li>
           )}
           {holdings.map((l) => (

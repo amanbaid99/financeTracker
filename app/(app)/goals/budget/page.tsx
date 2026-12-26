@@ -5,7 +5,9 @@ import { BudgetIdeas } from "@/components/budget-ideas";
 import { BudgetToBills } from "@/components/budget-to-bills";
 import { SimpleBudgetBoard } from "@/components/simple-budget";
 import { loadBudgetSheet } from "@/lib/budget-ratio-data";
-import { loadBudget, loadGoals, requireUser } from "@/lib/data";
+import { loadBudget, loadGoals, loadLoans, requireUser } from "@/lib/data";
+import { closePlan } from "@/lib/loan-close";
+import { loanView } from "@/lib/loans";
 import { goalHoldings } from "@/lib/goal-holdings";
 import { orderGoals } from "@/lib/goal-order";
 import { holdingLabel } from "@/lib/holding-label";
@@ -52,8 +54,19 @@ export default async function BudgetPage({
 }: {
   searchParams: Promise<{ idea?: string; do?: string }>;
 }) {
-  const [{ idea: ideaId, do: action }, { loanEmis, recordIncome }, g, loaded] =
-    await Promise.all([searchParams, loadBudget(), loadGoals(), loadIdeas()]);
+  const [
+    { idea: ideaId, do: action },
+    { loanEmis, recordIncome },
+    g,
+    loaded,
+    loans,
+  ] = await Promise.all([
+    searchParams,
+    loadBudget(),
+    loadGoals(),
+    loadIdeas(),
+    loadLoans(),
+  ]);
   // I have extra money lives on Status now.
   if (action === "extra") redirect("/cards?do=extra");
   const sheet = await loadBudgetSheet(recordIncome, loanEmis);
@@ -69,7 +82,7 @@ export default async function BudgetPage({
   const rank = new Map(
     orderGoals(g.goals, g.today).map((x, i) => [x.id, i] as const),
   );
-  const needs = goalHoldings(g.goals, g.investments, g.today)
+  const goalNeeds = goalHoldings(g.goals, g.investments, g.today)
     .groups.toSorted(
       (a, b) => (rank.get(a.goal.id) ?? 0) - (rank.get(b.goal.id) ?? 0),
     )
@@ -111,6 +124,31 @@ export default async function BudgetPage({
         },
       ];
     });
+  // A loan with a Close it by date is a row too (owner, 26 Dec 2026): what
+  // closing it by then needs a month, sitting on the loan with no
+  // investment. Right after the emergency fund, before other goals.
+  const loanNeeds = loans.flatMap((loan) => {
+    if (loan.cardId) return [];
+    const v = loanView(loan, g.today);
+    if (v.closed) return [];
+    const plan = closePlan(v.state, loan.closeBy, g.today);
+    if (plan?.kind !== "save") return [];
+    return [
+      {
+        id: loan.id,
+        name: loan.name,
+        type: "loan_payoff",
+        required: plan.monthly,
+        holdings: [],
+      },
+    ];
+  });
+  const efEnd = goalNeeds.findLastIndex((n) => n.type === "emergency_fund");
+  const needs = [
+    ...goalNeeds.slice(0, efEnd + 1),
+    ...loanNeeds,
+    ...goalNeeds.slice(efEnd + 1),
+  ];
   return (
     <main className="page-wide relative space-y-4">
       <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">

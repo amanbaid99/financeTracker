@@ -1319,9 +1319,20 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // Save and invest is split by goal, in the Goals order, with the holdings
   // linked to each goal under it. Amounts round to ₹100; the total is exact.
   const byGoal = page.getByRole("list", { name: "Save and invest by goal" });
+  // A loan with a Close it by date is a row too, before other goals (owner,
+  // 26 Dec 2026), with its money on the loan.
   await expect(byGoal.getByRole("listitem").first()).toContainText(
-    "Bills fund",
+    /Close my loanNeeds ₹[\d,]+ a month/,
   );
+  const loanRow = byGoal.getByRole("button", { name: /^Close my loan/ });
+  await loanRow.click();
+  await expect(
+    page.getByRole("list", { name: "Close my loan investments" }),
+  ).toContainText("Set aside to close this loan by its date.");
+  await loanRow.click();
+  await expect(
+    byGoal.getByRole("listitem").filter({ hasText: "Bills fund" }).first(),
+  ).toBeVisible();
   // Every goal folds, even with one investment (owner, 26 Dec 2026): tap
   // its name to see where the money goes.
   const billsRow = byGoal.getByRole("button", { name: /^Bills fund/ });

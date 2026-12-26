@@ -144,7 +144,7 @@ export function LoanManagement({
                           ({formatINR(plan.need)} by then)
                           {plan.interestSaved > 0 &&
                             `, saving ${formatINR(plan.interestSaved)} interest`}
-                          .
+                          . It&apos;s in your Budget, under Save and invest.
                         </>
                       ) : plan.kind === "on-its-own" ? (
                         `Your EMIs close it before ${monthYear(loan.closeBy!)}, nothing extra needed.`

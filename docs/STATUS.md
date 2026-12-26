@@ -66,6 +66,20 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## A loan with a close-by date is paid from Budget, 26 Dec 2026
+
+Owner: pay a loan off from the Budget each month, like a goal with no investment; only loans
+chosen for it.
+
+- A loan with a **Close it by** date is a row in Budget's Save and invest, "Needs ₹21,871 a
+  month" (the same `closePlan` as its sheet), with the money on the loan, no investment. It
+  sits right after the emergency fund, before other goals. Loans without a date (the owner's
+  EMI loans) stay out; setting or clearing the date is the switch. An amount set by hand works
+  as on any goal (the loan id is the line's goal; `checkSimpleBudget` accepts your own loans).
+- The loan's sheet says "It's in your Budget, under Save and invest." Opened in Budget, the row
+  says the money is set aside to close the loan and payments are logged under What you owe.
+- No migration. e2e checks the row comes first (no emergency fund there) and opens.
+
 ## Budget: every goal opens, and Don't count in Budget, 26 Dec 2026
 
 - **Every goal in Save and invest opens** (owner: a goal with one investment didn't, so you
