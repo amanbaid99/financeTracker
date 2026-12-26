@@ -66,6 +66,19 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Budget: every goal opens, and Don't count in Budget, 26 Dec 2026
+
+- **Every goal in Save and invest opens** (owner: a goal with one investment didn't, so you
+  couldn't see where its money goes). With nothing linked it says so and points to Goals.
+- **Don't count in Budget** (owner, for EPF: tracked, money comes from the employer, can't add
+  to it): the investment option once called "Not adding new money", now shown for every type,
+  EPF included. Budget also leaves out anything marked **Paid by employer**. Both get no share
+  of Save and invest, and show under their goal on Budget greyed out ("₹4,500 a month from
+  your employer" or "Not counted in Budget"), without changing any amount. `outside` on
+  `SplitGoalInput`/`SplitGoal` in `lib/save-split.ts`. No migration (`noNewMoney` and
+  `paidByEmployer` already exist).
+- Unit test for the split; e2e opens a one-investment goal.
+
 ## Loans simplified: one loan, one place, one sheet, 26 Dec 2026
 
 Owner: loans and their goals were cluttered and confusing. Agreed with the owner:

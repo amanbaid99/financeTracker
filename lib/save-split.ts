@@ -17,6 +17,18 @@ export interface SplitGoalInput {
   holdings: { id: string; name: string }[];
   /** A fund: takes exactly what it needs, never what's left over. */
   fixed?: boolean;
+  /**
+   * Holdings on this goal that Budget leaves out (Don't count in Budget, or
+   * paid by your employer): shown under the goal, never given money.
+   */
+  outside?: OutsideHolding[];
+}
+
+export interface OutsideHolding {
+  id: string;
+  name: string;
+  /** "₹4,500 a month from your employer", "Not counted in Budget". */
+  note: string;
 }
 
 export interface SplitLeaf {
@@ -38,6 +50,7 @@ export interface SplitGoal {
   /** Any amount here was set by you. */
   pinned: boolean;
   leaves: SplitLeaf[];
+  outside: OutsideHolding[];
 }
 
 /** Key of an amount you set: the goal and the holding under it. */
@@ -180,6 +193,7 @@ export function splitSave(
         amount: mine.reduce((s, l) => s + l.amount, 0),
         pinned: mine.some((l) => l.pinned),
         leaves: mine,
+        outside: g.outside ?? [],
       };
     }),
     over,

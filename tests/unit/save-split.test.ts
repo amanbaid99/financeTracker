@@ -41,6 +41,33 @@ const sum = (r: ReturnType<typeof splitSave>) =>
   r.goals.reduce((s, g) => s + g.amount, 0);
 
 describe("Save and invest split by goal", () => {
+  it("shows investments left out of Budget under the goal, with no money", () => {
+    const r = splitSave(
+      59476,
+      goals.map((g) =>
+        g.id === "retire"
+          ? {
+              ...g,
+              outside: [
+                {
+                  id: "epf",
+                  name: "EPF",
+                  note: "₹4,500 a month from your employer",
+                },
+              ],
+            }
+          : g,
+      ),
+      new Map(),
+    );
+    const retire = r.goals.find((g) => g.id === "retire")!;
+    expect(retire.outside).toEqual([
+      { id: "epf", name: "EPF", note: "₹4,500 a month from your employer" },
+    ]);
+    expect(retire.leaves.map((l) => l.name)).toEqual(["NPS", "Flexi cap"]);
+    expect(sum(r)).toBe(59476);
+  });
+
   it("fills goals in order, rounds to ₹100, the last takes the rest", () => {
     const r = splitSave(59476, goals, new Map());
     expect(amounts(r)).toEqual([

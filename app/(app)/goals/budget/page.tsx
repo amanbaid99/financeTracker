@@ -1,3 +1,4 @@
+import { formatINR } from "@/lib/format";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BudgetIdeas } from "@/components/budget-ideas";
@@ -16,6 +17,10 @@ import {
   type SimpleBudget,
 } from "@/lib/simple-budget";
 import { simpleBudgetSchema } from "@/lib/simple-budget-check";
+
+/** Left out of the Budget split: Don't count in Budget, or employer-paid. */
+const outsideBudget = (i: { noNewMoney?: boolean; paidByEmployer?: boolean }) =>
+  !!i.noNewMoney || !!i.paidByEmployer;
 
 export const metadata: Metadata = { title: "Budget" };
 
@@ -83,18 +88,34 @@ export default async function BudgetPage({
           type: goal.type,
           required,
           fixed: goal.type === "savings_fund",
+          // Don't count in Budget, or paid by your employer (owner, 26 Dec
+          // 2026): no share of Save and invest, shown greyed under the goal.
           holdings: rows
-            .filter((r) => !r.investment.noNewMoney)
+            .filter((r) => !outsideBudget(r.investment))
             .map((r) => ({
               id: r.investment.id,
               name: holdingLabel(r.investment),
+            })),
+          outside: rows
+            .filter((r) => outsideBudget(r.investment))
+            .map((r) => ({
+              id: r.investment.id,
+              name: holdingLabel(r.investment),
+              note:
+                r.investment.paidByEmployer && r.investment.monthlySip > 0
+                  ? `${formatINR(r.investment.monthlySip)} a month from your employer`
+                  : r.investment.paidByEmployer
+                    ? "Paid by your employer"
+                    : "Not counted in Budget",
             })),
         },
       ];
     });
   return (
     <main className="page-wide relative space-y-4">
-      <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">Budget</h1>
+      <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">
+        Budget
+      </h1>
       {sheet.error ? (
         <p
           role="alert"

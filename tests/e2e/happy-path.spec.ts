@@ -1322,12 +1322,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(byGoal.getByRole("listitem").first()).toContainText(
     "Bills fund",
   );
-  // A goal with one investment doesn't fold: nothing more to show.
-  await expect(byGoal.getByRole("button", { name: /^Bills fund/ })).toHaveCount(
-    0,
-  );
-  // With two or more it's folded; tap its name to see the investments under
-  // it. No arrow (owner, 16 Dec 2026).
+  // Every goal folds, even with one investment (owner, 26 Dec 2026): tap
+  // its name to see where the money goes.
+  const billsRow = byGoal.getByRole("button", { name: /^Bills fund/ });
+  await billsRow.click();
+  await expect(billsRow).toHaveAttribute("aria-expanded", "true");
+  await billsRow.click();
+  // Tap its name to see the investments under it. No arrow (owner, 16 Dec
+  // 2026).
   const houseRow = byGoal.getByRole("button", { name: /^House/ });
   await houseRow.click();
   await expect(houseRow).toHaveAttribute("aria-expanded", "true");

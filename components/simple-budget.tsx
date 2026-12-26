@@ -668,9 +668,9 @@ function SplitBar({ shares }: { shares: BudgetShare[] }) {
 }
 
 /**
- * One goal in Save and invest: its name, need and total. With two or more
- * investments, tapping the name folds it open to show each one (no arrow,
- * owner 16 Dec 2026). Every amount is underlined and right-aligned: tap one
+ * One goal in Save and invest: its name, need and total. Tapping the name
+ * folds it open to show each investment, even just one (no arrow, owner
+ * 16 and 26 Dec 2026). Every amount is underlined and right-aligned: tap one
  * to edit all of the goal's amounts in one sheet.
  */
 function GoalSplitRow({
@@ -682,7 +682,9 @@ function GoalSplitRow({
 }) {
   const [open, setOpen] = useState(false);
   const holdings = g.leaves.filter((l) => l.holdingId);
-  const folds = holdings.length > 1;
+  // Every goal opens (owner, 26 Dec 2026): even with one investment, you
+  // see where its money goes.
+  const folds = true;
   const toggle = () => setOpen((o) => !o);
   const heading = (
     <>
@@ -736,6 +738,11 @@ function GoalSplitRow({
           className="expand-in divide-y pb-1 pl-12 text-sm"
           aria-label={`${g.name} investments`}
         >
+          {holdings.length === 0 && g.outside.length === 0 && (
+            <li className="py-2 text-xs text-muted-foreground">
+              No investment linked yet. Link one to this goal on Goals.
+            </li>
+          )}
           {holdings.map((l) => (
             <li
               key={l.holdingId}
@@ -750,6 +757,16 @@ function GoalSplitRow({
               >
                 {formatINR(l.amount)}
               </button>
+            </li>
+          ))}
+          {g.outside.map((o) => (
+            <li
+              key={o.id}
+              aria-disabled="true"
+              className="flex items-center justify-between gap-3 py-2 text-muted-foreground"
+            >
+              <span className="min-w-0 break-words">{o.name}</span>
+              <span className="tabular shrink-0 text-xs">{o.note}</span>
             </li>
           ))}
         </ul>

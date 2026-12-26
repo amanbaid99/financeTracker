@@ -385,26 +385,28 @@ export function InvestmentSheet({
                   Paid by employer from salary
                   <span className="block text-xs text-muted-foreground">
                     The monthly amount comes off your payslip, so linked goals
-                    need that much less from your own saving.
+                    need that much less from your own saving, and Budget leaves
+                    it out.
                   </span>
                 </span>
               </label>
             )}
-            {kind !== "fd" && kind !== "epf" && (
-              <label className="flex items-start gap-2 text-sm">
-                <Checkbox
-                  checked={noNewMoney}
-                  onChange={(e) => setNoNewMoney(e.target.checked)}
-                />
-                <span>
-                  Not adding new money
-                  <span className="block text-xs text-muted-foreground">
-                    It stays in your net worth and goals, but gets no share of
-                    your SIPs.
-                  </span>
+            {/* Don't count in Budget (owner, 26 Dec 2026): EPF your employer
+                pays into, money you can't add to. Still in net worth and
+                goals; shown greyed under its goal on Budget. */}
+            <label className="flex items-start gap-2 text-sm">
+              <Checkbox
+                checked={noNewMoney}
+                onChange={(e) => setNoNewMoney(e.target.checked)}
+              />
+              <span>
+                Don&apos;t count in Budget
+                <span className="block text-xs text-muted-foreground">
+                  It stays in your net worth and goals, but gets no share of
+                  Save and invest. Budget shows it under its goal, greyed out.
                 </span>
-              </label>
-            )}
+              </span>
+            </label>
             <details
               className="group rounded-lg border"
               open={!!initialPercent && initialPercent < 100}
