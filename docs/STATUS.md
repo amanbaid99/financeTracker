@@ -65,6 +65,20 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Statement reading made sturdier, 26 Dec 2026
+
+The owner's new script sent the SBI statement but no bill came (log: 0 card bills). SBI's
+email is HTML only and its rupee sign is a picture; Google's text version likely writes it as
+"[image: Rs.]", which the parser's short allowance inside the brackets missed. Now:
+
+- The amount may follow its label after any short text with no digits in it ("()", "(₹)",
+  "(Rs.)", "([image: Rs.])").
+- If the email arrives as HTML, it's read as HTML (pictures become their alt text, tags and
+  styles go). Tested with a cut of the real email's HTML.
+- The script sends the HTML when an email has no plain text (`getPlainBody() || getBody()`);
+  this needs no new copy for the fix above, only for that fallback.
+- No re-copy needed: the statement stays unlabelled, so the next run reads it again.
+
 ## Card statements become bills, and a Gmail script that updates itself, 26 Dec 2026
 
 Owner: got the SBI Card statement, implement an auto statement tracker; and a way to avoid

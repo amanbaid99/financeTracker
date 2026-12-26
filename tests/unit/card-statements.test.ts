@@ -48,6 +48,38 @@ describe("parseCardStatement", () => {
     expect(parseCardStatement(email({ body }))?.due_date).toBe("2027-01-14");
   });
 
+  it("reads it when the rupee picture comes through as [image: Rs.]", () => {
+    for (const sign of ["([image: Rs.])", "(Rs.)", "( )", "(\u20b9) :"]) {
+      const body = SBI_BODY.replace(/\(\)/g, sign);
+      expect(parseCardStatement(email({ body }))).toMatchObject({
+        amount: 57354,
+        min_due: 9244,
+        due_date: "2027-01-14",
+      });
+    }
+  });
+
+  it("reads the email's HTML when that's what comes", () => {
+    // Cut from the real statement email's HTML.
+    const html = `<!DOCTYPE html><html><head><title>Untitled Document</title></head><body>
+<!--[if mso]><style>table, td { border-collapse: collapse; }</style><![endif]-->
+<td style="font: 13px Arial">Dear Cardholder<br /><br /> Attached herewith is the monthly statement of your SBI Credit Card ending with XXXX XXXX XXXX XX48. Please note</td>
+<td height="35" align="center">Total amount due (<img src="cid:MAIL-SBI-RS" width="7" height="10" alt="Rs." />)</td>
+</tr><tr><td height="26" align="center">57,354.00</td>
+<td height="35" align="center">Minimum amount due (<img src="cid:MAIL-SBI-RS" width="7" height="10" alt="Rs." />)</td>
+</tr><tr><td height="26" align="center">9,244.00</td>
+<td height="35" align="center">Payment due date</td>
+</tr><tr><td height="26" align="center">14-Jan-2027</td></body></html>`;
+    expect(parseCardStatement(email({ body: html }))).toEqual({
+      source_id: "m1",
+      ending: "48",
+      month: "2026-12",
+      amount: 57354,
+      min_due: 9244,
+      due_date: "2027-01-14",
+    });
+  });
+
   it("skips other senders, unreadable emails and nothing to pay", () => {
     expect(
       parseCardStatement(email({ from: "onlinesbicard@sbicard.com" })),

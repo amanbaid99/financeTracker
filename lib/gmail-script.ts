@@ -112,7 +112,9 @@ function syncCardAlerts() {
         from: m.getFrom(),
         subject: m.getSubject(),
         date: m.getDate().toISOString(),
-        body: m.getPlainBody(),
+        // Some statement emails are HTML only: send the HTML when there's
+        // no plain text, and Tracker reads it.
+        body: m.getPlainBody() || m.getBody(),
       });
       threadOf[m.getId()] = t;
     });

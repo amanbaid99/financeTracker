@@ -21,13 +21,12 @@ export interface CardStatement {
 
 const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
 const AMOUNT = "([\\d,]+(?:\\.\\d{1,2})?)";
-// "Total amount due (₹) 57,354.00": the rupee sign may be a picture, so
-// the brackets can be empty.
+// "Total amount due (₹) 57,354.00". The rupee sign is a picture, so the
+// text between the label and the number varies: "()", "(₹)", "(Rs.)", or
+// "([image: Rs.])" as Gmail's text version writes pictures. Anything short
+// with no digits in it is allowed.
 const LABELLED = (label: string) =>
-  new RegExp(
-    `${label}\\s*(?:\\(\\s*[^)\\d]{0,4}\\s*\\))?\\s*:?\\s*(?:Rs\\.?|INR|₹)?\\s*${AMOUNT}`,
-    "i",
-  );
+  new RegExp(`${label}[^\\d]{0,40}?${AMOUNT}`, "i");
 
 interface Pattern {
   bank: string;
@@ -83,9 +82,25 @@ const PATTERNS: Pattern[] = [
   },
 ];
 
+/**
+ * HTML to plain text, for an email that comes as HTML: pictures become
+ * their alt text, tags and styles go, and common entities are decoded.
+ */
+function htmlText(body: string): string {
+  if (!/<(?:td|table|div|body|br|p)\b/i.test(body)) return body;
+  return body
+    .replace(/<(style|script)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<img[^>]*\balt="([^"]*)"[^>]*>/gi, " $1 ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&#8377;|&#x20b9;/gi, "₹");
+}
+
 /** Email text as one line: markdown stars, table bars and extra spaces gone. */
 function flatten(body: string): string {
-  return body.replace(/[*|]/g, " ").replace(/\s+/g, " ").trim();
+  return htmlText(body).replace(/[*|]/g, " ").replace(/\s+/g, " ").trim();
 }
 
 /** The address inside "Name <a@b.c>", lowercased. */
