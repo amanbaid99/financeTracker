@@ -9,13 +9,31 @@ import { emisAsLines, readSimpleBudget, settle } from "./simple-budget";
 /** Your notes, wants and worries. If they can't load, the lists stay empty. */
 export async function loadMind(): Promise<MindItem[]> {
   const { supabase, user } = await requireUser();
-  const { data } = await supabase
+  const cols =
+    "id, text, kind, price, fix, status, created_at, category, worth, done_at";
+  const full = await supabase
     .from("mind_items")
-    .select(
-      "id, text, kind, price, fix, status, created_at, category, worth, done_at",
-    )
+    .select(`${cols}, really, paid_from`)
     .eq("user_id", user.id);
-  return (data ?? []).map((r) => ({
+  // Until the wishlist plan migration reaches the hosted database.
+  const rows: {
+    id: string;
+    text: string;
+    kind: string;
+    price: number | null;
+    fix: string | null;
+    status: string;
+    created_at: string;
+    category: string;
+    worth: boolean | null;
+    done_at: string | null;
+    really?: boolean;
+    paid_from?: string | null;
+  }[] = full.error
+    ? ((await supabase.from("mind_items").select(cols).eq("user_id", user.id))
+        .data ?? [])
+    : (full.data ?? []);
+  return rows.map((r) => ({
     id: r.id,
     text: r.text,
     kind: r.kind === "worry" ? "worry" : "want",
@@ -30,6 +48,9 @@ export async function loadMind(): Promise<MindItem[]> {
     category: isWantCategory(r.category) ? r.category : "other",
     worth: r.worth,
     doneOn: r.done_at ? todayIST(new Date(r.done_at)) : null,
+    really: !!r.really,
+    paidFrom:
+      r.paid_from === "month" || r.paid_from === "pot" ? r.paid_from : null,
   }));
 }
 

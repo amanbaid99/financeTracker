@@ -1,15 +1,27 @@
 import type { Metadata } from "next";
 import { Wishlist } from "@/components/wishlist";
-import { todayIST } from "@/lib/dates";
-import { loadMind, loadPersonal } from "@/lib/mind-data";
+import { loadMind } from "@/lib/mind-data";
+import { planWishlist } from "@/lib/wish-plan";
+import { loadWishPlan } from "@/lib/wish-plan-data";
 
 export const metadata: Metadata = { title: "Wishlist" };
 
 /**
- * Things you want (owner, 20 Dec 2026), reworked to figures on top and wants
- * grouped by how long they've waited (owner, 22 Dec 2026). No AI.
+ * Wishlist as a buying plan (owner, 26 Dec 2026): Personal left till
+ * salary, the Wishlist pot, your order of things and every want in the
+ * month it fits. Fixed rules in lib/wish-plan.ts, no AI.
  */
 export default async function WishlistPage() {
-  const [items, personal] = await Promise.all([loadMind(), loadPersonal()]);
-  return <Wishlist items={items} personal={personal} today={todayIST()} />;
+  const items = await loadMind();
+  const data = await loadWishPlan(items);
+  const plan = planWishlist({ items, ...data });
+  return (
+    <Wishlist
+      items={items}
+      plan={plan}
+      pot={data.pot}
+      personal={data.personal}
+      today={data.today}
+    />
+  );
 }

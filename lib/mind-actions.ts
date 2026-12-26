@@ -15,6 +15,7 @@ const gone = "That note is gone. Reload and try again.";
 const idSchema = z.string().uuid();
 
 const itemSchema = z.object({
+  really: z.boolean().optional(),
   text: z
     .string()
     .trim()
@@ -46,6 +47,7 @@ function clean(input: unknown) {
       text: v.text,
       kind: v.kind,
       category: v.category,
+      ...(v.really === undefined ? {} : { really: v.really }),
       price: v.kind === "want" ? v.price : null,
       fix: v.kind === "worry" ? v.fix : null,
     },
@@ -104,13 +106,20 @@ export async function setMindStatus(input: {
   id: unknown;
   status: unknown;
   worth?: unknown;
+  /** A bought want: this month's Personal or the Wishlist pot. */
+  paidFrom?: unknown;
 }): Promise<Result> {
   const id = idSchema.safeParse(input.id);
   const status = z
     .enum(["open", "handled", "goal", "skipped"])
     .safeParse(input.status);
   const worth = z.boolean().nullable().optional().safeParse(input.worth);
-  if (!id.success || !status.success || !worth.success) return failed(gone);
+  const paidFrom = z
+    .enum(["month", "pot"])
+    .optional()
+    .safeParse(input.paidFrom);
+  if (!id.success || !status.success || !worth.success || !paidFrom.success)
+    return failed(gone);
   const now = new Date().toISOString();
   const open = status.data === "open";
   const { supabase, user } = await requireUser();
@@ -120,6 +129,7 @@ export async function setMindStatus(input: {
       status: status.data,
       done_at: open ? null : now,
       worth: status.data === "handled" ? (worth.data ?? null) : null,
+      paid_from: status.data === "handled" ? (paidFrom.data ?? null) : null,
       updated_at: now,
     })
     .eq("id", id.data)

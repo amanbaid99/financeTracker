@@ -64,6 +64,10 @@ export interface MindItem {
   worth: boolean | null;
   /** The day it left the list, yyyy-mm-dd in IST. Null while open. */
   doneOn: string | null;
+  /** Really want (true) or Nice to have (false): first in the plan's order. */
+  really: boolean;
+  /** A bought want: from this month's Personal or the Wishlist pot. */
+  paidFrom: "month" | "pot" | null;
 }
 
 /**
@@ -83,21 +87,7 @@ export function personalMonths(
   return `About ${Math.round(months / 12)} years of Personal`;
 }
 
-/** Open items first (newest on top), then the ones you've dealt with. */
-export function sortMind(items: MindItem[]): {
-  open: MindItem[];
-  done: MindItem[];
-} {
-  const newest = (a: MindItem, b: MindItem) =>
-    b.createdAt.localeCompare(a.createdAt);
-  return {
-    open: items.filter((i) => i.status === "open").toSorted(newest),
-    done: items.filter((i) => i.status !== "open").toSorted(newest),
-  };
-}
-
 const DAY = 86_400_000;
-const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(to) - Date.parse(from)) / DAY);
 
@@ -111,145 +101,15 @@ export function howLong(days: number): string {
   return n(Math.round(days / 365), "a year", "years");
 }
 
-const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
 /**
  * A want that has stayed this long is ready to plan for (owner, 22 Dec
  * 2026). Newer ones are cooling off: many fade on their own.
  */
 export const READY_DAYS = 30;
 
-export interface WishlistGroups {
-  /** Waited READY_DAYS or more, cheapest first. */
-  ready: MindItem[];
-  /** Newer wants, cheapest first. */
-  cooling: MindItem[];
-  /** Bought, made a goal or skipped, newest first. */
-  past: MindItem[];
-}
-
-/** Cheapest first (owner, 22 Dec 2026), no price last, then oldest first. */
-function byPrice(a: MindItem, b: MindItem): number {
-  if (a.price !== b.price) {
-    if (a.price === null) return 1;
-    if (b.price === null) return -1;
-    return a.price - b.price;
-  }
-  return a.createdAt.localeCompare(b.createdAt);
-}
-
-/** Wants only (worries are ignored), split by how long they've waited. */
-export function wishlistGroups(
-  items: MindItem[],
-  today: string,
-): WishlistGroups {
-  const wants = items.filter((i) => i.kind === "want");
-  const { open, done } = sortMind(wants);
-  const cheapest = open.toSorted(byPrice);
-  const isReady = (i: MindItem) => daysWaited(i, today) >= READY_DAYS;
-  return {
-    ready: cheapest.filter(isReady),
-    cooling: cheapest.filter((i) => !isReady(i)),
-    past: done,
-  };
-}
-
-/**
- * Open wants in one card per type (owner, 25 Dec 2026), all simply wants
- * to buy: cheapest first inside a card, cards in the order of their first
- * want.
- */
-export function wishlistByCategory(
-  items: MindItem[],
-): { id: WantCategory; label: string; items: MindItem[] }[] {
-  const open = sortMind(items.filter((i) => i.kind === "want")).open.toSorted(
-    byPrice,
-  );
-  const map = new Map<WantCategory, MindItem[]>();
-  for (const i of open) {
-    const list = map.get(i.category);
-    if (list) list.push(i);
-    else map.set(i.category, [i]);
-  }
-  return [...map].map(([id, list]) => ({
-    id,
-    label: WANT_CATEGORIES.find((c) => c.id === id)!.label,
-    items: list,
-  }));
-}
-
 /** Whole days since the want was added (never below 0). */
 export function daysWaited(item: MindItem, today: string): number {
   return Math.max(0, daysBetween(item.addedOn, today));
-}
-
-/**
- * The small line under a want: how long it has waited, then its price
- * against a month of Personal. "Waited 6 weeks · about 2 months of
- * Personal", "Added today · no price yet".
- */
-export function wantDetail(
-  item: MindItem,
-  personal: number,
-  today: string,
-): string {
-  const days = daysWaited(item, today);
-  const when =
-    days >= READY_DAYS
-      ? `Waited ${howLong(days)}`
-      : days === 0
-        ? "Added today"
-        : days === 1
-          ? "Added yesterday"
-          : `Added ${howLong(days)} ago`;
-  const size = item.price
-    ? personalMonths(item.price, personal)
-    : "No price yet";
-  return size ? `${when} · ${lower(size)}` : when;
-}
-
-export interface WishlistTotals {
-  /** Open wants. */
-  count: number;
-  /** Sum of the open wants that have a price. */
-  total: number;
-  /** Open wants with no price yet. */
-  unpriced: number;
-  /** The total against a month of Personal, or null. */
-  size: string | null;
-}
-
-/** The figures on top of Wishlist. Worked out here, never by AI. */
-export function wishlistTotals(
-  items: MindItem[],
-  personal: number,
-): WishlistTotals {
-  const open = items.filter((i) => i.kind === "want" && i.status === "open");
-  const total = open.reduce((s, i) => s + (i.price ?? 0), 0);
-  return {
-    count: open.length,
-    total,
-    unpriced: open.filter((i) => !i.price).length,
-    size: personalMonths(total, personal),
-  };
-}
-
-/**
- * The one hint on top: the want that has waited longest, once it has
- * waited READY_DAYS. Null while everything is still cooling off.
- */
-export function wishlistNudge(
-  items: MindItem[],
-  today: string,
-): { item: MindItem; text: string } | null {
-  const item = wishlistGroups(items, today).ready.toSorted((a, b) =>
-    a.createdAt.localeCompare(b.createdAt),
-  )[0];
-  if (!item) return null;
-  return {
-    item,
-    text: `${upper(item.text)} has waited ${howLong(daysWaited(item, today))}. Still want it?`,
-  };
 }
 
 /** New goal filled in from a want; saving it moves the want to Past wants. */

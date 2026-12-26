@@ -711,9 +711,27 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
   Personal.
 - Wishlist's analysis is fixed sentences worked out by the app, not AI (owner asked for "a short
   analysis", 20 Dec 2026), for the same reason.
-- Wishlist groups wants by how long they've waited (owner, 22 Dec 2026): 30 days or more is
-  Ready to plan, newer is Cooling off. One fixed rule, no setting. The top card shows figures
-  and at most one hint, not sentences.
+- Wishlist is a buying plan (owner, 26 Dec 2026), replacing the type cards and the earlier
+  Ready to plan / Cooling off split. Its job: take wants out of your head and show the
+  reality (can I afford it, should I buy it, what does it cost my progress, when is the right
+  time). One firm set of rules, worked out in `lib/wish-plan.ts`, never AI:
+  - **This month** is Personal left till the next salary: Personal minus card spends and UPI
+    since the last salary (card bill payments left out, and UPI payments of exactly a Budget
+    line's amount, which are that bill). Salary lands in the last week of the month: the date
+    is the latest salary in the bank emails, the next expected a month later (the 25th if none).
+  - **One Wishlist pot**, not a pot per want: a "Wishlist pot" Budget line, marked Personal,
+    with Personal lowered by the same amount so Save and invest doesn't move. The app suggests
+    it from the usual Personal leftover (last 3 months, rounded down to ₹500); the owner saves
+    it on a prefilled form. It grows by its amount at each salary after it starts (worked out,
+    never saved on its own) and pays for wants one at a time in priority order, so each gets a
+    month. Buying one out of order moves the rest later.
+  - **Big wants** (more than half a month of Personal) wait until the emergency fund is full.
+    Money the emergency fund frees goes to the next goals, not to wants: the plan's "Your order
+    of things" shows goals first, then wants. Big wants show four ways with their cost: wait,
+    raise the pot, use savings (emergency fund months late), card EMI.
+  - **Order:** Really want first, then not what past you regretted, then longest wanted, then
+    cheapest. **Cooling off:** 2 days up to ₹5,000, 7 days up to half of Personal, else 30.
+  - **Worth it?** is asked two weeks after buying (Rate it now before that), not at once.
 - Wishlist advice comes from the owner's own rated buys, worked out by fixed rules (type,
   waiting time, price against Personal), never AI. It stays quiet until a pattern has 3 rated
   buys. It points a way; the owner still decides. Skipped wants are kept, not deleted, so

@@ -66,35 +66,48 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
-## Open: Wishlist as a buying plan (owner, 26 Dec 2026, being designed)
-
-Agreed so far with the owner:
-
-- **Purpose:** get wants out of your head and show the reality: can I afford it, should I buy
-  it, is it worth it, and for big things what it costs my progress and when is the right time.
-- **This month:** small wants come from Personal left before the next salary (Personal minus
-  this month's spending). Salary lands in the last week of the month: take the date from the
-  latest salary in the bank emails, expect the next a month later (about the 25th if none).
-- **One Wishlist pot, in order:** one monthly amount off Personal (the app suggests it from
-  the usual Personal leftover over the last 3 months, rounded to ₹500; the owner confirms on a
-  prefilled form). It pays for wants one at a time in priority order, and each want gets a
-  date. Buying one out of order moves the rest later. The pot is worked out, not auto-saved.
-- **Big wants:** above half a month of Personal they wait until the emergency fund is full.
-  Money freed when the emergency fund is full goes mainly to the next goals, not to wants: the
-  plan's job is to show where a want sits against your goals ("first this, then that, then
-  this purchase"), with the cost of shortcuts (use savings: goal X months late; card EMI:
-  Personal lower for N months).
-- **Order:** Really want or Nice to have, then how long it's been wanted, past worth-it
-  ratings for that type, and price. A verdict per want (Buy now, Wait till, Save for it,
-  Rethink), cost in days of Personal and days of work, a cooling-off check, and Worth it asked
-  a couple of weeks after buying. Fixed rules, no AI.
-- Next: a clickable mockup for the owner, then build.
-
 ## Open: a smarter Status card (owner, 26 Dec 2026, after Wishlist)
 
 The owner wants the big card to be more helpful at a glance than one number: the days left to
 the next salary, how fast the money is going down each day, and a plain read such as
 "everything is fine" or "slow down a bit". Not started; Wishlist comes first.
+
+## Wishlist as a buying plan, 26 Dec 2026
+
+Discussed with the owner, mocked up, then built as the mockup (rules in DECISIONS):
+
+- **Top card:** Personal left till salary (green, or red with a minus), days to salary and
+  about how much a day, what's been spent since salary, the Wishlist pot (amount, what's in it,
+  Start or Change), and the total of your wants.
+- **Your order of things:** emergency fund (when it's full, at what a month), the next goals
+  (the money the emergency fund frees goes there), small wants from the pot (planned by when),
+  then big wants (ready when, if you wait).
+- **The plan:** This month (each want that fits what's left; "Enough for one of these" when
+  they don't all fit), Next month, In 3 months, Later, After your emergency fund, plus Needs a
+  pot and No price yet. Each want has a verdict (Buy now, Wait till 2 Jan, Ready in Mar 2027
+  from the pot, Rethink, Save for it) and opens to what it costs (days of Personal, days of
+  work, how long wanted), where the money comes from, cooling off, what past buys say, and for
+  big wants four ways to get there with their cost. Bought, Really or Nice, and Edit sit on the
+  row; Make it a goal and Don't want it in Edit.
+- **Add a want** asks How much do you want it? (Really want or Nice to have). The price is
+  still optional, but without one the want can't be planned.
+- **Wishlist pot sheet:** prefilled with the suggestion and why, shows what Personal becomes,
+  Save. Stop the pot (tap twice) puts the money back in Personal.
+- Past wants ask Was it worth it? two weeks after buying.
+- New: `lib/wish-plan.ts` (pure planner), `lib/wish-plan-data.ts` (loads budget, salary days,
+  spending, goals), `lib/wish-plan-actions.ts` (`setWishlistPot`, `setMindReally`),
+  `salaryDates` in `lib/salary-month.ts`. `setMindStatus` takes `paidFrom`. Old helpers
+  (`wishlistGroups`, `wishlistByCategory`, `wishlistTotals`, `wishlistNudge`, `wantDetail`,
+  `sortMind`) removed.
+- Migration `20261226090000_wishlist_plan.sql`: `mind_items.really`, `mind_items.paid_from`,
+  `settings.wishlist_pot_since`. Wishlist still loads without it, but saving wants needs it on
+  the hosted database.
+- Known limits: the pot uses its current amount for every month since it started; UPI payments
+  that aren't Personal spending (but don't match a Budget line's exact amount) count against
+  Personal left.
+- Unit tests in `tests/unit/wish-plan.test.ts`; e2e covers the top card, adding with the type
+  picked, Make it a goal, starting and stopping the pot, Really want, Bought and rating, Don't
+  want it and Put back. Lint, typecheck, unit, Python and e2e tests pass.
 
 ## Status renames, card faces and the open goal, 25 Dec 2026
 

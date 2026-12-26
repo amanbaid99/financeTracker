@@ -1909,9 +1909,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .evaluate((e) => Math.round(e.getBoundingClientRect().left));
   expect(firstLeft).toBe(16);
 
-  // Wishlist (its own tab) holds wants: figures on top, then wants in one
-  // card per type, picked from the name as you type. Make it a goal fills a
-  // new goal, and saving it moves the want to Past wants.
+  // Wishlist (its own tab) is a buying plan (owner, 26 Dec 2026): Personal
+  // left till salary and the pot on top, your order of things, then each
+  // want in the month it fits with a verdict. The type is picked from the
+  // name as you type. Make it a goal fills a new goal.
   await page.goto("/goals");
   await page
     .getByRole("navigation", { name: "Main" })
@@ -1919,25 +1920,36 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/\/wishlist$/);
   const about = page.getByRole("region", { name: "About your wishlist" });
-  await expect(about).toContainText("Nothing on your wishlist yet.");
-  await about.getByRole("button", { name: "Add a want" }).click();
+  await expect(about).toContainText("Personal left till salary");
+  await expect(about).toContainText(/\d+ days? to salary/);
+  await expect(about).toContainText("Not started");
+  await expect(page.getByText("Nothing on your wishlist yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Add a want" }).click();
   const sheet = page.getByRole("dialog", { name: "Add to your wishlist" });
   await sheet.getByLabel("What do you want?").fill("Electric guitar");
   // "guitar" picks Hobby on its own.
   await expect(sheet.getByRole("radio", { name: "Hobby" })).toBeChecked();
-  await sheet.getByLabel("Rough price (optional)").fill("40000");
-  await sheet.getByRole("button", { name: "Save" }).click();
-  const cooling = page.getByRole("region", { name: "Your wants" });
-  await expect(cooling.getByRole("region", { name: /^Hobby/ })).toContainText(
-    "Electric guitar",
-  );
   await expect(
-    cooling.getByRole("button", { name: /^Electric guitar/ }),
-  ).toContainText("Added today");
+    sheet.getByRole("radio", { name: "Nice to have" }),
+  ).toBeChecked();
+  await sheet.getByLabel("Rough price").fill("40000");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  const guitar = page.getByRole("button", { name: /^Electric guitar/ });
   await expect(about).toContainText("₹40,000");
   await expect(about).toContainText("1 want");
-  await page.screenshot({ path: "test-results/wishlist-375.png" });
-  await cooling.getByRole("button", { name: /^Electric guitar/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your order of things" }),
+  ).toBeVisible();
+  // Opened: what it costs you, and the buttons.
+  await guitar.click();
+  await expect(
+    page.getByRole("group", { name: "What Electric guitar costs you" }),
+  ).toContainText("Wanted for");
+  await page.screenshot({
+    path: "test-results/wishlist-375.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Edit Electric guitar" }).click();
   await expect(page.getByRole("dialog", { name: "Edit want" })).toBeVisible();
   await page.getByRole("link", { name: "Make it a goal" }).click();
   await expect(page).toHaveURL(/\/goals\/new\?/);
@@ -1951,45 +1963,71 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toBeVisible();
   await page.goto("/wishlist");
   await expect(page.getByText("Past wants (1)")).toBeVisible();
-  await expect(about).toContainText("Nothing on your wishlist yet.");
+  await expect(page.getByText("Nothing on your wishlist yet.")).toBeVisible();
 
-  // Bought it asks Was it worth it?; Not sure yet leaves it to rate later
-  // in Past wants. Don't want it keeps the want as Skipped.
-  await about.getByRole("button", { name: "Add a want" }).click();
+  // The Wishlist pot: a prefilled amount, what Personal becomes, Save. It
+  // goes on Budget as a Wishlist pot line.
+  await about.getByRole("button", { name: "Start a pot" }).click();
+  const potSheet = page.getByRole("dialog", { name: "Wishlist pot" });
+  await expect(potSheet).toContainText("Suggested:");
+  await expect(potSheet.getByLabel("A month")).not.toHaveValue("");
+  await potSheet.getByLabel("A month").fill("5000");
+  await expect(potSheet).toContainText("Personal becomes");
+  await potSheet.getByRole("button", { name: "Save" }).click();
+  await expect(potSheet).toHaveCount(0);
+  await expect(about).toContainText("₹5,000 a month");
+  await expect(about).toContainText("Fills from your next salary");
+
+  // A Really want gets a star. Bought from its row; "Was it worth it?" waits
+  // two weeks, with Rate it now before that.
+  await page.getByRole("button", { name: "Add a want" }).click();
   await sheet.getByLabel("What do you want?").fill("Headphones");
   await sheet.getByText("Gadget", { exact: true }).click();
-  await sheet.getByLabel("Rough price (optional)").fill("8000");
+  await sheet.getByText("Really want", { exact: true }).click();
+  await sheet.getByLabel("Rough price").fill("800");
   await page.screenshot({ path: "test-results/wishlist-sheet-375.png" });
   await sheet.getByRole("button", { name: "Save" }).click();
-  await cooling.getByRole("button", { name: /^Headphones/ }).click();
-  await page.getByRole("button", { name: "Bought it" }).click();
-  const worthSheet = page.getByRole("dialog", { name: "Was it worth it?" });
-  await worthSheet.getByRole("button", { name: "Not sure yet" }).click();
-  await expect(worthSheet).toHaveCount(0);
-  await page.getByText("Past wants (2) · 1 to rate").click();
+  const phones = page.getByRole("button", { name: /^Headphones/ });
+  await expect(phones).toContainText("(really want)");
+  await phones.click();
+  await page.getByRole("button", { name: "Bought Headphones" }).click();
+  await expect(phones).toHaveCount(0);
+  await page.getByText("Past wants (2)").click();
+  await expect(
+    page.getByText(/^Bought · asks if it was worth it on /),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Rate Headphones now$/ }).click();
   await page
     .getByRole("group", { name: "Was Headphones worth it?" })
     .getByRole("button", { name: "Worth it", exact: true })
     .click();
   await expect(page.getByText("Bought · worth it")).toBeVisible();
   await page.screenshot({ path: "test-results/wishlist-past-375.png" });
-  await expect(page.getByText("Past wants (2)", { exact: true })).toBeVisible();
 
   // Don't want it keeps the want as Skipped; Put back returns it to the list.
-  await about.getByRole("button", { name: "Add a want" }).click();
+  await page.getByRole("button", { name: "Add a want" }).click();
   await sheet.getByLabel("What do you want?").fill("Smart watch");
   await sheet.getByText("Gadget", { exact: true }).click();
   await sheet.getByRole("button", { name: "Save" }).click();
-  await cooling.getByRole("button", { name: /^Smart watch/ }).click();
+  const watch = page.getByRole("button", { name: /^Smart watch/ });
+  await expect(watch).toContainText("Add a rough price to plan it");
+  await watch.click();
+  await page.getByRole("button", { name: "Edit Smart watch" }).click();
   await page.getByRole("button", { name: "Don't want it" }).click();
-  await expect(cooling).toHaveCount(0);
+  await expect(watch).toHaveCount(0);
   await expect(page.getByText("Past wants (3)", { exact: true })).toBeVisible();
   await expect(page.getByText("Skipped", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Put back: Smart watch" }).click();
-  await expect(
-    cooling.getByRole("button", { name: /^Smart watch/ }),
-  ).toBeVisible();
+  await expect(watch).toBeVisible();
   await expect(page.getByText("Past wants (2)", { exact: true })).toBeVisible();
+
+  // Stopping the pot gives the money back to Personal.
+  await about.getByRole("button", { name: "Change the pot" }).click();
+  await potSheet.getByRole("button", { name: "Stop the pot" }).click();
+  await potSheet
+    .getByRole("button", { name: "Tap again to stop the pot" })
+    .click();
+  await expect(about).toContainText("Not started");
 
   // Laptop: a sidebar replaces the bottom tab bar, and Status spreads out.
   await page.setViewportSize({ width: 1280, height: 800 });

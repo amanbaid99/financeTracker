@@ -1031,7 +1031,9 @@ export type Database = {
           fix: string | null;
           id: string;
           kind: string;
+          paid_from: string | null;
           price: number | null;
+          really: boolean;
           status: string;
           text: string;
           updated_at: string;
@@ -1046,7 +1048,9 @@ export type Database = {
           fix?: string | null;
           id?: string;
           kind?: string;
+          paid_from?: string | null;
           price?: number | null;
+          really?: boolean;
           status?: string;
           text: string;
           updated_at?: string;
@@ -1060,7 +1064,9 @@ export type Database = {
           fix?: string | null;
           id?: string;
           kind?: string;
+          paid_from?: string | null;
           price?: number | null;
+          really?: boolean;
           status?: string;
           text?: string;
           updated_at?: string;
@@ -1584,6 +1590,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
           whats_new_seen: string | null;
+          wishlist_pot_since: string | null;
         };
         Insert: {
           household_card_id?: string | null;
@@ -1603,6 +1610,7 @@ export type Database = {
           updated_at?: string;
           user_id: string;
           whats_new_seen?: string | null;
+          wishlist_pot_since?: string | null;
         };
         Update: {
           household_card_id?: string | null;
@@ -1622,6 +1630,7 @@ export type Database = {
           updated_at?: string;
           user_id?: string;
           whats_new_seen?: string | null;
+          wishlist_pot_since?: string | null;
         };
         Relationships: [];
       };

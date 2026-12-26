@@ -265,39 +265,41 @@ The latest single-sheet budget supersedes the assisted wizard described below. B
 
 ## Routes
 
-| Route                                              | What it is                                                                                                                                                |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/login`, `/auth/callback`                         | Sign in (invite list checked by a database trigger), privacy consent                                                                                      |
-| `/consent`                                         | Re-accept the privacy policy after `PRIVACY_VERSION` changes                                                                                              |
-| `/today`                                           | Redirects to `/cards` (the old Home page was removed)                                                                                                     |
-| `/goals`                                           | Goals: net worth at the top, each goal with the holdings that cover it (tap one to edit), what you own by asset, what you owe, money not linked to a goal |
-| `/goals/budget`                                    | Budget tab (own tab, though under /goals): income, costs, EMIs and Your SIPs                                                                              |
-| `/goals/new`                                       | New goal                                                                                                                                                  |
-| `/assets`, `/assets/net-worth`, `/assets/withdraw` | Redirect to `/goals` (Net worth joined Goals; Plan a withdrawal removed, 14 Dec 2026)                                                                     |
-| `/cards`                                           | The first page: Status, Debit (unpaid bills, EMIs this month), Credit (bank), your cards                                                                  |
-| `/ask`                                             | Private Q&A about your own numbers (AI, opt-in), linked from Settings                                                                                     |
-| `/import`                                          | CAS statement import with a review step                                                                                                                   |
-| `/settings`                                        | Theme and accent, Ask, invites (admins), delete account                                                                                                   |
-| `/privacy`                                         | Public privacy policy                                                                                                                                     |
+| Route                                              | What it is                                                                                                                                                                             |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/login`, `/auth/callback`                         | Sign in (invite list checked by a database trigger), privacy consent                                                                                                                   |
+| `/consent`                                         | Re-accept the privacy policy after `PRIVACY_VERSION` changes                                                                                                                           |
+| `/today`                                           | Redirects to `/cards` (the old Home page was removed)                                                                                                                                  |
+| `/goals`                                           | Goals: net worth at the top, each goal with the holdings that cover it (tap one to edit), what you own by asset, what you owe, money not linked to a goal                              |
+| `/goals/budget`                                    | Budget tab (own tab, though under /goals): income, costs, EMIs and Your SIPs                                                                                                           |
+| `/goals/new`                                       | New goal                                                                                                                                                                               |
+| `/assets`, `/assets/net-worth`, `/assets/withdraw` | Redirect to `/goals` (Net worth joined Goals; Plan a withdrawal removed, 14 Dec 2026)                                                                                                  |
+| `/cards`                                           | The first page: Status, Debit (unpaid bills, EMIs this month), Credit (bank), your cards                                                                                               |
+| `/wishlist`                                        | Wishlist as a buying plan: Personal left till salary, the Wishlist pot, your order of things, each want in the month it fits (`lib/wish-plan.ts`, pure; `lib/wish-plan-data.ts` loads) |
+| `/ask`                                             | Private Q&A about your own numbers (AI, opt-in), linked from Settings                                                                                                                  |
+| `/import`                                          | CAS statement import with a review step                                                                                                                                                |
+| `/settings`                                        | Theme and accent, Ask, invites (admins), delete account                                                                                                                                |
+| `/privacy`                                         | Public privacy policy                                                                                                                                                                  |
 
 ## Data model
 
 All tables have `user_id` and RLS. Types are generated into `lib/supabase/database.types.ts`.
 
-| Table                                           | Holds                                                                                   | In code        |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------- | -------------- |
-| `goals`                                         | Goal name, type, target (today's money), date, inflation; loan fields for `loan_payoff` | `GoalInput`    |
-| `holdings`                                      | Investments: kind, category, name, value, monthly SIP, invested, ISIN                   | `Investment`   |
-| `goal_allocations`                              | Which holding pays for which goal, and what percent of it                               | `Link`         |
-| `goal_bills`                                    | Payments a bills fund saves for: amount, next due, every N months (0 = one time)        | `Bill`         |
-| `loans`, `loan_payments`                        | Loans and each EMI marked paid (with the figures before, for Undo)                      | `lib/loans.ts` |
-| `credit_cards`, `card_milestones`, `card_bills` | Cards, spend milestones, monthly bills                                                  | `lib/cards.ts` |
-| `profiles`                                      | Theme, accent, money plan amounts, AI opt-in                                            |                |
-| `settings`                                      | Last CAS import, snoozed reminders (guide columns are unused)                           |                |
-| `pending_statements`                            | CAS from email waiting for review (fund-level only)                                     |                |
-| `consents`                                      | Every privacy, disclaimer and AI consent, with version                                  |                |
-| `ai_requests`                                   | Time, feature, model and tier of each AI call (never content), for limits               |                |
-| `allowed_emails`, `app_admins`                  | The invite list and who can manage it                                                   |                |
+| Table                                           | Holds                                                                                         | In code        |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------- |
+| `goals`                                         | Goal name, type, target (today's money), date, inflation; loan fields for `loan_payoff`       | `GoalInput`    |
+| `holdings`                                      | Investments: kind, category, name, value, monthly SIP, invested, ISIN                         | `Investment`   |
+| `goal_allocations`                              | Which holding pays for which goal, and what percent of it                                     | `Link`         |
+| `goal_bills`                                    | Payments a bills fund saves for: amount, next due, every N months (0 = one time)              | `Bill`         |
+| `loans`, `loan_payments`                        | Loans and each EMI marked paid (with the figures before, for Undo)                            | `lib/loans.ts` |
+| `credit_cards`, `card_milestones`, `card_bills` | Cards, spend milestones, monthly bills                                                        | `lib/cards.ts` |
+| `profiles`                                      | Theme, accent, money plan amounts, AI opt-in                                                  |                |
+| `settings`                                      | Last CAS import, snoozed reminders, bank balance, salary payer, Wishlist pot start day        |                |
+| `mind_items`                                    | Wishlist wants: name, price, type, Really want, status, worth it, paid from (Personal or pot) | `MindItem`     |
+| `pending_statements`                            | CAS from email waiting for review (fund-level only)                                           |                |
+| `consents`                                      | Every privacy, disclaimer and AI consent, with version                                        |                |
+| `ai_requests`                                   | Time, feature, model and tier of each AI call (never content), for limits                     |                |
+| `allowed_emails`, `app_admins`                  | The invite list and who can manage it                                                         |                |
 
 `income_streams`, `expenses` and `liabilities` are from the first version and the app no longer
 reads them directly, but database functions (`app_snapshot`, plan revisions) still do, so they

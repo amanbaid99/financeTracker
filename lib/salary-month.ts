@@ -96,6 +96,34 @@ export function findSalary(
     : null;
 }
 
+/**
+ * Every salary in `credits`, one date per month (the first that month), by
+ * the same rule as findSalary: from whoever pays it once that's known, else
+ * at least half the Budget salary and not a fund, card or refund. Oldest
+ * first, yyyy-mm-dd in IST.
+ */
+export function salaryDates(
+  credits: BankCredit[],
+  salaryFrom: string | null,
+  budgetSalary: number,
+): string[] {
+  const byMonth = new Map<string, string>();
+  for (const c of credits) {
+    const hit = salaryFrom
+      ? same(c.party, salaryFrom)
+      : budgetSalary > 0 &&
+        !!c.party &&
+        c.amount >= budgetSalary / 2 &&
+        !NOT_SALARY.test(c.party);
+    if (!hit) continue;
+    const on = istDate(c.happened_at);
+    const month = on.slice(0, 7);
+    const had = byMonth.get(month);
+    if (!had || on < had) byMonth.set(month, on);
+  }
+  return [...byMonth.values()].sort();
+}
+
 export type SalaryMonthState =
   | { kind: "none" }
   | {
