@@ -77,7 +77,11 @@ Safety and tidy-up
   app opens, iOS briefly reports the page a status bar shorter, and the keyboard workaround
   read that as its glitch and pushed the bar down. The workaround now only runs right after
   typing (or once the visible height grows back), and stops once the layout catches up. Owner
-  confirmed on the phone.
+  confirmed on the phone. Later the same day the bar stuck mid-screen after typing in a sheet:
+  the workaround had switched itself off while the keyboard was still closing. It now turns on
+  when typing starts (a sheet closing on Save removes its field without iOS always saying so),
+  stays on while the keyboard is open or closing, and turns off only once the layout matches
+  the screen.
 - **Pace label** (On track, Slow down, Over) sits in the top right corner of the Status card,
   beside Overall (owner); the sentence stays under the big number.
 

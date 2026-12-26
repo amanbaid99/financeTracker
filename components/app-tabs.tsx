@@ -63,8 +63,12 @@ export function AppTabs() {
         const zoomed = Math.abs(vv.scale - 1) > 0.01;
         // Only the height: offsetTop also moves while the page bounces.
         const gap = Math.round(vv.height - window.innerHeight);
-        if (!armed || zoomed || gap <= 0) {
-          if (gap <= 0) armed = false;
+        // Off again only once the layout matches what's visible. While
+        // the keyboard is still open or sliding away the gap is negative:
+        // stay ready (switching off then left the bar mid-screen, owner,
+        // 26 Dec 2026).
+        if (Math.abs(gap) <= 1) armed = false;
+        if (!armed || zoomed || gap <= 1) {
           root.style.setProperty("--tabs-drop", "0px");
           return;
         }
@@ -86,25 +90,37 @@ export function AppTabs() {
         fix();
       });
     };
+    const editable = (el: EventTarget | null) =>
+      el instanceof HTMLInputElement ||
+      el instanceof HTMLTextAreaElement ||
+      (el instanceof HTMLElement && el.isContentEditable);
+    // Ready from the moment typing starts: a sheet that closes on Save
+    // removes its field, and iOS doesn't always say focus left it.
+    const startTyping = (e: FocusEvent) => {
+      if (editable(e.target)) armed = true;
+    };
     const afterTyping = (e: FocusEvent) => {
-      const el = e.target;
-      if (
-        el instanceof HTMLInputElement ||
-        el instanceof HTMLTextAreaElement ||
-        (el instanceof HTMLElement && el.isContentEditable)
-      ) {
-        armed = true;
-        setTimeout(fix, 350);
-      }
+      if (!editable(e.target)) return;
+      armed = true;
+      setTimeout(fix, 350);
+      setTimeout(fix, 900);
     };
     vv.addEventListener("resize", onResize);
     window.addEventListener("scrollend", fix);
+    window.addEventListener("resize", fix);
+    window.addEventListener("pageshow", fix);
+    document.addEventListener("visibilitychange", fix);
+    window.addEventListener("focusin", startTyping);
     window.addEventListener("focusout", afterTyping);
     root.style.setProperty("--tabs-drop", "0px");
     return () => {
       cancelAnimationFrame(frame);
       vv.removeEventListener("resize", onResize);
       window.removeEventListener("scrollend", fix);
+      window.removeEventListener("resize", fix);
+      window.removeEventListener("pageshow", fix);
+      document.removeEventListener("visibilitychange", fix);
+      window.removeEventListener("focusin", startTyping);
       window.removeEventListener("focusout", afterTyping);
     };
   }, []);
