@@ -100,8 +100,7 @@ Discussed with the owner, mocked up, then built as the mockup (rules in DECISION
   (`wishlistGroups`, `wishlistByCategory`, `wishlistTotals`, `wishlistNudge`, `wantDetail`,
   `sortMind`) removed.
 - Migration `20261226090000_wishlist_plan.sql`: `mind_items.really`, `mind_items.paid_from`,
-  `settings.wishlist_pot_since`. Wishlist still loads without it, but saving wants needs it on
-  the hosted database.
+  `settings.wishlist_pot_since`. Applied to the hosted project 26 Dec 2026.
 - Known limits: the pot uses its current amount for every month since it started; UPI payments
   that aren't Personal spending (but don't match a Budget line's exact amount) count against
   Personal left.
