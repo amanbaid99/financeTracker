@@ -73,6 +73,10 @@ Safety and tidy-up
   width, the nav colour, the home-bar inset as padding, the white pill on the current tab. The
   correction for iOS's stuck layout after the keyboard is back to moving down only (by height,
   not the bounce). The canvas fade behind the floating bar is gone.
+- **Tab bar cut off at the top of a page** (owner's screenshots: fine after scrolling): as the
+  app opens, iOS briefly reports the page a status bar shorter, and the keyboard workaround
+  read that as its glitch and pushed the bar down. The workaround now only runs right after
+  typing (or once the visible height grows back), and stops once the layout catches up.
 - **Pace label** (On track, Slow down, Over) sits in the top right corner of the Status card,
   beside Overall (owner); the sentence stays under the big number.
 

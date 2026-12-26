@@ -43,33 +43,42 @@ export function AppTabs() {
     clientSnapshot,
     serverSnapshot,
   );
-  // iPhone home-screen apps: after the keyboard or a share sheet closes,
-  // iOS can keep the shorter layout height, so bottom: 0 sits mid-screen.
-  // Measure the gap between the layout bottom and what's really visible, and
-  // move the bars down by it (never up, so they don't ride on the keyboard).
+  // iPhone home-screen apps: after the keyboard closes, iOS can keep the
+  // shorter layout height, so bottom: 0 sits mid-screen. Then, and only
+  // then, measure the gap between the layout bottom and what's really
+  // visible and move the bar down by it, until the layout catches up.
+  // Not at other times (owner, 26 Dec 2026): as the app opens, iOS briefly
+  // reports the page a status bar shorter, and acting on that pushed the
+  // bar off the bottom of the screen until the next scroll.
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
     const root = document.documentElement;
     let frame = 0;
+    // Set when the keyboard (or a share sheet) has just closed.
+    let armed = false;
     const fix = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        // Only down, and only by the height: offsetTop also moves while
-        // the page bounces, and moving up made the bar ride on the
-        // keyboard. Left alone while zoomed.
         const zoomed = Math.abs(vv.scale - 1) > 0.01;
-        const gap = zoomed ? 0 : Math.round(vv.height - window.innerHeight);
-        root.style.setProperty("--tabs-drop", `${Math.max(0, gap)}px`);
+        // Only the height: offsetTop also moves while the page bounces.
+        const gap = Math.round(vv.height - window.innerHeight);
+        if (!armed || zoomed || gap <= 0) {
+          if (gap <= 0) armed = false;
+          root.style.setProperty("--tabs-drop", "0px");
+          return;
+        }
+        root.style.setProperty("--tabs-drop", `${gap}px`);
       });
     };
     let last = vv.height;
     const onResize = () => {
       const grew = vv.height - last > 100;
       last = vv.height;
+      if (grew) armed = true;
       fix();
       if (!grew) return;
-      // Also nudge the scroll so iOS lays the fixed bars out again.
+      // Also nudge the scroll so iOS lays the fixed bar out again.
       requestAnimationFrame(() => {
         const y = window.scrollY;
         window.scrollTo(window.scrollX, y + 1);
@@ -77,25 +86,26 @@ export function AppTabs() {
         fix();
       });
     };
-    const later = () => setTimeout(fix, 350);
+    const afterTyping = (e: FocusEvent) => {
+      const el = e.target;
+      if (
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLTextAreaElement ||
+        (el instanceof HTMLElement && el.isContentEditable)
+      ) {
+        armed = true;
+        setTimeout(fix, 350);
+      }
+    };
     vv.addEventListener("resize", onResize);
-    vv.addEventListener("scroll", fix);
-    // Check again once a scroll settles, so a wrong drop never sticks.
     window.addEventListener("scrollend", fix);
-    window.addEventListener("resize", fix);
-    window.addEventListener("focusout", later);
-    window.addEventListener("pageshow", fix);
-    document.addEventListener("visibilitychange", fix);
-    fix();
+    window.addEventListener("focusout", afterTyping);
+    root.style.setProperty("--tabs-drop", "0px");
     return () => {
       cancelAnimationFrame(frame);
       vv.removeEventListener("resize", onResize);
-      vv.removeEventListener("scroll", fix);
       window.removeEventListener("scrollend", fix);
-      window.removeEventListener("resize", fix);
-      window.removeEventListener("focusout", later);
-      window.removeEventListener("pageshow", fix);
-      document.removeEventListener("visibilitychange", fix);
+      window.removeEventListener("focusout", afterTyping);
     };
   }, []);
   // Keep viewport controls outside containers that can establish a fixed-position
