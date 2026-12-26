@@ -76,7 +76,9 @@ Owner: loans and their goals were cluttered and confusing. Agreed with the owner
   with the interest it saves. Pay off a loan is gone from New goal, which now points to What
   you owe. Migration `20261226140000_loan_close_by.sql` moves each payoff goal's date onto its
   loan, deletes the payoff goals (investments linked to them stay, unlinked) and adds
-  `close_by` to `app_snapshot`.
+  `close_by` to `app_snapshot`. Applied to the hosted project 26 Dec 2026: its 3 payoff goals (none with
+  investments) went, Close my loan kept its 1 Jun 2027 date, and the function was checked
+  identical to local after.
 - **One place:** What you owe on Goals. The Paying back rows are gone from Status (owner);
   loans still count in Overall unless left out, and EMIs due still show in Debit.
 - **Add a loan** gains Close it by (optional) and, for no EMI, Count it in Overall.
