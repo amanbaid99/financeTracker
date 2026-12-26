@@ -66,10 +66,9 @@ export function goalHoldings(
       used.set(r.investment.id, (used.get(r.investment.id) ?? 0) + r.percent);
     const idle =
       isReached(goal) ||
-      goal.status === "reached" ||
-      !!(goal.loanState && goal.emisCloseFirst);
+      goal.status === "reached";
     if (!rows.length && idle) continue;
-    const aim = goal.loanState ? null : goalAim(goal);
+    const aim = goalAim(goal);
     const value = rows.reduce((s, r) => s + r.value, 0);
     const monthlySip = rows.reduce((s, r) => s + r.monthlySip, 0);
     groups.push({

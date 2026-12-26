@@ -11,7 +11,6 @@ export function GoalsOverview(props: {
   links: Link[];
   today: string;
   initialOpen: string | null;
-  repayments?: { loanId: string; amount: number }[];
 }) {
   useDayRefresh(props.today);
   return (

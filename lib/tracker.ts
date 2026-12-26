@@ -2,16 +2,9 @@ import { futureValueDecimal, requiredMonthlyDecimal } from "./funding-math";
 // Goal tracking: how much each goal has, where it's heading and what it needs.
 // Pure functions; callers pass "today" in.
 
-import { addMonths, emisBetween, monthsBetween } from "./dates";
+import { addMonths, monthsBetween } from "./dates";
 import { billsFundState, type Bill, type BillsFundState } from "./bills-fund";
 import { defaultReturn } from "./instruments";
-import {
-  balanceAfter,
-  interestSavedIfClosedAt,
-  loanState,
-  type LoanInput,
-  type LoanState,
-} from "./loan";
 
 export interface Investment {
   availability?: "available" | "locked" | "pledged" | "unavailable";
@@ -64,10 +57,6 @@ export interface GoalInput {
   targetDate: string | null;
   /** % a year to grow the target by, or null for none. */
   inflationPct: number | null;
-  /** For loan payoff goals. */
-  loan?: LoanInput | null;
-  /** The tracked loan this goal saves to close, if linked. */
-  loanId?: string | null;
   /** For bills fund goals: the payments it saves for. */
   bills?: Bill[] | null;
   /** Nice to have rather than must have: the plan funds it after the rest. */
@@ -106,7 +95,7 @@ export interface TrackedGoal extends GoalInput {
   monthlySip: number;
   /** Blended planning return, % a year. */
   returnPct: number;
-  /** Amount needed on the target date (after inflation; for loans, what's still owed then). */
+  /** Amount needed on the target date (after inflation). */
   futureTarget: number;
   progress: number;
   months: number | null;
@@ -118,18 +107,8 @@ export interface TrackedGoal extends GoalInput {
   monthsToReach: number | null;
   reachDate: string | null;
   status: GoalStatus;
-  /** Loan payoff goals only. */
-  loanState: LoanState | null;
   /** Bills fund goals only. */
   billsFund: BillsFundState | null;
-  /** Loans: the EMIs alone close it on or before the target. */
-  emisCloseFirst: boolean;
-  /** Loans: interest avoided by closing on the target date (or reach date). */
-  interestSaved: number;
-  /** Loans: foreclosure charge (with GST) when you close. */
-  foreclosureFee: number;
-  /** Loans: interest saved minus the foreclosure charge. */
-  netSaving: number;
   /** Monthly SIPs you set on Budget for this goal; undefined with no SIP rows. */
   plannedMonthly?: number;
   /** Set by the automatic split: why it got this money (lib/auto-allocate.ts). */
@@ -220,8 +199,6 @@ export function trackGoal(
     : null;
   const base = { ...goal, lines, current, monthlySip, returnPct, months };
 
-  if (goal.type === "loan_payoff" && goal.loan)
-    return trackLoan(base, goal.loan, todayISO);
   if (goal.type === "bills_fund")
     return trackBills(base, goal.bills ?? [], todayISO);
   if (goal.type === "savings_fund") return trackFund(base);
@@ -269,140 +246,8 @@ export function trackGoal(
     reachDate:
       toReach !== null && months === null ? addMonths(todayISO, toReach) : null,
     status,
-    loanState: null,
     billsFund: null,
-    emisCloseFirst: false,
-    interestSaved: 0,
-    foreclosureFee: 0,
-    netSaving: 0,
   };
-}
-
-/**
- * Saving up to close a loan early. The balance falls with every EMI, so the
- * amount needed is what's still owed on the chosen date.
- */
-function trackLoan(
-  base: Pick<
-    TrackedGoal,
-    | keyof GoalInput
-    | "lines"
-    | "current"
-    | "monthlySip"
-    | "returnPct"
-    | "months"
-  >,
-  input: LoanInput,
-  todayISO: string,
-): TrackedGoal {
-  const loan = loanState(input, todayISO);
-  const { current, monthlySip, returnPct, months, lines } = base;
-  // EMIs paid between now and the target date (the balance drops on each).
-  const emisToDate = base.targetDate
-    ? emisBetween(todayISO, base.targetDate, loan.emiDay)
-    : null;
-  const owedAfter = (k: number) =>
-    Math.round(balanceAfter(loan.balance, loan.ratePct, loan.emi, k));
-  // Closing costs what's owed plus the foreclosure charge on it.
-  const feeAfter = (k: number) => Math.round(owedAfter(k) * loan.feeRate);
-  const costAfter = (k: number) => owedAfter(k) + feeAfter(k);
-  const savings = (k: number) => {
-    const interestSaved =
-      k === 0 ? (loan.interestLeft ?? 0) : interestSavedIfClosedAt(loan, k);
-    const foreclosureFee = feeAfter(k);
-    return {
-      interestSaved,
-      foreclosureFee,
-      netSaving: interestSaved - foreclosureFee,
-    };
-  };
-  const costToday = costAfter(0);
-  const done = (extra: Partial<TrackedGoal>): TrackedGoal => ({
-    ...base,
-    target: costToday,
-    futureTarget: costToday,
-    progress: costToday > 0 ? Math.min(1, current / costToday) : 1,
-    projected: null,
-    extraSipNeeded: 0,
-    monthsToReach: null,
-    reachDate: null,
-    status: "on_track",
-    loanState: loan,
-    billsFund: null,
-    emisCloseFirst: false,
-    interestSaved: 0,
-    foreclosureFee: 0,
-    netSaving: 0,
-    ...extra,
-  });
-
-  if (loan.balance <= 0 || current >= costToday) {
-    return done({
-      status: "reached",
-      monthsToReach: 0,
-      progress: 1,
-      ...(loan.balance > 0 ? savings(0) : {}),
-    });
-  }
-
-  if (months !== null) {
-    const k = emisToDate ?? months;
-    if (loan.monthsLeft !== null && k >= loan.monthsLeft) {
-      // The regular EMIs finish before the target date.
-      return done({
-        emisCloseFirst: true,
-        futureTarget: 0,
-        progress: 1,
-        reachDate: loan.endDate,
-      });
-    }
-    const need = costAfter(k);
-    const projected = Math.round(
-      projectedValue(current, monthlySip, returnPct, months),
-    );
-    const status: GoalStatus =
-      months === 0
-        ? "overdue"
-        : !lines.length
-          ? "no_investments"
-          : projected >= need
-            ? "on_track"
-            : "behind";
-    return done({
-      futureTarget: need,
-      progress: need > 0 ? Math.min(1, current / need) : 1,
-      projected,
-      extraSipNeeded: Math.max(
-        0,
-        Math.ceil(requiredSip(need, current, returnPct, months) - monthlySip),
-      ),
-      status,
-      ...savings(k),
-    });
-  }
-
-  // No date: the first month your savings catch up with the cost of closing.
-  const limit = loan.monthsLeft ?? MAX_MONTHS;
-  let reach: number | null = null;
-  for (let m = 1; m < limit; m++) {
-    if (projectedValue(current, monthlySip, returnPct, m) >= costAfter(m)) {
-      reach = m;
-      break;
-    }
-  }
-  if (reach === null) {
-    return done({
-      status: lines.length ? "on_track" : "no_investments",
-      emisCloseFirst: loan.monthsLeft !== null,
-      reachDate: loan.endDate,
-    });
-  }
-  return done({
-    monthsToReach: reach,
-    reachDate: addMonths(todayISO, reach),
-    status: lines.length ? "on_track" : "no_investments",
-    ...savings(reach),
-  });
 }
 
 /** Share of each investment not yet given to any goal, 0 to 100. */
@@ -485,12 +330,7 @@ function trackBills(
     monthsToReach: null,
     reachDate: null,
     status,
-    loanState: null,
     billsFund: state,
-    emisCloseFirst: false,
-    interestSaved: 0,
-    foreclosureFee: 0,
-    netSaving: 0,
   };
 }
 
@@ -521,11 +361,6 @@ function trackFund(
     monthsToReach: null,
     reachDate: null,
     status: base.lines.length ? "on_track" : "no_investments",
-    loanState: null,
     billsFund: null,
-    emisCloseFirst: false,
-    interestSaved: 0,
-    foreclosureFee: 0,
-    netSaving: 0,
   };
 }

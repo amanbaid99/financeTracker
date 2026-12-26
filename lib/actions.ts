@@ -9,7 +9,6 @@ import { z } from "zod";
 import { priceUpdates } from "@/lib/prices";
 import { NAV_SOURCE } from "@/lib/amfi-nav";
 import { goalPlanningSchema, holdingPlanningSchema } from "./hybrid-settings";
-import { addMonths, lastEmiOnOrBefore, todayIST } from "@/lib/dates";
 import { GOAL_TYPES, type GoalType } from "@/lib/goal-types";
 import { PRIVACY_VERSION } from "@/lib/legal";
 import { categoryFor, FUND_CATEGORIES, KINDS } from "@/lib/instruments";
@@ -71,25 +70,6 @@ const goalSchema = z
     inflationPct: z.number().min(0).max(20).nullable(),
     niceToHave: z.boolean().optional(),
     planningSettings: goalPlanningSchema.optional(),
-    loan: z
-      .object({
-        outstanding: money.min(1, "add what you still owe"),
-        emi: money.nullable(),
-        ratePct: z.number().min(0).max(60),
-        monthsLeft: z.number().int().min(1).max(600).nullable(),
-        /** Day of the month the EMI is paid. */
-        emiDay: z.number().int().min(1).max(31),
-        /**
-         * Set when entering the loan from its start: `outstanding` is the
-         * original amount and `monthsLeft` the full tenure.
-         */
-        firstEmi: isoDate.nullable().optional(),
-        foreclosurePct: z.number().min(0).max(20).nullable().optional(),
-        foreclosureGst: z.boolean().optional(),
-        /** Paid back without EMIs: a credit line, money you owe someone. */
-        noEmi: z.boolean().optional(),
-      })
-      .nullable(),
     bills: z
       .array(
         z.object({
@@ -104,20 +84,7 @@ const goalSchema = z
       .optional(),
   })
   .superRefine((v, ctx) => {
-    if (v.type === "loan_payoff") {
-      if (!v.loan)
-        ctx.addIssue({
-          code: "custom",
-          path: ["loan"],
-          message: "add the loan details",
-        });
-      else if (!v.loan.noEmi && !v.loan.emi && !v.loan.monthsLeft)
-        ctx.addIssue({
-          code: "custom",
-          path: ["EMI"],
-          message: "add the EMI or the months left",
-        });
-    } else if (v.type === "bills_fund") {
+    if (v.type === "bills_fund") {
       // The target comes from the payments listed.
     } else if (v.type === "savings_fund") {
       // No target: just what goes in each month.
@@ -142,50 +109,20 @@ export async function saveGoal(
   try {
     const v = goalSchema.parse(input);
     const { supabase, userId } = await session();
-    const typed = v.type === "loan_payoff" ? v.loan : null;
-    // No EMI: just what's owed, kept as typed (no interest, dates or tenure).
-    const loan = typed?.noEmi
-      ? {
-          ...typed,
-          emi: null,
-          monthsLeft: null,
-          ratePct: 0,
-          firstEmi: null,
-          foreclosurePct: null,
-        }
-      : typed;
     const fund = v.type === "savings_fund";
     const row = {
       name: v.name,
       ...(v.planningSettings ? { planning_settings: v.planningSettings } : {}),
       type: v.type,
-      target_today: loan
-        ? loan.outstanding
-        : v.type === "bills_fund"
+      target_today:
+        v.type === "bills_fund"
           ? (v.bills ?? []).reduce((t, b) => t + b.amount, 0) +
             (v.planningSettings?.emergencyReserve ?? 0)
           : fund
             ? 0
             : v.target,
       target_date: fund ? null : v.targetDate,
-      inflation_rate: loan || fund ? null : v.inflationPct,
-      loan_outstanding: loan?.outstanding ?? null,
-      loan_emi: loan?.emi ?? null,
-      loan_rate: loan?.ratePct ?? null,
-      loan_months_left: loan?.monthsLeft ?? null,
-      loan_foreclosure_pct: loan?.foreclosurePct ?? null,
-      loan_foreclosure_gst: loan?.foreclosureGst ?? true,
-      // From the start: the balance is the original amount just before the
-      // first EMI. Otherwise it's what's owed after the latest EMI.
-      loan_as_of: loan
-        ? loan.noEmi
-          ? todayIST()
-          : loan.firstEmi
-            ? addMonths(loan.firstEmi, -1)
-            : lastEmiOnOrBefore(todayIST(), loan.emiDay)
-        : null,
-      loan_emi_day: loan?.emiDay ?? null,
-      loan_first_emi: loan?.firstEmi ?? null,
+      inflation_rate: fund ? null : v.inflationPct,
       priority: v.planningSettings?.priorityLevel
         ? { high: 1, medium: 3, low: 5 }[v.planningSettings.priorityLevel]
         : v.niceToHave
@@ -214,48 +151,6 @@ export async function saveGoal(
         .eq("goal_id", goalId)
         .eq("user_id", userId);
       if (released.error) throw new Error(released.error.message);
-    }
-    if (loan) {
-      // Keep the tracked loan in step with the goal's loan details.
-      const loanRow = {
-        ...(loan.firstEmi ? { principal: loan.outstanding } : {}),
-        rate: loan.ratePct,
-        emi: loan.emi ?? null,
-        months_left: loan.monthsLeft ?? null,
-        emi_day: loan.emiDay,
-        first_emi: loan.firstEmi ?? null,
-        outstanding: loan.outstanding,
-        outstanding_as_of: loan.firstEmi ? row.loan_as_of! : todayIST(),
-        balance_confirmed_on: loan.firstEmi ? null : todayIST(),
-        foreclosure_pct: loan.foreclosurePct ?? null,
-        foreclosure_gst: loan.foreclosureGst ?? true,
-      };
-      const { data: g, error: gErr } = await supabase
-        .from("goals")
-        .select("loan_id")
-        .eq("id", goalId)
-        .single();
-      if (gErr) throw new Error(gErr.message);
-      if (g.loan_id) {
-        const { error } = await supabase
-          .from("loans")
-          .update(loanRow)
-          .eq("id", g.loan_id)
-          .eq("user_id", userId);
-        if (error) throw new Error(error.message);
-      } else {
-        const { data: l, error } = await supabase
-          .from("loans")
-          .insert({ ...loanRow, user_id: userId, name: v.name.slice(0, 60) })
-          .select("id")
-          .single();
-        if (error) throw new Error(error.message);
-        const { error: linkErr } = await supabase
-          .from("goals")
-          .update({ loan_id: l.id })
-          .eq("id", goalId);
-        if (linkErr) throw new Error(linkErr.message);
-      }
     }
     if (v.type === "bills_fund") {
       // Replace the payment list with what was sent.

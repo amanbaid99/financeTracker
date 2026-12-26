@@ -57,12 +57,6 @@ export const GOAL_TYPES = [
     inflation: 0,
   },
   {
-    value: "loan_payoff",
-    label: "Pay off a loan",
-    blurb: "Close a home, car or personal loan early",
-    inflation: 0,
-  },
-  {
     value: "custom",
     label: "Something else",
     blurb: "Any other goal",

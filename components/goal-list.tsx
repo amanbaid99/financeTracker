@@ -37,23 +37,6 @@ function when(g: TrackedGoal): string {
 const percentText = (p: number) =>
   p > 0 && p < 0.0001 ? "<0.01%" : pct(p, p > 0 && p < 0.01 ? 2 : 0);
 
-/**
- * Share of a loan repaid: against the amount borrowed when it's known, else
- * from logged payments (what's left plus what's paid), like What you owe.
- */
-function loanRepaid(g: TrackedGoal, logged: number): number | null {
-  const principal = g.loan?.principal ?? null;
-  if (!principal || principal <= 0) {
-    if (logged <= 0) return null;
-    const left = Math.max(0, g.loanState!.balance);
-    return logged / (left + logged);
-  }
-  return (
-    Math.max(0, Math.min(principal, principal - g.loanState!.balance)) /
-    principal
-  );
-}
-
 const REACH: Record<Tone, string> = {
   success: "text-success",
   warning: "text-warning",
@@ -69,20 +52,6 @@ function savedShare(g: TrackedGoal): number {
 
 /** The money line under a row's bar. */
 function moneyLine(g: TrackedGoal): string {
-  if (g.loanState) {
-    const principal = g.loan?.principal ?? null;
-    const left = Math.max(0, g.loanState.balance);
-    const parts =
-      principal && principal > 0
-        ? [
-            `${formatINRCompact(Math.max(0, principal - left))} paid off`,
-            `${formatINRCompact(left)} left`,
-          ]
-        : [`${formatINRCompact(left)} left to repay`];
-    if (g.loanState.endDate)
-      parts.push(`ends ${monthYear(g.loanState.endDate)}`);
-    return parts.join(" · ");
-  }
   // A fund has no target: what's in it and what goes in each month.
   if (g.type === "savings_fund")
     return [
@@ -246,14 +215,13 @@ function Figures({
 }) {
   const items: { label: string; value: number; tone?: string }[] = [
     {
-      label: g.loanState ? "Saved to close" : "Saved",
+      label: "Saved",
       value: g.current,
     },
   ];
   if (g.type === "savings_fund" && g.fundMonthly)
     items.push({ label: "A month", value: g.fundMonthly });
-  const shows =
-    need && need.required !== null && !(g.loanState && g.emisCloseFirst);
+  const shows = need && need.required !== null;
   if (shows) {
     const short = need.required! > need.ownMonthly;
     items.push(
@@ -285,26 +253,23 @@ function Figures({
   );
 }
 
-/** Goals and loans as rows that open in place. */
+/** Goals as rows that open in place. */
 export function GoalList({
   goals,
   investments,
   links,
   today,
   initialOpen,
-  repayments = [],
 }: {
   goals: TrackedGoal[];
   investments: Investment[];
   links: Link[];
   today: string;
   initialOpen: string | null;
-  /** Payments logged on loans with no EMI, for their repaid bar. */
-  repayments?: { loanId: string; amount: number }[];
 }) {
   const [open, setOpen] = useState<string | null>(initialOpen);
-  // A link to /goals?open=... from this page (View payoff goal) keeps this
-  // list mounted, so open the new goal when the param changes.
+  // A link to /goals?open=... from this page keeps this list mounted, so
+  // open the new goal when the param changes.
   const [lastInitial, setLastInitial] = useState(initialOpen);
   if (initialOpen !== lastInitial) {
     setLastInitial(initialOpen);
@@ -323,11 +288,8 @@ export function GoalList({
     goalHoldings(goals, investments, today).groups.map((g) => [g.goal.id, g]),
   );
   const ordered = orderGoals(goals, today);
-  const saving = ordered.filter((g) => !g.loanState && !isReached(g));
-  const reachedGoals = ordered.filter((g) => !g.loanState && isReached(g));
-  // Loans live in What you owe (owner, 19 Dec 2026). A payoff goal shows
-  // here only when opened by link (?open=) or just created.
-  const loans = ordered.filter((g) => g.loanState && g.id === initialOpen);
+  const saving = ordered.filter((g) => !isReached(g));
+  const reachedGoals = ordered.filter((g) => isReached(g));
   const [showReached, setShowReached] = useState(
     () => !!initialOpen && reachedGoals.some((g) => g.id === initialOpen),
   );
@@ -335,25 +297,14 @@ export function GoalList({
   const row = (g: TrackedGoal) => {
     const isOpen = open === g.id;
     const panelId = `goal-${g.id}`;
-    const share = g.loanState
-      ? loanRepaid(
-          g,
-          repayments
-            .filter((r) => r.loanId === g.loanId)
-            .reduce((s, r) => s + r.amount, 0),
-        )
-      : g.type === "savings_fund"
-        ? null
-        : savedShare(g);
-    const reached = !g.loanState && isReached(g);
+    const share = g.type === "savings_fund" ? null : savedShare(g);
+    const reached = isReached(g);
     const reach = reachEstimate(g, today);
     // One short line on the closed card (owner, 24 Dec 2026): short or on
     // track by Required a month, the full working when opened.
     const need = !reached && g.type !== "savings_fund" ? needs.get(g.id) : null;
     const gap =
-      need && need.required !== null && !(g.loanState && g.emisCloseFirst)
-        ? need.required - need.ownMonthly
-        : null;
+      need && need.required !== null ? need.required - need.ownMonthly : null;
     const status =
       gap === null
         ? reach
@@ -386,7 +337,6 @@ export function GoalList({
                   )}
                 >
                   {percentText(share)}
-                  {g.loanState && <span className="sr-only"> repaid</span>}
                 </span>
               )}
             </div>
@@ -395,7 +345,7 @@ export function GoalList({
                 className="h-1.5"
                 value={share * 100}
                 tone={reached ? "success" : "neutral"}
-                label={`${g.name} ${g.loanState ? "repaid" : "progress"}`}
+                label={`${g.name} progress`}
               />
             )}
             <p className="tabular text-xs text-muted-foreground">
@@ -409,11 +359,6 @@ export function GoalList({
                 )}
               >
                 {status.text}
-              </p>
-            )}
-            {g.loanState && g.current > 0 && (
-              <p className="tabular text-xs text-muted-foreground">
-                {formatINRCompact(g.current)} saved to close it early
               </p>
             )}
           </div>
@@ -431,11 +376,6 @@ export function GoalList({
             id={panelId}
             className="expand-in space-y-3 border-t px-4 pb-3 pt-3"
           >
-            {g.loanState && g.targetDate && (
-              <p className="text-xs text-muted-foreground">
-                You plan to close it by {monthYear(g.targetDate)}.
-              </p>
-            )}
             {g.type === "retirement" && g.retirementSpending && (
               <p className="text-xs text-muted-foreground">
                 Plans for {formatINR(g.retirementSpending.monthlyToday)}/month
@@ -447,13 +387,11 @@ export function GoalList({
                 what it needs a month and your SIPs. The short line on the
                 closed row already says how far off it is. */}
             <Figures goal={g} need={need} />
-            {need &&
-              need.required === null &&
-              !(g.loanState && g.emisCloseFirst) && (
-                <p className="text-xs text-muted-foreground">
-                  Add a date to this goal to see what it needs a month.
-                </p>
-              )}
+            {need && need.required === null && (
+              <p className="text-xs text-muted-foreground">
+                Add a date to this goal to see what it needs a month.
+              </p>
+            )}
             {gap !== null && reach && (
               <p className="tabular text-xs text-muted-foreground">
                 {reach.text}
@@ -462,15 +400,11 @@ export function GoalList({
             <section className="space-y-1" aria-label={`${g.name} money`}>
               <div className="pt-1">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {g.loanState
-                    ? g.lines.length
-                      ? "Saved to close it early"
-                      : "Nothing saved to close it early"
-                    : g.linkedBy === "you"
-                      ? "Paid from"
-                      : g.lines.length
-                        ? "Paid from, the app's pick"
-                        : "No money linked"}
+                  {g.linkedBy === "you"
+                    ? "Paid from"
+                    : g.lines.length
+                      ? "Paid from, the app's pick"
+                      : "No money linked"}
                 </h3>
               </div>
               {g.lines.length > 0 && (
@@ -590,15 +524,6 @@ export function GoalList({
             Add
           </NextLink>,
           saving,
-        )}
-      {loans.length > 0 &&
-        group(
-          "goals-loans-h",
-          "Payoff goal",
-          <span className="text-xs text-muted-foreground">
-            What&apos;s left to repay
-          </span>,
-          loans,
         )}
       {reachedGoals.length > 0 && (
         <section aria-labelledby="goals-reached-h" className="space-y-2">

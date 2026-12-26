@@ -11,8 +11,7 @@ import { projectedValue, type TrackedGoal } from "./tracker";
 const done = (g: TrackedGoal) =>
   g.type === "savings_fund" ||
   g.status === "reached" ||
-  !!g.completed ||
-  !!(g.loanState && g.emisCloseFirst);
+  !!g.completed;
 
 /** How much a goal will be short on its date at today's pace, in rupees. */
 export function goalShort(g: TrackedGoal): number {

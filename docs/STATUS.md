@@ -66,6 +66,28 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Payoff goal code removed, 26 Dec 2026
+
+Owner: start the clean-up. With payoff goals folded into loans, about 1,200 lines that only
+served them are gone:
+
+- `lib/tracker.ts`: `loan`, `loanId`, `loanState`, `emisCloseFirst`, `interestSaved`,
+  `foreclosureFee` and `netSaving` off the goal types, and `trackLoan`.
+- `components/goal-form.tsx`: the whole loan half (EMI, balance, start date, foreclosure,
+  preview, its draft fields). `lib/actions.ts`: `saveGoal` no longer takes a loan or writes the
+  goal `loan_*` columns or creates loans. `loan_payoff` is gone from `GOAL_TYPES`.
+- `components/goal-list.tsx`: the Payoff goal group, repaid bars and loan lines.
+  `components/goal-actions.tsx`: the loan note on Delete goal.
+- Loan branches in goal order, status, summary, aim, reach, holdings, split, map, required SIP,
+  auto-allocate, budget ratios, Ask's context, Wishlist's loader and the goals loader.
+  `groupGoals` was only used by its tests and went with them.
+- `manageLoan` no longer deletes a payoff goal before a loan.
+- Budget's loan rows use the icon key `loan` (was `loan_payoff`).
+- The goal `loan_*` database columns stay (old rows, backups).
+- Tests: payoff-only tests removed (unit count 548 to 534). `real-plan.test.ts` drops its three
+  payoff goals; every plan number is unchanged (their EMIs already closed them, so they asked
+  for nothing). Lint, typecheck, unit, Python and e2e pass.
+
 ## A loan with a close-by date is paid from Budget, 26 Dec 2026
 
 Owner: pay a loan off from the Budget each month, like a goal with no investment; only loans
@@ -114,8 +136,7 @@ Owner: loans and their goals were cluttered and confusing. Agreed with the owner
   payments form for no EMI); What if I prepay? folded; and **Edit loan** with name, EMI, EMI
   day, interest, Close it by, Count in Overall, Update what you owe, Mark closed and Delete.
 - What you owe rows show "₹X a month to close it by Mar 2027" when a date is set.
-- **Left for a clean-up:** the payoff-goal code in the goal form, goal list and tracker is no
-  longer reachable (no payoff goals can exist) but is still in the code.
+- The payoff-goal code was removed the same day (see the clean-up entry above).
 - Unit tests for the close-by maths; e2e rebuilt around Add a loan and the new sheet.
 
 ## Simpler loan form, loans out of Overall, edit a payoff goal, 26 Dec 2026

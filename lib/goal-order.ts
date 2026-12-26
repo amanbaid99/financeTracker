@@ -4,9 +4,6 @@
 import { horizonDate, horizonGroup, horizonRank } from "./goal-status";
 import type { TrackedGoal } from "./tracker";
 
-/** Loans that close on their EMIs alone need nothing from you. */
-const autoLoan = (g: TrackedGoal) => !!(g.loanState && g.emisCloseFirst);
-
 /** The plan's order: bills funds, then your order or the app's. */
 export function planOrder<T extends TrackedGoal>(
   goals: T[],
@@ -17,10 +14,8 @@ export function planOrder<T extends TrackedGoal>(
     (a, b) =>
       Number(!!b.billsFund) - Number(!!a.billsFund) ||
       (custom
-        ? (a.planRank ?? 999) - (b.planRank ?? 999) ||
-          Number(autoLoan(a)) - Number(autoLoan(b))
-        : Number(autoLoan(a)) - Number(autoLoan(b)) ||
-          Number(b.type === "emergency_fund") -
+        ? (a.planRank ?? 999) - (b.planRank ?? 999)
+        : Number(b.type === "emergency_fund") -
             Number(a.type === "emergency_fund") ||
           horizonRank(horizonGroup(a, today)) -
             horizonRank(horizonGroup(b, today)) ||
@@ -35,11 +30,9 @@ export function orderGoals<T extends TrackedGoal>(
 ): T[] {
   const essential = (g: TrackedGoal) =>
     (g.goalCategory ??
-      (["emergency_fund", "bills_fund", "loan_payoff"].includes(g.type) ||
-      !!g.loanState
+      (["emergency_fund", "bills_fund"].includes(g.type)
         ? "essential"
         : "flexible")) === "essential";
-  const unattendedLoan = (g: TrackedGoal) => autoLoan(g) && g.planRank == null;
   return [...goals].sort(
     (a, b) =>
       Number(a.status === "reached" || !!a.completed) -
@@ -48,7 +41,6 @@ export function orderGoals<T extends TrackedGoal>(
       Number(b.type === "emergency_fund") -
         Number(a.type === "emergency_fund") ||
       Number(!!b.billsFund) - Number(!!a.billsFund) ||
-      Number(unattendedLoan(a)) - Number(unattendedLoan(b)) ||
       Number(essential(b)) - Number(essential(a)) ||
       (essential(a) && essential(b)
         ? (a.planRank ?? 999) - (b.planRank ?? 999) ||

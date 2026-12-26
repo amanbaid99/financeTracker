@@ -22,7 +22,8 @@ const ICONS: Record<string, LucideIcon> = {
   travel: Plane,
   retirement: Palmtree,
   emergency_fund: ShieldCheck,
-  loan_payoff: Landmark,
+  // A loan's row on Budget (loans aren't goals).
+  loan: Landmark,
   bills_fund: Receipt,
   savings_fund: PiggyBank,
   custom: Target,
@@ -37,7 +38,7 @@ const SLOTS: Record<string, number> = {
   travel: 1,
   retirement: 3,
   emergency_fund: 6,
-  loan_payoff: 2,
+  loan: 2,
   bills_fund: 4,
   savings_fund: 5,
   custom: 7,

@@ -133,7 +133,6 @@ export default async function GoalsPage({
                     links={links}
                     today={today}
                     initialOpen={open ?? null}
-                    repayments={repayments}
                   />
                 ) : (
                   <div className="space-y-3 rounded-2xl border bg-card p-6 text-center">

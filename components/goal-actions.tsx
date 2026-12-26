@@ -44,7 +44,7 @@ export function EditGoalButton({
           />
           {/* Delete lives here, not on the card (owner, 24 Dec 2026). */}
           <div className="mt-4 border-t pt-4">
-            <DeleteGoalButton id={goal.id} loanId={goal.loanId} />
+            <DeleteGoalButton id={goal.id} />
           </div>
         </Sheet>
       )}
@@ -52,13 +52,7 @@ export function EditGoalButton({
   );
 }
 
-export function DeleteGoalButton({
-  id,
-  loanId,
-}: {
-  id: string;
-  loanId?: string | null;
-}) {
+export function DeleteGoalButton({ id }: { id: string }) {
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
   const [pending, start] = useTransition();
@@ -84,9 +78,7 @@ export function DeleteGoalButton({
       </Button>
       {confirm && (
         <p className="text-xs text-muted-foreground">
-          Its investments stay; they&apos;re just unlinked.{" "}
-          {loanId &&
-            "The loan remains active. To record repayment or foreclosure, tap the loan under What you owe."}
+          Its investments stay; they&apos;re just unlinked.
         </p>
       )}
     </div>

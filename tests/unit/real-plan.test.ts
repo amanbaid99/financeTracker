@@ -51,18 +51,12 @@ const links: Link[] = [
   ...L("hdp", "us", "flexi", "mid"),
   ...L("ef1", "axis"),
   ...L("trv", "au"),
-  ...L("idfc", "abliq"),
+  // The IDFC loan's payoff goal was folded into the loan (26 Dec 2026);
+  // the liquid fund it had stays, unlinked, as the hosted data does.
   ...L("sink", "dsp1"),
   ...L("ef2", "post"),
   ...L("job", "dsp2"),
 ];
-const loan = (outstanding: number, emi: number, ratePct: number) => ({
-  outstanding,
-  emi,
-  ratePct,
-  monthsLeft: null,
-  asOf: "2026-10-26",
-});
 const once = (name: string, amount: number, nextDue: string) => ({
   name,
   amount,
@@ -115,33 +109,6 @@ const goals: GoalInput[] = [
     target: 50000,
     targetDate: "2027-06-30",
     inflationPct: null,
-  },
-  {
-    id: "idfc",
-    name: "IDFC loan",
-    type: "loan_payoff",
-    target: 153650,
-    targetDate: null,
-    inflationPct: null,
-    loan: loan(153650, 13711, 11.99),
-  },
-  {
-    id: "hdfc1",
-    name: "HDFC 1",
-    type: "loan_payoff",
-    target: 184557,
-    targetDate: null,
-    inflationPct: null,
-    loan: loan(184557, 5102, 11.88),
-  },
-  {
-    id: "hdfc2",
-    name: "HDFC 2",
-    type: "loan_payoff",
-    target: 331762,
-    targetDate: null,
-    inflationPct: null,
-    loan: loan(331762, 9913, 10.8),
   },
   {
     id: "sink",
@@ -228,11 +195,6 @@ describe("real goal list", () => {
     expect(plan.parts.reduce((t, p) => t + p.amount, 0) + plan.left).toBe(
       65000,
     );
-  });
-
-  it("loans whose EMIs close them first ask for nothing", () => {
-    expect(goalHeadline(byId("idfc")).text).toBe("EMIs close it in Oct 2027");
-    expect(byId("hdfc1").extraSipNeeded).toBe(0);
   });
 });
 

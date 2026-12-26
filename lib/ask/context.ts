@@ -53,21 +53,7 @@ function goalLine(
 ): string {
   const type = goalTypeInfo(g.type).label.toLowerCase();
   const parts = [`${code} ${type} goal`];
-  if (g.loanState) {
-    const l = g.loanState;
-    parts.push(
-      `loan owed ${rough(l.balance)} at ${l.ratePct}% a year, EMI ${rough(l.emi)}`,
-    );
-    if (l.endDate) parts.push(`closes on its own ${monthYear(l.endDate)}`);
-    if (l.feeRate > 0)
-      parts.push(
-        `foreclosure charge ${(l.feeRate * 100).toFixed(2)}% of amount owed`,
-      );
-    if (g.targetDate)
-      parts.push(
-        `wants to close it by ${monthYear(g.targetDate)}, needing ${rough(g.futureTarget)} then`,
-      );
-  } else if (g.billsFund) {
+  if (g.billsFund) {
     const b = g.billsFund;
     parts.push(
       `fund for planned payments; needs ${rough(b.needsToday)} today; needs ${rough(b.monthlyNeed)} a month${b.short ? `; short ${rough(b.short.amount)} at current pace` : ""}`,

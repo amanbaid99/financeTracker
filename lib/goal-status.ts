@@ -1,7 +1,7 @@
 // How the Goals list labels and groups each goal. Presentation only: the
 // plan and its calculations never read these.
 
-import { formatINR, formatMonths } from "./format";
+import { formatMonths } from "./format";
 import { monthYear, type Tone } from "./goal-summary";
 import type { TrackedGoal } from "./tracker";
 
@@ -15,8 +15,6 @@ const URGENT_DAYS = 92;
 
 /** A short label for a goal's state: "On track", "Behind", "Short in Feb"... */
 export function goalStatus(g: TrackedGoal, today: string): GoalStatus {
-  if (g.loanState && g.emisCloseFirst)
-    return { label: "EMIs cover it", tone: "success" };
   if (g.type === "savings_fund") return { label: "Fund", tone: "muted" };
   if (g.status === "reached") return { label: "Reached", tone: "success" };
   if (g.status === "overdue") return { label: "Date passed", tone: "danger" };
@@ -31,8 +29,6 @@ export function goalStatus(g: TrackedGoal, today: string): GoalStatus {
       tone: days <= URGENT_DAYS ? "danger" : "warning",
     };
   }
-  if (g.loanState && g.emisCloseFirst)
-    return { label: "EMIs cover it", tone: "success" };
   if (g.status === "no_investments")
     return { label: "Not started", tone: "muted" };
   if (g.status === "behind") return { label: "Behind", tone: "warning" };
@@ -86,14 +82,6 @@ export function goalSubline(g: TrackedGoal): string {
     const next = g.billsFund.upcoming[0];
     return next ? `Next: ${next.name}, ${formatDayMonth(next.date)}` : "";
   }
-  if (g.loanState) {
-    const when = g.targetDate ? `Close by ${monthYear(g.targetDate)}` : "";
-    const saves =
-      !g.emisCloseFirst && g.netSaving > 0
-        ? `saves ${formatINR(g.netSaving)}`
-        : "";
-    return [when, saves].filter(Boolean).join(" · ");
-  }
   if (!g.targetDate) return "";
   return g.months && g.months > 0
     ? `${monthYear(g.targetDate)} · ${formatMonths(g.months)}`
@@ -121,7 +109,7 @@ export function gapOptions(
   _today: string,
   planMonthly = 0,
 ): GapOptions | null {
-  if (g.loanState || g.billsFund || !g.targetDate || !g.months) return null;
+  if (g.billsFund || !g.targetDate || !g.months) return null;
   if (g.status !== "behind") return null;
   const moreMonthly = Math.max(0, g.extraSipNeeded - planMonthly);
   if (moreMonthly <= 0) return null;

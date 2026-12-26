@@ -55,8 +55,6 @@ export function poolsFor(goal: TrackedGoal): Pool[] {
   if (goal.type === "emergency_fund" || goal.type === "bills_fund")
     return ["cash", "debt"];
   const m = goal.months;
-  if (goal.type === "loan_payoff" && m === null)
-    return ["debt", "cash", "hybrid"];
   if (m !== null && m < 12) return ["cash", "debt"];
   if (m !== null && m < 36) return ["debt", "cash", "hybrid"];
   if (m !== null && m < 60) return ["hybrid", "debt", "equity", "gold"];
@@ -67,10 +65,6 @@ export function poolsFor(goal: TrackedGoal): Pool[] {
 
 /** What the goal still needs on its date (before growth). */
 function needOf(goal: TrackedGoal): number {
-  // A loan with no date: what closing it costs today.
-  if (goal.loanState && goal.months === null) return Math.max(0, goal.target);
-  // A dated loan the EMIs close first needs nothing.
-  if (goal.loanState && goal.emisCloseFirst) return 0;
   if (goal.billsFund) return Math.max(0, goal.billsFund.needsToday);
   return Math.max(0, goal.futureTarget);
 }

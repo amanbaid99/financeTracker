@@ -87,8 +87,7 @@ export default async function BudgetPage({
       (a, b) => (rank.get(a.goal.id) ?? 0) - (rank.get(b.goal.id) ?? 0),
     )
     .flatMap(({ goal, required, rows }) => {
-      if (required === null || (goal.loanState && goal.emisCloseFirst))
-        return [];
+      if (required === null) return [];
       // A goal with nothing to put in shows only if you set an amount on it.
       const pinned = shown.lines.some(
         (l) => l.goalId === goal.id && l.holdingId,
@@ -137,7 +136,7 @@ export default async function BudgetPage({
       {
         id: loan.id,
         name: loan.name,
-        type: "loan_payoff",
+        type: "loan",
         required: plan.monthly,
         holdings: [],
       },

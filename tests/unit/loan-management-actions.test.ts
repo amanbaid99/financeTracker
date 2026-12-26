@@ -48,11 +48,10 @@ it("requires a successful owner-scoped update", async () => {
   single.mockResolvedValue({ data: null, error: { message: "not found" } });
   expect((await manageLoan({ id, confirmation: "CLOSE_LOAN" })).ok).toBe(false);
 });
-it("deletes the owner's loan and its payoff goal after explicit confirmation", async () => {
+it("deletes the owner's loan after explicit confirmation", async () => {
   expect((await manageLoan({ id, confirmation: "DELETE_LOAN" })).ok).toBe(true);
-  expect(from).toHaveBeenCalledWith("goals");
-  expect(remove).toHaveBeenCalledTimes(2);
-  expect(eq).toHaveBeenCalledWith("loan_id", id);
+  expect(from).toHaveBeenCalledWith("loans");
+  expect(remove).toHaveBeenCalledTimes(1);
   expect(eq).toHaveBeenCalledWith("id", id);
   expect(eq).toHaveBeenCalledWith("user_id", "owner");
 });

@@ -8,7 +8,7 @@ const inputSchema = z.object({
   confirmation: z.enum(["CLOSE_LOAN", "DELETE_LOAN"]),
 });
 
-/** Explicit owner-confirmed closure, or removal of the loan and its payoff goal. */
+/** Explicit owner-confirmed closure, or removal of the loan. */
 export async function manageLoan(input: unknown) {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success)
@@ -18,20 +18,6 @@ export async function manageLoan(input: unknown) {
     };
   const { supabase, user } = await requireUser();
   const { id, confirmation } = parsed.data;
-  if (confirmation === "DELETE_LOAN") {
-    // Payoff goals can't be opened on their own (owner, 21 Dec 2026), so
-    // deleting the loan deletes its payoff goal too. Linked investments stay.
-    const goals = await supabase
-      .from("goals")
-      .delete()
-      .eq("user_id", user.id)
-      .eq("loan_id", id);
-    if (goals.error)
-      return {
-        ok: false as const,
-        error: "Could not delete the payoff goal. Try again.",
-      };
-  }
   const today = todayIST();
   const query =
     confirmation === "CLOSE_LOAN"

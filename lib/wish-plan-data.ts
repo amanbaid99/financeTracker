@@ -142,7 +142,7 @@ export async function loadWishPlan(
   // The emergency fund: when it's full at what it gets a month.
   const groups = goalHoldings(goals.goals, goals.investments, today).groups;
   const ef = goals.goals.find(
-    (g) => g.type === "emergency_fund" && !g.loanState,
+    (g) => g.type === "emergency_fund",
   );
   let emergency: EmergencyInfo | null = null;
   if (ef) {
@@ -171,7 +171,6 @@ export async function loadWishPlan(
   const nextGoals = orderGoals(goals.goals, today)
     .filter(
       (g) =>
-        !g.loanState &&
         !isReached(g) &&
         g.id !== ef?.id &&
         g.type !== "savings_fund",

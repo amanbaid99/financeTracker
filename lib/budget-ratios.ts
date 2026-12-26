@@ -305,7 +305,6 @@ export function suggestChildren(
     .filter(
       (g) =>
         g.status !== "reached" &&
-        !g.loanState &&
         (bucket.kind === "savings"
           ? g.type === "emergency_fund" || !!g.billsFund
           : g.type !== "emergency_fund" && !g.billsFund),

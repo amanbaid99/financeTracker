@@ -44,11 +44,10 @@ export function goalHeadline(g: TrackedGoal): { text: string; tone: Tone } {
         }
       : { text: "Nothing due in the next year", tone: "success" };
   }
-  const loan = g.type === "loan_payoff";
   switch (g.status) {
     case "reached":
       return {
-        text: loan ? "Enough saved to close the loan" : "Goal reached",
+        text: "Goal reached",
         tone: "success",
       };
     case "overdue":
@@ -59,11 +58,6 @@ export function goalHeadline(g: TrackedGoal): { text: string; tone: Tone } {
         tone: "warning",
       };
     case "no_investments":
-      if (loan && g.emisCloseFirst)
-        return {
-          text: `EMIs close it in ${monthYear(g.reachDate)}`,
-          tone: "muted",
-        };
       return g.targetDate
         ? {
             text: `Save ${formatINR(g.extraSipNeeded)} a month to get there`,
@@ -71,11 +65,6 @@ export function goalHeadline(g: TrackedGoal): { text: string; tone: Tone } {
           }
         : { text: "Add an investment to start", tone: "muted" };
     case "on_track":
-      if (loan && g.emisCloseFirst)
-        return {
-          text: `EMIs close it in ${monthYear(g.reachDate)}`,
-          tone: "success",
-        };
       if (g.targetDate)
         return {
           text: `On track for ${monthYear(g.targetDate)}`,
@@ -83,7 +72,7 @@ export function goalHeadline(g: TrackedGoal): { text: string; tone: Tone } {
         };
       if (g.reachDate)
         return {
-          text: `${loan ? "Can close it" : "Reached"} around ${monthYear(g.reachDate)}`,
+          text: `Reached around ${monthYear(g.reachDate)}`,
           tone: "success",
         };
       return { text: "Not reached at this pace", tone: "warning" };
@@ -106,36 +95,6 @@ export const TONE_BAR: Record<
   danger: "danger",
   muted: "primary",
 };
-
-/** Presentation groups only. Never change the funding order or calculations. */
-export function groupGoals(goals: TrackedGoal[]) {
-  const groups: Record<
-    "attention" | "growing" | "loans" | "covered" | "reached",
-    TrackedGoal[]
-  > = {
-    attention: [],
-    growing: [],
-    loans: [],
-    covered: [],
-    reached: [],
-  };
-  for (const goal of sortGoals(goals)) {
-    const headline = goalHeadline(goal);
-    if (goal.status === "reached") groups.reached.push(goal);
-    else if (
-      goal.status === "overdue" ||
-      headline.tone === "warning" ||
-      headline.tone === "danger"
-    )
-      groups.attention.push(goal);
-    else if (goal.loanState && goal.emisCloseFirst) groups.loans.push(goal);
-    else if (goal.billsFund?.bills.length && !goal.billsFund.short)
-      groups.covered.push(goal);
-    else if (goal.status === "no_investments") groups.attention.push(goal);
-    else groups.growing.push(goal);
-  }
-  return groups;
-}
 
 /**
  * Goals with a date first, soonest first; then goals with no date. Within
@@ -170,20 +129,20 @@ export function monthlyShortfall(g: TrackedGoal): number {
   const bf = g.billsFund;
   if (bf) return bf.short ? Math.max(0, bf.monthlyNeed - g.monthlySip) : 0;
   if (g.status === "behind") return Math.max(0, g.extraSipNeeded);
-  if (g.status === "no_investments" && g.targetDate && !g.emisCloseFirst)
+  if (g.status === "no_investments" && g.targetDate)
     return Math.max(0, g.extraSipNeeded);
   return 0;
 }
 
 /**
- * For the Goals hero. Counts cover saving goals (loans have their own line):
+ * For the Goals hero. Counts cover saving goals:
  * reached, needing attention (the same rule as the list's amber and red
  * lines, or nothing invested yet), and on track. Money covers every goal not
  * finished: what goes in each month and how much more is needed. Pure.
  */
 export function goalsPulse(goals: TrackedGoal[]) {
   // Funds have no target, so they're never on track or behind.
-  const saving = goals.filter((g) => !g.loanState && g.type !== "savings_fund");
+  const saving = goals.filter((g) => g.type !== "savings_fund");
   let reached = 0;
   let attention = 0;
   for (const g of saving) {

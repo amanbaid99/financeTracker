@@ -49,8 +49,6 @@ it("adds up saved and target across open goals and counts the reached ones", () 
   expect(t.progress).toBeCloseTo(100000 / 150000);
   expect(t.goals).toBe(3);
   expect(t.reached).toBe(2);
-  expect(t.loans).toBe(0);
-  expect(t.loansLeft).toBe(0);
 });
 
 it("never shows more than 100% saved", () => {

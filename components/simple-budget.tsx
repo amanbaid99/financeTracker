@@ -740,7 +740,7 @@ function GoalSplitRow({
         >
           {holdings.length === 0 && g.outside.length === 0 && (
             <li className="py-2 text-xs text-muted-foreground">
-              {g.type === "loan_payoff"
+              {g.type === "loan"
                 ? "Set aside to close this loan by its date. Log payments on it under What you owe on Goals."
                 : "No investment linked yet. Link one to this goal on Goals."}
             </li>
@@ -764,7 +764,6 @@ function GoalSplitRow({
           {g.outside.map((o) => (
             <li
               key={o.id}
-              aria-disabled="true"
               className="flex items-center justify-between gap-3 py-2 text-muted-foreground"
             >
               <span className="min-w-0 break-words">{o.name}</span>
