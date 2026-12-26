@@ -31,7 +31,10 @@ const hsbc: Card = {
   rewards: null,
   benefits: [],
   bestFor: ["travel", "international"],
-  milestones: [ms("h1", 800000, "Annual fee waived"), ms("h2", 1200000, "10000 bonus points")],
+  milestones: [
+    ms("h1", 800000, "Annual fee waived"),
+    ms("h2", 1200000, "10000 bonus points"),
+  ],
   // Spend now comes from the bills themselves.
   bills: bills([56053, 45856, 68589, 26843, 35872, 74100, 6364, 40333, 7300]),
   unbilled: 0,
@@ -45,7 +48,10 @@ const sbi: Card = {
   rewards: null,
   benefits: [],
   bestFor: ["upi", "bills"],
-  milestones: [ms("s1", 300000, "Annual fee waived"), ms("s2", 500000, "5000 voucher")],
+  milestones: [
+    ms("s1", 300000, "Annual fee waived"),
+    ms("s2", 500000, "5000 voucher"),
+  ],
   bills: bills([48834, 32874, 20722, 35746, 65323, 35872, 10904]),
   unbilled: 0,
   unbilledAsOf: null,
@@ -65,9 +71,13 @@ describe("adviseCards", () => {
   });
 
   it("chases both SBI milestones and picks SBI", () => {
-    expect(a.plan.filter((p) => p.cardId === "sbi").map((p) => p.status)).toEqual(["chase", "chase"]);
+    expect(
+      a.plan.filter((p) => p.cardId === "sbi").map((p) => p.status),
+    ).toEqual(["chase", "chase"]);
     expect(a.pick?.cardLabel).toBe("SBI PhonePe");
-    expect(a.pick?.reason).toBe("₹2,49,725 more by 28 Feb 2027 reaches the spend target for Annual fee waiver and 5000 voucher.");
+    expect(a.pick?.reason).toBe(
+      "₹2,49,725 more by 28 Feb 2027 reaches the spend target for Annual fee waiver and 5000 voucher.",
+    );
   });
 
   it("charges each later milestone only the extra it needs", () => {
@@ -77,11 +87,18 @@ describe("adviseCards", () => {
   });
 
   it("lists cards that suit a category", () => {
-    expect(adviseCards([hsbc, sbi], TODAY, "travel").forCategory.map((c) => c.cardId)).toEqual(["hsbc"]);
+    expect(
+      adviseCards([hsbc, sbi], TODAY, "travel").forCategory.map(
+        (c) => c.cardId,
+      ),
+    ).toEqual(["hsbc"]);
   });
 
   it("with no bills, nothing is chased and no amount is guessed", () => {
-    const none = adviseCards([{ ...sbi, bills: [], unbilled: 250275, unbilledAsOf: TODAY }], TODAY);
+    const none = adviseCards(
+      [{ ...sbi, bills: [], unbilled: 250275, unbilledAsOf: TODAY }],
+      TODAY,
+    );
     expect(none.capacity).toBeNull();
     expect(none.plan.every((p) => p.status === "unlikely")).toBe(true);
   });

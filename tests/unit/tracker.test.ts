@@ -68,7 +68,12 @@ describe("trackGoal", () => {
     expect(t.returnPct).toBeLessThan(11);
     expect(t.status).toBe("behind");
     expect(t.extraSipNeeded).toBeGreaterThan(0);
-    const fixed = projectedValue(t.current, t.monthlySip + t.extraSipNeeded, t.returnPct, 60);
+    const fixed = projectedValue(
+      t.current,
+      t.monthlySip + t.extraSipNeeded,
+      t.returnPct,
+      60,
+    );
     expect(fixed).toBeGreaterThanOrEqual(1_000_000);
   });
 
@@ -105,10 +110,22 @@ describe("trackGoal", () => {
 
   it("marks reached and overdue goals", () => {
     const links: Link[] = [{ goalId: "g", investmentId: "a", percent: 100 }];
-    expect(trackGoal(goal({ target: 50 }), [inv({ id: "a", value: 100 })], links, TODAY).status).toBe("reached");
-    expect(trackGoal(goal({ targetDate: "2026-01-01" }), [inv({ id: "a", value: 100 })], links, TODAY).status).toBe(
-      "overdue",
-    );
+    expect(
+      trackGoal(
+        goal({ target: 50 }),
+        [inv({ id: "a", value: 100 })],
+        links,
+        TODAY,
+      ).status,
+    ).toBe("reached");
+    expect(
+      trackGoal(
+        goal({ targetDate: "2026-01-01" }),
+        [inv({ id: "a", value: 100 })],
+        links,
+        TODAY,
+      ).status,
+    ).toBe("overdue");
   });
 
   it("reports how much of an investment is still free", () => {

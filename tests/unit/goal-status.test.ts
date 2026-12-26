@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  gapOptions,
-  goalStatus,
-  horizonGroup,
-} from "@/lib/goal-status";
+import { gapOptions, goalStatus, horizonGroup } from "@/lib/goal-status";
 import { trackGoal, type GoalInput } from "@/lib/tracker";
 
 const TODAY = "2026-10-31";
@@ -67,7 +63,12 @@ describe("time groups", () => {
 
 describe("ways to close a gap", () => {
   it("offers one simple step: invest more a month", () => {
-    const g = trackGoal(goal({ target: 300000 }), [inv(77000, 3000)], link, TODAY);
+    const g = trackGoal(
+      goal({ target: 300000 }),
+      [inv(77000, 3000)],
+      link,
+      TODAY,
+    );
     const o = gapOptions(g, TODAY, 500)!;
     expect(o).toEqual({ moreMonthly: g.extraSipNeeded - 500, fromZero: false });
   });
@@ -87,4 +88,3 @@ describe("ways to close a gap", () => {
     expect(gapOptions(g, TODAY, g.extraSipNeeded)).toBeNull();
   });
 });
-

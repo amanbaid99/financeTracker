@@ -219,9 +219,15 @@ describe("real goal list", () => {
     // Its ₹3,151 a month, rounded up to ₹500.
     expect(job.amount).toBe(3500);
     // The rest reaches other goals: emergency fund, bills, then by date.
-    expect(plan.parts.find((p) => p.goal.id === "ef1")?.amount).toBeGreaterThan(0);
-    expect(plan.parts.find((p) => p.goal.id === "trv")?.amount).toBeGreaterThan(0);
-    expect(plan.parts.reduce((t, p) => t + p.amount, 0) + plan.left).toBe(65000);
+    expect(plan.parts.find((p) => p.goal.id === "ef1")?.amount).toBeGreaterThan(
+      0,
+    );
+    expect(plan.parts.find((p) => p.goal.id === "trv")?.amount).toBeGreaterThan(
+      0,
+    );
+    expect(plan.parts.reduce((t, p) => t + p.amount, 0) + plan.left).toBe(
+      65000,
+    );
   });
 
   it("loans whose EMIs close them first ask for nothing", () => {
@@ -233,11 +239,23 @@ describe("real goal list", () => {
 describe("Ask: where should an amount go", () => {
   it("reads the amount and whether it repeats", async () => {
     const { amountQuestion } = await import("@/lib/ask/amount");
-    expect(amountQuestion("Where should 10k go?")).toEqual({ amount: 10000, frequency: "unknown" });
-    expect(amountQuestion("Where should I invest ₹10,000 a month?")).toEqual({ amount: 10000, frequency: "monthly" });
-    expect(amountQuestion("I got a 1.5L bonus, where should I put it")).toEqual({ amount: 150000, frequency: "once" });
+    expect(amountQuestion("Where should 10k go?")).toEqual({
+      amount: 10000,
+      frequency: "unknown",
+    });
+    expect(amountQuestion("Where should I invest ₹10,000 a month?")).toEqual({
+      amount: 10000,
+      frequency: "monthly",
+    });
+    expect(amountQuestion("I got a 1.5L bonus, where should I put it")).toEqual(
+      { amount: 150000, frequency: "once" },
+    );
     expect(amountQuestion("₹10,000 once")?.frequency).toBe("once");
-    expect(amountQuestion("I need ₹50,000 for a treatment, where should it come from?")).toBeNull();
+    expect(
+      amountQuestion(
+        "I need ₹50,000 for a treatment, where should it come from?",
+      ),
+    ).toBeNull();
     expect(amountQuestion("Am I on track?")).toBeNull();
   });
 
@@ -253,7 +271,9 @@ describe("Ask: where should an amount go", () => {
       codeOf,
     });
     // Every rupee goes somewhere exactly once: the parts and what's left add up to ₹10,000.
-    const stepTotal = [...s.facts.matchAll(/^- (₹[\d,]+) (?:for|is left over)/gm)]
+    const stepTotal = [
+      ...s.facts.matchAll(/^- (₹[\d,]+) (?:for|is left over)/gm),
+    ]
       .map((m) => Number(m[1].replace(/[₹,]/g, "")))
       .reduce((a, b) => a + b, 0);
     expect(stepTotal).toBe(10000);
@@ -264,9 +284,20 @@ describe("Ask: where should an amount go", () => {
 
   it("catches figures the facts don't support", async () => {
     const { unsupportedFigures } = await import("@/lib/ask/amount");
-    const facts = "- ₹10,000 into [I5], for [G9].\n- Target ₹3,00,000; saved ₹5,000.";
-    expect(unsupportedFigures("Put ₹10,000 into [I5]. That gets you to ₹15,000.", facts, [10000])).toEqual(["₹15,000"]);
-    expect(unsupportedFigures("Put ₹10,000 into [I5].", facts, [10000])).toEqual([]);
-    expect(unsupportedFigures("That's 50% of the way.", facts)).toEqual(["50%"]);
+    const facts =
+      "- ₹10,000 into [I5], for [G9].\n- Target ₹3,00,000; saved ₹5,000.";
+    expect(
+      unsupportedFigures(
+        "Put ₹10,000 into [I5]. That gets you to ₹15,000.",
+        facts,
+        [10000],
+      ),
+    ).toEqual(["₹15,000"]);
+    expect(
+      unsupportedFigures("Put ₹10,000 into [I5].", facts, [10000]),
+    ).toEqual([]);
+    expect(unsupportedFigures("That's 50% of the way.", facts)).toEqual([
+      "50%",
+    ]);
   });
 });

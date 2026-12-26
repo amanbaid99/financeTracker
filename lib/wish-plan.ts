@@ -11,13 +11,12 @@
 //   to the next goals, not to wants: the plan shows wants against goals.
 
 import { addMonths, monthsBetween } from "./dates";
+import { nextPayday, payWindow, paydayAfter } from "./payday";
 import { formatINR, formatINRCompact } from "./format";
 import { daysWaited, howLong, wantAdvice, type MindItem } from "./mind";
 
 export const POT_LINE_ID = "wishlist-pot";
 export const POT_LINE_NAME = "Wishlist pot";
-/** The usual salary day when no salary is found in the bank emails. */
-export const SALARY_DAY = 25;
 /** Months the plan looks ahead before saying "not within 10 years". */
 const HORIZON = 120;
 const WORK_DAYS = 22;
@@ -133,29 +132,11 @@ const floor500 = (n: number) => Math.floor(n / 500) * 500;
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`;
 
-/**
- * The next salary: a month after the last one found in the bank emails
- * (salary lands in the last week of the month, sometimes early). With none
- * found, or once that day has passed without one, the 25th.
- */
-export function nextSalaryDate(lastSalary: string | null, today: string) {
-  if (lastSalary) {
-    const next = addMonths(lastSalary, 1);
-    if (next > today) return next;
-  }
-  const thisMonth = `${today.slice(0, 8)}${SALARY_DAY}`;
-  return thisMonth > today ? thisMonth : addMonths(thisMonth, 1);
-}
+/** The next salary: the next payday (lib/payday.ts). */
+export const nextSalaryDate = nextPayday;
 
 /** The window the Personal left is counted in: last salary to the next. */
-export function salaryWindow(lastSalary: string | null, today: string) {
-  const next = nextSalaryDate(lastSalary, today);
-  const from =
-    lastSalary && lastSalary <= today && addMonths(lastSalary, 1) > today
-      ? lastSalary
-      : addMonths(next, -1);
-  return { from, next };
-}
+export const salaryWindow = payWindow;
 
 /**
  * The pot amount to suggest: what's usually left of Personal (Personal less
@@ -245,7 +226,7 @@ export function planWishlist(input: WishPlanInput): WishPlan {
   const daysToSalary = Math.max(1, daysBetween(today, next));
   const left = personal - input.spentSinceSalary;
   const big = Math.max(1, personal / 2);
-  const monthAt = (m: number) => addMonths(next, m - 1);
+  const monthAt = (m: number) => paydayAfter(next, m - 1);
 
   // The emergency fund holds big wants until it's full.
   const efWaiting = !!emergency && !emergency.reached;

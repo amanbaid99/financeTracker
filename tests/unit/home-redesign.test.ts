@@ -50,18 +50,18 @@ describe("Home lists", () => {
 
   it("keeps card statements out of This month, since they have their own line", () => {
     const items = thisMonth([
-        {
-          key: "statement:c1:2026-11-01",
-          title: "Log c1 statement",
-          detail: "",
-          href: "/cards",
-        },
-        {
-          key: "cas",
-          title: "Refresh your investments",
-          detail: "",
-          href: "/import",
-        },
+      {
+        key: "statement:c1:2026-11-01",
+        title: "Log c1 statement",
+        detail: "",
+        href: "/cards",
+      },
+      {
+        key: "cas",
+        title: "Refresh your investments",
+        detail: "",
+        href: "/import",
+      },
     ]);
     expect(items.map((i) => i.key)).toEqual(["cas"]);
   });

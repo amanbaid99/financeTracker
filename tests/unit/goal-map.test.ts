@@ -1,13 +1,34 @@
 import { describe, expect, it } from "vitest";
 import { mapGoals } from "@/lib/goal-map";
-import { trackGoal, type GoalInput, type Investment, type Link } from "@/lib/tracker";
+import {
+  trackGoal,
+  type GoalInput,
+  type Investment,
+  type Link,
+} from "@/lib/tracker";
 
 const today = "2026-12-03";
-const inv = (id: string, value: number, kind: string, category: string | null = null): Investment => ({
-  id, kind, name: null, category, value, monthlySip: 0, returnPct: null,
+const inv = (
+  id: string,
+  value: number,
+  kind: string,
+  category: string | null = null,
+): Investment => ({
+  id,
+  kind,
+  name: null,
+  category,
+  value,
+  monthlySip: 0,
+  returnPct: null,
 });
 const goal = (g: Partial<GoalInput> & { id: string }): GoalInput => ({
-  name: g.id, type: "custom", target: 100000, targetDate: null, inflationPct: null, ...g,
+  name: g.id,
+  type: "custom",
+  target: 100000,
+  targetDate: null,
+  inflationPct: null,
+  ...g,
 });
 const bare = (goals: GoalInput[], investments: Investment[]) =>
   goals.map((g) => trackGoal(g, investments, [], today));
@@ -15,7 +36,14 @@ const taken = (links: Link[], goalId: string, investments: Investment[]) =>
   Math.round(
     links
       .filter((l) => l.goalId === goalId)
-      .reduce((s, l) => s + (investments.find((i) => i.id === l.investmentId)!.value * l.percent) / 100, 0),
+      .reduce(
+        (s, l) =>
+          s +
+          (investments.find((i) => i.id === l.investmentId)!.value *
+            l.percent) /
+            100,
+        0,
+      ),
   );
 
 describe("goal map", () => {
@@ -43,7 +71,12 @@ describe("goal map", () => {
 
   it("goes soonest first, each goal up to its target in today's money", () => {
     const goals = [
-      goal({ id: "later", target: 150000, targetDate: "2027-10-01", inflationPct: 6 }),
+      goal({
+        id: "later",
+        target: 150000,
+        targetDate: "2027-10-01",
+        inflationPct: 6,
+      }),
       goal({ id: "soon", target: 150000, targetDate: "2027-03-01" }),
     ];
     const m = mapGoals(bare(goals, investments), investments, []);
@@ -53,11 +86,18 @@ describe("goal map", () => {
 
   it("gives EPF only to retirement, and nothing to loans or finished goals", () => {
     const goals = [
-      goal({ id: "retire", type: "retirement", target: 1000000, targetDate: "2050-01-01" }),
+      goal({
+        id: "retire",
+        type: "retirement",
+        target: 1000000,
+        targetDate: "2050-01-01",
+      }),
       goal({ id: "done", target: 10000, completed: true }),
     ];
     const m = mapGoals(bare(goals, investments), investments, []);
-    expect(m.links.some((l) => l.investmentId === "epf" && l.goalId === "retire")).toBe(true);
+    expect(
+      m.links.some((l) => l.investmentId === "epf" && l.goalId === "retire"),
+    ).toBe(true);
     expect(m.linkedBy.done).toBeNull();
     // EPF and equity, not the FD: safe money is kept for nearer goals.
     expect(taken(m.links, "retire", investments)).toBe(800000);

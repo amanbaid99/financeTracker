@@ -106,7 +106,6 @@ describe("bills fund", () => {
       `Needs ₹${short.extraSipNeeded.toLocaleString("en-IN")} more a month`,
     );
   });
-
 });
 
 describe("one-time payments", () => {

@@ -717,8 +717,12 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
   time). One firm set of rules, worked out in `lib/wish-plan.ts`, never AI:
   - **This month** is Personal left till the next salary: Personal minus card spends and UPI
     since the last salary (card bill payments left out, and UPI payments of exactly a Budget
-    line's amount, which are that bill). Salary lands in the last week of the month: the date
-    is the latest salary in the bank emails, the next expected a month later (the 25th if none).
+    line's amount, which are that bill). Salary comes on **payday, the last working day of the
+    month** (owner, 26 Dec 2026): the last day, moved back past Saturdays, Sundays and
+    Maharashtra bank holidays (`lib/payday.ts`, from FIMMDA's lists; add each new year's).
+    Once this month's salary is in (it can come early), the next is next month's payday; up
+    to 3 days after a payday with no salary yet, it's due today. The month is counted from
+    the salary in the bank emails, else from the last payday.
   - **One Wishlist pot**, not a pot per want: a "Wishlist pot" Budget line, marked Personal,
     with Personal lowered by the same amount so Save and invest doesn't move. The app suggests
     it from the usual Personal leftover (last 3 months, rounded down to ₹500); the owner saves

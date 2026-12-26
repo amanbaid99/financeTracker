@@ -66,6 +66,23 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Payday is the last working day of the month, 26 Dec 2026
+
+Owner: map the last working day of every month, moved back for weekends and public holidays,
+and run the Status card's days and analysis from it.
+
+- `lib/payday.ts`: payday is the month's last day, moved back past Saturdays, Sundays and
+  Maharashtra bank holidays (2026 and 2027 lists from FIMMDA, the RBI-regulated market body;
+  the salary lands in a Mumbai account). Jan 2027: Friday 29th. Oct 2027: Thursday 28th
+  (Diwali, then a weekend). **Add the 2028 list when it's out** (late 2027); until then 2028
+  only skips weekends.
+- Next payday: this month's, unless this month's salary is already in (24 Dec came early, so
+  the next is 29 Jan) or payday has passed; up to 3 days after a payday with no salary in the
+  bank emails, it's due today. The month runs from the salary that came, else the last payday.
+- Status (days to salary, safe a day, pace) and Wishlist (Personal left, month buckets) both use
+  it. Before, the next salary was a month after the last one, else the 25th.
+- Unit tests for the paydays; pace and plan tests moved to the new dates.
+
 ## Tab bar pinned flat, pace label in the corner, 26 Dec 2026
 
 - **Tab bar:** the floating bar (from the 25 Dec look) stayed cut off at the bottom on the

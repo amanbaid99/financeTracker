@@ -9,7 +9,12 @@ it("works out a month of fixed costs, rounded up to the next ₹10,000", () => {
   expect(emergencyMonthlyCost(0)).toBeNull();
 });
 it("takes any number of months, not just set steps", () => {
-  expect(withEmergencyTarget({ type: "emergency_fund", target: 0, emergencyTargetMonths: 9 }, 68015).target).toBe(630000);
+  expect(
+    withEmergencyTarget(
+      { type: "emergency_fund", target: 0, emergencyTargetMonths: 9 },
+      68015,
+    ).target,
+  ).toBe(630000);
 });
 it("updates the linked main target when fixed expenses rise or fall without altering manual goals", () => {
   const goal = {

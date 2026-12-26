@@ -81,18 +81,16 @@ const rowOf = (plan: ReturnType<typeof planWishlist>, text: string) =>
   plan.buckets.flatMap((b) => b.rows).find((r) => r.item.text === text)!;
 
 describe("salary days", () => {
-  it("expects the next salary a month after the last one", () => {
-    expect(nextSalaryDate("2026-12-24", today)).toBe("2027-01-24");
+  it("expects the next salary on next month's payday", () => {
+    // 24 Dec came early; January's payday is Friday 29 Jan.
+    expect(nextSalaryDate("2026-12-24", today)).toBe("2027-01-29");
     expect(salaryWindow("2026-12-24", today)).toEqual({
       from: "2026-12-24",
-      next: "2027-01-24",
+      next: "2027-01-29",
     });
   });
-  it("falls back to the 25th with no salary found", () => {
-    expect(nextSalaryDate(null, "2026-12-20")).toBe("2026-12-25");
-    expect(nextSalaryDate(null, today)).toBe("2027-01-25");
-    // A salary that's late: the 25th, not a day already gone.
-    expect(nextSalaryDate("2026-11-20", today)).toBe("2027-01-25");
+  it("uses this month's payday with no salary found yet", () => {
+    expect(nextSalaryDate(null, "2026-12-20")).toBe("2026-12-31");
   });
   it("finds one salary a month in the bank credits", () => {
     const credits = [
@@ -149,8 +147,8 @@ describe("planWishlist", () => {
   it("puts each want in the month it fits", () => {
     const plan = planWishlist(base);
     expect(plan.left).toBe(8500);
-    expect(plan.daysToSalary).toBe(29);
-    expect(plan.perDay).toBe(293);
+    expect(plan.daysToSalary).toBe(34);
+    expect(plan.perDay).toBe(250);
     expect(where(plan)).toEqual({
       "Running shoes": "now",
       "Desk lamp": "now",

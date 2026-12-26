@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { budget, rateNote } from "@/lib/budget";
 
-const inc = (amount: number, active = true) => ({ id: "i", label: "Salary", type: "stable_salary", amount, active });
+const inc = (amount: number, active = true) => ({
+  id: "i",
+  label: "Salary",
+  type: "stable_salary",
+  amount,
+  active,
+});
 const cost = (name: string, amount: number) => ({ id: name, name, amount });
 
 describe("budget", () => {
@@ -20,7 +26,12 @@ describe("budget", () => {
   });
 
   it("doesn't plan to invest money that isn't there", () => {
-    const b = budget({ incomes: [inc(50000)], costs: [cost("Rent", 40000)], emis: 15000, sips: 5000 });
+    const b = budget({
+      incomes: [inc(50000)],
+      costs: [cost("Rent", 40000)],
+      emis: 15000,
+      sips: 5000,
+    });
     expect(b.free).toBe(-10000);
     expect(b.planMonthly).toBe(0);
   });
