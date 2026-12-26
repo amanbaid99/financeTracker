@@ -66,11 +66,25 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
-## Open: a smarter Status card (owner, 26 Dec 2026, after Wishlist)
+## Status card reads your spending pace, and a tab bar fix, 26 Dec 2026
 
-The owner wants the big card to be more helpful at a glance than one number: the days left to
-the next salary, how fast the money is going down each day, and a plain read such as
-"everything is fine" or "slow down a bit". Not started; Wishlist comes first.
+- **Spending pace** under Overall (owner chose: judged on Personal only, Overall stays the big
+  number, no chart, Slow down only when it won't last). A chip and one sentence:
+  - On track: "At ₹500 a day you'll have ₹9,000 of Personal left at salary. Up to ₹821 a day
+    is fine." In the first 3 days after salary: "₹733 a day keeps you inside Personal for the
+    30 days to salary."
+  - Slow down, only when Personal runs out before salary at the pace so far: "At ₹1,500 a
+    day, Personal runs out on 8 Jan. Keep to ₹678 a day till salary."
+  - Over: "Personal is used up, ₹2,500 over. The rest comes out of savings."
+  - Hidden without a saved budget. Spending and salary days are the same as Wishlist's
+    (`loadPersonalMonth` in `lib/wish-plan-data.ts`, now shared); the rules are in
+    `lib/personal-pace.ts`, with unit tests.
+- **Tab bar on iPhone:** the bar could slide down past the bottom of the screen after the page
+  bounced at an end, so the white tab pill seemed to spill out (owner's screenshot). The drop
+  that fixes iOS's stuck layout after the keyboard now uses only the visible height (not the
+  bounce offset), stays put while zoomed, and is checked again when a scroll ends. Not testable
+  here: check on the phone.
+- Lint, typecheck, unit, Python and e2e tests pass (e2e checks the pace line is on Status).
 
 ## Wishlist as a buying plan, 26 Dec 2026
 

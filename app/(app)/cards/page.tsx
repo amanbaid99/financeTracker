@@ -25,6 +25,8 @@ import {
 } from "@/lib/data";
 import { moneyStatus, type MoneyItem } from "@/lib/money-status";
 import { moneyLine } from "@/lib/money-lines";
+import { personalPace } from "@/lib/personal-pace";
+import { loadPersonalMonth } from "@/lib/wish-plan-data";
 
 export const metadata: Metadata = { title: "Status" };
 
@@ -47,6 +49,7 @@ export default async function CardsPage({
     repayments,
     household,
     salaryMonth,
+    personalMonth,
   ] = await Promise.all([
     loadCards(),
     loadLoans(),
@@ -60,6 +63,8 @@ export default async function CardsPage({
     loadRepayments(),
     loadHousehold(),
     loadSalaryMonth(),
+    // The pace can't load (no budget yet): the card simply leaves it out.
+    loadPersonalMonth().catch(() => null),
   ]);
   const cashback = await loadCashbackCaps(monthOf(today));
   // Money owed to you and other things to pay, typed on this page.
@@ -114,6 +119,16 @@ export default async function CardsPage({
         repayments={repayments}
         household={household}
         salaryMonth={<SalaryMonth state={salaryMonth} />}
+        pace={
+          personalMonth?.hasBudget
+            ? personalPace({
+                personal: personalMonth.personal,
+                spent: personalMonth.spentSinceSalary,
+                lastSalary: personalMonth.lastSalary,
+                today,
+              })
+            : null
+        }
       />
     </main>
   );

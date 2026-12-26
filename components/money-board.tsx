@@ -41,6 +41,7 @@ import type { Repayment } from "@/lib/data";
 import { loanView, repaidBar, type Loan } from "@/lib/loans";
 import { Progress } from "@/components/ui/progress";
 import { clearParam } from "@/lib/clear-param";
+import type { PersonalPace } from "@/lib/personal-pace";
 import { todayIST } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
 import type { MoneyItem, MoneyStatus, Payable } from "@/lib/money-status";
@@ -97,7 +98,10 @@ export function MoneyBoard({
   loans = [],
   repayments = [],
   household = [],
+  pace = null,
 }: {
+  /** The read on spending against Personal (lib/personal-pace.ts). */
+  pace?: PersonalPace | null;
   cards: Card[];
   /** Loans, for logging a payment on a monthly plan. */
   loans?: Loan[];
@@ -316,6 +320,27 @@ export function MoneyBoard({
                 value={big}
                 className="text-[2.25rem] lg:text-5xl"
               />
+              {/* How spending is going against Personal (owner, 26 Dec
+                  2026): Slow down only when it won't last till salary. */}
+              {pace && (
+                <div
+                  role="group"
+                  aria-label="Spending pace"
+                  className="mt-3 flex items-start gap-2.5"
+                >
+                  <span
+                    className={cn(
+                      "mt-px shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                      pace.state === "fine"
+                        ? "bg-hero-positive/15 text-hero-positive"
+                        : "bg-hero-negative/15 text-hero-negative",
+                    )}
+                  >
+                    {pace.label}
+                  </span>
+                  <p className="tabular text-sm text-hero-muted">{pace.text}</p>
+                </div>
+              )}
               <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm lg:justify-start lg:gap-14 lg:text-base">
                 <div>
                   <dt className="text-xs">

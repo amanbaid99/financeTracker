@@ -739,6 +739,10 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
 
 ## Look and feel
 
+- **26 Dec 2026, Status pace:** the card's read on spending is judged on Personal only
+  (Personal minus card and UPI spends since salary), never the bank. Overall stays the big
+  number. Slow down shows only when, at the pace so far, Personal won't last till salary, not
+  merely when spending runs ahead of the days. No chart.
 - **25 Dec 2026, Status names and card faces:** the lists are **Debit** (to pay) and **Credit**
   (owed to you) again, the owner's own words. Credit has no Got it button: tap the row and
   Remove it once the money lands (it's marked done, as Got it did). A card face's big number is

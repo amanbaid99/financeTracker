@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { loadBudgetSheet } from "./budget-ratio-data";
 import { loadBudget, loadGoals, requireUser } from "./data";
 import { addMonths, todayIST } from "./dates";
@@ -31,26 +32,22 @@ function monthRange(today: string, back: number) {
 }
 
 /**
- * Everything the Wishlist plan needs besides the wants: Personal and the pot
- * from the budget, the salary days from the bank emails, spending from the
- * alert emails, and the emergency fund and next goals.
+ * Personal and its month (owner, 26 Dec 2026), shared by Wishlist and the
+ * Status card: Personal and the pot from the budget, the salary days from
+ * the bank emails, and what's been spent since the last salary.
  */
-export async function loadWishPlan(
-  items: MindItem[],
-): Promise<Omit<WishPlanInput, "items"> & { potSince: string | null }> {
+export const loadPersonalMonth = cache(async () => {
   const today = todayIST();
   const { supabase, user } = await requireUser();
-  const [{ loanEmis, recordIncome }, goals, spending, settings] =
-    await Promise.all([
-      loadBudget(),
-      loadGoals(),
-      loadSpending().catch(() => null),
-      supabase
-        .from("settings")
-        .select("salary_from,wishlist_pot_since")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-    ]);
+  const [{ loanEmis, recordIncome }, spending, settings] = await Promise.all([
+    loadBudget(),
+    loadSpending().catch(() => null),
+    supabase
+      .from("settings")
+      .select("salary_from,wishlist_pot_since")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
   const sheet = await loadBudgetSheet(recordIncome, loanEmis);
   const budget = settle(emisAsLines(readSimpleBudget(sheet.plan), loanEmis));
   const personal = budget.personal ?? 0;
@@ -98,6 +95,29 @@ export async function loadWishPlan(
   const avgSpend = months.length
     ? Math.round(months.reduce((s, n) => s + n, 0) / months.length)
     : null;
+  return {
+    today,
+    personal,
+    salary: budget.salary,
+    hasBudget: sheet.saved,
+    potAmount,
+    since,
+    salaries,
+    lastSalary,
+    spentSinceSalary: spend(window.from, today),
+    avgSpend,
+  };
+});
+
+/**
+ * Everything the Wishlist plan needs besides the wants: Personal and the pot,
+ * the salary days, spending, and the emergency fund and next goals.
+ */
+export async function loadWishPlan(
+  items: MindItem[],
+): Promise<Omit<WishPlanInput, "items"> & { potSince: string | null }> {
+  const [month, goals] = await Promise.all([loadPersonalMonth(), loadGoals()]);
+  const { today, personal, potAmount, since, salaries } = month;
 
   // The pot: its amount for every salary since it started, less what was
   // bought from it.
@@ -154,11 +174,11 @@ export async function loadWishPlan(
 
   return {
     personal,
-    salary: budget.salary,
+    salary: month.salary,
     today,
-    lastSalary,
-    spentSinceSalary: spend(window.from, today),
-    avgSpend,
+    lastSalary: month.lastSalary,
+    spentSinceSalary: month.spentSinceSalary,
+    avgSpend: month.avgSpend,
     pot: {
       amount: potAmount,
       balance: potAmount * potMonths - potSpent,

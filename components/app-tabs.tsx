@@ -55,7 +55,12 @@ export function AppTabs() {
     const fix = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const gap = Math.round(vv.height + vv.offsetTop - window.innerHeight);
+        // Only the height: offsetTop also moves while the page bounces at
+        // the top or bottom, and counting it pushed the bar off the bottom
+        // of the screen and left it there (owner, 26 Dec 2026). Pinch zoom
+        // changes the height too, so leave the bar alone while zoomed.
+        const zoomed = Math.abs(vv.scale - 1) > 0.01;
+        const gap = zoomed ? 0 : Math.round(vv.height - window.innerHeight);
         root.style.setProperty("--tabs-drop", `${Math.max(0, gap)}px`);
       });
     };
@@ -76,6 +81,8 @@ export function AppTabs() {
     const later = () => setTimeout(fix, 350);
     vv.addEventListener("resize", onResize);
     vv.addEventListener("scroll", fix);
+    // Check again once a scroll settles, so a wrong drop never sticks.
+    window.addEventListener("scrollend", fix);
     window.addEventListener("resize", fix);
     window.addEventListener("focusout", later);
     window.addEventListener("pageshow", fix);
@@ -85,6 +92,7 @@ export function AppTabs() {
       cancelAnimationFrame(frame);
       vv.removeEventListener("resize", onResize);
       vv.removeEventListener("scroll", fix);
+      window.removeEventListener("scrollend", fix);
       window.removeEventListener("resize", fix);
       window.removeEventListener("focusout", later);
       window.removeEventListener("pageshow", fix);
