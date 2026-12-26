@@ -76,7 +76,8 @@ copying the script after every change.
   month from the subject ("Monthly Statement -Dec 2026"), Total amount due, Minimum amount due
   and Payment due date. Built from the owner's real email of 26 Dec 2026 (₹57,354 due 14 Jan
   2027, minimum ₹9,244). `ingest_card_statements` (migration
-  `20261226150000_card_statements.sql`, keyed like spends) adds one unpaid bill for the card
+  `20261226150000_card_statements.sql`, keyed like spends; applied to the hosted project 26 Dec
+  2026) adds one unpaid bill for the card
   whose number ends with those digits, once per card and month (a typed bill for that month
   stays as it is), with "Minimum due Rs 9244" in its note, and a phone notification "PhonePe
   SBI bill: ₹57,354, Due 14 Jan". A total of ₹0 or less adds nothing. No match, or more than
