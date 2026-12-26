@@ -66,11 +66,35 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
-## Open: what Wishlist should do (owner, 25 Dec 2026)
+## Open: Wishlist as a buying plan (owner, 26 Dec 2026, being designed)
 
-The owner asked what Wishlist should do and wants to discuss it in detail first. Nothing changed
-yet. Options raised: a plain 30-day cooling-off list (drop ratings, advice and type cards),
-saving toward each want, or taking the tab out of the bottom bar.
+Agreed so far with the owner:
+
+- **Purpose:** get wants out of your head and show the reality: can I afford it, should I buy
+  it, is it worth it, and for big things what it costs my progress and when is the right time.
+- **This month:** small wants come from Personal left before the next salary (Personal minus
+  this month's spending). Salary lands in the last week of the month: take the date from the
+  latest salary in the bank emails, expect the next a month later (about the 25th if none).
+- **One Wishlist pot, in order:** one monthly amount off Personal (the app suggests it from
+  the usual Personal leftover over the last 3 months, rounded to ₹500; the owner confirms on a
+  prefilled form). It pays for wants one at a time in priority order, and each want gets a
+  date. Buying one out of order moves the rest later. The pot is worked out, not auto-saved.
+- **Big wants:** above half a month of Personal they wait until the emergency fund is full.
+  Money freed when the emergency fund is full goes mainly to the next goals, not to wants: the
+  plan's job is to show where a want sits against your goals ("first this, then that, then
+  this purchase"), with the cost of shortcuts (use savings: goal X months late; card EMI:
+  Personal lower for N months).
+- **Order:** Really want or Nice to have, then how long it's been wanted, past worth-it
+  ratings for that type, and price. A verdict per want (Buy now, Wait till, Save for it,
+  Rethink), cost in days of Personal and days of work, a cooling-off check, and Worth it asked
+  a couple of weeks after buying. Fixed rules, no AI.
+- Next: a clickable mockup for the owner, then build.
+
+## Open: a smarter Status card (owner, 26 Dec 2026, after Wishlist)
+
+The owner wants the big card to be more helpful at a glance than one number: the days left to
+the next salary, how fast the money is going down each day, and a plain read such as
+"everything is fine" or "slow down a bit". Not started; Wishlist comes first.
 
 ## Status renames, card faces and the open goal, 25 Dec 2026
 
