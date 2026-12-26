@@ -55,30 +55,12 @@ export function AppTabs() {
     const fix = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        // Line the bar up with the bottom of what's really visible. iOS
-        // can keep a shorter layout after the keyboard closes (move down),
-        // and a home-screen app can lay the page out taller than the screen,
-        // which hid the bar's bottom (owner, 26 Dec 2026: move up). Only the
-        // height counts: offsetTop also moves while the page bounces. Never
-        // up while typing, so the bar doesn't ride on the keyboard, and
-        // never while zoomed.
+        // Only down, and only by the height: offsetTop also moves while
+        // the page bounces, and moving up made the bar ride on the
+        // keyboard. Left alone while zoomed.
         const zoomed = Math.abs(vv.scale - 1) > 0.01;
-        const el = document.activeElement;
-        const typing =
-          !!el &&
-          (el instanceof HTMLInputElement ||
-            el instanceof HTMLTextAreaElement ||
-            (el as HTMLElement).isContentEditable);
-        // A home-screen app is never taller than the screen itself.
-        const standalone =
-          window.matchMedia("(display-mode: standalone)").matches ||
-          (navigator as { standalone?: boolean }).standalone === true;
-        const visible = standalone
-          ? Math.min(vv.height, window.screen.height)
-          : vv.height;
-        const gap = zoomed ? 0 : Math.round(visible - window.innerHeight);
-        const drop = gap > 0 ? gap : typing || gap < -160 ? 0 : gap;
-        root.style.setProperty("--tabs-drop", `${drop}px`);
+        const gap = zoomed ? 0 : Math.round(vv.height - window.innerHeight);
+        root.style.setProperty("--tabs-drop", `${Math.max(0, gap)}px`);
       });
     };
     let last = vv.height;
@@ -121,16 +103,13 @@ export function AppTabs() {
   if (!mounted) return null;
   return createPortal(
     <>
-      {/* A fade of the canvas behind the floating bar. */}
-      <div
-        aria-hidden
-        className="tabs-fade pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(6.5rem+env(safe-area-inset-bottom))] translate-y-(--tabs-drop,0px) lg:hidden"
-      />
+      {/* Pinned flat to the bottom edge (owner, 26 Dec 2026): the floating
+          bar was cut off at the bottom of the screen on the owner's phone. */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 translate-y-(--tabs-drop,0px) px-5 lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 translate-y-(--tabs-drop,0px) border-t border-white/5 bg-nav px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 lg:hidden"
       >
-        <ul className="mx-auto grid max-w-sm grid-cols-4 gap-1 rounded-full bg-nav p-2 shadow-[0_18px_40px_-16px_rgb(10_10_10/0.55)]">
+        <ul className="mx-auto grid max-w-sm grid-cols-4 gap-1">
           {TABS.map((t) => {
             const active = isActiveTab(t, path);
             return (
@@ -141,7 +120,7 @@ export function AppTabs() {
                     transitionTypes={["tab"]}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "press relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition-colors focus-visible:outline-nav-foreground",
+                      "press relative flex h-12 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition-colors focus-visible:outline-nav-foreground",
                       active
                         ? "bg-nav-foreground text-nav"
                         : "text-nav-muted hover:text-nav-foreground",

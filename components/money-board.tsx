@@ -313,9 +313,24 @@ export function MoneyBoard({
               aria-label="Status"
               className="hero-card rounded-[28px] p-6 max-lg:order-1 lg:p-8"
             >
-              <p className="text-sm text-hero-muted">
-                {status.afterAll === null ? "This month" : "Overall"}
-              </p>
+              {/* The pace label in the card's top right corner (owner). */}
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-sm text-hero-muted">
+                  {status.afterAll === null ? "This month" : "Overall"}
+                </p>
+                {pace && (
+                  <span
+                    className={cn(
+                      "shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                      pace.state === "fine"
+                        ? "bg-hero-positive/15 text-hero-positive"
+                        : "bg-hero-negative/15 text-hero-negative",
+                    )}
+                  >
+                    {pace.label}
+                  </span>
+                )}
+              </div>
               <StatusAmount
                 value={big}
                 className="text-[2.25rem] lg:text-5xl"
@@ -328,17 +343,7 @@ export function MoneyBoard({
                   aria-label="Spending pace"
                   className="tabular mt-3 text-sm text-hero-muted"
                 >
-                  {pace.text}{" "}
-                  <span
-                    className={cn(
-                      "inline-block whitespace-nowrap rounded-full px-2 py-px align-[1px] text-xs font-semibold",
-                      pace.state === "fine"
-                        ? "bg-hero-positive/15 text-hero-positive"
-                        : "bg-hero-negative/15 text-hero-negative",
-                    )}
-                  >
-                    {pace.label}
-                  </span>
+                  {pace.text}
                 </p>
               )}
               <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm lg:justify-start lg:gap-14 lg:text-base">

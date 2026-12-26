@@ -2031,11 +2031,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
 
   // With a budget, the Status card reads spending against Personal.
   await page.goto("/cards");
+  const paceCard = page.getByRole("region", { name: "Status" });
   await expect(
-    page
-      .getByRole("region", { name: "Status" })
-      .getByRole("group", { name: "Spending pace" }),
-  ).toContainText(/On track|Slow down|Over/);
+    paceCard.getByRole("group", { name: "Spending pace" }),
+  ).toContainText(/a day/);
+  // The label sits in the card's top right corner.
+  await expect(paceCard).toContainText(/On track|Slow down|Over/);
   await page.screenshot({ path: "test-results/status-pace-375.png" });
 
   // Laptop: a sidebar replaces the bottom tab bar, and Status spreads out.

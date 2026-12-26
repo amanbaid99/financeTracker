@@ -570,15 +570,6 @@ a.press:active {
 [data-theme="black"] .hero-card {
   box-shadow: inset 0 0 0 1px var(--border);
 }
-/* The tab bar floats over a fade of the canvas, so nothing shows round it. */
-.tabs-fade {
-  background: linear-gradient(
-    to top,
-    var(--background) 55%,
-    color-mix(in srgb, var(--background) 0%, transparent)
-  );
-}
-
 /* Ascent: soft cards with almost no shadow and no borders. White on the
    warm canvas is enough; hairlines stay for rows inside a card. Outside
    any layer, so it wins over border utilities. */

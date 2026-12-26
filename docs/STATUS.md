@@ -66,6 +66,16 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Tab bar pinned flat, pace label in the corner, 26 Dec 2026
+
+- **Tab bar:** the floating bar (from the 25 Dec look) stayed cut off at the bottom on the
+  owner's phone after two fixes, so it's pinned flat to the bottom edge again (owner): full
+  width, the nav colour, the home-bar inset as padding, the white pill on the current tab. The
+  correction for iOS's stuck layout after the keyboard is back to moving down only (by height,
+  not the bounce). The canvas fade behind the floating bar is gone.
+- **Pace label** (On track, Slow down, Over) sits in the top right corner of the Status card,
+  beside Overall (owner); the sentence stays under the big number.
+
 ## Pace fixed to Personal spending only, label inline, tab bar again, 26 Dec 2026
 
 Owner: "Slow down, ₹8,789 a day" two days after salary was wrong, the label took too much
