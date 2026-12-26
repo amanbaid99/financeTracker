@@ -77,10 +77,11 @@ Safety and tidy-up
   the loan is left out of Overall (`moneyStatus` skips it) and its Paying back row says "Not in
   Overall". Migration `20261226130000_loan_in_overall.sql`: `loans.in_overall`, and
   `app_snapshot` carries it (checked identical to the hosted function before, apart from the
-  column). Action `setLoanInOverall`, component `components/loan-in-overall.tsx`.
+  column). Applied to the hosted project 26 Dec 2026 and checked identical to local after.
+  Action `setLoanInOverall`, component `components/loan-in-overall.tsx`.
 - **Edit payoff goal (close it by)** in the loan sheet when the loan has a payoff goal: opens
-  it on Goals (`?open=`), where Edit goal has Close it by. Payoff goals still aren't listed under
-  Goals (loans live in What you owe, 19 Dec 2026).
+  it on Goals (`?open=`), where Edit goal has Close it by. Payoff goals stay off the Goals list
+  (owner confirmed 26 Dec 2026: loans live in What you owe).
 - Unit test for leaving a loan out; e2e covers the new form and the Overall tick.
 
 ## Wishlist in three sections, Archive and Add again, 26 Dec 2026
