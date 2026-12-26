@@ -1687,6 +1687,10 @@ export type Database = {
         Args: { p_key: string; p_alerts: Json };
         Returns: Json;
       };
+      ingest_card_statements: {
+        Args: { p_key: string; p_statements: Json };
+        Returns: Json;
+      };
       add_invite: {
         Args: { p_email: string; p_note?: string };
         Returns: undefined;

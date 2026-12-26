@@ -1,0 +1,114 @@
+// Card statement emails become a bill on the card (owner, 26 Dec 2026: saved
+// on their own, like card spends). Fixed patterns per bank, no AI: the
+// total due, minimum due, due date and card ending come straight from the
+// email text. Anything we can't read is skipped, never guessed.
+
+import type { AlertEmail } from "./card-alerts";
+
+export interface CardStatement {
+  source_id: string;
+  /** The card's last digits as the email shows them (SBI shows two). */
+  ending: string;
+  /** The statement month, yyyy-mm. */
+  month: string;
+  /** Total amount due, integer rupees (rounded). */
+  amount: number;
+  /** Minimum amount due, integer rupees, or null. */
+  min_due: number | null;
+  /** Payment due date, yyyy-mm-dd. */
+  due_date: string;
+}
+
+const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+const AMOUNT = "([\\d,]+(?:\\.\\d{1,2})?)";
+// "Total amount due (₹) 57,354.00": the rupee sign may be a picture, so
+// the brackets can be empty.
+const LABELLED = (label: string) =>
+  new RegExp(
+    `${label}\\s*(?:\\(\\s*[^)\\d]{0,4}\\s*\\))?\\s*:?\\s*(?:Rs\\.?|INR|₹)?\\s*${AMOUNT}`,
+    "i",
+  );
+
+interface Pattern {
+  bank: string;
+  /** The sender's address must be one of these. */
+  senders: string[];
+  parse: (
+    text: string,
+    subject: string,
+  ) => Omit<CardStatement, "source_id"> | null;
+}
+
+const rupees = (s: string) => Math.round(Number(s.replace(/,/g, "")));
+
+/** "14-Jan-2027" to "2027-01-14". */
+function dayMonYear(s: string): string | null {
+  const m = s.match(/^(\d{1,2})[-\s]([A-Za-z]{3})[-\s,]*(\d{4})$/);
+  if (!m) return null;
+  const mon = MONTHS.indexOf(m[2].toLowerCase());
+  if (mon < 0) return null;
+  return `${m[3]}-${String(mon + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+}
+
+const PATTERNS: Pattern[] = [
+  {
+    // Subject "Your PhonePe SBI Card SELECT Monthly Statement -Dec 2026";
+    // body "... your SBI Credit Card ending with XXXX XXXX XXXX XX48 ...
+    // Total amount due () 57,354.00 Minimum amount due () 9,244.00 Payment
+    // due date 14-Jan-2027".
+    bank: "SBI Card",
+    senders: ["statements@sbicard.com"],
+    parse(text, subject) {
+      const ending = text.match(/ending with [X\s]*(\d{2,4})\b/i)?.[1];
+      const total = text.match(LABELLED("Total amount due"))?.[1];
+      const min = text.match(LABELLED("Minimum amount due"))?.[1];
+      const dueText = text.match(
+        /Payment due date\s*:?\s*(\d{1,2}[-\s][A-Za-z]{3}[-\s,]*\d{4})/i,
+      )?.[1];
+      const period = subject.match(
+        /Statement\s*-?\s*([A-Za-z]{3})[a-z]*\s+(\d{4})/i,
+      );
+      if (!ending || !total || !dueText || !period) return null;
+      const due = dayMonYear(dueText.replace(/\s+/g, "-"));
+      const mon = MONTHS.indexOf(period[1].toLowerCase());
+      if (!due || mon < 0) return null;
+      return {
+        ending,
+        month: `${period[2]}-${String(mon + 1).padStart(2, "0")}`,
+        amount: rupees(total),
+        min_due: min ? rupees(min) : null,
+        due_date: due,
+      };
+    },
+  },
+];
+
+/** Email text as one line: markdown stars, table bars and extra spaces gone. */
+function flatten(body: string): string {
+  return body.replace(/[*|]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/** The address inside "Name <a@b.c>", lowercased. */
+function address(from: string): string {
+  const m = from.match(/<([^>]+)>/);
+  return (m ? m[1] : from).trim().toLowerCase();
+}
+
+/**
+ * One statement email, or null when it isn't a statement we know, or there's
+ * nothing to pay (a total of ₹0 or less).
+ */
+export function parseCardStatement(email: AlertEmail): CardStatement | null {
+  const from = address(email.from);
+  const text = flatten(email.body);
+  for (const p of PATTERNS) {
+    if (!p.senders.includes(from)) continue;
+    const s = p.parse(text, email.subject ?? "");
+    if (!s || !Number.isFinite(s.amount) || s.amount <= 0) return null;
+    return { source_id: email.id, ...s };
+  }
+  return null;
+}
+
+/** Statement senders the Gmail script searches for. Keep in step with PATTERNS. */
+export const STATEMENT_SENDERS = PATTERNS.flatMap((p) => p.senders);

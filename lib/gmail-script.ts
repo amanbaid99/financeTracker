@@ -1,5 +1,6 @@
 import { BANK_ALERT_SENDERS } from "./bank-alerts";
 import { ALERT_SENDERS } from "./card-alerts";
+import { STATEMENT_SENDERS } from "./card-statements";
 
 /** Where CAS statements come from: the fund registrars and the depositories. */
 export const CAS_SENDERS = [
@@ -21,21 +22,38 @@ export const CAS_SENDERS = [
  * SHA-256 of the key, which only Tracker's database holds.
  */
 export function gmailScript(url: string, key: string): string {
-  return `// Tracker: adds card spends and bank payments from alert emails, and
-// sends CAS statements for you to review. Runs every 4 hours, and when you
+  return `// Tracker: adds card spends, bank payments and card bills from bank
+// emails, and sends CAS statements for you to review. Runs every 4 hours, and when you
 // press Sync now in Tracker.
 const TRACKER_URL = ${JSON.stringify(url)};
 const CAS_URL = ${JSON.stringify(new URL("/api/cas_email", url).toString())};
 const TRACKER_KEY = ${JSON.stringify(key)};
-const SENDERS = ${JSON.stringify([...ALERT_SENDERS, ...BANK_ALERT_SENDERS])};
-const CAS_SENDERS = ${JSON.stringify(CAS_SENDERS)};
+// Used only if Tracker can't be asked (see senders_).
+const DEFAULT_SENDERS = ${JSON.stringify([...ALERT_SENDERS, ...BANK_ALERT_SENDERS, ...STATEMENT_SENDERS])};
+const DEFAULT_CAS_SENDERS = ${JSON.stringify(CAS_SENDERS)};
 const LABEL = "Tracker/Card alerts";
 const CAS_LABEL = "Tracker/CAS";
+
+// Which emails to look for, asked of Tracker on every run, so a new bank or
+// statement needs no new copy of this script. If Tracker can't be reached,
+// the lists above are used.
+function senders_() {
+  try {
+    const res = UrlFetchApp.fetch(TRACKER_URL, { method: "get", muteHttpExceptions: true });
+    if (res.getResponseCode() === 200) {
+      const out = JSON.parse(res.getContentText());
+      if (out.senders && out.senders.length) return out;
+    }
+  } catch (err) {
+    console.log("Couldn't ask Tracker for senders: " + err);
+  }
+  return { senders: DEFAULT_SENDERS, casSenders: DEFAULT_CAS_SENDERS };
+}
 
 // CAS PDFs from the last 10 days that Tracker hasn't read yet. A statement
 // that needs a password Tracker doesn't have stays unlabelled and is tried
 // again next time.
-function syncCasStatements() {
+function syncCasStatements(CAS_SENDERS) {
   const label = GmailApp.getUserLabelByName(CAS_LABEL) || GmailApp.createLabel(CAS_LABEL);
   const query = "in:anywhere newer_than:10d has:attachment filename:pdf -label:tracker-cas from:(" +
     CAS_SENDERS.join(" OR ") + ")";
@@ -76,8 +94,10 @@ function syncCasStatements() {
 }
 
 function syncCardAlerts() {
+  const lists = senders_();
+  const SENDERS = lists.senders;
   let statements = 0;
-  try { statements = syncCasStatements(); } catch (err) { console.log("CAS: " + err); }
+  try { statements = syncCasStatements(lists.casSenders || DEFAULT_CAS_SENDERS); } catch (err) { console.log("CAS: " + err); }
   const label = GmailApp.getUserLabelByName(LABEL) || GmailApp.createLabel(LABEL);
   const query = "in:anywhere newer_than:3d from:(" + SENDERS.join(" OR ") + ")";
   const threads = GmailApp.search(query, 0, 100);
@@ -114,10 +134,10 @@ function syncCardAlerts() {
     if (threadOf[id]) threadOf[id].addLabel(label);
   });
   console.log("Added " + out.added + " card spends, " + (out.bankAdded || 0) +
-    " bank payments, already had " + out.repeats +
+    " bank payments, " + (out.billsAdded || 0) + " card bills, already had " + out.repeats +
     (out.unmatched.length ? ", no card ending " + out.unmatched.join(", ") : ""));
   return {
-    added: out.added + (out.bankAdded || 0),
+    added: out.added + (out.bankAdded || 0) + (out.billsAdded || 0),
     repeats: out.repeats,
     unmatched: out.unmatched,
     statements: statements,

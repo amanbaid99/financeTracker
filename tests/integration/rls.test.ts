@@ -476,14 +476,12 @@ describe("household and the account with Mom", () => {
     ).toEqual([]);
     expect(
       (
-        await b
-          .from("household_entries")
-          .insert({
-            user_id: idA,
-            kind: "spent",
-            amount: 1,
-            on_date: "2026-12-01",
-          })
+        await b.from("household_entries").insert({
+          user_id: idA,
+          kind: "spent",
+          amount: 1,
+          on_date: "2026-12-01",
+        })
       ).error,
     ).toBeTruthy();
     expect(
@@ -966,6 +964,56 @@ describe("row level security", () => {
       p_alerts: [alert],
     });
     expect(again.data).toEqual({ added: 0, repeats: 1, unmatched: [] });
+    // A statement email becomes one bill for the card its last digits match
+    // (SBI shows two), once per month; a wrong key saves nothing.
+    const statement = {
+      source_id: `s-${run}`,
+      ending: "42",
+      month: "2026-12",
+      amount: 57354,
+      min_due: 9244,
+      due_date: "2027-01-14",
+    };
+    expect(
+      (
+        await anon.rpc("ingest_card_statements", {
+          p_key: "wrong-key-that-is-long-enough-000000",
+          p_statements: [statement],
+        })
+      ).error,
+    ).toBeTruthy();
+    const billed = await anon.rpc("ingest_card_statements", {
+      p_key: keyA,
+      p_statements: [statement, { ...statement, ending: "77" }],
+    });
+    expect(billed.data).toMatchObject({
+      added: 1,
+      repeats: 0,
+      unmatched: ["77"],
+    });
+    const bill = await a
+      .from("card_bills")
+      .select("amount,due_date,month,paid")
+      .eq("card_id", cardA)
+      .eq("month", "2026-12-01")
+      .single();
+    expect(bill.data).toEqual({
+      amount: 57354,
+      due_date: "2027-01-14",
+      month: "2026-12-01",
+      paid: false,
+    });
+    expect(
+      (
+        await anon.rpc("ingest_card_statements", {
+          p_key: keyA,
+          p_statements: [statement],
+        })
+      ).data,
+    ).toMatchObject({ added: 0, repeats: 1 });
+    expect(
+      (await b.from("card_bills").select("id").eq("card_id", cardA)).data,
+    ).toEqual([]);
     // The key row keeps what the last run did, for Settings.
     const health = await a
       .from("card_alert_keys")

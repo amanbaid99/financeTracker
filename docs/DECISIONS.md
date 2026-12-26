@@ -746,6 +746,10 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
 
 ## Look and feel
 
+- **26 Dec 2026, statements:** a card statement email adds the bill to the card on its own (owner,
+  a third exception to confirm-before-save, after card spends and bank payments). One bill per
+  card per month; a bill already there is left alone. The Gmail script asks Tracker which senders
+  to read, so new ones need no copy-paste.
 - **26 Dec 2026, loans:** a loan is one thing, with an optional Close it by date, not a loan
   plus a payoff goal. Loans live under What you owe on Goals only; Status shows only EMIs due
   (Debit) and counts loans in Overall unless a no-EMI loan is ticked off. The loan sheet keeps

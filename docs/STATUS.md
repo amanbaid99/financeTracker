@@ -10,9 +10,8 @@ Next to build, in this order:
    `lib/card-alerts.ts` are missing. Needs one real sample of each per bank (SBI Card, HDFC, HSBC,
    ICICI): ask the owner to move one to the inbox and read it with the Gmail connector (it can't
    see Trash).
-2. **Bill emails become a prefilled bill.** Statement emails (total due, minimum due, due date)
-   open a filled + Bill form; the owner presses Save. Bills stay behind confirmation: the
-   auto-save exception covers spends only.
+2. **Bill emails become a bill.** Done 26 Dec 2026 for SBI Card, saved on their own (owner);
+   see below. HDFC, HSBC and ICICI statements need one real sample each.
 3. **Spends by category** (optional). Merchants are saved; fixed rules could show this month's
    spend by category on each card page.
 
@@ -45,7 +44,7 @@ Top picks
 
 Status and cards
 
-- Statement emails become a prefilled bill (above, item 2).
+- Statement emails become a bill (above, item 2): SBI done, others need a sample.
 - When marking a bill paid, an optional "Also take ₹X off the bank balance?". Done 10 Dec 2026
   (see below).
 
@@ -65,6 +64,31 @@ Safety and tidy-up
 
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
+
+## Card statements become bills, and a Gmail script that updates itself, 26 Dec 2026
+
+Owner: got the SBI Card statement, implement an auto statement tracker; and a way to avoid
+copying the script after every change.
+
+- **Statement to bill, on its own** (owner chose this over confirming each one: a third
+  exception to rule 3, in AGENTS.md and DECISIONS). `lib/card-statements.ts` reads SBI Card's
+  statement email (`statements@sbicard.com`): card ending (SBI shows two digits, "XX48"),
+  month from the subject ("Monthly Statement -Dec 2026"), Total amount due, Minimum amount due
+  and Payment due date. Built from the owner's real email of 26 Dec 2026 (₹57,354 due 14 Jan
+  2027, minimum ₹9,244). `ingest_card_statements` (migration
+  `20261226150000_card_statements.sql`, keyed like spends) adds one unpaid bill for the card
+  whose number ends with those digits, once per card and month (a typed bill for that month
+  stays as it is), with "Minimum due Rs 9244" in its note, and a phone notification "PhonePe
+  SBI bill: ₹57,354, Due 14 Jan". A total of ₹0 or less adds nothing. No match, or more than
+  one card ending the same: skipped and listed as unmatched.
+- **The script asks Tracker which senders to read** on every run (GET on the sync link), with
+  its built-in list as a fallback. A new bank or statement sender then needs no new copy.
+  **The owner copies the script once more** (Settings, card emails) to get this version.
+- Other ways considered and why not now: Gmail forwarding to an inbound address (needs a
+  domain), Tracker reading Gmail itself (Google's restricted scope: paid review, or a sign-in
+  that lapses every 7 days), Account Aggregator (companies only).
+- Unit tests for the parser (real wording, and the rupee sign as Apps Script may give it);
+  database tests: wrong key, two-digit match, unmatched, once per month, other user can't see.
 
 ## Simpler goal form, loans to close on Goals, Slow down under ₹500 a day, 26 Dec 2026
 

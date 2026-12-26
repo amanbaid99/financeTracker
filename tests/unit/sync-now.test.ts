@@ -95,12 +95,20 @@ describe("gmail script: CAS statements", () => {
     expect(script).toContain(
       'const CAS_URL = "https://tracker.test/api/cas_email"',
     );
-    expect(script).toContain("function syncCasStatements()");
+    expect(script).toContain("function syncCasStatements(CAS_SENDERS)");
     expect(script).toContain("Utilities.base64Encode(a.getBytes())");
     // Card alerts still run if the statement step fails.
-    expect(script).toContain("try { statements = syncCasStatements(); }");
+    expect(script).toContain(
+      "try { statements = syncCasStatements(lists.casSenders || DEFAULT_CAS_SENDERS); }",
+    );
     // The PDF password is never in the script.
     expect(script).not.toContain("CAS_PASSWORDS");
+  });
+  it("asks Tracker which senders to read, with its own list as a fallback", () => {
+    expect(script).toContain("function senders_()");
+    expect(script).toContain('UrlFetchApp.fetch(TRACKER_URL, { method: "get"');
+    expect(script).toContain("statements@sbicard.com");
+    expect(script).toContain("const SENDERS = lists.senders;");
   });
   it("only picks PDFs that look like a CAS", () => {
     expect(script).toContain("if (!/\\.pdf$/i.test(name)) return;");

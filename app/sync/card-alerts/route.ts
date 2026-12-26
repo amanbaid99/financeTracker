@@ -6,7 +6,19 @@ import {
   type BankAlert,
   type BankBalance,
 } from "@/lib/bank-alerts";
-import { parseCardAlert, type CardAlert } from "@/lib/card-alerts";
+import {
+  ALERT_SENDERS,
+  parseCardAlert,
+  type CardAlert,
+} from "@/lib/card-alerts";
+import {
+  parseCardStatement,
+  STATEMENT_SENDERS,
+  type CardStatement,
+} from "@/lib/card-statements";
+import { BANK_ALERT_SENDERS } from "@/lib/bank-alerts";
+import { CAS_SENDERS } from "@/lib/gmail-script";
+import { formatINR } from "@/lib/format";
 import { alertMessages, type BankNote, type CardNote } from "@/lib/alert-push";
 import { sendPush, type PushTarget } from "@/lib/push";
 import type { Database } from "@/lib/supabase/database.types";
@@ -42,11 +54,18 @@ export async function POST(request: Request) {
     return Response.json({ error: "Bad request" }, { status: 400 });
   }
 
+  const statements: CardStatement[] = [];
   const alerts: CardAlert[] = [];
   const bank: BankAlert[] = [];
   const balances: BankBalance[] = [];
   const unread: string[] = [];
   for (const e of parsed.emails) {
+    // A card statement becomes a bill (owner, 26 Dec 2026).
+    const st = parseCardStatement(e);
+    if (st) {
+      statements.push(st);
+      continue;
+    }
     const a = parseCardAlert(e);
     const b = a ? null : parseBankAlert(e);
     const d = a || b ? null : parseBankBalance(e);
@@ -101,6 +120,42 @@ export async function POST(request: Request) {
       balancesRead = [];
     }
   }
+  // Statements: a bill on the card, once per card and month, with a phone
+  // notification for each new one. Not fatal: left unread to try again.
+  let billsRead: string[] = [];
+  let billsAdded = 0;
+  if (statements.length > 0) {
+    const st = await supabase.rpc("ingest_card_statements", {
+      p_key: key,
+      p_statements:
+        statements as unknown as Database["public"]["Functions"]["ingest_card_statements"]["Args"]["p_statements"],
+    });
+    if (st.error) unread.push(...statements.map((x) => x.source_id));
+    else {
+      billsRead = statements.map((x) => x.source_id);
+      const d = st.data as {
+        added: number;
+        bills: { card: string; amount: number; due_date: string }[];
+        subscriptions: PushTarget[];
+      };
+      billsAdded = d.added;
+      if (d.bills.length > 0 && d.subscriptions.length > 0) {
+        const { gone } = await sendPush(
+          d.subscriptions,
+          d.bills.map((b) => ({
+            title: `${b.card} bill: ${formatINR(b.amount)}`,
+            body: `Due ${new Date(`${b.due_date}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })}. Added from the statement email.`,
+            url: "/cards",
+          })),
+        );
+        if (gone.length > 0)
+          await supabase.rpc("forget_push_endpoints", {
+            p_key: key,
+            p_endpoints: gone,
+          });
+      }
+    }
+  }
   // A phone notification for each new spend and payment (only new ones: the
   // database marks them, so a repeat run sends nothing). Never fails the sync.
   const sentIds = [...alerts, ...bank].map((a) => a.source_id);
@@ -129,7 +184,23 @@ export async function POST(request: Request) {
   return Response.json({
     ...(res.data as object),
     bankAdded,
-    read: [...alerts, ...bank, ...balancesRead].map((a) => a.source_id),
+    billsAdded,
+    read: [
+      ...[...alerts, ...bank, ...balancesRead].map((a) => a.source_id),
+      ...billsRead,
+    ],
     unread,
+  });
+}
+
+/**
+ * The Gmail script asks which senders to look for each time it runs (owner,
+ * 26 Dec 2026: no copy-paste for a new bank or statement). Only a list of
+ * bank email addresses, nothing personal.
+ */
+export async function GET() {
+  return Response.json({
+    senders: [...ALERT_SENDERS, ...BANK_ALERT_SENDERS, ...STATEMENT_SENDERS],
+    casSenders: CAS_SENDERS,
   });
 }
