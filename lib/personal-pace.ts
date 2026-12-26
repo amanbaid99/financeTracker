@@ -12,8 +12,10 @@ export interface PersonalPace {
   state: PaceState;
   /** "On track", "Slow down", "Over". */
   label: string;
-  /** One plain sentence. */
+  /** "₹740 a day • 27 days until salary" (owner, 26 Dec 2026: that's all). */
   text: string;
+  /** A short nudge when spending is too fast, else null. */
+  hint: string | null;
   daysLeft: number;
 }
 
@@ -27,14 +29,6 @@ export const PACE_MIN_DAYS = 7;
 /** Below this much a day of Personal left, it's Slow down (owner). */
 export const SLOW_BELOW = 500;
 
-const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
-const addDays = (iso: string, n: number) => {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
-const dayLabel = (iso: string) =>
-  `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 const days = (a: string, b: string) =>
   Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 const dayWord = (n: number) => (n === 1 ? "1 day" : `${n} days`);
@@ -60,44 +54,29 @@ export function personalPace({
   const gone = Math.max(1, days(from, today) + 1);
   const left = personal - spent;
   const safe = Math.floor(Math.max(0, left) / daysLeft);
-  const rest = `${dayWord(daysLeft)} to salary`;
-  // On track, unless under ₹500 a day is left (owner, 26 Dec 2026): then
-  // Slow down, whatever the pace.
-  const fine = (text: string): PersonalPace =>
-    safe < SLOW_BELOW
-      ? {
-          state: "slow",
-          label: "Slow down",
-          text: `Only ${formatINR(safe)} a day of Personal left for the ${rest}. Keep to that.`,
-          daysLeft,
-        }
-      : { state: "fine", label: "On track", text, daysLeft };
+  const text = `${formatINR(safe)} a day • ${dayWord(daysLeft)} until salary`;
+  const slow: PersonalPace = {
+    state: "slow",
+    label: "Slow down",
+    text,
+    hint: "Reduce spending to make the money last till salary.",
+    daysLeft,
+  };
   if (left < 0)
     return {
       state: "over",
       label: "Over",
-      text: `Personal is used up, ${formatINR(-left)} over. The rest comes out of savings. ${rest}.`,
+      text,
+      hint: `Personal is used up, ${formatINR(-left)} over. Cut back to make the money last till salary.`,
       daysLeft,
     };
-  // Early on, your usual daily spend; with none, just the safe amount.
+  // Slow down under ₹500 a day left (owner, 26 Dec 2026), whatever the pace.
+  if (safe < SLOW_BELOW) return slow;
+  // Early on, your usual daily spend is the pace; with none, it's fine.
   const early = gone < PACE_MIN_DAYS;
   if ((early && !usual) || (!early && spent <= 0))
-    return fine(
-      `${formatINR(safe)} a day keeps you inside Personal for the ${rest}.`,
-    );
-  const perDay = Math.round(early ? usual! / 30 : spent / gone);
-  const pace = early ? `your usual ${formatINR(perDay)}` : formatINR(perDay);
-  const atSalary = left - perDay * daysLeft;
-  if (atSalary < 0) {
-    const runsOut = addDays(today, Math.floor(left / perDay));
-    return {
-      state: "slow",
-      label: "Slow down",
-      text: `At ${pace} a day, Personal runs out on ${dayLabel(runsOut)}. Keep to ${formatINR(safe)} a day till salary.`,
-      daysLeft,
-    };
-  }
-  return fine(
-    `At ${pace} a day you'll have ${formatINR(atSalary)} of Personal left at salary. Up to ${formatINR(safe)} a day is fine.`,
-  );
+    return { state: "fine", label: "On track", text, hint: null, daysLeft };
+  const perDay = early ? usual! / 30 : spent / gone;
+  if (left - Math.round(perDay) * daysLeft < 0) return slow;
+  return { state: "fine", label: "On track", text, hint: null, daysLeft };
 }

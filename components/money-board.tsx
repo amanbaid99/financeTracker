@@ -129,7 +129,7 @@ export function MoneyBoard({
   line: string;
 }) {
   useDayRefresh(today);
-  // The big number: Overall, or This month until a card has an outstanding.
+  // The big number: Overall, or Cashflow until a card has an outstanding.
   const big = status.afterAll ?? status.status;
   const [sheet, setSheet] = useState<SheetState>(() => {
     if (action === "card" || (action === "bill" && cards.length === 0))
@@ -203,8 +203,6 @@ export function MoneyBoard({
     const bill = card?.bills.find((b) => b.id === p.id);
     if (card && bill) setSheet({ kind: "bill", card, bill });
   };
-
-
 
   const momNow = momBalance(household);
 
@@ -292,8 +290,8 @@ export function MoneyBoard({
                 (bank plus money coming back to you) after everything on your
                 cards and other bills this month, card EMIs not billed yet left
                 out and shown on the line below. Underneath: In your bank (tap
-                to update), This month (bank minus what's due now) and
-                Outstanding. This month until a card has an outstanding typed. */}
+                to update), Cashflow (bank minus what's due now) and
+                Outstanding. Cashflow until a card has an outstanding typed. */}
             <section
               aria-label="Status"
               className="hero-card rounded-[28px] p-6 max-lg:order-1 lg:p-8"
@@ -301,7 +299,7 @@ export function MoneyBoard({
               {/* The pace label in the card's top right corner (owner). */}
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm text-hero-muted">
-                  {status.afterAll === null ? "This month" : "Overall"}
+                  {status.afterAll === null ? "Cashflow" : "Overall"}
                 </p>
                 {pace && (
                   <span
@@ -331,6 +329,9 @@ export function MoneyBoard({
                   {pace.text}
                 </p>
               )}
+              {pace?.hint && (
+                <p className="mt-1 text-xs text-hero-negative">{pace.hint}</p>
+              )}
               <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm lg:justify-start lg:gap-14 lg:text-base">
                 <div>
                   <dt className="text-xs">
@@ -354,15 +355,14 @@ export function MoneyBoard({
                 {status.afterAll !== null &&
                   status.afterAll !== status.status && (
                     <div className="text-center lg:text-left">
-                      <dt className="text-xs text-hero-muted">This month</dt>
+                      <dt className="text-xs text-hero-muted">Cashflow</dt>
                       <dd
                         className={cn(
                           "font-medium",
                           status.status < 0 && "text-hero-negative",
                         )}
                       >
-                        {status.status < 0 ? "−" : ""}
-                        {formatINR(Math.abs(status.status))}
+                        {signed(status.status)}
                       </dd>
                     </div>
                   )}
@@ -378,14 +378,6 @@ export function MoneyBoard({
                 )}
               </dl>
             </section>
-            {big < 0 && (
-              <p
-                role="status"
-                className="rounded-2xl bg-warning-soft p-3 text-sm text-warning max-lg:order-2"
-              >
-                Go easy on the cards until there&apos;s more in the bank.
-              </p>
-            )}
 
             {/* Quick actions, instead of add rows in each list. */}
             <nav
@@ -929,7 +921,7 @@ function ItemSheet({
         <p className="text-xs text-muted-foreground">
           {owed
             ? "Counts in Overall on Status right away. Remove it once it lands in your bank."
-            : "Comes off This month until you mark it paid. Your bank balance isn't changed."}
+            : "Comes off Cashflow until you mark it paid. Your bank balance isn't changed."}
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>
@@ -963,6 +955,11 @@ function ItemSheet({
 }
 
 /** "₹30,281" in green, or "−₹61,009" in red. */
+/** "+₹1,200" or "−₹1,200" (owner, 26 Dec 2026); nothing in front of ₹0. */
+function signed(n: number): string {
+  return `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatINR(Math.abs(n))}`;
+}
+
 function StatusAmount({
   value,
   className,
@@ -980,11 +977,8 @@ function StatusAmount({
       )}
     >
       {/* No "left" or "short" word (owner, 25 Dec 2026): a minus and red
-          say it's short. */}
-      <span className="whitespace-nowrap">
-        {value < 0 ? "−" : ""}
-        {formatINR(Math.abs(value))}
-      </span>
+          say it's short, a plus and green that there's money over. */}
+      <span className="whitespace-nowrap">{signed(value)}</span>
     </p>
   );
 }

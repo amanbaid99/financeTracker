@@ -65,6 +65,20 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Status card: Cashflow, + and −, one pace line, App updated, 26 Dec 2026
+
+Owner asks, all on the Status card unless said:
+
+- **This month is now Cashflow**, and amounts show **+** or **−** (`signed` in
+  `components/money-board.tsx`; nothing in front of ₹0). Also in the "Comes off Cashflow" note.
+- **The pace line is only "₹X a day • Y days until salary"** (X is what's safe to spend a day
+  from Personal). When it won't last (Slow down, or Personal used up) a small red line adds
+  "Reduce spending to make the money last till salary." (`lib/personal-pace.ts`, `hint`).
+  The judging is unchanged (pace so far, usual spend in the first week, under ₹500 a day).
+- **The yellow "Go easy on the cards" box under the card is gone.**
+- **Settings, Account: "App updated 26 Dec 2026, 8:10 pm: <what changed>"**, from the build
+  time and Vercel's commit message (`next.config.ts` env), so the owner can tell a fix is live.
+
 ## Statement reading made sturdier, 26 Dec 2026
 
 The owner's new script sent the SBI statement but no bill came (log: 0 card bills). SBI's

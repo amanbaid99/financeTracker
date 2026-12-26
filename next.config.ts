@@ -3,6 +3,14 @@ import type { NextConfig } from "next";
 // Every page in this app is per-user and private, so pages render per request.
 // Cache Components stays off to keep data loading simple.
 const nextConfig: NextConfig = {
+  // When this version was built, and what it changed, for "App updated" in
+  // Settings. Vercel gives the commit message; locally it's left empty.
+  env: {
+    NEXT_PUBLIC_BUILT_AT: new Date().toISOString(),
+    NEXT_PUBLIC_BUILD_NOTE: (process.env.VERCEL_GIT_COMMIT_MESSAGE ?? "")
+      .split("\n")[0]
+      .slice(0, 120),
+  },
   // On Vercel, /api/cas_parse is the Python function in api/. Locally (and in
   // e2e tests) it's served by scripts/cas_dev_server.py when this is set.
   // Pages from earlier versions. A Home Screen app can still open these

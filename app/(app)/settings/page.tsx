@@ -53,7 +53,9 @@ export default async function SettingsPage() {
     <main className="page-wide space-y-5">
       <BackLink fallback="/goals" label="Goals" />
       <div className="space-y-1">
-        <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">Settings</h1>
+        <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">
+          Settings
+        </h1>
         <p className="text-sm text-muted-foreground">
           Signed in as {user.email}
         </p>
@@ -154,9 +156,31 @@ export default async function SettingsPage() {
                 Privacy policy
               </Link>
             </p>
+            <AppUpdated />
           </CardContent>
         </Card>
       </div>
     </main>
+  );
+}
+
+/** When the app was last updated, so the owner can tell a fix is live. */
+function AppUpdated() {
+  const at = process.env.NEXT_PUBLIC_BUILT_AT;
+  if (!at) return null;
+  const when = new Date(at).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  const note = process.env.NEXT_PUBLIC_BUILD_NOTE;
+  return (
+    <p className="mt-2 text-sm text-muted-foreground">
+      App updated {when}
+      {note ? `: ${note}` : ""}
+    </p>
   );
 }

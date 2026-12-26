@@ -891,10 +891,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     `${n < 0 ? "−" : ""}₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))}`;
   // "₹30,281 left" or "₹61,009 short".
   const leftOrShort = (n: number) =>
-    `${n < 0 ? "−" : ""}₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))}`;
+    `${n > 0 ? "+" : n < 0 ? "−" : ""}₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))}`;
   // No outstanding typed yet, so the big number is This month: the bank
   // minus what's due now (the bill and any EMIs this month).
-  await expect(statusCard).toContainText("This month");
+  await expect(statusCard).toContainText("Cashflow");
   await expect(statusCard).not.toContainText("Outstanding");
   const big = statusCard.getByTestId("status-amount");
   // Short shows as a minus, no word (owner, 25 Dec 2026).
@@ -1991,7 +1991,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const paceCard = page.getByRole("region", { name: "Status" });
   await expect(
     paceCard.getByRole("group", { name: "Spending pace" }),
-  ).toContainText(/a day/);
+  ).toContainText(/a day • \d+ days? until salary/);
   // The label sits in the card's top right corner.
   await expect(paceCard).toContainText(/On track|Slow down|Over/);
   await page.screenshot({ path: "test-results/status-pace-375.png" });
