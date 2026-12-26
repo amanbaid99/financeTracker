@@ -16,6 +16,10 @@ const URGENT_DAYS = 92;
 /** A short label for a goal's state: "On track", "Behind", "Short in Feb"... */
 export function goalStatus(g: TrackedGoal, today: string): GoalStatus {
   if (g.type === "savings_fund") return { label: "Fund", tone: "muted" };
+  if (g.keepFull)
+    return g.current >= g.target
+      ? { label: "Full", tone: "success" }
+      : { label: "Top up", tone: "warning" };
   if (g.status === "reached") return { label: "Reached", tone: "success" };
   if (g.status === "overdue") return { label: "Date passed", tone: "danger" };
   const bf = g.billsFund;

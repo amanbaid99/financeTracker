@@ -65,6 +65,23 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Always keep this much (sinking pots), 26 Dec 2026
+
+Owner made "Life happens fund" (₹10,000, no date): a pot for the unplanned (a dinner out,
+an urgent gift) that shouldn't throw the budget off, kept in the SBI bank account. Asked first
+for "always first", then instead: the amount should always be there, not spread to a date.
+
+- **Goal form, Something else: "Always keep this much"** (`keepFull` in the goal's planning
+  settings, no migration). Hides By when and growth; saves no date.
+- **Budget asks for what tops it back up**: target minus what's in it now, to the next ₹100
+  (`goalRequiredSip`). Empty: the whole amount; ₹3,450 used: ₹3,500; full: nothing. It keeps
+  its usual place in the Goals order.
+- Goals list: "Always kept", with **Full** or **Top up** and "Top up ₹X to keep ₹Y".
+- The automatic matching gives it safe money first (savings account, liquid funds), like the
+  emergency fund.
+- Spending from it shows once the SBI balance is updated (or a holding's value), then Budget
+  asks for the refill.
+
 ## Status card: Cashflow, + and −, one pace line, App updated, 26 Dec 2026
 
 Owner asks, all on the Status card unless said:

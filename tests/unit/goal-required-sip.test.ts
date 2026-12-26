@@ -103,3 +103,20 @@ it("takes off what an employer pays in from salary, but not your own SIPs", () =
     ),
   ).toBe(0);
 });
+
+it("always-keep pots ask for what tops them back up, with no date", () => {
+  const pot = {
+    ...goal,
+    type: "custom",
+    target: 10000,
+    futureTarget: 10000,
+    months: null,
+    keepFull: true,
+  } as TrackedGoal;
+  // Empty: the whole ₹10,000 this month.
+  expect(goalRequiredSip(pot)).toBe(10000);
+  // ₹3,450 used from it: refill that, to the next ₹100.
+  expect(goalRequiredSip({ ...pot, current: 6550 })).toBe(3500);
+  // Full: nothing.
+  expect(goalRequiredSip({ ...pot, current: 10000 })).toBe(0);
+});

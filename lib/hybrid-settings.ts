@@ -19,6 +19,11 @@ export const goalPlanningSchema = z.object({
   completed: z.boolean().optional(),
   /** Fund goals: what you put in each month. */
   fundMonthly: z.number().int().min(1).max(1e9).optional(),
+  /**
+   * Always keep this much (owner, 26 Dec 2026): a pot like "Life happens"
+   * with no date. Budget asks for what tops it back up to the target.
+   */
+  keepFull: z.boolean().optional(),
 });
 export const holdingPlanningSchema = z.object({
   availability: z

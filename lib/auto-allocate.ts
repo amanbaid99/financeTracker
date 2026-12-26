@@ -52,7 +52,11 @@ export const EMERGENCY_FLOOR_SHARE = 1 / 3;
 
 /** Which money suits a goal, best first. */
 export function poolsFor(goal: TrackedGoal): Pool[] {
-  if (goal.type === "emergency_fund" || goal.type === "bills_fund")
+  if (
+    goal.type === "emergency_fund" ||
+    goal.type === "bills_fund" ||
+    goal.keepFull
+  )
     return ["cash", "debt"];
   const m = goal.months;
   if (m !== null && m < 12) return ["cash", "debt"];

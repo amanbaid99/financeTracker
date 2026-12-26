@@ -88,3 +88,15 @@ describe("ways to close a gap", () => {
     expect(gapOptions(g, TODAY, g.extraSipNeeded)).toBeNull();
   });
 });
+
+describe("always-keep pots", () => {
+  it("say Full or Top up, not a date", () => {
+    const pot = goal({ type: "custom", target: 10000, keepFull: true });
+    expect(
+      goalStatus(trackGoal(pot, [inv(10000, 0)], link, TODAY), TODAY),
+    ).toEqual({ label: "Full", tone: "success" });
+    expect(
+      goalStatus(trackGoal(pot, [inv(6000, 0)], link, TODAY), TODAY),
+    ).toEqual({ label: "Top up", tone: "warning" });
+  });
+});

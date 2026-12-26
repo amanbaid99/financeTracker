@@ -31,6 +31,7 @@ function when(g: TrackedGoal): string {
       ? `Next: ${next.name}, ${formatDate(next.date).replace(/ \d{4}$/, "")}`
       : "";
   }
+  if (g.keepFull) return "Always kept";
   return g.targetDate ? `By ${monthYear(g.targetDate)}` : "No fixed date";
 }
 

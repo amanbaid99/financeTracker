@@ -20,6 +20,13 @@ export function goalHeadline(g: TrackedGoal): { text: string; tone: Tone } {
         : "Set how much goes in each month",
       tone: "muted",
     };
+  if (g.keepFull)
+    return g.current >= g.target
+      ? { text: `${formatINR(g.target)} kept ready`, tone: "success" }
+      : {
+          text: `Top up ${formatINR(g.target - g.current)} to keep ${formatINR(g.target)}`,
+          tone: "warning",
+        };
   const bf = g.billsFund;
   if (bf) {
     if (!bf.bills.length)

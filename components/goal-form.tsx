@@ -46,6 +46,8 @@ export function GoalForm({
   const isBills = type === "bills_fund";
   // A fund: a set amount each month, no target or date.
   const isFund = type === "savings_fund";
+  // Always keep this much: offered on goals you name yourself.
+  const canKeep = type === "custom";
   // Emergency funds and bills funds always come first.
   const canRank = !!type && !isBills && !isFund && type !== "emergency_fund";
 
@@ -93,8 +95,10 @@ export function GoalForm({
     emergencyReserve: goal?.emergencyReserve ?? 0,
     emergencyReserveDate: goal?.emergencyReserveDate ?? null,
     fundMonthly: goal?.fundMonthly,
+    keepFull: goal?.keepFull ?? false,
   });
 
+  const keeping = canKeep && !!planning.keepFull;
   const [inflation, setInflation] = useState(
     String(
       goal?.inflationPct ??
@@ -223,18 +227,21 @@ export function GoalForm({
           : type === "emergency_fund" && planning.emergencyTargetMonths
             ? (efPerMonth ?? 0) * planning.emergencyTargetMonths
             : (target ?? 0),
-        targetDate: isBills || isFund || noDate ? null : date || null,
+        targetDate:
+          isBills || isFund || noDate || keeping ? null : date || null,
         inflationPct:
           !isBills &&
           !isFund &&
           !(type === "emergency_fund" && planning.emergencyTargetMonths) &&
           inflate &&
-          !noDate
+          !noDate &&
+          !keeping
             ? (num(inflation) ?? 0)
             : null,
         niceToHave: canRank && planning.priorityLevel === "low",
         planningSettings: {
           ...planning,
+          keepFull: keeping,
           targetType: planning.targetType as "today" | "future",
           priorityLevel: planning.priorityLevel as "high" | "medium" | "low",
           goalCategory: planning.goalCategory as "essential" | "flexible",
@@ -434,7 +441,24 @@ export function GoalForm({
         </Field>
       )}
 
-      {!isBills && !isFund && (
+      {canKeep && (
+        <label className="flex items-start gap-2 text-sm">
+          <Checkbox
+            checked={keeping}
+            onChange={(e) =>
+              setPlanning((p) => ({ ...p, keepFull: e.target.checked }))
+            }
+          />
+          <span>
+            Always keep this much
+            <span className="block text-xs text-muted-foreground">
+              No date. Budget tops it back up to this amount after you use some.
+            </span>
+          </span>
+        </label>
+      )}
+
+      {!isBills && !isFund && !keeping && (
         <div className="space-y-2">
           <Field label="By when?" htmlFor="g-date">
             <Input
@@ -460,6 +484,7 @@ export function GoalForm({
       {!isBills &&
         !isFund &&
         !noDate &&
+        !keeping &&
         !(type === "emergency_fund" && planning.emergencyTargetMonths) && (
           // One quiet line (owner, 26 Dec 2026): the type's usual rate,
           // with Change to edit it or turn it off.

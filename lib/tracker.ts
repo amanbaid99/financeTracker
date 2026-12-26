@@ -65,6 +65,8 @@ export interface GoalInput {
   planRank?: number | null;
   /** Fund goals: what you put in each month (no target or date). */
   fundMonthly?: number;
+  /** Always keep the target here: Budget refills it, no date. */
+  keepFull?: boolean;
 }
 
 export interface Link {

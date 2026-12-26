@@ -22,6 +22,9 @@ export function goalRequiredSip(goal: TrackedGoal): number | null {
   // A fund needs exactly what you set it to take each month.
   if (goal.type === "savings_fund") return goal.fundMonthly ?? 0;
   const employer = employerMonthly(goal);
+  // Always keep this much: what tops it back up to the target, this month.
+  if (goal.keepFull)
+    return roundUpToStep(goal.target - goal.current - employer, 100);
   if (goal.billsFund)
     return roundUpToStep(goal.billsFund.monthlyNeed - employer);
   if (goal.months === null || goal.months <= 0) return null;
