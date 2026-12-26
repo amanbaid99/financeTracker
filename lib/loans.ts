@@ -62,6 +62,8 @@ export interface Loan {
   goal: { id: string; name: string } | null;
   /** A loan with no EMI: counts in Overall on Status (off: left out). */
   inOverall?: boolean;
+  /** Close it by this date (optional): the app shows what's needed a month. */
+  closeBy?: string | null;
 }
 
 /** The shape the loan maths (and goals) use. */

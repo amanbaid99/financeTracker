@@ -7,7 +7,7 @@ import { Field } from "@/components/forms/field";
 import { MoneyInput } from "@/components/money-input";
 import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Checkbox, Input } from "@/components/ui/input";
 import { addLoan } from "@/lib/loans-actions";
 
 /**
@@ -46,6 +46,8 @@ function LoanForm({ onDone }: { onDone: () => void }) {
   const [emiDay, setEmiDay] = useState("");
   const [left, setLeft] = useState("");
   const [rate, setRate] = useState("");
+  const [closeBy, setCloseBy] = useState("");
+  const [inOverall, setInOverall] = useState(true);
   const { pending, run, errorText } = useRun(onDone);
   return (
     <form
@@ -60,6 +62,8 @@ function LoanForm({ onDone }: { onDone: () => void }) {
             emiDay: withEmi && emiDay ? Number(emiDay) : null,
             monthsLeft: withEmi && left ? Number(left) : null,
             ratePct: withEmi && rate ? Number(rate) : 0,
+            closeBy: closeBy || null,
+            inOverall,
           }),
         );
       }}
@@ -157,10 +161,26 @@ function LoanForm({ onDone }: { onDone: () => void }) {
           </div>
         </>
       ) : (
-        <p className="text-xs text-muted-foreground">
-          Log payments on it as you pay back, from What you owe.
-        </p>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+          <Checkbox
+            checked={inOverall}
+            onChange={(e) => setInOverall(e.target.checked)}
+          />
+          Count it in Overall on Status
+        </label>
       )}
+      <Field
+        label="Close it by (optional)"
+        htmlFor="loan-new-close"
+        hint="The loan then shows what to set aside a month."
+      >
+        <Input
+          id="loan-new-close"
+          type="date"
+          value={closeBy}
+          onChange={(e) => setCloseBy(e.target.value)}
+        />
+      </Field>
       {errorText}
       <Button
         type="submit"

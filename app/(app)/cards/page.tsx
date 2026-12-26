@@ -19,7 +19,6 @@ import {
   loadGoals,
   loadLoans,
   loadPendingStatement,
-  loadRepayments,
   loadSnapshot,
   loadSyncHealth,
 } from "@/lib/data";
@@ -46,7 +45,6 @@ export default async function CardsPage({
     backupOn,
     { goals },
     fundStatement,
-    repayments,
     household,
     salaryMonth,
     personalMonth,
@@ -60,7 +58,6 @@ export default async function CardsPage({
     loadBackupOn(),
     loadGoals(),
     loadPendingStatement(),
-    loadRepayments(),
     loadHousehold(),
     loadSalaryMonth(),
     // The pace can't load (no budget yet): the card simply leaves it out.
@@ -115,8 +112,6 @@ export default async function CardsPage({
         cashback={<CashbackCaps cards={cashback} />}
         fundUpdate={<FundUpdate statement={fundStatement} />}
         line={moneyLine(today)}
-        loans={loans}
-        repayments={repayments}
         household={household}
         salaryMonth={<SalaryMonth state={salaryMonth} />}
         pace={

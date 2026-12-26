@@ -951,6 +951,7 @@ export type Database = {
           balance_confirmed_on: string | null;
           bill_day: number | null;
           card_id: string | null;
+          close_by: string | null;
           created_at: string;
           emi: number | null;
           emi_day: number | null;
@@ -974,6 +975,7 @@ export type Database = {
           balance_confirmed_on?: string | null;
           bill_day?: number | null;
           card_id?: string | null;
+          close_by?: string | null;
           created_at?: string;
           emi?: number | null;
           emi_day?: number | null;
@@ -997,6 +999,7 @@ export type Database = {
           balance_confirmed_on?: string | null;
           bill_day?: number | null;
           card_id?: string | null;
+          close_by?: string | null;
           created_at?: string;
           emi?: number | null;
           emi_day?: number | null;

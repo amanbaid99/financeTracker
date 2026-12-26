@@ -66,6 +66,29 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Loans simplified: one loan, one place, one sheet, 26 Dec 2026
+
+Owner: loans and their goals were cluttered and confusing. Agreed with the owner:
+
+- **A loan's payoff goal folds into the loan.** "Close it by" is an optional date on the loan
+  (`loans.close_by`); `lib/loan-close.ts` works out what closing then takes (what's still owed
+  after the EMIs till then, plus any foreclosure charge) and the amount to set aside a month,
+  with the interest it saves. Pay off a loan is gone from New goal, which now points to What
+  you owe. Migration `20261226140000_loan_close_by.sql` moves each payoff goal's date onto its
+  loan, deletes the payoff goals (investments linked to them stay, unlinked) and adds
+  `close_by` to `app_snapshot`.
+- **One place:** What you owe on Goals. The Paying back rows are gone from Status (owner);
+  loans still count in Overall unless left out, and EMIs due still show in Debit.
+- **Add a loan** gains Close it by (optional) and, for no EMI, Count it in Overall.
+- **The sheet:** what's left, the repaid bar, the EMI ("EMI ₹12,668 on the 5th · ends Dec
+  2036") or "No EMI", and the close-by line; then the one thing you do often (Log EMI, or the
+  payments form for no EMI); What if I prepay? folded; and **Edit loan** with name, EMI, EMI
+  day, interest, Close it by, Count in Overall, Update what you owe, Mark closed and Delete.
+- What you owe rows show "₹X a month to close it by Mar 2027" when a date is set.
+- **Left for a clean-up:** the payoff-goal code in the goal form, goal list and tracker is no
+  longer reachable (no payoff goals can exist) but is still in the code.
+- Unit tests for the close-by maths; e2e rebuilt around Add a loan and the new sheet.
+
 ## Simpler loan form, loans out of Overall, edit a payoff goal, 26 Dec 2026
 
 - **Loan form** (New goal, Pay off a loan; owner: "too complicated"): What you owe now, EMI and

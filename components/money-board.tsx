@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { CardFace } from "@/components/card-face";
-import { LoanManagement } from "@/components/loan-management";
 import { HouseholdLogButton } from "@/components/household";
 import { momBalance, type HouseholdEntry } from "@/lib/household";
 import { useCallback, useState } from "react";
@@ -37,9 +36,6 @@ import { useDayRefresh } from "@/components/use-day-refresh";
 import { saveBankBalance } from "@/lib/bank-actions";
 import type { BankMove } from "@/lib/bank-alerts";
 import type { Bill, Card } from "@/lib/cards";
-import type { Repayment } from "@/lib/data";
-import { loanView, repaidBar, type Loan } from "@/lib/loans";
-import { Progress } from "@/components/ui/progress";
 import { clearParam } from "@/lib/clear-param";
 import type { PersonalPace } from "@/lib/personal-pace";
 import { todayIST } from "@/lib/dates";
@@ -95,18 +91,12 @@ export function MoneyBoard({
   cashback = null,
   fundUpdate = null,
   line,
-  loans = [],
-  repayments = [],
   household = [],
   pace = null,
 }: {
   /** The read on spending against Personal (lib/personal-pace.ts). */
   pace?: PersonalPace | null;
   cards: Card[];
-  /** Loans, for logging a payment on a monthly plan. */
-  loans?: Loan[];
-  /** Payments logged on loans with no EMI. */
-  repayments?: Repayment[];
   /** Household logs and the account with Mom (lib/household.ts). */
   household?: HouseholdEntry[];
   status: MoneyStatus;
@@ -214,12 +204,7 @@ export function MoneyBoard({
     if (card && bill) setSheet({ kind: "bill", card, bill });
   };
 
-  const payingBack = loans.flatMap((loan) => {
-    if (loan.cardId || (loan.emi ?? 0) > 0) return [];
-    const v = loanView(loan, today);
-    if (v.closed || v.state.balance <= 0) return [];
-    return [{ loan, balance: v.state.balance, bar: repaidBar(v, repayments) }];
-  });
+
 
   const momNow = momBalance(household);
 
@@ -577,55 +562,8 @@ export function MoneyBoard({
               </section>
             )}
 
-            {/* Paying back (owner, 20 Dec 2026): each loan with no EMI, like
-                money owed to family, as one small row with its progress and
-                Log, so things bought toward it are quick to add. What's left
-                counts in Overall (owner, 21 Dec 2026), so each payment logged
-                brings it down, but not in Outstanding, which is cards and bills. Not in This month: it isn't due. */}
-            {payingBack.length > 0 && (
-              <section
-                aria-label="Paying back"
-                className="surface-card rounded-3xl border border-border/60 bg-card px-4 max-lg:order-5"
-              >
-                <ul className="divide-y">
-                  {payingBack.map(({ loan, balance, bar }) => (
-                    <li key={loan.id} className="flex items-center gap-3 py-3">
-                      <RowIcon icon={HandCoins} />
-                      <span className="min-w-0 flex-1 space-y-1">
-                        <span className="flex items-baseline justify-between gap-2">
-                          <span className="min-w-0 break-words text-sm font-medium">
-                            {loan.name}
-                          </span>
-                          <span className="tabular shrink-0 text-sm font-semibold">
-                            {formatINR(balance)} left
-                          </span>
-                        </span>
-                        {bar && (
-                          <Progress
-                            className="h-1.5"
-                            value={(bar.repaid / bar.of) * 100}
-                            tone="neutral"
-                            label={`${loan.name} repaid`}
-                          />
-                        )}
-                        <span className="tabular block text-xs text-muted-foreground">
-                          {bar
-                            ? `${formatINR(bar.repaid)} repaid of ${formatINR(bar.of)}`
-                            : "Nothing logged yet"}
-                          {loan.inOverall === false && " · Not in Overall"}
-                        </span>
-                      </span>
-                      <LoanManagement
-                        loan={loan}
-                        today={today}
-                        log={repayments.filter((r) => r.loanId === loan.id)}
-                        buttonLabel="Log"
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            {/* Loans live under What you owe on Goals (owner, 26 Dec 2026):
+                no Paying back rows here. */}
 
             {/* Credit (owner, 25 Dec 2026, was Coming back to you): money
                 people owe you. Counted in the big card. No Got it button

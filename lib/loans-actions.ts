@@ -138,7 +138,7 @@ async function loadLoan(
   const { data: l, error } = await supabase
     .from("loans")
     .select(
-      "id, name, type, card_id, principal, taken_on, rate, emi, months_left, total_emis, emi_day, bill_day, first_emi, outstanding, outstanding_as_of, foreclosure_pct, foreclosure_gst",
+      "id, name, type, card_id, principal, taken_on, rate, emi, months_left, total_emis, emi_day, bill_day, first_emi, outstanding, outstanding_as_of, foreclosure_pct, foreclosure_gst, in_overall, close_by",
     )
     .eq("id", id)
     .single();
@@ -162,6 +162,8 @@ async function loadLoan(
     foreclosurePct:
       l.foreclosure_pct === null ? null : Number(l.foreclosure_pct),
     foreclosureGst: l.foreclosure_gst,
+    inOverall: l.in_overall,
+    closeBy: l.close_by,
     payments: [],
     goal: null,
   };
@@ -408,6 +410,12 @@ const newLoanSchema = z
     emiDay: z.number().int().min(1).max(31).nullable(),
     monthsLeft: z.number().int().min(1).max(600).nullable(),
     ratePct: z.number().min(0).max(60),
+    closeBy: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .nullable()
+      .optional(),
+    inOverall: z.boolean().optional(),
   })
   .superRefine((v, ctx) => {
     if (v.emi && !v.emiDay)
@@ -448,6 +456,8 @@ export async function addLoan(
         outstanding: v.outstanding,
         outstanding_as_of: today,
         balance_confirmed_on: today,
+        close_by: v.closeBy && v.closeBy > today ? v.closeBy : null,
+        in_overall: withEmi ? true : (v.inOverall ?? true),
       })
       .select("id")
       .single();

@@ -253,7 +253,9 @@ export function GoalForm({
           What are you working toward?
         </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:gap-3">
-          {GOAL_TYPES.map((t) => (
+          {/* Loans aren't goals (owner, 26 Dec 2026): add them under What
+              you owe, with an optional Close it by date. */}
+          {GOAL_TYPES.filter((t) => t.value !== "loan_payoff").map((t) => (
             <button
               key={t.value}
               type="button"
@@ -261,11 +263,9 @@ export function GoalForm({
                 setType(t.value);
                 setPlanning((p) => ({
                   ...p,
-                  goalCategory: [
-                    "emergency_fund",
-                    "bills_fund",
-                    "loan_payoff",
-                  ].includes(t.value)
+                  goalCategory: ["emergency_fund", "bills_fund"].includes(
+                    t.value,
+                  )
                     ? "essential"
                     : "flexible",
                 }));
@@ -273,11 +273,9 @@ export function GoalForm({
                   setName(
                     t.value === "custom"
                       ? ""
-                      : t.value === "loan_payoff"
-                        ? "Close my loan"
-                        : t.value === "bills_fund"
-                          ? "Bills fund"
-                          : t.label,
+                      : t.value === "bills_fund"
+                        ? "Bills fund"
+                        : t.label,
                   );
                 if (!inflation) setInflation(String(t.inflation || 6));
                 setInflate(t.inflation > 0);
@@ -290,6 +288,10 @@ export function GoalForm({
             </button>
           ))}
         </div>
+        <p className="text-xs text-muted-foreground">
+          Paying off a loan? Add it under What you owe on Goals, with a date to
+          close it by.
+        </p>
       </div>
     );
   }

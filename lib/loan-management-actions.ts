@@ -63,9 +63,15 @@ const detailsSchema = z.object({
   emi: z.number().int().min(1).max(1e11).optional(),
   emiDay: z.number().int().min(1).max(31).optional(),
   ratePct: z.number().min(0).max(60).optional(),
+  /** Close it by (optional, any loan); null clears it. */
+  closeBy: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
 });
 
-/** Edit a loan's name, and its EMI, EMI day and rate when it has an EMI. */
+/** Edit a loan's name and close-by date, and its EMI, EMI day and rate when it has an EMI. */
 export async function updateLoanDetails(input: unknown) {
   const parsed = detailsSchema.safeParse(input);
   if (!parsed.success)
@@ -73,11 +79,16 @@ export async function updateLoanDetails(input: unknown) {
       ok: false as const,
       error: `Check ${parsed.error.issues[0].path.join(" ") || "your input"}: ${parsed.error.issues[0].message}`,
     };
-  const { id, name, emi, emiDay, ratePct } = parsed.data;
+  const { id, name, emi, emiDay, ratePct, closeBy } = parsed.data;
   const { supabase, user } = await requireUser();
-  const row: { name: string; emi?: number; emi_day?: number; rate?: number } = {
-    name,
-  };
+  const row: {
+    name: string;
+    emi?: number;
+    emi_day?: number;
+    rate?: number;
+    close_by?: string | null;
+  } = { name };
+  if (closeBy !== undefined) row.close_by = closeBy;
   if (emi !== undefined) row.emi = emi;
   if (emiDay !== undefined) row.emi_day = emiDay;
   if (ratePct !== undefined) row.rate = ratePct;

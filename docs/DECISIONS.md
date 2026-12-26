@@ -746,6 +746,10 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
 
 ## Look and feel
 
+- **26 Dec 2026, loans:** a loan is one thing, with an optional Close it by date, not a loan
+  plus a payoff goal. Loans live under What you owe on Goals only; Status shows only EMIs due
+  (Debit) and counts loans in Overall unless a no-EMI loan is ticked off. The loan sheet keeps
+  one main action on top and everything else in Edit loan.
 - **26 Dec 2026, Status pace:** the card's read on spending is judged on Personal only
   (Personal minus card and UPI spends since salary), never the bank. Overall stays the big
   number. Slow down shows only when, at the pace so far, Personal won't last till salary, not

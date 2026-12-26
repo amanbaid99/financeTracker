@@ -10,9 +10,9 @@ import { updateLoanDetails } from "@/lib/loan-management-actions";
 import type { Loan } from "@/lib/loans";
 
 /**
- * Edit a loan from its own sheet (owner, 21 Dec 2026): the name, and the
- * EMI, EMI day and interest rate when it has an EMI. The balance stays in
- * Update loan balance.
+ * Edit a loan from its own sheet (owner, 21 Dec 2026): the name, the date to
+ * close it by (26 Dec 2026), and the EMI, EMI day and interest rate when it
+ * has an EMI. The balance stays in Update what you owe.
  */
 export function LoanDetailsForm({
   loan,
@@ -26,6 +26,7 @@ export function LoanDetailsForm({
   const [emi, setEmi] = useState<number | null>(loan.emi);
   const [emiDay, setEmiDay] = useState(String(loan.emiDay ?? ""));
   const [rate, setRate] = useState(String(loan.ratePct));
+  const [closeBy, setCloseBy] = useState(loan.closeBy ?? "");
   const { pending, run, errorText } = useRun(onDone);
   const id = `loan-${loan.id}`;
   return (
@@ -37,6 +38,7 @@ export function LoanDetailsForm({
           updateLoanDetails({
             id: loan.id,
             name,
+            closeBy: closeBy || null,
             ...(hasEmi
               ? {
                   emi: emi ?? 0,
@@ -96,6 +98,18 @@ export function LoanDetailsForm({
           </Field>
         </>
       )}
+      <Field
+        label="Close it by (optional)"
+        htmlFor={`${id}-close`}
+        hint="Shows what to set aside a month to close it by then."
+      >
+        <Input
+          id={`${id}-close`}
+          type="date"
+          value={closeBy}
+          onChange={(e) => setCloseBy(e.target.value)}
+        />
+      </Field>
       {errorText}
       <Button type="submit" className="min-h-11 w-full" disabled={pending}>
         {pending ? "Saving…" : "Save"}

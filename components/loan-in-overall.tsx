@@ -34,7 +34,7 @@ export function LoanInOverall({ loan }: { loan: Loan }) {
           <span className="block text-xs text-muted-foreground">
             {on
               ? "What's left comes off the big number."
-              : "Left out of the big number. Still shown under Paying back."}
+              : "Left out of the big number, and off Status. Still under What you owe on Goals."}
           </span>
         </span>
       </label>

@@ -5,6 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { formatINR, formatINRCompact } from "@/lib/format";
 import { monthYear } from "@/lib/goal-summary";
 import type { Repayment } from "@/lib/data";
+import { closePlan } from "@/lib/loan-close";
 import { loanView, repaidBar, type Loan } from "@/lib/loans";
 
 /** What you owe: each loan's balance and how much is repaid. Tap one to manage the loan. */
@@ -81,6 +82,15 @@ export function OweList({
                         ? ` · ends ${monthYear(v.state.endDate)}`
                         : ""}
                     </span>
+                    {(() => {
+                      const plan = closePlan(v.state, v.loan.closeBy, today);
+                      return plan?.kind === "save" ? (
+                        <span className="tabular block text-xs font-medium text-warning">
+                          {formatINR(plan.monthly)} a month to close it by{" "}
+                          {monthYear(v.loan.closeBy!)}
+                        </span>
+                      ) : null;
+                    })()}
                   </span>
                   <ChevronRight
                     className="size-4 shrink-0 text-muted-foreground"
