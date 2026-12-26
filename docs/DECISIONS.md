@@ -752,11 +752,12 @@ The spec's guardrails (no named funds to buy, disclaimer, privacy, RLS, deletion
   one main action on top and everything else in Edit loan.
   A loan with a Close it by date is paid from Budget: a row in Save and invest after the
   emergency fund, needing what closing by then takes a month. No date, no row (one rule, no
-  switch).
+  switch). Loans with a date also show under Goals as Loans to close, to change the date there.
 - **26 Dec 2026, Status pace:** the card's read on spending is judged on Personal only
   (Personal minus card and UPI spends since salary), never the bank. Overall stays the big
   number. Slow down shows only when, at the pace so far, Personal won't last till salary, not
-  merely when spending runs ahead of the days. No chart.
+  merely when spending runs ahead of the days, or when under ₹500 a day of Personal is left
+  (owner, 26 Dec 2026). No chart.
 - **25 Dec 2026, Status names and card faces:** the lists are **Debit** (to pay) and **Credit**
   (owed to you) again, the owner's own words. Credit has no Got it button: tap the row and
   Remove it once the money lands (it's marked done, as Got it did). A card face's big number is

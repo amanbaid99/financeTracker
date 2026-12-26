@@ -154,6 +154,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByText("What are you saving for?")).toBeVisible();
   await page.getByRole("link", { name: "Add your first goal" }).click();
   await expect(page).toHaveURL(/\/goals\/new$/);
+  await expect(page.getByText("What are you working toward?")).toBeVisible();
   await page.screenshot({
     path: "test-results/goal-types-375.png",
     fullPage: true,
@@ -167,6 +168,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page
     .getByLabel("By when?")
     .fill(inFiveYears.toISOString().slice(0, 10));
+  // Growth with prices is one line with Change (owner, 26 Dec 2026).
+  await expect(page.getByText(/Grows 6% a year with prices/)).toBeVisible();
+  await page.screenshot({ path: "test-results/goal-form-375.png" });
+  await page
+    .getByRole("button", { name: "Change how the target grows with prices" })
+    .click();
   await page.getByLabel(/grow the target with inflation/).uncheck();
   await page.getByRole("button", { name: "Create goal" }).click();
   // Back on the list with the new goal expanded.
@@ -260,8 +267,16 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .fill(closeBy.toISOString().slice(0, 10));
   await loanSheet.getByRole("button", { name: "Add loan" }).click();
   await expect(loanSheet).toHaveCount(0);
-  const closeLoan = page.getByRole("button", { name: "Manage Close my loan" });
+  const closeLoan = page
+    .getByRole("region", { name: "What you owe" })
+    .getByRole("button", { name: "Manage Close my loan" });
   await expect(closeLoan).toContainText(/a month to close it by/);
+  // It shows under your goals too, so its date can be changed there.
+  await expect(
+    page
+      .getByRole("region", { name: "Loans to close" })
+      .getByRole("button", { name: "Manage Close my loan" }),
+  ).toBeVisible();
   // Its sheet: what's left, the EMI, what closing by the date takes, the
   // EMI to mark paid, and Edit loan for the rest.
   await closeLoan.click();
@@ -297,6 +312,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
 
   // Turn on inflation for the House goal.
   await page.getByRole("button", { name: "Edit goal", exact: true }).click();
+  await expect(
+    page.getByText(/Stays as typed, no growth with prices/),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Change how the target grows with prices" })
+    .click();
   await page.getByLabel(/grow the target with inflation/).check();
   await page.getByRole("button", { name: "Save goal" }).click();
   await expect(page.getByText(/grown at 6% a year/)).toHaveCount(0);
@@ -603,7 +624,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("region", { name: "What you owe" }),
   ).toBeVisible();
   // A loan's sheet works out what a prepayment saves, without saving it.
-  await page.getByRole("button", { name: "Manage Close my loan" }).click();
+  await page
+    .getByRole("region", { name: "What you owe" })
+    .getByRole("button", { name: "Manage Close my loan" })
+    .click();
   await page.getByText("What if I prepay?").click();
   const prepay = page.getByRole("region", { name: "Prepayment check" });
   await prepay.getByLabel("If you prepay").fill("200000");

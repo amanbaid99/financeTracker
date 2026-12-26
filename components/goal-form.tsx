@@ -54,6 +54,8 @@ export function GoalForm({
     initial?.target ?? (goal ? goal.target : null),
   );
   const [calc, setCalc] = useState(false);
+  // The growth line opens to its controls on Change.
+  const [editGrowth, setEditGrowth] = useState(false);
   const [noDate, setNoDate] = useState(
     initial?.targetDate ? false : goal ? !goal.targetDate : false,
   );
@@ -62,6 +64,10 @@ export function GoalForm({
   );
   const [inflate, setInflate] = useState(
     goal ? goal.targetType !== "future" && !!goal.inflationPct : true,
+  );
+  // An emergency fund by months of fixed costs (the default) or an amount.
+  const [efByAmount, setEfByAmount] = useState(
+    !!goal && goal.type === "emergency_fund" && !goal.emergencyTargetMonths,
   );
   const [efMonths, setEfMonths] = useState(
     goal?.emergencyTargetMonths ? String(goal.emergencyTargetMonths) : "",
@@ -155,42 +161,48 @@ export function GoalForm({
         <p className="text-sm text-muted-foreground">
           What are you working toward?
         </p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:gap-3">
+        {/* One compact list (owner, 26 Dec 2026: simpler form). */}
+        <ul className="surface-card divide-y overflow-hidden rounded-3xl border border-border/60 bg-card">
           {/* Loans aren't goals (owner, 26 Dec 2026): add them under What
               you owe, with an optional Close it by date. */}
           {GOAL_TYPES.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              onClick={() => {
-                setType(t.value);
-                setPlanning((p) => ({
-                  ...p,
-                  goalCategory: ["emergency_fund", "bills_fund"].includes(
-                    t.value,
-                  )
-                    ? "essential"
-                    : "flexible",
-                }));
-                if (!name)
-                  setName(
-                    t.value === "custom"
-                      ? ""
-                      : t.value === "bills_fund"
-                        ? "Bills fund"
-                        : t.label,
-                  );
-                if (!inflation) setInflation(String(t.inflation || 6));
-                setInflate(t.inflation > 0);
-              }}
-              className="flex flex-col items-start gap-2 rounded-xl border p-3 text-left hover:border-primary hover:bg-primary-soft lg:bg-card lg:p-4"
-            >
-              <GoalIcon type={t.value} className="size-9" />
-              <span className="text-sm font-semibold">{t.label}</span>
-              <span className="text-xs text-muted-foreground">{t.blurb}</span>
-            </button>
+            <li key={t.value}>
+              <button
+                type="button"
+                onClick={() => {
+                  setType(t.value);
+                  setPlanning((p) => ({
+                    ...p,
+                    goalCategory: ["emergency_fund", "bills_fund"].includes(
+                      t.value,
+                    )
+                      ? "essential"
+                      : "flexible",
+                  }));
+                  if (!name)
+                    setName(
+                      t.value === "custom"
+                        ? ""
+                        : t.value === "bills_fund"
+                          ? "Bills fund"
+                          : t.label,
+                    );
+                  if (!inflation) setInflation(String(t.inflation || 6));
+                  setInflate(t.inflation > 0);
+                }}
+                className="press flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-muted/60"
+              >
+                <GoalIcon type={t.value} tinted className="size-9 rounded-xl" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{t.label}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {t.blurb}
+                  </span>
+                </span>
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
         <p className="text-xs text-muted-foreground">
           Paying off a loan? Add it under What you owe on Goals, with a date to
           close it by.
@@ -326,63 +338,81 @@ export function GoalForm({
           <BillsEditor rows={bills} onChange={setBills} />
         </>
       ) : type === "emergency_fund" ? (
-        <div className="space-y-3">
-          <Field
-            label="Months of fixed costs"
-            htmlFor="g-ef-months"
-            hint="Your Budget's fixed costs and EMIs a month, times this. Leave it blank to type an amount instead."
-          >
-            <Input
-              id="g-ef-months"
-              inputMode="numeric"
-              value={efMonths}
-              onChange={(e) => {
-                const text = e.target.value.replace(/\D/g, "").slice(0, 2);
-                setEfMonths(text);
-                const n = Number(text);
-                setPlanning((p) => ({
-                  ...p,
-                  emergencyTargetMonths: n >= 1 && n <= 36 ? n : undefined,
-                }));
-              }}
-              placeholder="e.g. 6"
-            />
-          </Field>
-          {planning.emergencyTargetMonths ? (
-            <p className="text-sm">
-              Target:{" "}
-              <b className="tabular">
-                {efPerMonth
-                  ? formatINR(efPerMonth * planning.emergencyTargetMonths)
-                  : "worked out from your Budget once saved"}
-              </b>
-            </p>
-          ) : (
-            <Field
-              label="How much do you need?"
-              htmlFor="g-target"
-              hint={
-                type === "emergency_fund"
-                  ? "Usually 6 months of your expenses."
-                  : undefined
-              }
-            >
-              <MoneyInput
-                id="g-target"
-                value={target}
-                onChange={setTarget}
-                placeholder="e.g. 20,00,000"
-                required
-              />
+        // Months of fixed costs, or an amount: one at a time (owner, 26 Dec
+        // 2026).
+        <div className="space-y-2">
+          {!efByAmount ? (
+            <>
+              <Field
+                label="Months of fixed costs"
+                htmlFor="g-ef-months"
+                hint="Your Budget's fixed costs and EMIs a month, times this."
+              >
+                <Input
+                  id="g-ef-months"
+                  inputMode="numeric"
+                  value={efMonths}
+                  onChange={(e) => {
+                    const text = e.target.value.replace(/\D/g, "").slice(0, 2);
+                    setEfMonths(text);
+                    const n = Number(text);
+                    setPlanning((p) => ({
+                      ...p,
+                      emergencyTargetMonths: n >= 1 && n <= 36 ? n : undefined,
+                    }));
+                  }}
+                  placeholder="e.g. 6"
+                  required
+                />
+              </Field>
+              {planning.emergencyTargetMonths ? (
+                <p className="text-sm">
+                  Target:{" "}
+                  <b className="tabular">
+                    {efPerMonth
+                      ? formatINR(efPerMonth * planning.emergencyTargetMonths)
+                      : "worked out from your Budget once saved"}
+                  </b>
+                </p>
+              ) : null}
               <button
                 type="button"
-                onClick={() => setCalc(true)}
-                className="mt-1.5 inline-flex items-center gap-1 text-sm font-medium text-primary"
+                onClick={() => {
+                  setEfByAmount(true);
+                  setEfMonths("");
+                  setPlanning((p) => ({
+                    ...p,
+                    emergencyTargetMonths: undefined,
+                  }));
+                }}
+                className="press min-h-11 text-sm font-medium text-primary"
               >
-                <Calculator className="size-4" aria-hidden /> Not sure? Work it
-                out
+                Type an amount instead
               </button>
-            </Field>
+            </>
+          ) : (
+            <>
+              <Field
+                label="How much do you need?"
+                htmlFor="g-target"
+                hint="Usually 6 months of your expenses."
+              >
+                <MoneyInput
+                  id="g-target"
+                  value={target}
+                  onChange={setTarget}
+                  placeholder="e.g. 3,00,000"
+                  required
+                />
+              </Field>
+              <button
+                type="button"
+                onClick={() => setEfByAmount(false)}
+                className="press min-h-11 text-sm font-medium text-primary"
+              >
+                Use months of fixed costs instead
+              </button>
+            </>
           )}
         </div>
       ) : (
@@ -431,35 +461,56 @@ export function GoalForm({
         !isFund &&
         !noDate &&
         !(type === "emergency_fund" && planning.emergencyTargetMonths) && (
+          // One quiet line (owner, 26 Dec 2026): the type's usual rate,
+          // with Change to edit it or turn it off.
           <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                checked={inflate}
-                onChange={(e) => {
-                  setInflate(e.target.checked);
-                  setPlanning((p) => ({
-                    ...p,
-                    targetType: e.target.checked ? "today" : "future",
-                  }));
-                }}
-              />
-              Prices will rise: grow the target with inflation
-            </label>
-            {inflate && (
-              <div className="flex items-center gap-2 pl-6 text-sm">
-                <Input
-                  aria-label="Inflation, % a year"
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  max={20}
-                  step={0.5}
-                  value={inflation}
-                  onChange={(e) => setInflation(e.target.value)}
-                  className="w-20"
-                />
-                % a year
-              </div>
+            {!editGrowth ? (
+              <p className="text-xs text-muted-foreground">
+                {inflate
+                  ? `Grows ${num(inflation) ?? 0}% a year with prices`
+                  : "Stays as typed, no growth with prices"}{" "}
+                ·{" "}
+                <button
+                  type="button"
+                  onClick={() => setEditGrowth(true)}
+                  aria-label="Change how the target grows with prices"
+                  className="press font-medium text-primary underline underline-offset-4"
+                >
+                  Change
+                </button>
+              </p>
+            ) : (
+              <>
+                <label className="flex items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={inflate}
+                    onChange={(e) => {
+                      setInflate(e.target.checked);
+                      setPlanning((p) => ({
+                        ...p,
+                        targetType: e.target.checked ? "today" : "future",
+                      }));
+                    }}
+                  />
+                  Prices will rise: grow the target with inflation
+                </label>
+                {inflate && (
+                  <div className="flex items-center gap-2 pl-6 text-sm">
+                    <Input
+                      aria-label="Inflation, % a year"
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      max={20}
+                      step={0.5}
+                      value={inflation}
+                      onChange={(e) => setInflation(e.target.value)}
+                      className="w-20"
+                    />
+                    % a year
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}

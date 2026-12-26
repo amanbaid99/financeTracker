@@ -24,6 +24,9 @@ export interface PersonalPace {
  */
 export const PACE_MIN_DAYS = 7;
 
+/** Below this much a day of Personal left, it's Slow down (owner). */
+export const SLOW_BELOW = 500;
+
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 const addDays = (iso: string, n: number) => {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -58,6 +61,17 @@ export function personalPace({
   const left = personal - spent;
   const safe = Math.floor(Math.max(0, left) / daysLeft);
   const rest = `${dayWord(daysLeft)} to salary`;
+  // On track, unless under ₹500 a day is left (owner, 26 Dec 2026): then
+  // Slow down, whatever the pace.
+  const fine = (text: string): PersonalPace =>
+    safe < SLOW_BELOW
+      ? {
+          state: "slow",
+          label: "Slow down",
+          text: `Only ${formatINR(safe)} a day of Personal left for the ${rest}. Keep to that.`,
+          daysLeft,
+        }
+      : { state: "fine", label: "On track", text, daysLeft };
   if (left < 0)
     return {
       state: "over",
@@ -68,12 +82,9 @@ export function personalPace({
   // Early on, your usual daily spend; with none, just the safe amount.
   const early = gone < PACE_MIN_DAYS;
   if ((early && !usual) || (!early && spent <= 0))
-    return {
-      state: "fine",
-      label: "On track",
-      text: `${formatINR(safe)} a day keeps you inside Personal for the ${rest}.`,
-      daysLeft,
-    };
+    return fine(
+      `${formatINR(safe)} a day keeps you inside Personal for the ${rest}.`,
+    );
   const perDay = Math.round(early ? usual! / 30 : spent / gone);
   const pace = early ? `your usual ${formatINR(perDay)}` : formatINR(perDay);
   const atSalary = left - perDay * daysLeft;
@@ -86,10 +97,7 @@ export function personalPace({
       daysLeft,
     };
   }
-  return {
-    state: "fine",
-    label: "On track",
-    text: `At ${pace} a day you'll have ${formatINR(atSalary)} of Personal left at salary. Up to ${formatINR(safe)} a day is fine.`,
-    daysLeft,
-  };
+  return fine(
+    `At ${pace} a day you'll have ${formatINR(atSalary)} of Personal left at salary. Up to ${formatINR(safe)} a day is fine.`,
+  );
 }

@@ -47,6 +47,19 @@ describe("personalPace", () => {
     ).toBe("₹628 a day keeps you inside Personal for the 35 days to salary.");
   });
 
+  it("says slow down when less than ₹500 a day is left", () => {
+    // 26 Dec, salary on 24 Dec: ₹12,000 already spent. At the usual ₹300 a
+    // day it would last, but ₹13,000 over 34 days is only ₹382 a day.
+    expect(
+      personalPace({ ...base, spent: 12000, today: "2026-12-26", usual: 9000 }),
+    ).toEqual({
+      state: "slow",
+      label: "Slow down",
+      text: "Only ₹382 a day of Personal left for the 34 days to salary. Keep to that.",
+      daysLeft: 34,
+    });
+  });
+
   it("says over once Personal is used up", () => {
     const pace = personalPace({ ...base, spent: 27500, today: "2027-01-10" });
     expect(pace?.state).toBe("over");

@@ -66,6 +66,23 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Simpler goal form, loans to close on Goals, Slow down under ₹500 a day, 26 Dec 2026
+
+- **Goal form** (owner: simplify it too): the type picker is one compact list (icon, name,
+  one line). Growth with prices is one line, "Grows 6% a year with prices · Change", that
+  opens the tick and rate (each type keeps its usual rate). An emergency fund asks months of
+  fixed costs, with "Type an amount instead" as a link (and back), not both at once.
+- **Loans to close** on Goals, right under your goals (owner: to change pay-off dates there
+  too): loans with a Close it by date, the same rows as What you owe, tap for the sheet where
+  Edit loan has the date. Hidden when no loan has a date. `LoansToClose` in
+  `components/owe-list.tsx`.
+- **Slow down under ₹500 a day** (owner): the Status pace says "Only ₹382 a day of Personal
+  left for the 34 days to salary. Keep to that." whenever what's safe a day is under ₹500
+  (`SLOW_BELOW`), even when the pace would last. "Runs out on 8 Jan" still wins when that
+  applies.
+- Unit test for the ₹500 rule; e2e covers the growth line, Loans to close and new screenshots
+  of the picker and form.
+
 ## Payoff goal code removed, 26 Dec 2026
 
 Owner: start the clean-up. With payoff goals folded into loans, about 1,200 lines that only
