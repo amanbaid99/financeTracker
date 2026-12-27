@@ -1145,6 +1145,18 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
       path: "test-results/spending-375.png",
       fullPage: true,
     });
+    // Pick dates: the first of the month to today holds the same spends.
+    await page.getByRole("button", { name: "Pick dates" }).click();
+    await page.getByRole("button", { name: "Show" }).click();
+    await expect(page).toHaveURL(/from=\d{4}-\d{2}-01&to=/);
+    await expect(spent).toContainText("₹2,596");
+    await expect(spent).toContainText(/\d+ days?, about ₹[\d,]+ a day\./);
+    await page.screenshot({
+      path: "test-results/spending-dates-375.png",
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "By month" }).click();
+    await expect(spent).toContainText("Spent so far");
     await go(back);
     for (const amount of ["₹2,000", "₹494"])
       await page

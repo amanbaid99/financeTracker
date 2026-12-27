@@ -314,10 +314,86 @@ export function monthSpending(
   bankSpends: BankSpend[],
   cards: { id: string; label: string }[],
 ): MonthSpending {
-  const card = cardSpends.filter((s) => monthKey(s.date) === month);
-  const bank = bankSpends.filter(
-    (s) => monthKey(s.date) === month && !paysACard(s.party),
+  return spendingWhere(
+    month,
+    (d) => monthKey(d) === month,
+    cardSpends,
+    bankSpends,
+    cards,
   );
+}
+
+/**
+ * Spending between two `yyyy-mm-dd` dates, both days counted. `month` is
+ * set to the from date's month, for nothing but the shape.
+ */
+export function rangeSpending(
+  from: string,
+  to: string,
+  cardSpends: CardSpend[],
+  bankSpends: BankSpend[],
+  cards: { id: string; label: string }[],
+): MonthSpending {
+  return spendingWhere(
+    monthKey(from),
+    (d) => d >= from && d <= to,
+    cardSpends,
+    bankSpends,
+    cards,
+  );
+}
+
+/**
+ * A from and to date from the address, or null when either is missing or
+ * not a real date. Swapped when given the wrong way round; to is never
+ * after today.
+ */
+export function readRange(
+  from: string | undefined,
+  to: string | undefined,
+  today: string,
+): { from: string; to: string } | null {
+  const ok = (d: string | undefined): d is string => {
+    if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+    const t = Date.parse(`${d}T00:00:00Z`);
+    return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d;
+  };
+  if (!ok(from) || !ok(to)) return null;
+  let [a, b] = from <= to ? [from, to] : [to, from];
+  if (b > today) b = today;
+  if (a > b) a = b;
+  return { from: a, to: b };
+}
+
+/** A short note on a date range: how many days and where most went. */
+export function rangeNote(now: MonthSpending, from: string, to: string) {
+  const days =
+    Math.round(
+      (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 864e5,
+    ) + 1;
+  if (now.total <= 0) return "Nothing spent in these dates.";
+  const parts = [
+    `${days} day${days === 1 ? "" : "s"}, about ${formatINR(Math.round(now.total / days))} a day.`,
+  ];
+  const top = now.byCategory[0];
+  if (top)
+    parts.push(
+      top.key === "others"
+        ? `Most of it didn't match a category (${top.pct}%).`
+        : `Most went to ${top.label} (${top.pct}%).`,
+    );
+  return parts.join(" ");
+}
+
+function spendingWhere(
+  month: string,
+  inside: (date: string) => boolean,
+  cardSpends: CardSpend[],
+  bankSpends: BankSpend[],
+  cards: { id: string; label: string }[],
+): MonthSpending {
+  const card = cardSpends.filter((s) => inside(s.date));
+  const bank = bankSpends.filter((s) => inside(s.date) && !paysACard(s.party));
   const byCat = new Map<Category, number>();
   for (const s of card) {
     const c = categoryOf(s.merchant);

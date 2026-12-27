@@ -65,6 +65,15 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Spending between any two dates, 27 Dec 2026
+
+- Spending has **Pick dates** under the month: From and To (to is never after today), then Show.
+  The page shows the same total, By category and By card for those days, with "N days, about ₹X
+  a day" and where most went. **By month** goes back to the arrows. Address:
+  `/cards/spends?from=yyyy-mm-dd&to=yyyy-mm-dd`; dates the wrong way round are swapped.
+- `rangeSpending`, `readRange` and `rangeNote` in `lib/spending.ts`, with unit tests; e2e picks
+  this month's dates and checks the total matches.
+
 ## Change what you owe on the loan sheet, 27 Dec 2026
 
 - The owner couldn't find how to change a loan's amount (it was Edit loan, then Update what you

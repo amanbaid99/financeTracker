@@ -1,11 +1,13 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { merchantLabel } from "@/lib/card-alerts";
-import { formatINR } from "@/lib/format";
+import { formatDate, formatINR } from "@/lib/format";
 import {
   monthLabel,
   type Category,
@@ -42,6 +44,8 @@ export function SpendingView({
   spending,
   note,
   running = false,
+  range = null,
+  today,
   cardColors,
 }: {
   /** This month, then months with spends, newest first. */
@@ -52,6 +56,9 @@ export function SpendingView({
   note: string;
   /** The month isn't over yet. */
   running?: boolean;
+  /** Picked dates, shown instead of the month. */
+  range?: { from: string; to: string } | null;
+  today: string;
   /** Each card's face colour, by card id. */
   cardColors: Record<string, string>;
 }) {
@@ -59,8 +66,13 @@ export function SpendingView({
   const [pending, start] = useTransition();
   const [view, setView] = useState<"category" | "card">("category");
   const at = Math.max(0, months.indexOf(month));
-  const goMonth = (m: string) =>
-    start(() => router.replace(`/cards/spends?month=${m}`, { scroll: false }));
+  const go = (query: string) =>
+    start(() => router.replace(`/cards/spends?${query}`, { scroll: false }));
+  const goMonth = (m: string) => go(`month=${m}`);
+  const [picking, setPicking] = useState(false);
+  const [from, setFrom] = useState(range?.from ?? `${month}-01`);
+  const [to, setTo] = useState(range?.to ?? today);
+  const nothing = range ? "No spends in these dates." : null;
   const byCategory: Row[] = spending.byCategory.map((s) => ({
     ...s,
     color: CATEGORY_COLOR[s.key],
@@ -76,7 +88,7 @@ export function SpendingView({
       label="By category"
       rows={byCategory}
       others={spending.others}
-      empty="No spends this month."
+      empty={nothing ?? "No spends this month."}
     />
   );
   const cardList = (
@@ -84,7 +96,11 @@ export function SpendingView({
       <SliceList
         label="By card"
         rows={byCard}
-        empty="No card spends this month."
+        empty={
+          nothing
+            ? "No card spends in these dates."
+            : "No card spends this month."
+        }
       />
       {spending.upi > 0 && (
         <p className="tabular text-xs text-muted-foreground">
@@ -105,29 +121,109 @@ export function SpendingView({
       )}
     >
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        {range ? (
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="tabular text-base font-semibold">
+              {formatDate(range.from)} to {formatDate(range.to)}
+            </h2>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="min-h-10 shrink-0 text-primary"
+              onClick={() => {
+                setPicking(false);
+                goMonth(range.to.slice(0, 7));
+              }}
+            >
+              By month
+            </Button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Earlier month"
+              disabled={at >= months.length - 1}
+              onClick={() => goMonth(months[at + 1])}
+            >
+              <ChevronLeft className="size-5" aria-hidden />
+            </Button>
+            <h2 className="text-base font-semibold">{monthLabel(month)}</h2>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Later month"
+              disabled={at <= 0}
+              onClick={() => goMonth(months[at - 1])}
+            >
+              <ChevronRight className="size-5" aria-hidden />
+            </Button>
+          </div>
+        )}
+
+        {picking ? (
+          <form
+            aria-label="Pick dates"
+            className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!from || !to) return;
+              setPicking(false);
+              go(`from=${from}&to=${to}`);
+            }}
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="From" htmlFor="spend-from">
+                <Input
+                  id="spend-from"
+                  type="date"
+                  value={from}
+                  max={to || today}
+                  onChange={(e) => setFrom(e.target.value)}
+                  required
+                />
+              </Field>
+              <Field label="To" htmlFor="spend-to">
+                <Input
+                  id="spend-to"
+                  type="date"
+                  value={to}
+                  min={from}
+                  max={today}
+                  onChange={(e) => setTo(e.target.value)}
+                  required
+                />
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                onClick={() => setPicking(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" className="min-h-11">
+                Show
+              </Button>
+            </div>
+          </form>
+        ) : (
           <Button
             type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Earlier month"
-            disabled={at >= months.length - 1}
-            onClick={() => goMonth(months[at + 1])}
+            variant="outline"
+            className="min-h-11 w-full"
+            onClick={() => setPicking(true)}
           >
-            <ChevronLeft className="size-5" aria-hidden />
+            <CalendarRange className="size-4" aria-hidden />
+            {range ? "Change dates" : "Pick dates"}
           </Button>
-          <h2 className="text-base font-semibold">{monthLabel(month)}</h2>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Later month"
-            disabled={at <= 0}
-            onClick={() => goMonth(months[at - 1])}
-          >
-            <ChevronRight className="size-5" aria-hidden />
-          </Button>
-        </div>
+        )}
 
         <section
           aria-label="Spent"

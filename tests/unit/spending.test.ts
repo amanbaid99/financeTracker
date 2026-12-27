@@ -4,6 +4,9 @@ import {
   monthSpending,
   paysACard,
   prevMonth,
+  rangeNote,
+  rangeSpending,
+  readRange,
   spendingMonths,
   spendingDetail,
   spendingNote,
@@ -127,5 +130,38 @@ describe("months and notes", () => {
         "2027-03-02",
       ),
     ).toBe("Nothing spent this month yet.");
+  });
+});
+
+describe("picked dates", () => {
+  it("counts both end days, across months, and skips card bill payments", () => {
+    const r = rangeSpending("2026-11-20", "2026-12-05", card, bank, cards);
+    expect(r.total).toBe(2900);
+    const d = rangeSpending("2026-12-10", "2026-12-11", card, bank, cards);
+    expect(d.total).toBe(1000);
+    expect(d.upi).toBe(1000);
+  });
+
+  it("reads the dates, swaps them, and stops at today", () => {
+    const today = "2026-12-27";
+    expect(readRange("2026-12-01", "2026-12-15", today)).toEqual({
+      from: "2026-12-01",
+      to: "2026-12-15",
+    });
+    expect(readRange("2026-12-15", "2026-12-01", today)).toEqual({
+      from: "2026-12-01",
+      to: "2026-12-15",
+    });
+    expect(readRange("2026-12-01", "2027-01-10", today)?.to).toBe(today);
+    expect(readRange("2026-02-30", "2026-03-01", today)).toBeNull();
+    expect(readRange("2026-12-01", undefined, today)).toBeNull();
+    expect(readRange("soon", "2026-12-01", today)).toBeNull();
+  });
+
+  it("says how many days and the daily average", () => {
+    const r = rangeSpending("2026-12-01", "2026-12-10", card, bank, cards);
+    expect(rangeNote(r, "2026-12-01", "2026-12-10")).toBe(
+      "10 days, about ₹200 a day. Most went to UPI (50%).",
+    );
   });
 });
