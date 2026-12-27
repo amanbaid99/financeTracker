@@ -12,7 +12,7 @@ import type { Loan } from "@/lib/loans";
 /**
  * Edit a loan from its own sheet (owner, 21 Dec 2026): the name, the date to
  * close it by (26 Dec 2026), and the EMI, EMI day and interest rate when it
- * has an EMI. The balance stays in Update what you owe.
+ * has an EMI. The balance is changed with Change on the sheet.
  */
 export function LoanDetailsForm({
   loan,

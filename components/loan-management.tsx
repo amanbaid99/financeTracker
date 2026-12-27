@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { nth } from "@/components/card-face";
@@ -9,6 +8,8 @@ import { LoanEmiLog } from "@/components/loan-emi-log";
 import { LoanInOverall } from "@/components/loan-in-overall";
 import { LoanPrepay } from "@/components/loan-prepay";
 import { LoanRepayments } from "@/components/loan-repayments";
+import { Field } from "@/components/forms/field";
+import { MoneyInput } from "@/components/money-input";
 import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -18,8 +19,9 @@ import { monthYear } from "@/lib/goal-summary";
 import { closePlan } from "@/lib/loan-close";
 import { manageLoan } from "@/lib/loan-management-actions";
 import { loanView, repaidBar, type Loan } from "@/lib/loans";
+import { confirmLoanBalance } from "@/lib/updates-actions";
 
-type View = "main" | "edit" | "close" | "delete";
+type View = "main" | "owe" | "edit" | "close" | "delete";
 
 /**
  * A loan's sheet (owner, 26 Dec 2026: one loan, one sheet). On top: what's
@@ -100,12 +102,24 @@ export function LoanManagement({
                   aria-label={`${loan.name} summary`}
                   className="space-y-2 rounded-2xl bg-muted/60 p-4"
                 >
-                  <p className="tabular text-2xl font-semibold tracking-tight">
-                    {formatINR(left)}{" "}
-                    <span className="text-sm font-normal text-muted-foreground">
-                      {closed ? "closed" : "left"}
-                    </span>
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="tabular text-2xl font-semibold tracking-tight">
+                      {formatINR(left)}{" "}
+                      <span className="text-sm font-normal text-muted-foreground">
+                        {closed ? "closed" : "left"}
+                      </span>
+                    </p>
+                    {!closed && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="min-h-10 shrink-0"
+                        onClick={() => setView("owe")}
+                      >
+                        Change
+                      </Button>
+                    )}
+                  </div>
                   {bar && (
                     <>
                       <Progress
@@ -187,6 +201,10 @@ export function LoanManagement({
               </>
             )}
 
+            {view === "owe" && (
+              <OweForm loan={loan} left={left} onDone={() => setView("main")} />
+            )}
+
             {view === "edit" && (
               <>
                 <LoanDetailsForm loan={loan} onDone={() => setView("main")} />
@@ -194,12 +212,6 @@ export function LoanManagement({
                   {!closed && !loan.cardId && !hasEmi && (
                     <LoanInOverall loan={loan} />
                   )}
-                  <Link
-                    href={`/updates?loan=${encodeURIComponent(loan.id)}`}
-                    className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border text-sm font-medium"
-                  >
-                    Update what you owe
-                  </Link>
                   {!closed && (
                     <Button
                       variant="ghost"
@@ -280,5 +292,81 @@ export function LoanManagement({
         </Sheet>
       )}
     </>
+  );
+}
+
+/**
+ * Change what you owe straight from the loan's sheet (owner, 27 Dec 2026:
+ * it was three taps deep). Starts at today's figure; Save sets it.
+ */
+function OweForm({
+  loan,
+  left,
+  onDone,
+}: {
+  loan: Loan;
+  left: number;
+  onDone: () => void;
+}) {
+  const [amount, setAmount] = useState<number | null>(left);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (amount === null) return;
+        start(async () => {
+          setError("");
+          const result = await confirmLoanBalance({
+            id: loan.id,
+            outstanding: amount,
+            principal: loan.principal,
+          });
+          if (!result.ok) {
+            setError(result.error ?? "Try again.");
+            return;
+          }
+          router.refresh();
+          onDone();
+        });
+      }}
+    >
+      <Field
+        label="What you owe now"
+        htmlFor={`owe-${loan.id}`}
+        hint="Enter 0 if it's paid off."
+      >
+        <MoneyInput
+          id={`owe-${loan.id}`}
+          value={amount}
+          onChange={setAmount}
+          required
+        />
+      </Field>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+      <Button
+        type="submit"
+        className="min-h-11 w-full"
+        disabled={pending || amount === null}
+      >
+        {pending ? "Saving…" : "Save"}
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-11 w-full"
+        disabled={pending}
+        onClick={onDone}
+      >
+        Cancel
+      </Button>
+    </form>
   );
 }

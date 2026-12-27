@@ -65,6 +65,13 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Change what you owe on the loan sheet, 27 Dec 2026
+
+- The owner couldn't find how to change a loan's amount (it was Edit loan, then Update what you
+  owe, then another page). Now the loan sheet has **Change** beside "₹X left": one box, prefilled
+  with today's figure, Save. Uses the same `confirmLoanBalance` as before.
+- Update what you owe is gone from Edit loan. `/updates?loan=` stays for the reminder links.
+
 ## Always keep this much (sinking pots), 26 Dec 2026
 
 Owner made "Life happens fund" (₹10,000, no date): a pot for the unplanned (a dinner out,
@@ -224,7 +231,7 @@ Owner: loans and their goals were cluttered and confusing. Agreed with the owner
 - **The sheet:** what's left, the repaid bar, the EMI ("EMI ₹12,668 on the 5th · ends Dec
   2036") or "No EMI", and the close-by line; then the one thing you do often (Log EMI, or the
   payments form for no EMI); What if I prepay? folded; and **Edit loan** with name, EMI, EMI
-  day, interest, Close it by, Count in Overall, Update what you owe, Mark closed and Delete.
+  day, interest, Close it by, Count in Overall, Mark closed and Delete.
 - What you owe rows show "₹X a month to close it by Mar 2027" when a date is set.
 - The payoff-goal code was removed the same day (see the clean-up entry above).
 - Unit tests for the close-by maths; e2e rebuilt around Add a loan and the new sheet.
