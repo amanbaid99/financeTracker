@@ -38,7 +38,7 @@ export default async function SpendsPage({
   const month = asked && months.includes(asked) ? asked : current;
   const range = readRange(from, to, data.today);
   const at = (m: string) =>
-    monthSpending(m, data.cardSpends, data.bankSpends, data.cards);
+    monthSpending(m, data.cardSpends, data.bankSpends, data.cards, data.tags);
   const now = range
     ? rangeSpending(
         range.from,
@@ -46,6 +46,7 @@ export default async function SpendsPage({
         data.cardSpends,
         data.bankSpends,
         data.cards,
+        data.tags,
       )
     : at(month);
   const before =

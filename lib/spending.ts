@@ -223,6 +223,23 @@ export function categoryOf(merchant: string | null): Category {
   return RULES.find(([, re]) => re.test(merchant))?.[0] ?? "others";
 }
 
+/** Categories you can tag a merchant with (UPI is for bank payments only). */
+export const TAG_CATEGORIES = CATEGORIES.filter(
+  (c): c is Exclude<Category, "upi"> => c !== "upi",
+);
+
+/** Your own categories by merchant key (see `merchantKey`). */
+export type MerchantTags = Record<string, Exclude<Category, "upi">>;
+
+/** How a merchant is saved for tags: trimmed, lower case. */
+export const merchantKey = (merchant: string | null) =>
+  (merchant ?? "").trim().toLowerCase();
+
+/** Your tag for the merchant when there is one, else the fixed words. */
+function categoryFor(merchant: string | null, tags: MerchantTags): Category {
+  return tags[merchantKey(merchant)] ?? categoryOf(merchant);
+}
+
 export interface CardSpend {
   cardId: string;
   amount: number;
@@ -303,8 +320,20 @@ export interface MonthSpending {
   cards: number;
   /** Bank money out by UPI (card bill payments left out). */
   upi: number;
-  /** Card spends that matched no category, by merchant, largest first. */
-  others: { name: string; amount: number }[];
+  /** Every spend in each category, newest first. */
+  items: Partial<Record<Category, SpendItem[]>>;
+}
+
+/** One spend inside a category. */
+export interface SpendItem {
+  /** The merchant (card) or who was paid (UPI), as the alert gave it. */
+  name: string;
+  date: string;
+  amount: number;
+  /** The card's label, or null for UPI. */
+  card: string | null;
+  /** In this category because you tagged the merchant. */
+  tagged: boolean;
 }
 
 /** One month's spending by category and by card. */
@@ -313,6 +342,7 @@ export function monthSpending(
   cardSpends: CardSpend[],
   bankSpends: BankSpend[],
   cards: { id: string; label: string }[],
+  tags: MerchantTags = {},
 ): MonthSpending {
   return spendingWhere(
     month,
@@ -320,6 +350,7 @@ export function monthSpending(
     cardSpends,
     bankSpends,
     cards,
+    tags,
   );
 }
 
@@ -333,6 +364,7 @@ export function rangeSpending(
   cardSpends: CardSpend[],
   bankSpends: BankSpend[],
   cards: { id: string; label: string }[],
+  tags: MerchantTags = {},
 ): MonthSpending {
   return spendingWhere(
     monthKey(from),
@@ -340,6 +372,7 @@ export function rangeSpending(
     cardSpends,
     bankSpends,
     cards,
+    tags,
   );
 }
 
@@ -391,12 +424,13 @@ function spendingWhere(
   cardSpends: CardSpend[],
   bankSpends: BankSpend[],
   cards: { id: string; label: string }[],
+  tags: MerchantTags,
 ): MonthSpending {
   const card = cardSpends.filter((s) => inside(s.date));
   const bank = bankSpends.filter((s) => inside(s.date) && !paysACard(s.party));
   const byCat = new Map<Category, number>();
   for (const s of card) {
-    const c = categoryOf(s.merchant);
+    const c = categoryFor(s.merchant, tags);
     byCat.set(c, (byCat.get(c) ?? 0) + s.amount);
   }
   const upi = bank.reduce((t, s) => t + s.amount, 0);
@@ -405,12 +439,31 @@ function spendingWhere(
   for (const s of card)
     byCardId.set(s.cardId, (byCardId.get(s.cardId) ?? 0) + s.amount);
   const cardsTotal = card.reduce((t, s) => t + s.amount, 0);
-  const others = new Map<string, number>();
+  const cardLabel = (id: string) =>
+    cards.find((c) => c.id === id)?.label ?? "A removed card";
+  const items: Partial<Record<Category, SpendItem[]>> = {};
+  const add = (c: Category, item: SpendItem) => (items[c] ??= []).push(item);
   for (const s of card)
-    if (categoryOf(s.merchant) === "others") {
-      const name = s.merchant?.trim() || "No name";
-      others.set(name, (others.get(name) ?? 0) + s.amount);
-    }
+    add(categoryFor(s.merchant, tags), {
+      name: s.merchant?.trim() || "No name",
+      date: s.date,
+      amount: s.amount,
+      card: cardLabel(s.cardId),
+      tagged: merchantKey(s.merchant) in tags,
+    });
+  for (const s of bank)
+    add("upi", {
+      name: s.party?.trim() || "No name",
+      date: s.date,
+      amount: s.amount,
+      card: null,
+      tagged: false,
+    });
+  // Newest first; the same day, largest first.
+  for (const list of Object.values(items))
+    list.sort((a, b) =>
+      a.date === b.date ? b.amount - a.amount : a.date < b.date ? 1 : -1,
+    );
   return {
     month,
     total: cardsTotal + upi,
@@ -424,15 +477,13 @@ function spendingWhere(
     byCard: slices(
       [...byCardId].map(([id, amount]) => ({
         key: id,
-        label: cards.find((c) => c.id === id)?.label ?? "A removed card",
+        label: cardLabel(id),
         amount,
       })),
     ),
     cards: cardsTotal,
     upi,
-    others: [...others]
-      .map(([name, amount]) => ({ name, amount }))
-      .sort((a, b) => b.amount - a.amount),
+    items,
   };
 }
 

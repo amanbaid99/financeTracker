@@ -93,8 +93,38 @@ describe("monthSpending", () => {
     ]);
   });
 
-  it("lists the merchants under Others, largest first", () => {
-    expect(m.others).toEqual([{ name: "THESOUTHSTATION", amount: 100 }]);
+  it("lists every spend in each category, newest first", () => {
+    expect(m.items.others).toEqual([
+      {
+        name: "THESOUTHSTATION",
+        date: "2026-12-09",
+        amount: 100,
+        card: "Card B",
+        tagged: false,
+      },
+    ]);
+    expect(m.items.upi).toEqual([
+      {
+        name: "MOHMMAD AAKIB",
+        date: "2026-12-10",
+        amount: 1000,
+        card: null,
+        tagged: false,
+      },
+    ]);
+    const two = monthSpending(
+      "2026-12",
+      [
+        ...card,
+        { cardId: "a", amount: 50, merchant: "ZOMATO", date: "2026-12-08" },
+      ],
+      [],
+      cards,
+    );
+    expect(two.items.food?.map((i) => [i.name, i.date])).toEqual([
+      ["ZOMATO", "2026-12-08"],
+      ["SWIGGY BANGALORE", "2026-12-02"],
+    ]);
   });
 
   it("is empty for a month with nothing", () => {
@@ -163,5 +193,19 @@ describe("picked dates", () => {
     expect(rangeNote(r, "2026-12-01", "2026-12-10")).toBe(
       "10 days, about ₹200 a day. Most went to UPI (50%).",
     );
+  });
+});
+
+describe("your own categories", () => {
+  it("moves every spend from a tagged merchant, whatever the fixed words say", () => {
+    const tags = { thesouthstation: "food", "uber india": "fun" } as const;
+    const m = monthSpending("2026-12", card, bank, cards, { ...tags });
+    expect(m.items.others).toBeUndefined();
+    expect(m.items.food?.map((i) => [i.name, i.tagged])).toEqual([
+      ["THESOUTHSTATION", true],
+      ["SWIGGY BANGALORE", false],
+    ]);
+    expect(m.byCategory.find((c) => c.key === "fun")?.amount).toBe(300);
+    expect(m.byCategory.find((c) => c.key === "travel")).toBeUndefined();
   });
 });

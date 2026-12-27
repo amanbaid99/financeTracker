@@ -1157,6 +1157,32 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     });
     await page.getByRole("button", { name: "By month" }).click();
     await expect(spent).toContainText("Spent so far");
+    // Tap a category to see each spend in it, then move one: every spend
+    // from that merchant goes to the category you pick.
+    await page.getByRole("tab", { name: "By category" }).click();
+    await page.getByRole("button", { name: /^Food, ₹494, 1 spend$/ }).click();
+    const food = page.getByRole("list", { name: "Food spends" });
+    await expect(food).toContainText("Regalia Gold");
+    await food
+      .getByRole("button", { name: /Pick a category for Swiggy/i })
+      .click();
+    await page.getByRole("radio", { name: "Fun" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(byCategory).not.toContainText("Food");
+    await expect(byCategory).toContainText("Fun");
+    await page.screenshot({
+      path: "test-results/spending-tag-375.png",
+      fullPage: true,
+    });
+    // Back where the fixed words put it: the tag goes.
+    await page.getByRole("button", { name: /^Fun, ₹494, 1 spend$/ }).click();
+    await page
+      .getByRole("list", { name: "Fun spends" })
+      .getByRole("button", { name: /Pick a category for Swiggy/i })
+      .click();
+    await page.getByRole("radio", { name: "Food" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(byCategory).toContainText("Food");
     await go(back);
     for (const amount of ["₹2,000", "₹494"])
       await page

@@ -558,6 +558,59 @@ describe("on my mind", () => {
   });
 });
 
+describe("merchant categories", () => {
+  it("keeps each tag private and prevents changing its owner", async () => {
+    const inserted = await a
+      .from("merchant_categories")
+      .insert({ merchant: "thesouthstation", category: "food" })
+      .select("id")
+      .single();
+    expect(inserted.error).toBeNull();
+    const id = inserted.data!.id;
+    const other = await b.from("merchant_categories").select("id").eq("id", id);
+    expect(other.error).toBeNull();
+    expect(other.data).toEqual([]);
+    expect(
+      (
+        await b
+          .from("merchant_categories")
+          .insert({ user_id: idA, merchant: "x", category: "food" })
+      ).error,
+    ).toBeTruthy();
+    const update = await b
+      .from("merchant_categories")
+      .update({ category: "fun" })
+      .eq("id", id)
+      .select("id");
+    expect(update.error).toBeNull();
+    expect(update.data).toEqual([]);
+    expect(
+      (
+        await a
+          .from("merchant_categories")
+          .update({ user_id: idB })
+          .eq("id", id)
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (
+        await a
+          .from("merchant_categories")
+          .insert({ merchant: "y", category: "upi" })
+      ).error,
+    ).toBeTruthy();
+    const deletion = await b
+      .from("merchant_categories")
+      .delete()
+      .eq("id", id)
+      .select("id");
+    expect(deletion.data).toEqual([]);
+    expect(
+      (await a.from("merchant_categories").delete().eq("id", id)).error,
+    ).toBeNull();
+  });
+});
+
 describe("row level security", () => {
   let streamA = "";
   let goalA = "";

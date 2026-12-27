@@ -65,6 +65,20 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Spending: see each spend in a category, and move a merchant, 27 Dec 2026
+
+- Every row in By category on Spending folds open (chevron) to each spend in it: the merchant,
+  the day, the card (or UPI) and the amount, newest first. Replaces the Others-only merchant list
+  (`MonthSpending.others` became `items`).
+- Tap a card spend to pick its category (owner asked for Others; any card spend works, so a wrong
+  guess can be fixed too). Saved **per merchant** in the new `merchant_categories` table, so every
+  spend from it moves, now and later. Picking the category the fixed words give removes the tag.
+  UPI payments stay UPI.
+- New table with RLS, an RLS test, and in the monthly backup. **Hosted:** migration
+  `20261227100000_merchant_categories.sql` must be applied there; until then tags can't be saved
+  and the backup fails on the missing table (Spending itself still loads).
+- Unit tests for items and tags; e2e opens Food, moves Swiggy to Fun, then back.
+
 ## Spending between any two dates, 27 Dec 2026
 
 - Spending has **Pick dates** under the month: From and To (to is never after today), then Show.

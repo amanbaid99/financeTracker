@@ -1029,6 +1029,30 @@ export type Database = {
           },
         ];
       };
+      merchant_categories: {
+        Row: {
+          category: string;
+          created_at: string;
+          id: string;
+          merchant: string;
+          user_id: string;
+        };
+        Insert: {
+          category: string;
+          created_at?: string;
+          id?: string;
+          merchant: string;
+          user_id?: string;
+        };
+        Update: {
+          category?: string;
+          created_at?: string;
+          id?: string;
+          merchant?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       mind_items: {
         Row: {
           category: string;

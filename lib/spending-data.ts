@@ -3,7 +3,12 @@ import "server-only";
 import { cache } from "react";
 import { requireUser } from "./data";
 import { todayIST } from "./dates";
-import type { BankSpend, CardSpend } from "./spending";
+import {
+  TAG_CATEGORIES,
+  type BankSpend,
+  type CardSpend,
+  type MerchantTags,
+} from "./spending";
 
 const PAGE = 1000;
 // The last two years is plenty for the month picker.
@@ -35,7 +40,7 @@ async function all<T>(
 export const loadSpending = cache(async () => {
   const { supabase, user } = await requireUser();
   const since = new Date(Date.now() - SINCE_DAYS * 864e5).toISOString();
-  const [cards, card, bank] = await Promise.all([
+  const [cards, card, bank, tagRows] = await Promise.all([
     supabase
       .from("credit_cards")
       .select("id,label,color")
@@ -64,12 +69,23 @@ export const loadSpending = cache(async () => {
         .order("id")
         .range(from, to),
     ).catch(() => []),
+    // Until the merchant tags migration reaches the hosted database: none.
+    supabase
+      .from("merchant_categories")
+      .select("merchant,category")
+      .eq("user_id", user.id)
+      .then(({ data }) => data ?? []),
   ]);
   if (cards.error) throw new Error(cards.error.message);
+  const tags: MerchantTags = {};
+  for (const t of tagRows)
+    if ((TAG_CATEGORIES as readonly string[]).includes(t.category))
+      tags[t.merchant] = t.category as MerchantTags[string];
   const ist = (at: string) => todayIST(new Date(at));
   return {
     today: todayIST(),
     cards: cards.data ?? [],
+    tags,
     cardSpends: card.map((s): CardSpend => ({
       cardId: s.card_id,
       amount: s.amount,

@@ -1,18 +1,28 @@
 "use client";
 
-import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  CalendarRange,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useRun } from "@/components/bill-sheet";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { merchantLabel } from "@/lib/card-alerts";
 import { formatDate, formatINR } from "@/lib/format";
+import { tagMerchant } from "@/lib/spending-actions";
 import {
+  CATEGORY_LABEL,
   monthLabel,
+  TAG_CATEGORIES,
   type Category,
   type MonthSpending,
   type Slice,
+  type SpendItem,
 } from "@/lib/spending";
 import { cn } from "@/lib/utils";
 
@@ -87,7 +97,7 @@ export function SpendingView({
     <SliceList
       label="By category"
       rows={byCategory}
-      others={spending.others}
+      items={spending.items}
       empty={nothing ?? "No spends this month."}
     />
   );
@@ -294,12 +304,13 @@ export function SpendingView({
 function SliceList({
   label,
   rows,
-  others = [],
+  items,
   empty,
 }: {
   label: string;
   rows: Row[];
-  others?: MonthSpending["others"];
+  /** Given for categories: each row folds open to its spends. */
+  items?: MonthSpending["items"];
   empty: string;
 }) {
   if (rows.length === 0)
@@ -308,15 +319,16 @@ function SliceList({
     );
   return (
     <ul className="divide-y text-sm" aria-label={label}>
-      {rows.map((s) =>
-        s.key === "others" && others.length ? (
-          <OthersRow key={s.key} slice={s} merchants={others} />
+      {rows.map((s) => {
+        const list = items?.[s.key as Category];
+        return list?.length ? (
+          <FoldRow key={s.key} slice={s} items={list} />
         ) : (
           <li key={s.key}>
             <SliceLine slice={s} />
           </li>
-        ),
-      )}
+        );
+      })}
     </ul>
   );
 }
@@ -333,12 +345,16 @@ function SliceLine({
   return (
     <span className="block space-y-1.5 py-3">
       <span className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 break-words font-medium">
+        <span className="flex min-w-0 items-center gap-1 break-words font-medium">
           {s.label}
           {open !== undefined && (
-            <span className="ml-1 text-xs font-normal text-muted-foreground">
-              {open ? "Hide" : "See what's in it"}
-            </span>
+            <ChevronDown
+              className={cn(
+                "size-4 shrink-0 text-muted-foreground transition-transform",
+                open && "rotate-180",
+              )}
+              aria-hidden
+            />
           )}
         </span>
         <span className="tabular shrink-0 font-semibold">
@@ -366,21 +382,21 @@ function SliceLine({
   );
 }
 
-/** Others folds open to the merchants that matched no category. */
-function OthersRow({
-  slice,
-  merchants,
-}: {
-  slice: Row;
-  merchants: MonthSpending["others"];
-}) {
+/**
+ * A category that folds open to every spend in it (owner, 27 Dec 2026):
+ * the merchant, the day and card, and the amount, newest first.
+ */
+function FoldRow({ slice, items }: { slice: Row; items: SpendItem[] }) {
   const [open, setOpen] = useState(false);
+  const [tagging, setTagging] = useState<string | null>(null);
+  const id = `spends-${slice.key}`;
   return (
     <li>
       <button
         type="button"
         aria-expanded={open}
-        aria-controls="others-list"
+        aria-controls={id}
+        aria-label={`${slice.label}, ${formatINR(slice.amount)}, ${items.length} spend${items.length === 1 ? "" : "s"}`}
         onClick={() => setOpen((o) => !o)}
         className="press block w-full text-left"
       >
@@ -388,23 +404,135 @@ function OthersRow({
       </button>
       {open && (
         <ul
-          id="others-list"
-          aria-label="Others"
-          className="expand-in divide-y pb-1 pl-5.5 text-sm"
+          id={id}
+          aria-label={`${slice.label} spends`}
+          className="expand-in divide-y pb-1 pl-3 text-sm"
         >
-          {merchants.map((m) => (
-            <li
-              key={m.name}
-              className="flex items-center justify-between gap-3 py-2"
-            >
-              <span className="min-w-0 break-words text-muted-foreground">
-                {merchantLabel(m.name)}
-              </span>
-              <span className="tabular shrink-0">{formatINR(m.amount)}</span>
-            </li>
-          ))}
+          {items.map((m, i) => {
+            const key = `${m.date}-${m.name}-${i}`;
+            const line = (
+              <>
+                <span className="min-w-0">
+                  <span className="block break-words">
+                    {m.card ? merchantLabel(m.name) : m.name}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {[
+                      formatDate(m.date),
+                      m.card ?? "UPI",
+                      m.tagged && "your category",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
+                <span className="tabular shrink-0">{formatINR(m.amount)}</span>
+              </>
+            );
+            // Any card spend can be moved; UPI stays UPI.
+            const movable = !!m.card;
+            return (
+              <li key={key}>
+                {movable ? (
+                  <button
+                    type="button"
+                    aria-expanded={tagging === key}
+                    aria-label={`Pick a category for ${merchantLabel(m.name)}`}
+                    className="press flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left"
+                    onClick={() => setTagging((t) => (t === key ? null : key))}
+                  >
+                    {line}
+                  </button>
+                ) : (
+                  <div className="flex items-center justify-between gap-3 py-2">
+                    {line}
+                  </div>
+                )}
+                {tagging === key && (
+                  <TagPicker
+                    merchant={m.name}
+                    current={slice.key as Category}
+                    onDone={() => setTagging(null)}
+                  />
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </li>
+  );
+}
+
+/**
+ * Pick a category for a merchant (owner, 27 Dec 2026). Saved for the
+ * merchant, so every spend from it moves, now and later.
+ */
+function TagPicker({
+  merchant,
+  current,
+  onDone,
+}: {
+  merchant: string;
+  current: Category;
+  onDone: () => void;
+}) {
+  const [pick, setPick] = useState<Category>(current);
+  const { pending, run, errorText } = useRun(onDone);
+  return (
+    <form
+      aria-label={`Category for ${merchantLabel(merchant)}`}
+      className="expand-in space-y-3 rounded-2xl bg-muted/60 p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => tagMerchant({ merchant, category: pick }));
+      }}
+    >
+      <div
+        role="radiogroup"
+        aria-label="Category"
+        className="flex flex-wrap gap-1.5"
+      >
+        {TAG_CATEGORIES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={pick === c}
+            onClick={() => setPick(c)}
+            className={cn(
+              "min-h-10 rounded-full border px-3 text-sm",
+              pick === c
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border/60 bg-card",
+            )}
+          >
+            {CATEGORY_LABEL[c]}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Every spend from {merchantLabel(merchant)} moves, now and later.
+      </p>
+      {errorText}
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11"
+          disabled={pending}
+          onClick={onDone}
+        >
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          className="min-h-11"
+          disabled={pending || pick === current}
+        >
+          {pending ? "Saving…" : "Save"}
+        </Button>
+      </div>
+    </form>
   );
 }
