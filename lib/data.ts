@@ -587,9 +587,30 @@ export const loadCards = cache(
   },
 );
 
+/**
+ * Loan settings the snapshot doesn't carry: Show on Status, and the money
+ * coming back a loan from your own savings carries. Empty if the columns
+ * aren't on the database yet.
+ */
+const loadLoanFlags = cache(async () => {
+  const { supabase, user } = await requireUser();
+  const { data, error } = await supabase
+    .from("loans")
+    .select("id,on_status,credit_item_id")
+    .eq("user_id", user.id);
+  const map = new Map<
+    string,
+    { onStatus: boolean; creditItemId: string | null }
+  >();
+  if (!error)
+    for (const l of data ?? [])
+      map.set(l.id, { onStatus: l.on_status, creditItemId: l.credit_item_id });
+  return map;
+});
+
 /** Every loan with its marked payments and the goal saving to close it. */
 export const loadLoans = cache(async (): Promise<Loan[]> => {
-  const snap = await loadSnapshot();
+  const [snap, flags] = await Promise.all([loadSnapshot(), loadLoanFlags()]);
   const loans = { data: snap.loans, error: null };
   const payments = { data: snap.loan_payments, error: null };
   const goals = {
@@ -624,6 +645,8 @@ export const loadLoans = cache(async (): Promise<Loan[]> => {
       foreclosureGst: l.foreclosure_gst,
       inOverall: l.in_overall ?? true,
       closeBy: l.close_by ?? null,
+      onStatus: flags.get(l.id)?.onStatus ?? false,
+      creditItemId: flags.get(l.id)?.creditItemId ?? null,
       payments: ps
         .filter((p) => p.loan_id === l.id)
         .map((p) => ({

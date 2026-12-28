@@ -55,9 +55,19 @@ const detailsSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .nullable()
     .optional(),
+  /** Left to pay, only when changed: it counts from today. */
+  outstanding: z.number().int().min(0).max(1e11).optional(),
+  /** A loan with no EMI: counts in Overall on Status. */
+  inOverall: z.boolean().optional(),
+  /** Its progress shows on Status. */
+  onStatus: z.boolean().optional(),
 });
 
-/** Edit a loan's name and close-by date, and its EMI, EMI day and rate when it has an EMI. */
+/**
+ * Edit a loan in one go (owner, 28 Dec 2026: one Edit, one Save): name,
+ * left to pay, close-by date, Count in Overall, Show on Status, and the
+ * EMI, EMI day and rate when it has an EMI.
+ */
 export async function updateLoanDetails(input: unknown) {
   const parsed = detailsSchema.safeParse(input);
   if (!parsed.success)
@@ -65,7 +75,17 @@ export async function updateLoanDetails(input: unknown) {
       ok: false as const,
       error: `Check ${parsed.error.issues[0].path.join(" ") || "your input"}: ${parsed.error.issues[0].message}`,
     };
-  const { id, name, emi, emiDay, ratePct, closeBy } = parsed.data;
+  const {
+    id,
+    name,
+    emi,
+    emiDay,
+    ratePct,
+    closeBy,
+    outstanding,
+    inOverall,
+    onStatus,
+  } = parsed.data;
   const { supabase, user } = await requireUser();
   const row: {
     name: string;
@@ -73,7 +93,20 @@ export async function updateLoanDetails(input: unknown) {
     emi_day?: number;
     rate?: number;
     close_by?: string | null;
+    outstanding?: number;
+    outstanding_as_of?: string;
+    balance_confirmed_on?: string;
+    in_overall?: boolean;
+    on_status?: boolean;
   } = { name };
+  if (outstanding !== undefined) {
+    const today = todayIST();
+    row.outstanding = outstanding;
+    row.outstanding_as_of = today;
+    row.balance_confirmed_on = today;
+  }
+  if (inOverall !== undefined) row.in_overall = inOverall;
+  if (onStatus !== undefined) row.on_status = onStatus;
   if (closeBy !== undefined) row.close_by = closeBy;
   if (emi !== undefined) row.emi = emi;
   if (emiDay !== undefined) row.emi_day = emiDay;
@@ -90,30 +123,6 @@ export async function updateLoanDetails(input: unknown) {
       ok: false as const,
       error: "Could not save this loan. Reload and try again.",
     };
-  revalidatePath("/", "layout");
-  return { ok: true as const };
-}
-
-/**
- * Count a loan with no EMI in Overall on Status, or leave it out (owner,
- * 26 Dec 2026): money owed to family needn't weigh on the big number.
- */
-export async function setLoanInOverall(input: unknown) {
-  const parsed = z
-    .object({ id: z.string().uuid(), on: z.boolean() })
-    .safeParse(input);
-  if (!parsed.success)
-    return {
-      ok: false as const,
-      error: "That loan is gone. Reload and try again.",
-    };
-  const { supabase, user } = await requireUser();
-  const { error } = await supabase
-    .from("loans")
-    .update({ in_overall: parsed.data.on })
-    .eq("id", parsed.data.id)
-    .eq("user_id", user.id);
-  if (error) return { ok: false as const, error: "Could not save. Try again." };
   revalidatePath("/", "layout");
   return { ok: true as const };
 }

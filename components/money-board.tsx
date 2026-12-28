@@ -39,7 +39,9 @@ import type { Bill, Card } from "@/lib/cards";
 import { clearParam } from "@/lib/clear-param";
 import { LoanRepayments } from "@/components/loan-repayments";
 import type { CreditLoan } from "@/lib/loan-credit-data";
-import type { Loan } from "@/lib/loans";
+import { LoanRow } from "@/components/owe-list";
+import type { Repayment } from "@/lib/data";
+import { loanView, type Loan } from "@/lib/loans";
 import { KEEP_A_DAY, type PersonalPace } from "@/lib/personal-pace";
 import { todayIST } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
@@ -100,7 +102,13 @@ export function MoneyBoard({
   pace = null,
   creditLoans = [],
   payLoan = null,
+  payingBack = [],
+  repayments = [],
 }: {
+  /** Loans switched to Show on Status: their progress, under the card. */
+  payingBack?: Loan[];
+  /** Payments logged on loans with no EMI, for their sheets. */
+  repayments?: Repayment[];
   /** Money above ₹1,000 a day till salary that could go to a self loan. */
   payLoan?: { loan: Loan; amount: number } | null;
   /** Loans money coming back can follow (a loan from your own savings). */
@@ -587,8 +595,31 @@ export function MoneyBoard({
               </section>
             )}
 
-            {/* Loans live under What you owe on Goals (owner, 26 Dec 2026):
-                no Paying back rows here. */}
+            {/* Loans live under What you owe on Goals; ones switched to Show
+                on Status (owner, 28 Dec 2026) show their progress here too. */}
+            {payingBack.length > 0 && (
+              <section
+                aria-labelledby="paying-back-title"
+                className="space-y-2 max-lg:order-9"
+              >
+                <h2
+                  id="paying-back-title"
+                  className="px-1 text-lg font-bold tracking-tight"
+                >
+                  Paying back
+                </h2>
+                <ul className="surface-card divide-y rounded-3xl border border-border/60 bg-card px-4 py-2">
+                  {payingBack.map((l) => (
+                    <LoanRow
+                      key={l.id}
+                      view={loanView(l, today)}
+                      today={today}
+                      repayments={repayments}
+                    />
+                  ))}
+                </ul>
+              </section>
+            )}
 
             {/* Credit (owner, 25 Dec 2026, was Coming back to you): money
                 people owe you. Counted in the big card. No Got it button
@@ -1040,8 +1071,7 @@ function ItemSheet({
         {item && (
           <Button
             type="button"
-            variant={confirmDelete ? "destructive" : "ghost"}
-            size="sm"
+            variant={confirmDelete ? "destructive" : "outline"}
             className="min-h-11 w-full"
             disabled={pending}
             onClick={() =>

@@ -27,7 +27,13 @@ export function LoanRepayments({
   today,
   amount: suggested = null,
   onSaved,
+  folded = false,
+  prepay = false,
 }: {
+  /** Show one Log payment button that opens the form (the loan sheet). */
+  folded?: boolean;
+  /** A prepayment on a loan with an EMI: just the form, no log. */
+  prepay?: boolean;
   loan: Loan;
   log: Repayment[];
   today: string;
@@ -48,11 +54,14 @@ export function LoanRepayments({
     setConfirmId(null);
     setEditId(null);
   };
+  const [open, setOpen] = useState(!folded);
   const { pending, run, errorText } = useRun(() => {
     reset();
+    if (folded) setOpen(false);
     onSaved?.();
   });
   const startEdit = (p: Repayment) => {
+    setOpen(true);
     setEditId(p.id);
     setAmount(p.amount);
     setDate(p.date);
@@ -64,81 +73,98 @@ export function LoanRepayments({
 
   return (
     <section
-      aria-label="Payments"
-      className="space-y-3 rounded-2xl border border-border/60 p-3"
+      aria-label={prepay ? "Log a prepayment" : "Payments"}
+      className={
+        prepay
+          ? "space-y-3"
+          : "space-y-3 rounded-2xl border border-border/60 p-3"
+      }
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold">Payments</h3>
-        <span className="tabular text-sm">
-          {formatINR(loan.outstanding)} left
-        </span>
-      </div>
-      <form
-        className="space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const fields = {
-            amount: amount ?? 0,
-            date,
-            note: note.trim() || null,
-          };
-          run(() =>
-            editId
-              ? editRepayment({ id: editId, ...fields })
-              : logRepayment({ loanId: loan.id, ...fields }),
-          );
-        }}
-      >
-        {editId && <p className="text-sm font-medium">Change this payment</p>}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Amount paid" htmlFor={`${id}-amount`}>
-            <MoneyInput
-              id={`${id}-amount`}
-              value={amount}
-              onChange={setAmount}
-              required
-            />
-          </Field>
-          <Field label="Paid on" htmlFor={`${id}-date`}>
-            <Input
-              id={`${id}-date`}
-              type="date"
-              value={date}
-              max={today}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
-          </Field>
-        </div>
-        <Field label="Note (optional)" htmlFor={`${id}-note`}>
-          <Input
-            id={`${id}-note`}
-            value={note}
-            maxLength={200}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </Field>
-        {errorText}
+      {!open ? (
         <Button
-          type="submit"
+          type="button"
           className="min-h-11 w-full"
-          disabled={pending || !amount}
+          onClick={() => setOpen(true)}
         >
-          {pending ? "Saving…" : editId ? "Save changes" : "Log payment"}
+          Log payment
         </Button>
-        {editId && (
+      ) : (
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fields = {
+              amount: amount ?? 0,
+              date,
+              note: note.trim() || null,
+            };
+            run(() =>
+              editId
+                ? editRepayment({ id: editId, ...fields })
+                : logRepayment({ loanId: loan.id, ...fields, prepay }),
+            );
+          }}
+        >
+          {editId && <p className="text-sm font-medium">Change this payment</p>}
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Amount paid" htmlFor={`${id}-amount`}>
+              <MoneyInput
+                id={`${id}-amount`}
+                value={amount}
+                onChange={setAmount}
+                required
+              />
+            </Field>
+            <Field label="Paid on" htmlFor={`${id}-date`}>
+              <Input
+                id={`${id}-date`}
+                type="date"
+                value={date}
+                max={today}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
+            </Field>
+          </div>
+          <Field label="Note (optional)" htmlFor={`${id}-note`}>
+            <Input
+              id={`${id}-note`}
+              value={note}
+              maxLength={200}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </Field>
+          {errorText}
           <Button
-            type="button"
-            variant="ghost"
+            type="submit"
             className="min-h-11 w-full"
-            disabled={pending}
-            onClick={reset}
+            disabled={pending || !amount}
           >
-            Cancel
+            {pending
+              ? "Saving…"
+              : editId
+                ? "Save changes"
+                : prepay
+                  ? "Log prepayment"
+                  : "Log payment"}
           </Button>
-        )}
-      </form>
-      {log.length > 0 && (
+          {(editId || folded) && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-11 w-full"
+              disabled={pending}
+              onClick={() => {
+                reset();
+                if (folded) setOpen(false);
+              }}
+            >
+              Cancel
+            </Button>
+          )}
+        </form>
+      )}
+      {!prepay && log.length > 0 && (
         <div className="space-y-1">
           <p className="tabular text-xs text-muted-foreground">
             {formatINR(paid)} paid in {log.length} payment

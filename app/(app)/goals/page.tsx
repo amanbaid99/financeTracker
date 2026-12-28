@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GoalsHero } from "@/components/goals-hero";
 import { GoalsOverview } from "@/components/goals-overview";
-import { LoansToClose, OweList } from "@/components/owe-list";
+import { OweList } from "@/components/owe-list";
 import { OwnActions } from "@/components/own-actions";
 import { PortfolioOverview } from "@/components/portfolio-overview";
 import { UnallocatedMoney } from "@/components/unallocated-money";
@@ -144,13 +144,6 @@ export default async function GoalsPage({
                     </Link>
                   </div>
                 )}
-              </div>
-              <div className="empty:hidden max-lg:order-1">
-                <LoansToClose
-                  loans={loans}
-                  today={today}
-                  repayments={repayments}
-                />
               </div>
               <div className="empty:hidden max-lg:order-3">
                 <OweList loans={loans} today={today} repayments={repayments} />

@@ -963,6 +963,7 @@ export type Database = {
           in_overall: boolean;
           months_left: number | null;
           name: string;
+          on_status: boolean;
           outstanding: number;
           outstanding_as_of: string;
           principal: number | null;
@@ -988,6 +989,7 @@ export type Database = {
           in_overall?: boolean;
           months_left?: number | null;
           name: string;
+          on_status?: boolean;
           outstanding: number;
           outstanding_as_of?: string;
           principal?: number | null;
@@ -1013,6 +1015,7 @@ export type Database = {
           in_overall?: boolean;
           months_left?: number | null;
           name?: string;
+          on_status?: boolean;
           outstanding?: number;
           outstanding_as_of?: string;
           principal?: number | null;

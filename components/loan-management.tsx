@@ -5,11 +5,8 @@ import { useState, useTransition } from "react";
 import { nth } from "@/components/card-face";
 import { LoanDetailsForm } from "@/components/loan-details-form";
 import { LoanEmiLog } from "@/components/loan-emi-log";
-import { LoanInOverall } from "@/components/loan-in-overall";
 import { LoanPrepay } from "@/components/loan-prepay";
 import { LoanRepayments } from "@/components/loan-repayments";
-import { Field } from "@/components/forms/field";
-import { MoneyInput } from "@/components/money-input";
 import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -18,10 +15,10 @@ import { formatINR } from "@/lib/format";
 import { monthYear } from "@/lib/goal-summary";
 import { closePlan } from "@/lib/loan-close";
 import { manageLoan } from "@/lib/loan-management-actions";
+import { repaidPct } from "@/components/owe-list";
 import { loanView, repaidBar, type Loan } from "@/lib/loans";
-import { confirmLoanBalance } from "@/lib/updates-actions";
 
-type View = "main" | "owe" | "edit" | "close" | "delete";
+type View = "main" | "edit" | "close" | "delete";
 
 /**
  * A loan's sheet (owner, 26 Dec 2026: one loan, one sheet). On top: what's
@@ -102,24 +99,12 @@ export function LoanManagement({
                   aria-label={`${loan.name} summary`}
                   className="space-y-2 rounded-2xl bg-muted/60 p-4"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="tabular text-2xl font-semibold tracking-tight">
-                      {formatINR(left)}{" "}
-                      <span className="text-sm font-normal text-muted-foreground">
-                        {closed ? "closed" : "left"}
-                      </span>
-                    </p>
-                    {!closed && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="min-h-10 shrink-0"
-                        onClick={() => setView("owe")}
-                      >
-                        Change
-                      </Button>
-                    )}
-                  </div>
+                  <p className="tabular text-2xl font-semibold tracking-tight">
+                    {formatINR(left)}{" "}
+                    <span className="text-sm font-normal text-muted-foreground">
+                      {closed ? "closed" : "left to pay"}
+                    </span>
+                  </p>
                   {bar && (
                     <>
                       <Progress
@@ -129,7 +114,10 @@ export function LoanManagement({
                         label={`${loan.name} repaid`}
                       />
                       <p className="tabular text-xs text-muted-foreground">
-                        {formatINR(bar.repaid)} repaid of {formatINR(bar.of)}
+                        <span className="font-medium text-foreground">
+                          {repaidPct(bar.repaid, bar.of)} repaid
+                        </span>{" "}
+                        · {formatINR(bar.repaid)} of {formatINR(bar.of)}
                       </p>
                     </>
                   )}
@@ -142,7 +130,9 @@ export function LoanManagement({
                         ]
                           .filter(Boolean)
                           .join(" · ")
-                      : "No EMI: paid back bit by bit"}
+                      : loan.creditItemId
+                        ? "From your savings · no EMI"
+                        : "No EMI · paid back bit by bit"}
                   </p>
                   {plan && (
                     <p
@@ -151,19 +141,15 @@ export function LoanManagement({
                     >
                       {plan.kind === "save" ? (
                         <>
-                          To close it by {monthYear(loan.closeBy!)}: set aside{" "}
                           <span className="font-semibold">
                             {formatINR(plan.monthly)} a month
                           </span>{" "}
-                          ({formatINR(plan.need)} by then)
-                          {plan.interestSaved > 0 &&
-                            `, saving ${formatINR(plan.interestSaved)} interest`}
-                          . It&apos;s in your Budget, under Save and invest.
+                          to close it by {monthYear(loan.closeBy!)}
                         </>
                       ) : plan.kind === "on-its-own" ? (
-                        `Your EMIs close it before ${monthYear(loan.closeBy!)}, nothing extra needed.`
+                        `Your EMIs close it before ${monthYear(loan.closeBy!)}.`
                       ) : (
-                        "Your close-by date has passed. Pick a new one in Edit loan."
+                        "The close-by date has passed. Pick a new one in Edit loan."
                       )}
                     </p>
                   )}
@@ -177,7 +163,7 @@ export function LoanManagement({
                 ) : hasEmi ? (
                   <LoanEmiLog loan={loan} today={today} />
                 ) : (
-                  <LoanRepayments loan={loan} log={log} today={today} />
+                  <LoanRepayments loan={loan} log={log} today={today} folded />
                 )}
 
                 {!closed && hasEmi && (
@@ -201,20 +187,18 @@ export function LoanManagement({
               </>
             )}
 
-            {view === "owe" && (
-              <OweForm loan={loan} left={left} onDone={() => setView("main")} />
-            )}
-
             {view === "edit" && (
               <>
-                <LoanDetailsForm loan={loan} onDone={() => setView("main")} />
+                <LoanDetailsForm
+                  loan={loan}
+                  left={left}
+                  closed={closed}
+                  onDone={() => setView("main")}
+                />
                 <div className="space-y-2 border-t pt-4">
-                  {!closed && !loan.cardId && !hasEmi && (
-                    <LoanInOverall loan={loan} />
-                  )}
                   {!closed && (
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       className="min-h-11 w-full"
                       onClick={() => setView("close")}
                     >
@@ -292,81 +276,5 @@ export function LoanManagement({
         </Sheet>
       )}
     </>
-  );
-}
-
-/**
- * Change what you owe straight from the loan's sheet (owner, 27 Dec 2026:
- * it was three taps deep). Starts at today's figure; Save sets it.
- */
-function OweForm({
-  loan,
-  left,
-  onDone,
-}: {
-  loan: Loan;
-  left: number;
-  onDone: () => void;
-}) {
-  const [amount, setAmount] = useState<number | null>(left);
-  const [error, setError] = useState("");
-  const [pending, start] = useTransition();
-  const router = useRouter();
-  return (
-    <form
-      className="space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (amount === null) return;
-        start(async () => {
-          setError("");
-          const result = await confirmLoanBalance({
-            id: loan.id,
-            outstanding: amount,
-            principal: loan.principal,
-          });
-          if (!result.ok) {
-            setError(result.error ?? "Try again.");
-            return;
-          }
-          router.refresh();
-          onDone();
-        });
-      }}
-    >
-      <Field
-        label="What you owe now"
-        htmlFor={`owe-${loan.id}`}
-        hint="Enter 0 if it's paid off."
-      >
-        <MoneyInput
-          id={`owe-${loan.id}`}
-          value={amount}
-          onChange={setAmount}
-          required
-        />
-      </Field>
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-      <Button
-        type="submit"
-        className="min-h-11 w-full"
-        disabled={pending || amount === null}
-      >
-        {pending ? "Saving…" : "Save"}
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        className="min-h-11 w-full"
-        disabled={pending}
-        onClick={onDone}
-      >
-        Cancel
-      </Button>
-    </form>
   );
 }

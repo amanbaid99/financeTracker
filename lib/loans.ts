@@ -64,6 +64,13 @@ export interface Loan {
   inOverall?: boolean;
   /** Close it by this date (optional): the app shows what's needed a month. */
   closeBy?: string | null;
+  /** Its progress shows on Status, the home screen (owner, 28 Dec 2026). */
+  onStatus?: boolean;
+  /**
+   * From your own savings: the money coming back on Status it carries.
+   * Out of Overall and net worth; its payments lower that item too.
+   */
+  creditItemId?: string | null;
 }
 
 /** The shape the loan maths (and goals) use. */

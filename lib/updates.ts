@@ -64,7 +64,7 @@ export function updatesDue({
       actionLabel: "Review balance",
       detail:
         "An optional quarterly check against your lender. Scheduled progress is estimated; no payment is assumed confirmed.",
-      href: `/updates?loan=${l.id}`,
+      href: "/goals",
     });
   }
   // Monthly: refresh balances once a month after the last CAS or amount update.

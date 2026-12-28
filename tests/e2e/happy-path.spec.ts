@@ -256,14 +256,15 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Add a loan" }).click();
   const loanSheet = page.getByRole("dialog", { name: "Add a loan" });
   await loanSheet.getByLabel("Name").fill("Close my loan");
-  await loanSheet.getByLabel("What you owe now").fill("1000000");
+  await loanSheet.getByLabel("Left to pay").fill("1000000");
   await loanSheet.getByLabel("EMI amount").fill("12668");
   await loanSheet.getByLabel("EMI date").fill("5");
-  await loanSheet.getByLabel("Interest % (optional)").fill("9");
+  await loanSheet.getByText("More details (optional)").click();
+  await loanSheet.getByLabel("Interest %").fill("9");
   const closeBy = new Date();
   closeBy.setFullYear(closeBy.getFullYear() + 3);
   await loanSheet
-    .getByLabel("Close it by (optional)")
+    .getByLabel("Close it by")
     .fill(closeBy.toISOString().slice(0, 10));
   await loanSheet.getByRole("button", { name: "Add loan" }).click();
   await expect(loanSheet).toHaveCount(0);
@@ -271,22 +272,21 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .getByRole("region", { name: "What you owe" })
     .getByRole("button", { name: "Manage Close my loan" });
   await expect(closeLoan).toContainText(/a month to close it by/);
-  // It shows under your goals too, so its date can be changed there.
+  // One place for loans (owner, 28 Dec 2026): no Loans to close copy.
   await expect(
-    page
-      .getByRole("region", { name: "Loans to close" })
-      .getByRole("button", { name: "Manage Close my loan" }),
-  ).toBeVisible();
+    page.getByRole("region", { name: "Loans to close" }),
+  ).toHaveCount(0);
   // Its sheet: what's left, the EMI, what closing by the date takes, the
   // EMI to mark paid, and Edit loan for the rest.
   await closeLoan.click();
   const loanSummary = page.getByRole("region", {
     name: "Close my loan summary",
   });
-  await expect(loanSummary).toContainText("₹10,00,000 left");
+  await expect(loanSummary).toContainText("₹10,00,000 left to pay");
+  await expect(loanSummary).toContainText("0% repaid");
   await expect(loanSummary).toContainText(/EMI ₹12,668 on the 5th/);
   await expect(loanSummary).toContainText(
-    /To close it by .*: set aside ₹[\d,]+ a month/,
+    /₹[\d,]+ a month to close it by \w{3} \d{4}/,
   );
   await page.screenshot({
     path: "test-results/goal-loan-375.png",
@@ -636,6 +636,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // Edit loan changes the name, EMI fields and close-by date.
   await page.getByRole("button", { name: "Edit loan" }).click();
   await expect(page.getByLabel("Close it by (optional)")).not.toHaveValue("");
+  await expect(page.getByLabel("Left to pay")).toHaveValue("10,00,000");
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
     "Close my loan",
   );
@@ -1510,7 +1511,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Add a loan" }).click();
   const addLoanSheet = page.getByRole("dialog", { name: "Add a loan" });
   await addLoanSheet.getByLabel("Name").fill("Bike loan");
-  await addLoanSheet.getByLabel("What you owe now").fill("50000");
+  await addLoanSheet.getByLabel("Left to pay").fill("50000");
   await addLoanSheet.getByLabel("EMI amount").fill("3000");
   await addLoanSheet.getByLabel("EMI date").fill("10");
   await addLoanSheet.getByRole("button", { name: "Add loan" }).click();
@@ -1534,12 +1535,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await go("/goals");
   await page.getByRole("button", { name: "Add a loan" }).click();
   await addLoanSheet.getByLabel("Name").fill("Friend loan");
-  await addLoanSheet.getByRole("radio", { name: "No EMI" }).click();
+  await addLoanSheet.getByRole("radio", { name: "A person" }).click();
   await expect(addLoanSheet.getByLabel("EMI date")).toHaveCount(0);
   await expect(
-    addLoanSheet.getByLabel("Count it in Overall on Status"),
-  ).toBeChecked();
-  await addLoanSheet.getByLabel("What you owe now").fill("25000");
+    addLoanSheet.getByRole("radiogroup", { name: "Do you pay an EMI?" }),
+  ).toHaveCount(0);
+  await addLoanSheet.getByLabel("Left to pay").fill("25000");
   await addLoanSheet.getByRole("button", { name: "Add loan" }).click();
   const friendLoan = page.getByRole("button", { name: "Manage Friend loan" });
   await expect(friendLoan).toContainText("0% repaid");
@@ -1560,11 +1561,18 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("region", { name: "Prepayment check" }),
   ).toHaveCount(0);
   const payments = page.getByRole("region", { name: "Payments" });
-  await expect(payments).toContainText("₹25,000 left");
+  const friendSummary = page.getByRole("region", {
+    name: "Friend loan summary",
+  });
+  await expect(friendSummary).toContainText("₹25,000 left to pay");
+  // One Log payment button opens the small form.
+  await expect(payments.getByLabel("Amount paid")).toHaveCount(0);
+  await payments.getByRole("button", { name: "Log payment" }).click();
   await payments.getByLabel("Amount paid").fill("5000");
   await payments.getByLabel("Note (optional)").fill("Paid by UPI");
   await payments.getByRole("button", { name: "Log payment" }).click();
-  await expect(payments).toContainText("₹20,000 left");
+  await expect(friendSummary).toContainText("₹20,000 left to pay");
+  await expect(payments.getByLabel("Amount paid")).toHaveCount(0);
   const log = payments.getByRole("list", { name: "Payment log" });
   await expect(log).toContainText("₹5,000");
   await expect(log).toContainText("Paid by UPI");
@@ -1582,7 +1590,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     ),
   ).toBeLessThan(3);
   await row.screenshot({ path: "test-results/loan-payment-375.png" });
-  await expect(payments.getByLabel("Note (optional)")).toHaveValue("");
+  await payments.getByRole("button", { name: "Log payment" }).click();
   await payments.getByLabel("Amount paid").fill("30000");
   await payments.getByRole("button", { name: "Log payment" }).click();
   await expect(payments).toContainText("That's more than you owe (₹20,000).");
@@ -1595,14 +1603,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   );
   await payments.getByLabel("Amount paid").fill("6000");
   await payments.getByRole("button", { name: "Save changes" }).click();
-  await expect(payments).toContainText("₹19,000 left");
+  await expect(friendSummary).toContainText("₹19,000 left to pay");
   await expect(log).toContainText("₹6,000");
   await expect(
     payments.getByRole("button", { name: "Log payment" }),
   ).toBeVisible();
   await log.getByRole("button", { name: /^Remove the / }).click();
   await log.getByRole("button", { name: /^Tap again to remove/ }).click();
-  await expect(payments).toContainText("₹25,000 left");
+  await expect(friendSummary).toContainText("₹25,000 left to pay");
   await expect(log).toHaveCount(0);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   // Loans live under What you owe: Status has no Paying back rows
@@ -1618,7 +1626,51 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByLabel(/Count in Overall on Status/).uncheck();
   await expect(page.getByText(/Left out of the big number/)).toBeVisible();
   await page.getByLabel(/Count in Overall on Status/).check();
+  // Show on Status (owner, 28 Dec 2026): the loan's progress on Status.
+  await page.getByLabel(/Show on Status/).check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Close", exact: true }).click();
+  await go("/cards");
+  const payingBack = page.getByRole("region", { name: "Paying back" });
+  await expect(payingBack).toContainText("Friend loan");
+  await expect(payingBack).toContainText("0% repaid");
+  await page.screenshot({
+    path: "test-results/paying-back-375.png",
+    fullPage: true,
+  });
+  await payingBack.getByRole("button", { name: "Manage Friend loan" }).click();
+  await page.getByRole("button", { name: "Edit loan" }).click();
+  await page.getByLabel(/Show on Status/).uncheck();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(payingBack).toHaveCount(0);
+  // A loan from your own savings, added on Goals: it becomes money coming
+  // back on Status, linked, in one go.
+  await go("/goals");
+  await page.getByRole("button", { name: "Add a loan" }).click();
+  await addLoanSheet.getByLabel("Name").fill("Own savings");
+  await addLoanSheet.getByRole("radio", { name: "My savings" }).click();
+  await expect(addLoanSheet).toContainText("stays out of net worth");
+  await addLoanSheet.getByLabel("Left to pay").fill("3000");
+  await addLoanSheet.getByRole("button", { name: "Add loan" }).click();
+  const ownLoan = page.getByRole("button", { name: "Manage Own savings" });
+  await expect(ownLoan).toContainText("₹3,000");
+  await go("/cards");
+  const ownRow = page.getByRole("button", { name: "Update Own savings" });
+  await expect(ownRow).toContainText("₹3,000");
+  await expect(ownRow).toContainText("Follows Own savings");
+  await go("/goals");
+  await ownLoan.click();
+  await page.getByRole("button", { name: "Edit loan" }).click();
+  await page.getByRole("button", { name: "Delete loan" }).click();
+  await page.getByRole("button", { name: "Delete loan for good" }).click();
+  await expect(ownLoan).toHaveCount(0);
+  await go("/cards");
+  await ownRow.click();
+  const ownSheet = page.getByRole("dialog", { name: "Update Own savings" });
+  await ownSheet.getByRole("button", { name: "Remove" }).click();
+  await ownSheet.getByRole("button", { name: "Tap again to remove" }).click();
+  await expect(ownRow).toHaveCount(0);
   // Money coming back can follow a loan (owner, 28 Dec 2026: a loan from
   // your own savings): it's what's left, and a payment lowers it too.
   await go("/cards");
@@ -1639,9 +1691,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(selfRow).toContainText("Follows Friend loan");
   await go("/goals");
   await friendLoan.click();
+  await payments.getByRole("button", { name: "Log payment" }).click();
   await payments.getByLabel("Amount paid").fill("4000");
   await payments.getByRole("button", { name: "Log payment" }).click();
-  await expect(payments).toContainText("₹21,000 left");
+  await expect(friendSummary).toContainText("₹21,000 left to pay");
   await go("/cards");
   await expect(selfRow).toContainText("₹21,000");
   await page.screenshot({
@@ -1694,7 +1747,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await friendLoan.click();
   await log.getByRole("button", { name: /^Remove the / }).click();
   await log.getByRole("button", { name: /^Tap again to remove/ }).click();
-  await expect(payments).toContainText("₹25,000 left");
+  await expect(friendSummary).toContainText("₹25,000 left to pay");
   await page.getByRole("button", { name: "Close", exact: true }).click();
   // Goals show status only: no SIP lines.
   await page.goto("/goals");

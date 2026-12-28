@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Field } from "@/components/forms/field";
+import { LoanRepayments } from "@/components/loan-repayments";
 import { MoneyInput } from "@/components/money-input";
+import { Button } from "@/components/ui/button";
 import { formatINR } from "@/lib/format";
 import { monthYear } from "@/lib/goal-summary";
 import { loanState, prepayment } from "@/lib/loan";
@@ -14,6 +16,7 @@ import { loanInput, type Loan } from "@/lib/loans";
  */
 export function LoanPrepay({ loan, today }: { loan: Loan; today: string }) {
   const [amount, setAmount] = useState<number | null>(null);
+  const [paying, setPaying] = useState(false);
   const state = loanState(loanInput(loan), today);
   if (state.emi <= 0 || state.monthsLeft === null || state.balance <= 0)
     return null;
@@ -48,6 +51,31 @@ export function LoanPrepay({ loan, today }: { loan: Loan; today: string }) {
               Last EMI {monthYear(p.endDate)} instead of{" "}
               {monthYear(state.endDate)}. The EMI stays {formatINR(state.emi)}.
             </p>
+          )}
+          {/* Owner, 28 Dec 2026: paid it? Log it, it comes off what's left. */}
+          {paying ? (
+            <LoanRepayments
+              key={amount}
+              loan={loan}
+              log={[]}
+              today={today}
+              amount={amount}
+              prepay
+              onSaved={() => {
+                setPaying(false);
+                setAmount(null);
+              }}
+            />
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-10 w-full"
+              onClick={() => setPaying(true)}
+            >
+              Paid it? Log this prepayment
+            </Button>
           )}
         </div>
       ) : (

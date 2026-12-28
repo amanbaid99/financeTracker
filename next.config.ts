@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
       "/details",
       "/month",
       "/update",
+      // 28 Dec 2026: the balance page joined Edit loan.
+      "/updates",
       "/onboarding",
     ];
     return [

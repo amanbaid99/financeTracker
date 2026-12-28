@@ -65,6 +65,32 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Loans made simple (owner's design review), 28 Dec 2026
+
+From a walk through every loan screen (add, sheet, payments, edit, self loan):
+- **Add a loan:** Name, **Who lent it?** (Bank or card / A person / My savings), Left to pay. A
+  bank asks "Do you pay an EMI?" and then the EMI amount and date. EMIs left, interest and
+  Close it by sit under **More details (optional)**. My savings also adds the money coming back
+  on Status, linked (out of Overall and net worth). A person's loan has no EMI. The Count in
+  Overall checkbox is gone from Add.
+- **The sheet:** "₹X left to pay", "24% repaid · ₹a of ₹b", the EMI or "No EMI" line, and one
+  close-by line ("₹21,871 a month to close it by Dec 2029"). Then one action: **Log EMI**, or
+  **Log payment** which opens the small form (it was always open). The Payments box no longer
+  repeats what's left. What if I prepay? now has **Paid it? Log this prepayment**: it comes off
+  the balance after the EMIs due by that day (`logRepayment` with `prepay`).
+- **Edit loan:** one form, one Save: Name, **Left to pay** (was Change on the sheet and the
+  separate Update loan balance page), EMI, EMI day and rate, Close it by, **Show on Status**, and
+  Count in Overall for a person's loan. Mark closed and Delete below a line.
+- **Show on Status** (new `loans.on_status`, applied to the hosted database 28 Dec 2026): a
+  **Paying back** card on Status with the loan's row (name, what's left, bar, percent). Tap it for
+  the same sheet.
+- Removed: the "Loans to close" copy on Goals (the close-by line is on the What you owe row),
+  `/updates` (redirects to /goals; the quarterly review reminder links to Goals),
+  `LoanBalanceUpdate`, `LoanInOverall`, `setLoanInOverall`, `confirmLoanBalance`.
+- Remove on the money coming back sheet is an outlined button.
+- `loadLoans` adds `onStatus` and `creditItemId` from a small query (the snapshot doesn't carry
+  them). e2e covers the new add, Log payment, Edit, Show on Status and My savings paths.
+
 ## What you owe rows: just the percent repaid, 28 Dec 2026
 
 - Owner: show a percent without clutter. Rows on Goals now read "24% repaid · ends Jul 2030"

@@ -19,6 +19,7 @@ import {
   loadGoals,
   loadLoans,
   loadPendingStatement,
+  loadRepayments,
   loadSnapshot,
   loadSyncHealth,
 } from "@/lib/data";
@@ -50,6 +51,7 @@ export default async function CardsPage({
     salaryMonth,
     personalMonth,
     creditLoans,
+    repayments,
   ] = await Promise.all([
     loadCards(),
     loadLoans(),
@@ -65,6 +67,7 @@ export default async function CardsPage({
     // The pace can't load (no budget yet): the card simply leaves it out.
     loadPersonalMonth().catch(() => null),
     loadCreditLoans(),
+    loadRepayments(),
   ]);
   const cashback = await loadCashbackCaps(monthOf(today));
   // Money owed to you and other things to pay, typed on this page.
@@ -137,6 +140,8 @@ export default async function CardsPage({
         salaryMonth={<SalaryMonth state={salaryMonth} />}
         creditLoans={creditLoans}
         pace={pace}
+        payingBack={loans.filter((l) => l.onStatus && l.outstanding > 0)}
+        repayments={repayments}
         payLoan={selfLoan && spare ? { loan: selfLoan, amount: spare } : null}
       />
     </main>

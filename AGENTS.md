@@ -113,7 +113,8 @@ and its dependencies are available there (it brings `pypdfium2`; `pypdf` is **no
   `/goals` (`next.config.ts`), because installed PWAs remember their old start URL. Don't reuse
   them. `/portfolio`, `/assets` and `/assets/net-worth` go to `/goals` (Net worth joined Goals), `/liabilities` to `/goals`, `/liabilities/cards` to
   `/cards`, `/goals/plan` and `/goals/roadmap` to `/goals`, `/liabilities/salary`, `/goals/runway`
-  and `/goals/salary` to `/goals/budget`, and `/help` and `/whats-new` to `/today`.
+  and `/goals/salary` to `/goals/budget`, `/updates` to `/goals` (the balance page joined Edit loan),
+  and `/help` and `/whats-new` to `/today`.
 - There's no + button (removed 14 Dec 2026): each page has its own quick buttons. Links with
   `?do=...` open a page's sheet, and buttons on the same page fire a `tracker:quick-action` event
   (`components/quick-add.tsx`). Pages listen with `useQuickAction`. Clear the param with

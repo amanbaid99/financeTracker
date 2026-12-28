@@ -64,7 +64,7 @@ export function OweList({
  * One loan as a row: name, what's left, the repaid bar, the EMI or end date,
  * and what closing it by its date takes. Tap it to open the loan's sheet.
  */
-function LoanRow({
+export function LoanRow({
   view: v,
   today,
   repayments,
@@ -126,47 +126,6 @@ function LoanRow({
         />
       </LoanManagement>
     </li>
-  );
-}
-
-/**
- * On Goals, under your goals (owner, 26 Dec 2026): loans with a Close it by
- * date, so the date can be changed from there too. Tap one for its sheet;
- * Edit loan has the date. Nothing shows when no loan has a date.
- */
-export function LoansToClose({
-  loans,
-  today,
-  repayments = [],
-}: {
-  loans: Loan[];
-  today: string;
-  repayments?: Repayment[];
-}) {
-  const views = loans
-    .map((l) => loanView(l, today))
-    .filter((v) => !v.closed && !!v.loan.closeBy && !v.loan.cardId)
-    .sort((a, b) => a.loan.closeBy!.localeCompare(b.loan.closeBy!));
-  if (views.length === 0) return null;
-  return (
-    <section aria-labelledby="close-h" className="space-y-2">
-      <div className="flex items-baseline justify-between gap-3 px-1">
-        <h2 id="close-h" className="text-lg font-bold tracking-tight">
-          Loans to close
-        </h2>
-        <span className="text-xs text-muted-foreground">Paid from Budget</span>
-      </div>
-      <ul className="surface-card divide-y rounded-3xl border border-border/60 bg-card px-4 py-2">
-        {views.map((v) => (
-          <LoanRow
-            key={v.loan.id}
-            view={v}
-            today={today}
-            repayments={repayments}
-          />
-        ))}
-      </ul>
-    </section>
   );
 }
 

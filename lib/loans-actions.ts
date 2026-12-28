@@ -9,6 +9,7 @@ import { z } from "zod";
 import {
   afterPayment,
   LOAN_TYPES,
+  loanView,
   type Loan,
   type LoanType,
 } from "@/lib/loans";
@@ -259,6 +260,8 @@ const repaymentSchema = z.object({
   amount: z.number().int().min(1, "add an amount").max(1e11),
   date: isoDate,
   note: z.string().trim().max(200).nullable(),
+  /** A prepayment on a loan with an EMI (owner, 28 Dec 2026). */
+  prepay: z.boolean().optional(),
 });
 
 /**
@@ -275,15 +278,20 @@ export async function logRepayment(
       return { ok: false, error: "Pick today or an earlier day." };
     const { supabase, userId } = await session();
     const loan = await loadLoan(supabase, v.loanId);
-    if (loan.emi && loan.emi > 0)
+    if (loan.emi && loan.emi > 0 && !v.prepay)
       return {
         ok: false,
         error: "This loan has an EMI. Mark EMIs paid instead.",
       };
-    if (v.amount > loan.outstanding)
+    // A prepayment comes off the balance on that day, after the EMIs due
+    // by then; a payment on a loan with no EMI off what's saved.
+    const owed = v.prepay
+      ? Math.max(0, Math.round(loanView(loan, v.date).state.balance))
+      : loan.outstanding;
+    if (v.amount > owed)
       return {
         ok: false,
-        error: `That's more than you owe (${formatINR(loan.outstanding)}).`,
+        error: `That's more than you owe (${formatINR(owed)}).`,
       };
     const { error: payErr } = await supabase.from("loan_payments").insert({
       user_id: userId,
@@ -300,8 +308,8 @@ export async function logRepayment(
     const { error } = await supabase
       .from("loans")
       .update({
-        outstanding: loan.outstanding - v.amount,
-        outstanding_as_of: v.date > loan.asOf ? v.date : loan.asOf,
+        outstanding: owed - v.amount,
+        outstanding_as_of: v.prepay || v.date > loan.asOf ? v.date : loan.asOf,
       })
       .eq("id", loan.id)
       .eq("user_id", userId);
@@ -416,6 +424,11 @@ const newLoanSchema = z
       .nullable()
       .optional(),
     inOverall: z.boolean().optional(),
+    /**
+     * Who lent it (owner, 28 Dec 2026). "self": your own savings, kept as
+     * money coming back on Status and linked; out of Overall and net worth.
+     */
+    lender: z.enum(["bank", "person", "self"]).optional(),
   })
   .superRefine((v, ctx) => {
     if (v.emi && !v.emiDay)
@@ -440,7 +453,24 @@ export async function addLoan(
     const v = newLoanSchema.parse(input);
     const { supabase, userId } = await session();
     const today = todayIST();
-    const withEmi = !!v.emi && v.emi > 0;
+    const self = v.lender === "self";
+    const withEmi = !self && v.lender !== "person" && !!v.emi && v.emi > 0;
+    // From your own savings: the money coming back it carries, first.
+    let creditItemId: string | null = null;
+    if (self) {
+      const item = await supabase
+        .from("runway_items")
+        .insert({
+          user_id: userId,
+          kind: "owed_to_me",
+          label: v.name,
+          amount: Math.min(v.outstanding, 100_000_000),
+        })
+        .select("id")
+        .single();
+      if (item.error) throw new Error(item.error.message);
+      creditItemId = item.data.id;
+    }
     const res = await supabase
       .from("loans")
       .insert({
@@ -457,11 +487,16 @@ export async function addLoan(
         outstanding_as_of: today,
         balance_confirmed_on: today,
         close_by: v.closeBy && v.closeBy > today ? v.closeBy : null,
-        in_overall: withEmi ? true : (v.inOverall ?? true),
+        in_overall: self ? false : withEmi ? true : (v.inOverall ?? true),
+        credit_item_id: creditItemId,
       })
       .select("id")
       .single();
-    if (res.error) throw new Error(res.error.message);
+    if (res.error) {
+      if (creditItemId)
+        await supabase.from("runway_items").delete().eq("id", creditItemId);
+      throw new Error(res.error.message);
+    }
     return done(res.data.id);
   } catch (e) {
     return fail(e);
