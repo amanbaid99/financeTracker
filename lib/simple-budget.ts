@@ -76,6 +76,8 @@ export interface SimpleBudget {
    * (`itemsFromGoals`), saved with the next change.
    */
   itemsByHand?: boolean;
+  /** Holdings you removed from Save and invest; the rest always show. */
+  hiddenHoldings?: string[];
 }
 export interface Emi {
   id: string;
@@ -120,6 +122,9 @@ export function readSimpleBudget(sheet: BudgetSheet | null): SimpleBudget {
     ...(sheet.personal !== undefined ? { personal: sheet.personal } : {}),
     ...(sheet.emisByHand ? { emisByHand: true } : {}),
     ...(sheet.itemsByHand ? { itemsByHand: true } : {}),
+    ...(sheet.hiddenHoldings?.length
+      ? { hiddenHoldings: [...sheet.hiddenHoldings] }
+      : {}),
   };
 }
 
@@ -173,6 +178,7 @@ export function toSheet(b: SimpleBudget): BudgetSheet {
     ...(b.personal !== undefined ? { personal: b.personal } : {}),
     ...(b.emisByHand ? { emisByHand: true } : {}),
     ...(b.itemsByHand ? { itemsByHand: true } : {}),
+    ...(b.hiddenHoldings?.length ? { hiddenHoldings: b.hiddenHoldings } : {}),
   };
 }
 

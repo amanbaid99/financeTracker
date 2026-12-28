@@ -1226,7 +1226,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("list", { name: "Save and invest by goal" }),
   ).toHaveCount(0);
   const saveRegion = page.getByRole("region", { name: "Save and invest" });
-  await expect(saveRegion).toContainText(/Not given out yet\s*₹50,000/);
+  await expect(saveRegion).toContainText(/Unallocated\s*₹50,000/);
   const addItem = async (name: string, amount: string, kind?: string) => {
     await page.getByRole("button", { name: "Add an item" }).click();
     const sheet = page.getByRole("dialog", { name: "Add an item" });
@@ -1245,7 +1245,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(items.getByRole("button", { name: "Edit RD" })).toContainText(
     /Savings · 10%\s*₹5,000/,
   );
-  await expect(saveRegion).toContainText(/Not given out yet\s*₹15,000/);
+  await expect(saveRegion).toContainText(/Unallocated\s*₹15,000/);
   // Savings against investments, each with its share (owner, 28 Dec 2026).
   const kinds = page.getByRole("group", { name: "Savings and investments" });
   await expect(kinds).toContainText("Savings14% (₹5,000)");
@@ -1255,7 +1255,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await items.getByRole("button", { name: "Edit RD" }).click();
   await page.getByLabel("Amount a month").fill("25000");
   await expect(page.getByRole("dialog")).toContainText(
-    "That's more than the ₹20,000 not given out yet.",
+    "That's more than the ₹20,000 unallocated.",
   );
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(saveRegion).toContainText(/Over Save and invest\s*₹5,000/);
@@ -1267,7 +1267,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .click();
   await expect(items.getByRole("button", { name: "Edit RD" })).toHaveCount(0);
   await page.reload();
-  await expect(saveRegion).toContainText(/Not given out yet\s*₹20,000/);
+  await expect(saveRegion).toContainText(/Unallocated\s*₹20,000/);
   // Every holding shows, at ₹0 when it gets nothing this month (owner,
   // 28 Dec 2026). Set one, then put it back to ₹0; no Delete on a holding.
   const indexSip = items.getByRole("button", { name: "Edit Index SIP" });
@@ -1279,12 +1279,28 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByLabel("Amount a month").fill("5000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(indexSip).toContainText(/Investment · 10%\s*₹5,000/);
-  await expect(saveRegion).toContainText(/Not given out yet\s*₹15,000/);
+  await expect(saveRegion).toContainText(/Unallocated\s*₹15,000/);
   await indexSip.click();
   await page.getByLabel("Amount a month").fill("0");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(indexSip).toContainText("₹0");
-  await expect(saveRegion).toContainText(/Not given out yet\s*₹20,000/);
+  await expect(saveRegion).toContainText(/Unallocated\s*₹20,000/);
+  // Fully allocated: no Unallocated row (owner, 28 Dec 2026).
+  await indexSip.click();
+  await page.getByLabel("Amount a month").fill("20000");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(saveRegion).not.toContainText("Unallocated");
+  // Remove from Budget: off the list, back from Removed from Budget.
+  await indexSip.click();
+  await page.getByRole("button", { name: "Remove from Budget" }).click();
+  await page.getByRole("button", { name: "Tap again to remove" }).click();
+  await expect(indexSip).toHaveCount(0);
+  await expect(saveRegion).toContainText(/Unallocated\s*₹20,000/);
+  await page
+    .getByRole("button", { name: /^Removed from Budget \(1\)/ })
+    .click();
+  await page.getByRole("button", { name: "Add back Index SIP" }).click();
+  await expect(indexSip).toContainText("₹0");
   await expect(carRow).toContainText("₹10,000");
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,

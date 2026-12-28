@@ -121,6 +121,8 @@ export const budgetSheetSchema = z
     emisByHand: z.boolean().optional(),
     /** Save and invest is items you set by hand, not split by goal. */
     itemsByHand: z.boolean().optional(),
+    /** Holdings removed from Save and invest. */
+    hiddenHoldings: z.array(z.string().uuid()).max(200).optional(),
   })
   .superRefine((plan, ctx) => {
     if (plan.salary <= 0 && !plan.noSalary)

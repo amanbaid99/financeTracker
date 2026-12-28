@@ -65,6 +65,15 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Remove from Budget, and Unallocated, 28 Dec 2026
+
+- A holding on Save and invest can be **removed from Budget** (tap it, Remove from Budget, tap
+  again). It stays on Net worth. "Removed from Budget (n)" at the bottom lists them with Add back.
+  New holdings still show on their own. Stored as `hiddenHoldings` in the budget sheet.
+- "Not given out yet" is now **Unallocated**, shown only when it's more than ₹0. Over Save and
+  invest still shows in red.
+- Unit, Python and e2e tests pass.
+
 ## Every holding on Budget, 28 Dec 2026
 
 - Save and invest lists **every holding on Net worth**, always, at ₹0 when it gets nothing this

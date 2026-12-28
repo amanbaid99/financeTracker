@@ -89,7 +89,13 @@ export function SimpleBudgetBoard({
       l.holdingId ? [[l.holdingId, l] as const] : [],
     ),
   );
-  const shownIds = new Set(holdings.map((h) => h.id));
+  // Removed from Budget by you; new holdings show on their own.
+  const hiddenIds = new Set(budget.hiddenHoldings ?? []);
+  const removed = holdings.filter((h) => hiddenIds.has(h.id));
+  const listed = holdings.filter((h) => !hiddenIds.has(h.id));
+  const shownIds = new Set(listed.map((h) => h.id));
+  const [showRemoved, setShowRemoved] = useState(false);
+  const putBack = useContext(SaveTo);
   // Your own items: typed names (and amounts on a holding that's gone).
   const typed = items.items.filter(
     (l) => !l.holdingId || !shownIds.has(l.holdingId),
@@ -208,7 +214,7 @@ export function SimpleBudgetBoard({
           </div>
           {items.given > 0 && <SaveKindsBar kinds={items} />}
           <div className="rounded-2xl border bg-card px-4 lg:rounded-3xl">
-            {holdings.length + typed.length === 0 ? (
+            {listed.length + typed.length === 0 ? (
               <p className="py-3 text-sm text-muted-foreground">
                 Add where your Save and invest goes, like an index fund SIP or
                 an RD.
@@ -218,7 +224,7 @@ export function SimpleBudgetBoard({
                 {/* Every holding, even at ₹0 this month (owner, 28 Dec
                     2026), then your own items. Its share of Save and
                     invest after the type. */}
-                {holdings.map((h) => {
+                {listed.map((h) => {
                   const line = onHolding.get(h.id) ?? null;
                   return (
                     <Row
@@ -243,21 +249,66 @@ export function SimpleBudgetBoard({
                 ))}
               </ul>
             )}
-            <p
-              className={cn(
-                "tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold",
-                items.left < 0 && "text-danger",
-              )}
-            >
-              <span>
-                {items.left < 0 ? "Over Save and invest" : "Not given out yet"}
-              </span>
-              <span>{formatINR(Math.abs(items.left))}</span>
-            </p>
+            {/* Only when something's left, or over (owner, 28 Dec 2026). */}
+            {items.left !== 0 && (
+              <p
+                className={cn(
+                  "tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold",
+                  items.left < 0 && "text-danger",
+                )}
+              >
+                <span>
+                  {items.left < 0 ? "Over Save and invest" : "Unallocated"}
+                </span>
+                <span>{formatINR(Math.abs(items.left))}</span>
+              </p>
+            )}
             <AddRow
               text="Add an item"
               onClick={() => setSheet({ kind: "item", line: null })}
             />
+            {removed.length > 0 && (
+              <div className="border-t py-1">
+                <button
+                  type="button"
+                  aria-expanded={showRemoved}
+                  onClick={() => setShowRemoved((v) => !v)}
+                  className="press flex min-h-11 w-full items-center justify-between text-sm text-muted-foreground"
+                >
+                  <span>Removed from Budget ({removed.length})</span>
+                  <span aria-hidden>{showRemoved ? "Hide" : "Show"}</span>
+                </button>
+                {showRemoved && (
+                  <ul className="divide-y" aria-label="Removed from Budget">
+                    {removed.map((h) => (
+                      <li
+                        key={h.id}
+                        className="flex min-h-11 items-center justify-between gap-3 text-sm"
+                      >
+                        <span className="min-w-0 break-words">{h.name}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="min-h-11 shrink-0"
+                          aria-label={`Add back ${h.name}`}
+                          onClick={() =>
+                            putBack({
+                              ...budget,
+                              hiddenHoldings: (
+                                budget.hiddenHoldings ?? []
+                              ).filter((x) => x !== h.id),
+                            })
+                          }
+                        >
+                          Add back
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
           </div>
         </section>
       </div>
@@ -777,8 +828,8 @@ function SaveKindsBar({
 }
 
 /**
- * What goes to one of your holdings a month. Holdings always show, so
- * there's no delete: ₹0 means nothing this month.
+ * What goes to one of your holdings a month: ₹0 means nothing this month.
+ * Remove from Budget takes it off the list (it stays on Net worth).
  */
 function HoldingSheet({
   budget,
@@ -794,6 +845,7 @@ function HoldingSheet({
   onClose: () => void;
 }) {
   const [amount, setAmount] = useState<number | null>(line?.amount ?? null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const persist = useContext(SaveTo);
   const { pending, run, errorText } = useRun(onClose);
   const id = line?.id ?? `item-${h.id}`;
@@ -839,13 +891,40 @@ function HoldingSheet({
           )}
         >
           {(amount ?? 0) > left
-            ? `That's more than the ${formatINR(Math.max(0, left))} not given out yet.`
-            : `${formatINR(left)} of Save and invest is not given out yet. Leave it at ₹0 for nothing this month.`}
+            ? `That's more than the ${formatINR(Math.max(0, left))} unallocated.`
+            : `${formatINR(left)} of Save and invest is unallocated. Leave it at ₹0 for nothing this month.`}
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
+        <Button
+          type="button"
+          variant={confirmRemove ? "destructive" : "dangerGhost"}
+          size="sm"
+          className="min-h-11 w-full"
+          disabled={pending}
+          onClick={() =>
+            confirmRemove
+              ? run(() =>
+                  persist({
+                    ...budget,
+                    lines: budget.lines.filter(
+                      (l) => l.id !== id && l.holdingId !== h.id,
+                    ),
+                    hiddenHoldings: [
+                      ...new Set([...(budget.hiddenHoldings ?? []), h.id]),
+                    ],
+                  }),
+                )
+              : setConfirmRemove(true)
+          }
+        >
+          {confirmRemove ? "Tap again to remove" : "Remove from Budget"}
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          It stays on Net worth. Add it back from Removed from Budget.
+        </p>
       </form>
     </Sheet>
   );
@@ -863,7 +942,7 @@ function ItemSheet({
 }: {
   budget: SimpleBudget;
   line: SaveLine | null;
-  /** What's not given out yet, counting this item's current amount. */
+  /** What's unallocated, counting this item's current amount. */
   left: number;
   onClose: () => void;
 }) {
@@ -951,8 +1030,8 @@ function ItemSheet({
           )}
         >
           {(amount ?? 0) > left
-            ? `That's more than the ${formatINR(Math.max(0, left))} not given out yet.`
-            : `${formatINR(left)} of Save and invest is not given out yet.`}
+            ? `That's more than the ${formatINR(Math.max(0, left))} unallocated.`
+            : `${formatINR(left)} of Save and invest is unallocated.`}
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>

@@ -37,6 +37,7 @@ export const simpleBudgetSchema = z.object({
   personal: z.number().int().min(-1e9).max(1e9).optional(),
   emisByHand: z.boolean().optional(),
   itemsByHand: z.boolean().optional(),
+  hiddenHoldings: z.array(z.string().uuid()).max(200).optional(),
 });
 
 type Checked =
