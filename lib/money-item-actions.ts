@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/data";
+import { todayIST } from "@/lib/dates";
 
 // Items typed on the Cards page: money owed to you (Credit) and other things
 // to pay (Debit). Stored in runway_items, which has the same two kinds.
 
-type Result = { ok: true } | { ok: false; error: string };
+type Result = { ok: true; id?: string } | { ok: false; error: string };
 
 const itemSchema = z.object({
   id: z.string().uuid().nullable(),
@@ -33,18 +34,22 @@ export async function saveMoneyItem(
     const v = itemSchema.parse(input);
     const { supabase, user } = await requireUser();
     const row = { kind: v.kind, label: v.label, amount: v.amount, due: v.due };
-    const { error } = v.id
+    const { data, error } = v.id
       ? await supabase
           .from("runway_items")
           .update(row)
           .eq("id", v.id)
           .eq("user_id", user.id)
+          .select("id")
+          .single()
       : await supabase
           .from("runway_items")
-          .insert({ ...row, user_id: user.id });
+          .insert({ ...row, user_id: user.id })
+          .select("id")
+          .single();
     if (error) throw new Error(error.message);
     revalidatePath("/cards");
-    return { ok: true };
+    return { ok: true, id: data.id };
   } catch (e) {
     return fail(e);
   }
@@ -122,6 +127,54 @@ export async function linkMoneyItemToLoan(input: {
         .single();
       if (error) throw new Error(error.message);
     }
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * Pay yourself back (owner, 28 Dec 2026): money you took from your own
+ * savings, kept as money coming back, gets a loan on Goals under What you
+ * owe, linked to it. No EMI, out of Overall (the money coming back is the
+ * part that counts) and out of net worth. Payments logged there lower both.
+ */
+export async function addSelfLoan(input: {
+  itemId: string;
+  name: string;
+  amount: number;
+}): Promise<Result> {
+  try {
+    const v = z
+      .object({
+        itemId: z.string().uuid(),
+        name: z.string().trim().min(1).max(60),
+        amount: z.number().int().min(1).max(100_000_000),
+      })
+      .parse(input);
+    const { supabase, user } = await requireUser();
+    const today = todayIST();
+    // Unlink any loan it followed before.
+    const clear = await supabase
+      .from("loans")
+      .update({ credit_item_id: null })
+      .eq("user_id", user.id)
+      .eq("credit_item_id", v.itemId);
+    if (clear.error) throw new Error(clear.error.message);
+    const { error } = await supabase.from("loans").insert({
+      user_id: user.id,
+      name: v.name,
+      type: "other",
+      principal: v.amount,
+      rate: 0,
+      outstanding: v.amount,
+      outstanding_as_of: today,
+      balance_confirmed_on: today,
+      in_overall: false,
+      credit_item_id: v.itemId,
+    });
+    if (error) throw new Error(error.message);
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (e) {

@@ -1630,7 +1630,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Update Self loan" }).click();
   const selfSheet = page.getByRole("dialog", { name: "Update Self loan" });
   await selfSheet
-    .getByLabel("Follows a loan (optional)")
+    .getByLabel("Pay yourself back (optional)")
     .selectOption({ label: "Friend loan (₹25,000 left)" });
   await expect(selfSheet).toContainText("Payments you log there lower it too.");
   await selfSheet.getByRole("button", { name: "Save" }).click();
@@ -1651,14 +1651,45 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // Unlink, remove, and put the payment back for what follows.
   await selfRow.click();
   await selfSheet
-    .getByLabel("Follows a loan (optional)")
-    .selectOption({ label: "No loan" });
+    .getByLabel("Pay yourself back (optional)")
+    .selectOption({ label: "No" });
   await selfSheet.getByRole("button", { name: "Save" }).click();
   await expect(selfRow).not.toContainText("Follows");
   await selfRow.click();
   await selfSheet.getByRole("button", { name: "Remove" }).click();
   await selfSheet.getByRole("button", { name: "Tap again to remove" }).click();
   await expect(selfRow).toHaveCount(0);
+  // Adding money coming back can make its loan on Goals in one go.
+  await page.getByRole("button", { name: "Add a credit" }).click();
+  await selfCredit.getByLabel("What is it").fill("Savings loan");
+  await selfCredit.getByLabel("Amount").fill("5000");
+  await selfCredit
+    .getByLabel("Pay yourself back (optional)")
+    .selectOption({ label: "New loan on Goals" });
+  await selfCredit.getByRole("button", { name: "Save" }).click();
+  const savingsRow = page.getByRole("button", { name: "Update Savings loan" });
+  await expect(savingsRow).toContainText("Follows Savings loan");
+  await go("/goals");
+  const savingsLoan = page.getByRole("button", {
+    name: "Manage Savings loan",
+  });
+  await expect(savingsLoan).toContainText("₹5,000");
+  // Deleting the loan leaves the money coming back on its own; remove it.
+  await savingsLoan.click();
+  await page.getByRole("button", { name: "Edit loan" }).click();
+  await page.getByRole("button", { name: "Delete loan" }).click();
+  await page.getByRole("button", { name: "Delete loan for good" }).click();
+  await expect(savingsLoan).toHaveCount(0);
+  await go("/cards");
+  await savingsRow.click();
+  const savingsSheet = page.getByRole("dialog", {
+    name: "Update Savings loan",
+  });
+  await savingsSheet.getByRole("button", { name: "Remove" }).click();
+  await savingsSheet
+    .getByRole("button", { name: "Tap again to remove" })
+    .click();
+  await expect(savingsRow).toHaveCount(0);
   await go("/goals");
   await friendLoan.click();
   await log.getByRole("button", { name: /^Remove the / }).click();

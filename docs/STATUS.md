@@ -65,6 +65,14 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Pay yourself back when adding money coming back, 28 Dec 2026
+
+- The money coming back sheet (add and edit) has **Pay yourself back (optional)**: No, **New loan
+  on Goals**, or an existing no-EMI loan. New makes a no-EMI loan with the same name and amount
+  under What you owe, already linked, out of Overall and out of net worth (`addSelfLoan`). The
+  list only offers loans paid back bit by bit, not card EMIs. `saveMoneyItem` now returns the id.
+- e2e adds "Savings loan" with New loan on Goals, checks both sides, then cleans up.
+
 ## Pay it: spare money toward the self loan, 28 Dec 2026
 
 - Owner asked for an automatic daily payment to the self loan; agreed instead on a suggestion

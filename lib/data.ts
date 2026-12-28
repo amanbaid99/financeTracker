@@ -747,18 +747,23 @@ export const loadCreditLoans = cache(async (): Promise<CreditLoan[]> => {
   const { supabase, user } = await requireUser();
   const { data, error } = await supabase
     .from("loans")
-    .select("id,name,outstanding,credit_item_id")
+    .select("id,name,outstanding,credit_item_id,emi")
     .eq("user_id", user.id)
     .order("created_at");
   if (error) return [];
-  return data
-    .filter((l) => l.outstanding > 0 || l.credit_item_id)
-    .map((l) => ({
-      id: l.id,
-      name: l.name,
-      outstanding: l.outstanding,
-      itemId: l.credit_item_id,
-    }));
+  return (
+    data
+      // Loans paid back bit by bit (no EMI), or one already linked.
+      .filter(
+        (l) => (l.outstanding > 0 && !(l.emi && l.emi > 0)) || l.credit_item_id,
+      )
+      .map((l) => ({
+        id: l.id,
+        name: l.name,
+        outstanding: l.outstanding,
+        itemId: l.credit_item_id,
+      }))
+  );
 });
 
 /** Current balances only. No performance history or market-price fetch. */

@@ -45,6 +45,7 @@ import { todayIST } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
 import type { MoneyItem, MoneyStatus, Payable } from "@/lib/money-status";
 import {
+  addSelfLoan,
   deleteMoneyItem,
   linkMoneyItemToLoan,
   saveMoneyItem,
@@ -894,6 +895,9 @@ function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
   );
 }
 
+/** The "Pay yourself back" choice that makes a new loan on Goals. */
+const NEW_LOAN = "new";
+
 /** Money owed to you (Credit) or something else to pay (Debit). */
 function ItemSheet({
   itemKind,
@@ -940,12 +944,18 @@ function ItemSheet({
               amount: loan ? Math.max(1, loan.outstanding) : (amount ?? 0),
               due: due || null,
             });
-            if (!saved.ok || !item || (linked?.id ?? "") === loanId)
+            if (!saved.ok || !saved.id || (linked?.id ?? "") === loanId)
               return saved;
-            return linkMoneyItemToLoan({
-              itemId: item.id,
-              loanId: loanId || null,
-            });
+            return loanId === NEW_LOAN
+              ? addSelfLoan({
+                  itemId: saved.id,
+                  name: label,
+                  amount: amount ?? 0,
+                })
+              : linkMoneyItemToLoan({
+                  itemId: saved.id,
+                  loanId: loanId || null,
+                });
           });
         }}
       >
@@ -991,14 +1001,16 @@ function ItemSheet({
             />
           </Field>
         </div>
-        {owed && item && loans.length > 0 && (
+        {owed && (
           <Field
-            label="Follows a loan (optional)"
+            label="Pay yourself back (optional)"
             htmlFor="i-loan"
             hint={
-              loan
-                ? `Always what's left on ${loan.name}. Payments you log there lower it too.`
-                : "For a loan from your own savings: this then goes down as you pay it back."
+              loanId === NEW_LOAN
+                ? "Adds it to Goals under What you owe. Log payments there and this goes down with it."
+                : loan
+                  ? `Always what's left on ${loan.name}. Payments you log there lower it too.`
+                  : "For money you took from your own savings: pay it back like a loan on Goals."
             }
           >
             <Select
@@ -1006,7 +1018,8 @@ function ItemSheet({
               value={loanId}
               onChange={(e) => setLoanId(e.target.value)}
             >
-              <option value="">No loan</option>
+              <option value="">No</option>
+              <option value={NEW_LOAN}>New loan on Goals</option>
               {loans.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.name} ({formatINR(l.outstanding)} left)
