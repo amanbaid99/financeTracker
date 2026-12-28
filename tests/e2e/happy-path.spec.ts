@@ -1619,6 +1619,52 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByText(/Left out of the big number/)).toBeVisible();
   await page.getByLabel(/Count in Overall on Status/).check();
   await page.getByRole("button", { name: "Close", exact: true }).click();
+  // Money coming back can follow a loan (owner, 28 Dec 2026: a loan from
+  // your own savings): it's what's left, and a payment lowers it too.
+  await go("/cards");
+  await page.getByRole("button", { name: "Add a credit" }).click();
+  const selfCredit = page.getByRole("dialog", { name: "Money coming back" });
+  await selfCredit.getByLabel("What is it").fill("Self loan");
+  await selfCredit.getByLabel("Amount").fill("1000");
+  await selfCredit.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Update Self loan" }).click();
+  const selfSheet = page.getByRole("dialog", { name: "Update Self loan" });
+  await selfSheet
+    .getByLabel("Follows a loan (optional)")
+    .selectOption({ label: "Friend loan (₹25,000 left)" });
+  await expect(selfSheet).toContainText("Payments you log there lower it too.");
+  await selfSheet.getByRole("button", { name: "Save" }).click();
+  const selfRow = page.getByRole("button", { name: "Update Self loan" });
+  await expect(selfRow).toContainText("₹25,000");
+  await expect(selfRow).toContainText("Follows Friend loan");
+  await go("/goals");
+  await friendLoan.click();
+  await payments.getByLabel("Amount paid").fill("4000");
+  await payments.getByRole("button", { name: "Log payment" }).click();
+  await expect(payments).toContainText("₹21,000 left");
+  await go("/cards");
+  await expect(selfRow).toContainText("₹21,000");
+  await page.screenshot({
+    path: "test-results/self-loan-375.png",
+    fullPage: true,
+  });
+  // Unlink, remove, and put the payment back for what follows.
+  await selfRow.click();
+  await selfSheet
+    .getByLabel("Follows a loan (optional)")
+    .selectOption({ label: "No loan" });
+  await selfSheet.getByRole("button", { name: "Save" }).click();
+  await expect(selfRow).not.toContainText("Follows");
+  await selfRow.click();
+  await selfSheet.getByRole("button", { name: "Remove" }).click();
+  await selfSheet.getByRole("button", { name: "Tap again to remove" }).click();
+  await expect(selfRow).toHaveCount(0);
+  await go("/goals");
+  await friendLoan.click();
+  await log.getByRole("button", { name: /^Remove the / }).click();
+  await log.getByRole("button", { name: /^Tap again to remove/ }).click();
+  await expect(payments).toContainText("₹25,000 left");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   // Goals show status only: no SIP lines.
   await page.goto("/goals");
   await page.getByRole("button", { name: /^House/ }).click();

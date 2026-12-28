@@ -65,6 +65,24 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Money coming back can follow a loan (self loan), 28 Dec 2026
+
+- Owner keeps a ₹2 lakh loan from their own savings as money coming back on Status (it counts in
+  Overall) and as a no-EMI loan on Goals. Now the item's sheet has **Follows a loan**: linked, it
+  always equals what's left on the loan (Log payment, edit, remove and Change all carry over),
+  shows "Follows <loan>" on Status, and is done when the loan reaches ₹0. Remove on Status stays
+  removed until the loan goes back above ₹0 or is linked again.
+- Stored as `loans.credit_item_id`; a trigger (`sync_loan_credit`) keeps the item in step and
+  refuses an item that isn't the user's own money coming back. RLS test and e2e added.
+- A linked loan is a loan from yourself, so it's **out of net worth**: `record_net_worth` skips
+  it and records again on link or unlink, and `loadCurrentNetWorth` leaves it out.
+- Known: when the repayment really leaves the bank (Kotak alert), the bank drops as well as the
+  item, so Overall drops by twice the payment. Owner's plan: log the payment once the money is
+  in the bank.
+- **Hosted:** apply `20261227100000_merchant_categories.sql` and
+  `20261228100000_loan_credit_link.sql`, then set net worth history liabilities to ₹4,85,429 for
+  26 to 28 Dec 2026 (the self loan was counted there), then link the item in the app.
+
 ## Status card pace: Overall a day till salary, 28 Dec 2026
 
 - Owner: "make it simple". The Status card's pace is now Overall divided by the days until the

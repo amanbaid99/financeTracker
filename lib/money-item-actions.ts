@@ -88,3 +88,43 @@ export async function deleteMoneyItem(id: string): Promise<Result> {
     return fail(e);
   }
 }
+
+/**
+ * Make money coming back follow a loan (owner, 28 Dec 2026), or stop it
+ * (`loanId` null). Linked, it equals what's left on the loan: the database
+ * keeps them in step, so payments logged on the loan lower it too.
+ */
+export async function linkMoneyItemToLoan(input: {
+  itemId: string;
+  loanId: string | null;
+}): Promise<Result> {
+  try {
+    const v = z
+      .object({
+        itemId: z.string().uuid(),
+        loanId: z.string().uuid().nullable(),
+      })
+      .parse(input);
+    const { supabase, user } = await requireUser();
+    const clear = await supabase
+      .from("loans")
+      .update({ credit_item_id: null })
+      .eq("user_id", user.id)
+      .eq("credit_item_id", v.itemId);
+    if (clear.error) throw new Error(clear.error.message);
+    if (v.loanId) {
+      const { error } = await supabase
+        .from("loans")
+        .update({ credit_item_id: v.itemId })
+        .eq("id", v.loanId)
+        .eq("user_id", user.id)
+        .select("id")
+        .single();
+      if (error) throw new Error(error.message);
+    }
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}

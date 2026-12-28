@@ -37,17 +37,19 @@ import { saveBankBalance } from "@/lib/bank-actions";
 import type { BankMove } from "@/lib/bank-alerts";
 import type { Bill, Card } from "@/lib/cards";
 import { clearParam } from "@/lib/clear-param";
+import type { CreditLoan } from "@/lib/loan-credit-data";
 import type { PersonalPace } from "@/lib/personal-pace";
 import { todayIST } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
 import type { MoneyItem, MoneyStatus, Payable } from "@/lib/money-status";
 import {
   deleteMoneyItem,
+  linkMoneyItemToLoan,
   saveMoneyItem,
   setMoneyItemDone,
 } from "@/lib/money-item-actions";
 import { Field } from "@/components/forms/field";
-import { Input } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { cn, EDITABLE } from "@/lib/utils";
 
 const shortDate = (iso: string) => formatDate(iso).replace(/ \d{4}$/, "");
@@ -93,7 +95,10 @@ export function MoneyBoard({
   line,
   household = [],
   pace = null,
+  creditLoans = [],
 }: {
+  /** Loans money coming back can follow (a loan from your own savings). */
+  creditLoans?: CreditLoan[];
   /** Overall a day till salary (lib/personal-pace.ts). */
   pace?: PersonalPace | null;
   cards: Card[];
@@ -622,6 +627,10 @@ export function MoneyBoard({
                       <OwedRow
                         key={i.id}
                         item={i}
+                        follows={
+                          creditLoans.find((l) => l.itemId === i.id)?.name ??
+                          null
+                        }
                         onEdit={() =>
                           setSheet({
                             kind: "item",
@@ -724,6 +733,7 @@ export function MoneyBoard({
         <ItemSheet
           itemKind={sheet.itemKind}
           item={sheet.item}
+          loans={creditLoans}
           onClose={close}
         />
       )}
@@ -848,13 +858,20 @@ function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
 function ItemSheet({
   itemKind,
   item,
+  loans,
   onClose,
 }: {
   itemKind: MoneyItem["kind"];
   item: MoneyItem | null;
+  loans: CreditLoan[];
   onClose: () => void;
 }) {
   const owed = itemKind === "owed_to_me";
+  const linked = item
+    ? (loans.find((l) => l.itemId === item.id) ?? null)
+    : null;
+  const [loanId, setLoanId] = useState(linked?.id ?? "");
+  const loan = loans.find((l) => l.id === loanId) ?? null;
   const [label, setLabel] = useState(item?.label ?? "");
   const [amount, setAmount] = useState<number | null>(item?.amount ?? null);
   const [due, setDue] = useState(item?.due ?? "");
@@ -875,15 +892,21 @@ function ItemSheet({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          run(() =>
-            saveMoneyItem({
+          run(async () => {
+            const saved = await saveMoneyItem({
               id: item?.id ?? null,
               kind: itemKind,
               label,
-              amount: amount ?? 0,
+              amount: loan ? Math.max(1, loan.outstanding) : (amount ?? 0),
               due: due || null,
-            }),
-          );
+            });
+            if (!saved.ok || !item || (linked?.id ?? "") === loanId)
+              return saved;
+            return linkMoneyItemToLoan({
+              itemId: item.id,
+              loanId: loanId || null,
+            });
+          });
         }}
       >
         <Field label={owed ? "What is it" : "What for"} htmlFor="i-label">
@@ -900,12 +923,21 @@ function ItemSheet({
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Amount" htmlFor="i-amount">
-            <MoneyInput
-              id="i-amount"
-              value={amount}
-              onChange={setAmount}
-              required
-            />
+            {loan ? (
+              <p
+                id="i-amount"
+                className="tabular flex h-12 items-center rounded-2xl bg-muted px-4 text-base text-muted-foreground"
+              >
+                {formatINR(loan.outstanding)}
+              </p>
+            ) : (
+              <MoneyInput
+                id="i-amount"
+                value={amount}
+                onChange={setAmount}
+                required
+              />
+            )}
           </Field>
           <Field
             label={owed ? "Expected by (optional)" : "Due by (optional)"}
@@ -919,6 +951,30 @@ function ItemSheet({
             />
           </Field>
         </div>
+        {owed && item && loans.length > 0 && (
+          <Field
+            label="Follows a loan (optional)"
+            htmlFor="i-loan"
+            hint={
+              loan
+                ? `Always what's left on ${loan.name}. Payments you log there lower it too.`
+                : "For a loan from your own savings: this then goes down as you pay it back."
+            }
+          >
+            <Select
+              id="i-loan"
+              value={loanId}
+              onChange={(e) => setLoanId(e.target.value)}
+            >
+              <option value="">No loan</option>
+              {loans.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name} ({formatINR(l.outstanding)} left)
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
         <p className="text-xs text-muted-foreground">
           {owed
             ? "Counts in Overall on Status right away. Remove it once it lands in your bank."
@@ -991,7 +1047,16 @@ function StatusAmount({
 }
 
 /** Money someone owes you: tap to change it, or Remove it in the sheet once it lands. */
-function OwedRow({ item, onEdit }: { item: MoneyItem; onEdit: () => void }) {
+function OwedRow({
+  item,
+  follows = null,
+  onEdit,
+}: {
+  item: MoneyItem;
+  /** The loan it follows, if linked. */
+  follows?: string | null;
+  onEdit: () => void;
+}) {
   return (
     <li>
       <button
@@ -1015,6 +1080,11 @@ function OwedRow({ item, onEdit }: { item: MoneyItem; onEdit: () => void }) {
           {item.due && (
             <span className="block text-xs text-muted-foreground">
               Expected {shortDate(item.due)}
+            </span>
+          )}
+          {follows && (
+            <span className="block text-xs text-muted-foreground">
+              Follows {follows}
             </span>
           )}
         </span>

@@ -26,6 +26,7 @@ import { savedBudgetInputs } from "./planner-budget";
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import type { CreditLoan } from "@/lib/loan-credit-data";
 import { recentUse, type Card, type Period } from "@/lib/cards";
 import { cardColor } from "@/lib/card-colors";
 import { budget, type Cost, type Income } from "@/lib/budget";
@@ -738,9 +739,39 @@ export const loadNetWorthSeries = cache(async () => {
   return error ? [] : (data ?? []);
 });
 
+/**
+ * Loans you're still paying, with the item each carries. Empty until the
+ * link migration reaches the hosted database.
+ */
+export const loadCreditLoans = cache(async (): Promise<CreditLoan[]> => {
+  const { supabase, user } = await requireUser();
+  const { data, error } = await supabase
+    .from("loans")
+    .select("id,name,outstanding,credit_item_id")
+    .eq("user_id", user.id)
+    .order("created_at");
+  if (error) return [];
+  return data
+    .filter((l) => l.outstanding > 0 || l.credit_item_id)
+    .map((l) => ({
+      id: l.id,
+      name: l.name,
+      outstanding: l.outstanding,
+      itemId: l.credit_item_id,
+    }));
+});
+
 /** Current balances only. No performance history or market-price fetch. */
 export const loadCurrentNetWorth = cache(async () => {
-  const [g, loans] = await Promise.all([loadGoals(), loadLoans()]);
+  const [g, all, credit] = await Promise.all([
+    loadGoals(),
+    loadLoans(),
+    loadCreditLoans(),
+  ]);
+  // A loan carrying money coming back is from your own savings: out of net
+  // worth (owner, 28 Dec 2026).
+  const own = new Set(credit.filter((l) => l.itemId).map((l) => l.id));
+  const loans = all.filter((l) => !own.has(l.id));
   return {
     assets: Math.round(g.investments.reduce((sum, i) => sum + i.value, 0)),
     liabilities: Math.round(
