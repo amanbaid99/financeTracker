@@ -1,7 +1,11 @@
 import { BackLink } from "@/components/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AccountSettings, ThemeSettings } from "@/components/settings-forms";
+import {
+  AccountSettings,
+  TabSettings,
+  ThemeSettings,
+} from "@/components/settings-forms";
 import { InviteSettings } from "@/components/invite-settings";
 import { BackupButton } from "@/components/backup-button";
 import { CardEmailSettings } from "@/components/card-email-settings";
@@ -10,6 +14,7 @@ import { headers } from "next/headers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   loadBackupOn,
+  loadHiddenTabs,
   loadSnapshot,
   loadSyncHealth,
   requireUser,
@@ -27,7 +32,7 @@ export default async function SettingsPage() {
   const theme = snap.profile?.theme ?? "auto";
   const accent = snap.profile?.accent ?? "ink";
   const isAdmin = snap.is_admin;
-  const [health, cardRows, h, backupOn] = await Promise.all([
+  const [health, cardRows, h, backupOn, hiddenTabs] = await Promise.all([
     loadSyncHealth(),
     supabase
       .from("credit_cards")
@@ -36,6 +41,7 @@ export default async function SettingsPage() {
       .order("created_at"),
     headers(),
     loadBackupOn(),
+    loadHiddenTabs(),
   ]);
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto =
@@ -63,6 +69,14 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <ThemeSettings theme={asTheme(theme)} accent={asAccent(accent)} />
+          </CardContent>
+        </Card>
+        <Card id="tabs">
+          <CardHeader>
+            <CardTitle>Tabs</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TabSettings hidden={hiddenTabs} />
           </CardContent>
         </Card>
         {isAdmin && (

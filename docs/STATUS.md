@@ -65,6 +65,16 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Hide tabs in Settings, and shares in Save and invest, 28 Dec 2026
+
+- **Settings, Tabs:** "Show Goals" and "Show Net worth" switches, saved as you tap, on every
+  device. Status and Budget always show. Hidden pages still open from a link. Stored in
+  `profiles.hidden_tabs` (migration `20261228160000_hidden_tabs.sql`); until it's on the hosted
+  database, every tab shows and the switches say it needs a database update.
+- **Save and invest shares:** each item says "Investment · 60%" (its share of Save and invest),
+  and the savings and investments bar reads "14% (₹5,000)".
+- Unit, Python and e2e tests pass (e2e hides and shows both tabs).
+
 ## Budget on its own, second tab, 28 Dec 2026
 
 - **Budget is the second tab** (Status, Budget, Goals, Net worth). Its address stays
@@ -79,7 +89,6 @@ Safety and tidy-up
   with the same names and amounts (holding names, or the goal or loan name), and its loan EMIs
   become lines if they weren't already. Saved with the next change. Budget ideas do the same.
 - The "Budget a month" row on Goals (built earlier the same day) is removed.
-- Open: hide Goals and Net worth for now? The owner raised it as an option; not done.
 - Unit, Python and e2e tests pass.
 
 ## Simpler still: Ask, AI estimate, Salary month, Add to Debit, keep-full pots and dead code removed, 28 Dec 2026

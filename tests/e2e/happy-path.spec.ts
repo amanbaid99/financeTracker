@@ -1241,15 +1241,15 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const items = page.getByRole("list", { name: "Save and invest items" });
   await expect(
     items.getByRole("button", { name: "Edit Index fund SIP" }),
-  ).toContainText(/Investment\s*₹30,000/);
+  ).toContainText(/Investment · 60%\s*₹30,000/);
   await expect(items.getByRole("button", { name: "Edit RD" })).toContainText(
-    /Savings\s*₹5,000/,
+    /Savings · 10%\s*₹5,000/,
   );
   await expect(saveRegion).toContainText(/Not given out yet\s*₹15,000/);
   // Savings against investments, each with its share (owner, 28 Dec 2026).
   const kinds = page.getByRole("group", { name: "Savings and investments" });
-  await expect(kinds).toContainText("Savings₹5,000 14%");
-  await expect(kinds).toContainText("Investments₹30,000 86%");
+  await expect(kinds).toContainText("Savings14% (₹5,000)");
+  await expect(kinds).toContainText("Investments86% (₹30,000)");
   await kinds.screenshot({ path: "test-results/save-kinds.png" });
   // More than Save and invest: it says by how much.
   await items.getByRole("button", { name: "Edit RD" }).click();
@@ -1593,6 +1593,22 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     path: "test-results/settings-375.png",
     fullPage: true,
   });
+  // Hide Goals and Net worth from the tabs, then show them again (owner,
+  // 28 Dec 2026). Status and Budget always show.
+  await expect(tab("Goals")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Show Goals" }).uncheck();
+  await expect(tab("Goals")).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Show Net worth" }).uncheck();
+  await expect(tab("Net worth")).toHaveCount(0);
+  await page.reload();
+  await expect(tab("Goals")).toHaveCount(0);
+  await expect(tab("Status")).toBeVisible();
+  await expect(tab("Budget")).toBeVisible();
+  await page.screenshot({ path: "test-results/tabs-hidden-375.png" });
+  await page.getByRole("checkbox", { name: "Show Goals" }).check();
+  await page.getByRole("checkbox", { name: "Show Net worth" }).check();
+  await expect(tab("Goals")).toBeVisible();
+  await expect(tab("Net worth")).toBeVisible();
 
   // A second card, to swipe between.
   await go("/cards?do=card");

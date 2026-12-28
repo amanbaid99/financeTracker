@@ -1370,6 +1370,7 @@ export type Database = {
           dependents: number | null;
           disclaimer_accepted_at: string | null;
           dob: string | null;
+          hidden_tabs: string[];
           marital_status: Database["public"]["Enums"]["marital_status"] | null;
           name: string;
           onboarding_completed_at: string | null;
@@ -1395,6 +1396,7 @@ export type Database = {
           dependents?: number | null;
           disclaimer_accepted_at?: string | null;
           dob?: string | null;
+          hidden_tabs?: string[];
           marital_status?: Database["public"]["Enums"]["marital_status"] | null;
           name?: string;
           onboarding_completed_at?: string | null;
@@ -1420,6 +1422,7 @@ export type Database = {
           dependents?: number | null;
           disclaimer_accepted_at?: string | null;
           dob?: string | null;
+          hidden_tabs?: string[];
           marital_status?: Database["public"]["Enums"]["marital_status"] | null;
           name?: string;
           onboarding_completed_at?: string | null;

@@ -200,7 +200,12 @@ export function SimpleBudgetBoard({
                   <Row
                     key={l.id}
                     label={l.name}
-                    detail={l.saveKind === "savings" ? "Savings" : "Investment"}
+                    // Its share of Save and invest (owner, 28 Dec 2026).
+                    detail={`${l.saveKind === "savings" ? "Savings" : "Investment"}${
+                      budget.save > 0
+                        ? ` · ${Math.round((l.amount / budget.save) * 100)}%`
+                        : ""
+                    }`}
                     amount={l.amount}
                     onEdit={() => setSheet({ kind: "item", line: l })}
                   />
@@ -705,9 +710,9 @@ function SaveKindsBar({
             Savings
           </dt>
           <dd className="font-semibold">
-            {formatINR(kinds.savings)}{" "}
+            {kinds.savingsPct}%{" "}
             <span className="font-normal text-muted-foreground">
-              {kinds.savingsPct}%
+              ({formatINR(kinds.savings)})
             </span>
           </dd>
         </div>
@@ -720,9 +725,9 @@ function SaveKindsBar({
             Investments
           </dt>
           <dd className="font-semibold">
-            {formatINR(kinds.investments)}{" "}
+            {investPct}%{" "}
             <span className="font-normal text-muted-foreground">
-              {investPct}%
+              ({formatINR(kinds.investments)})
             </span>
           </dd>
         </div>
