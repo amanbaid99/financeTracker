@@ -1807,125 +1807,11 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("region", { name: "What you owe" }),
   ).toBeVisible();
 
-  // Household and the account with Mom: log a spend that counts with Mom,
-  // Quick add two more with AI (checked, then saved together), and settle.
+  // Household became a loan from a person (owner, 28 Dec 2026): its old
+  // link goes to Status, which has no Household card.
   await page.goto("/cards/household");
-  await expect(page.getByText("All square")).toBeVisible();
-  await page.getByRole("button", { name: "Log", exact: true }).click();
-  const hh = page.getByRole("dialog", { name: "Household" });
-  await hh.getByRole("radio", { name: "I paid" }).click();
-  await hh.getByLabel("Amount").fill("2000");
-  await hh.getByRole("button", { name: "Appliance" }).click();
-  // Square with Mom, so Count with Mom starts off.
-  await expect(hh.getByLabel(/Count with Mom/)).not.toBeChecked();
-  await hh.getByLabel(/Count with Mom/).check();
-  await expect(hh.getByText("After this: Mom owes you ₹2,000")).toBeVisible();
-  await hh.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(hh).toHaveCount(0);
-  await expect(page.getByText("Mom owes you ₹2,000")).toBeVisible();
-  // Quick add uses AI, so it needs Ask on (turned off again below).
-  await page.goto("/settings");
-  await page.getByRole("button", { name: "Turn Ask on" }).click();
-  await expect(
-    page.getByRole("button", { name: "Turn Ask off" }),
-  ).toBeVisible();
-  await page.goto("/cards/household");
-  await page.getByRole("button", { name: "Quick add" }).click();
-  const qa = page.getByRole("dialog", { name: "Quick add" });
-  await qa
-    .getByLabel("What happened?")
-    .fill("Ordered a mixer 3200, Mom bought groceries 1500");
-  await qa.getByRole("button", { name: "Make logs" }).click();
-  await expect(qa.getByLabel("Log 1 note")).toHaveValue("Mixer");
-  await expect(qa.getByLabel("Log 2 kind")).toHaveValue("mom_paid");
-  await qa.getByRole("button", { name: "Save all (2 logs)" }).click();
-  await expect(qa).toHaveCount(0);
-  // The mixer is only tracked (Count with Mom off); Mom paid 1,500.
-  await expect(page.getByText("Mom owes you ₹500")).toBeVisible();
-  await expect(page.getByText("₹6,700 spent, ₹1,500 by Mom")).toBeVisible();
-  await page.screenshot({
-    path: "test-results/household-375.png",
-    fullPage: true,
-  });
-  // Mom owes you shows under Credit on Status, with Settle.
-  await page.goto("/cards");
-  await expect(
-    page.getByRole("link", { name: "Open Household" }),
-  ).toBeVisible();
-  await page
-    .getByRole("region", { name: "Household" })
-    .screenshot({ path: "test-results/household-row.png" });
-  await page.getByRole("button", { name: "Settle with Mom" }).click();
-  const settle = page.getByRole("dialog", { name: "Household" });
-  await expect(
-    settle.getByRole("radio", { name: "Took off her monthly money" }),
-  ).toHaveAttribute("aria-checked", "true");
-  await expect(settle.getByText("After this: All square")).toBeVisible();
-  await settle.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Settle with Mom" }),
-  ).toHaveCount(0);
-  await page.goto("/settings");
-  await page.getByRole("button", { name: "Turn Ask off" }).click();
-  await expect(page.getByRole("button", { name: "Turn Ask on" })).toBeVisible();
-
-  // Home card: its spends show on Household by themselves, Unallocated (in
-  // yellow) until given a type. One not for the home can be removed.
-  await page.goto("/cards/household");
-  await page.getByLabel("Home card").selectOption({ label: "Regalia Gold" });
-  await expect(
-    page.getByText(/Its spends show here by themselves/),
-  ).toBeVisible();
-  {
-    const db = createClient(SUPABASE_URL, SECRET, {
-      auth: { persistSession: false },
-    });
-    const { data: card } = await db
-      .from("credit_cards")
-      .select("id,user_id")
-      .eq("label", "Regalia Gold")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .single();
-    const at = new Date(Date.now() + 1000).toISOString();
-    const { error } = await db.from("card_transactions").insert(
-      [
-        ["BIGBASKET", 750],
-        ["MOVIE TICKETS", 400],
-      ].map(([merchant, amount], i) => ({
-        user_id: card!.user_id,
-        card_id: card!.id,
-        amount,
-        merchant,
-        happened_at: at,
-        source_id: `e2e-home-${i}`,
-      })),
-    );
-    if (error) throw error;
-  }
-  await page.reload();
-  await expect(page.getByText("Mom owes you ₹1,150")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /^Change BIGBASKET/ }),
-  ).toContainText("Unallocated");
-  await page.getByRole("button", { name: /^Change MOVIE TICKETS/ }).click();
-  await page.getByRole("button", { name: "Not a home spend" }).click();
-  await page.getByRole("button", { name: "Tap again to remove" }).click();
-  await expect(page.getByText("Mom owes you ₹750")).toBeVisible();
-  await page.getByRole("button", { name: /^Change BIGBASKET/ }).click();
-  const homeSpend = page.getByRole("dialog", { name: "Change log" });
-  await homeSpend.getByRole("button", { name: "House", exact: true }).click();
-  await homeSpend.getByRole("button", { name: "Save changes" }).click();
-  await expect(homeSpend).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: /^Change BIGBASKET/ }),
-  ).not.toContainText("Unallocated");
-  // Back to square for the steps after: remove it and drop the home card.
-  await page.getByRole("button", { name: /^Change BIGBASKET/ }).click();
-  await page.getByRole("button", { name: "Not a home spend" }).click();
-  await page.getByRole("button", { name: "Tap again to remove" }).click();
-  await expect(page.getByText("All square")).toBeVisible();
-  await page.getByLabel("Home card").selectOption({ label: "None" });
+  await expect(page).toHaveURL(/\/cards$/);
+  await expect(page.getByRole("region", { name: "Household" })).toHaveCount(0);
 
   // Backup: Status nudges until there's one this month; Settings downloads
   // every table as CSVs in one .zip.
@@ -2171,9 +2057,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const sidebar = page.locator("aside");
   await expect(sidebar).toBeVisible();
   await expect(
-    // The four sections, plus Spending and Household under Status.
+    // The four sections, plus Spending under Status.
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveCount(6);
+  ).toHaveCount(5);
   await expect(sidebar.getByRole("link", { name: "Status" })).toHaveAttribute(
     "aria-current",
     "page",

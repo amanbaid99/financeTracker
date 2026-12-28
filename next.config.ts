@@ -51,6 +51,8 @@ const nextConfig: NextConfig = {
         destination: "/cards",
         permanent: false,
       },
+      // 28 Dec 2026: Household became the Mom loan on Goals and Status.
+      { source: "/cards/household", destination: "/cards", permanent: false },
       // 1 Dec 2026: Covered till salary, Help and What's new were removed.
       ...["/liabilities/salary", "/goals/runway", "/goals/salary"].map(
         (source) => ({

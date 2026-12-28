@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import { momBalance } from "@/lib/household";
-import { loadHousehold } from "@/lib/household-data";
 import { SalaryMonth } from "@/components/salary-month";
 import { loadSalaryMonth } from "@/lib/salary-month-data";
 import { CashbackCaps } from "@/components/cashback-caps";
@@ -47,7 +45,6 @@ export default async function CardsPage({
     backupOn,
     { goals },
     fundStatement,
-    household,
     salaryMonth,
     personalMonth,
     creditLoans,
@@ -62,7 +59,6 @@ export default async function CardsPage({
     loadBackupOn(),
     loadGoals(),
     loadPendingStatement(),
-    loadHousehold(),
     loadSalaryMonth(),
     // The pace can't load (no budget yet): the card simply leaves it out.
     loadPersonalMonth().catch(() => null),
@@ -85,7 +81,6 @@ export default async function CardsPage({
     loans,
     bank: bank.balance,
     items,
-    mom: momBalance(household),
     today,
   });
   // Money above ₹1,000 a day till salary could go to a loan from your own
@@ -136,7 +131,6 @@ export default async function CardsPage({
         cashback={<CashbackCaps cards={cashback} />}
         fundUpdate={<FundUpdate statement={fundStatement} />}
         line={moneyLine(today)}
-        household={household}
         salaryMonth={<SalaryMonth state={salaryMonth} />}
         creditLoans={creditLoans}
         pace={pace}

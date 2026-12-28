@@ -29,11 +29,9 @@ section wins.
   side column; detail pages use `20rem | 1fr` (`23rem` from 1280px), summary first. Where the
   phone order differs from the columns, the two column wrappers are `contents` on a phone and each
   block carries `max-lg:order-*`. A new block on Status or Goals needs an order and a column.
-- **Household** (`/cards/household`): `household_entries` rows loaded by `loadHousehold`
-  (`lib/household-data.ts`). `lib/household.ts` (pure) works out the balance with Mom
-  (`momBalance`), spends by month and type. `moneyStatus` takes it as `mom`. Saves in
-  `lib/household-actions.ts`; Quick add drafts with AI in `lib/household-ai.ts`.
-  `components/household.tsx` is the page, the Log sheet and the Status buttons.
+- **Loans on Status:** loans with `on_status` show in a Paying back card (`LoanRow` from
+  `components/owe-list.tsx`). Household was removed (28 Dec 2026); Mom is a loan from a person.
+  `household_entries` stays in the database and backups only.
 - **Sync on open:** `components/auto-sync.tsx` (in the app layout, only with a saved script
   link) posts to `app/sync/auto/route.ts` on open and on return to the front. `claim_sync`
   allows one sync per 15 minutes (script runs and app runs both count); `askScript` in

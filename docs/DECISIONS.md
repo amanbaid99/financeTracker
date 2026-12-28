@@ -1,5 +1,15 @@
 # Product decisions
 
+## Mom is a loan from a person, 28 Dec 2026
+
+With loans made simple, the owner asked to drop the custom Household page and its Mom account.
+Mom became an ordinary loan (A person, no EMI, counted in Overall, Show on Status on): ₹67,000
+borrowed, the 16 household spends logged as payments with their notes and dates, ₹52,326 left.
+Removed: the Household page and Status card, Quick add (so typed text no longer goes to AI
+anywhere), Mom paid, Settle, the home card and Mom in Overall. The `household_entries` rows stay
+in the database and in backups; nothing reads them. If Mom pays for something, change Left to
+pay in Edit loan.
+
 ## Ascent look; wants grouped by type (owner, 25 Dec 2026)
 
 The owner wants Tracker to share the style of their app Ascent: warm canvas, white cards, ink

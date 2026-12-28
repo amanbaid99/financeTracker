@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 /** Tabs laid out in two columns on a laptop. */
 const WIDE = ["Status", "Goals", "Budget", "Settings"];
 /** Summary on the left, lists on the right, on a laptop. */
-const SIDE = ["Spending", "Household", "Wishlist"];
+const SIDE = ["Spending", "Wishlist"];
 
 /** Shown the moment a tab is tapped, while its content loads. */
 export function PageSkeleton({

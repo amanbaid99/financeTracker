@@ -5,7 +5,6 @@ import {
   Banknote,
   CreditCard,
   HandCoins,
-  House,
   Landmark,
   PieChart,
   Plus,
@@ -14,8 +13,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { CardFace } from "@/components/card-face";
-import { HouseholdLogButton } from "@/components/household";
-import { momBalance, type HouseholdEntry } from "@/lib/household";
 import { useCallback, useState } from "react";
 import { BillSheet, useRun } from "@/components/bill-sheet";
 import {
@@ -98,7 +95,6 @@ export function MoneyBoard({
   cashback = null,
   fundUpdate = null,
   line,
-  household = [],
   pace = null,
   creditLoans = [],
   payLoan = null,
@@ -116,8 +112,6 @@ export function MoneyBoard({
   /** Overall a day till salary (lib/personal-pace.ts). */
   pace?: PersonalPace | null;
   cards: Card[];
-  /** Household logs and the account with Mom (lib/household.ts). */
-  household?: HouseholdEntry[];
   status: MoneyStatus;
   bankOn: string | null;
   hasBank: boolean;
@@ -224,7 +218,6 @@ export function MoneyBoard({
     if (card && bill) setSheet({ kind: "bill", card, bill });
   };
 
-  const momNow = momBalance(household);
 
   // The same three actions (Credit and To pay are the + Add on each list): round buttons under the summary on a phone, small
   // buttons beside the title on a laptop.
@@ -554,47 +547,6 @@ export function MoneyBoard({
           </div>
           <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
             <div className="empty:hidden max-lg:order-3">{salaryMonth}</div>
-            {/* Household (owner, 24 Dec 2026): where you and Mom stand and
-                this month's home spends, Log, and the page with the rest. */}
-            {household.length > 0 && (
-              <section
-                aria-label="Household"
-                className="surface-card rounded-3xl border border-border/60 bg-card px-4 max-lg:order-4"
-              >
-                <div className="flex items-center gap-3 py-3">
-                  <Link
-                    href="/cards/household"
-                    className="press flex min-w-0 flex-1 items-center gap-3"
-                    aria-label="Open Household"
-                  >
-                    <RowIcon icon={House} />
-                    {/* Name on the left, what's owed either way on the right
-                        (nothing when square). This month's spends are on the
-                        page. Tap opens it. */}
-                    <span className="min-w-0 flex-1 text-sm font-medium">
-                      Household
-                    </span>
-                    {momNow !== 0 && (
-                      <span className="shrink-0 text-right">
-                        <span
-                          className={cn(
-                            "tabular block text-sm font-semibold",
-                            momNow > 0 && "text-success",
-                          )}
-                        >
-                          {formatINR(Math.abs(momNow))}
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          {momNow < 0 ? "owed to Mom" : "Mom owes you"}
-                        </span>
-                      </span>
-                    )}
-                  </Link>
-                  <HouseholdLogButton entries={household} today={today} />
-                </div>
-              </section>
-            )}
-
             {/* Loans live under What you owe on Goals; ones switched to Show
                 on Status (owner, 28 Dec 2026) show their progress here too. */}
             {payingBack.length > 0 && (
@@ -654,31 +606,10 @@ export function MoneyBoard({
                 </Button>
               </div>
               <div className="surface-card rounded-3xl border border-border/60 bg-card px-4">
-                {status.momOwes > 0 && (
-                  <div className="flex items-center gap-3 border-b py-3 last:border-b-0">
-                    <RowIcon icon={House} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium">Mom</span>
-                      <span className="block text-xs text-muted-foreground">
-                        Off her next monthly money
-                      </span>
-                    </span>
-                    <span className="tabular text-sm font-semibold">
-                      {formatINR(status.momOwes)}
-                    </span>
-                    <HouseholdLogButton
-                      entries={household}
-                      today={today}
-                      settle={status.momOwes}
-                    />
-                  </div>
-                )}
                 {status.owed.length === 0 ? (
-                  status.momOwes > 0 ? null : (
-                    <p className="py-4 text-sm text-muted-foreground">
-                      Paid for someone? Add what they owe you here.
-                    </p>
-                  )
+                  <p className="py-4 text-sm text-muted-foreground">
+                    Paid for someone? Add what they owe you here.
+                  </p>
                 ) : (
                   <ul className="divide-y" aria-label="Owed to you">
                     {status.owed.map((i) => (
