@@ -79,9 +79,9 @@ Safety and tidy-up
 - Known: when the repayment really leaves the bank (Kotak alert), the bank drops as well as the
   item, so Overall drops by twice the payment. Owner's plan: log the payment once the money is
   in the bank.
-- **Hosted:** apply `20261227100000_merchant_categories.sql` and
-  `20261228100000_loan_credit_link.sql`, then set net worth history liabilities to ₹4,85,429 for
-  26 to 28 Dec 2026 (the self loan was counted there), then link the item in the app.
+- **Hosted (done 28 Dec 2026, owner agreed):** `merchant_categories` and `loan_credit_link`
+  applied; net worth history liabilities set to ₹4,85,429 for 26 to 28 Dec 2026 (the self loan
+  had been counted there). Left for the owner: link To Pay to Close my loan in the app.
 
 ## Status card pace: Overall a day till salary, 28 Dec 2026
 
@@ -101,9 +101,8 @@ Safety and tidy-up
   guess can be fixed too). Saved **per merchant** in the new `merchant_categories` table, so every
   spend from it moves, now and later. Picking the category the fixed words give removes the tag.
   UPI payments stay UPI.
-- New table with RLS, an RLS test, and in the monthly backup. **Hosted:** migration
-  `20261227100000_merchant_categories.sql` must be applied there; until then tags can't be saved
-  and the backup fails on the missing table (Spending itself still loads).
+- New table with RLS, an RLS test, and in the monthly backup. Applied to the hosted database on
+  28 Dec 2026.
 - Unit tests for items and tags; e2e opens Food, moves Swiggy to Fun, then back.
 
 ## Spending between any two dates, 27 Dec 2026
