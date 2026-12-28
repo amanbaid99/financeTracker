@@ -65,6 +65,17 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Pay it: spare money toward the self loan, 28 Dec 2026
+
+- Owner asked for an automatic daily payment to the self loan; agreed instead on a suggestion
+  (nothing is saved without Save). On the Status card, when a loan carries money coming back and
+  Overall is above ₹1,000 a day till salary: "₹X could go to <loan>, keeping ₹1,000 a day till
+  salary." with **Pay it**. X is the money above ₹1,000 a day, rounded down to ₹500, no more than
+  what's left. Pay it opens Log payment for that loan with X filled in.
+- `spareForLoan` and `KEEP_A_DAY` in `lib/personal-pace.ts` (unit tested). `LoanRepayments` takes
+  an `amount` to fill in and `onSaved`. Checked by hand with the rule forced on (the e2e data has
+  Overall below zero, so the line stays hidden there).
+
 ## Money coming back can follow a loan (self loan), 28 Dec 2026
 
 - Owner keeps a ₹2 lakh loan from their own savings as money coming back on Status (it counts in

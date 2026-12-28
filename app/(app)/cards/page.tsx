@@ -25,7 +25,7 @@ import {
 import { moneyStatus, type MoneyItem } from "@/lib/money-status";
 import { moneyLine } from "@/lib/money-lines";
 import { loadCreditLoans } from "@/lib/loan-credit-data";
-import { overallPace } from "@/lib/personal-pace";
+import { overallPace, spareForLoan } from "@/lib/personal-pace";
 import { loadPersonalMonth } from "@/lib/wish-plan-data";
 
 export const metadata: Metadata = { title: "Status" };
@@ -85,6 +85,24 @@ export default async function CardsPage({
     mom: momBalance(household),
     today,
   });
+  // Money above ₹1,000 a day till salary could go to a loan from your own
+  // savings (one that carries money coming back): a suggestion only.
+  const overall = status.afterAll ?? status.status;
+  const pace = overallPace({
+    overall,
+    lastSalary: personalMonth?.lastSalary ?? null,
+    today,
+  });
+  const selfLoan = loans.find((l) =>
+    creditLoans.some((c) => c.id === l.id && c.itemId && l.outstanding > 0),
+  );
+  const spare = selfLoan
+    ? spareForLoan({
+        overall,
+        daysLeft: pace.daysLeft,
+        outstanding: selfLoan.outstanding,
+      })
+    : null;
   // What Status is short: the big number (Overall, or This month).
   const short = Math.max(0, -(status.afterAll ?? status.status));
   return (
@@ -118,11 +136,8 @@ export default async function CardsPage({
         household={household}
         salaryMonth={<SalaryMonth state={salaryMonth} />}
         creditLoans={creditLoans}
-        pace={overallPace({
-          overall: status.afterAll ?? status.status,
-          lastSalary: personalMonth?.lastSalary ?? null,
-          today,
-        })}
+        pace={pace}
+        payLoan={selfLoan && spare ? { loan: selfLoan, amount: spare } : null}
       />
     </main>
   );

@@ -37,8 +37,10 @@ import { saveBankBalance } from "@/lib/bank-actions";
 import type { BankMove } from "@/lib/bank-alerts";
 import type { Bill, Card } from "@/lib/cards";
 import { clearParam } from "@/lib/clear-param";
+import { LoanRepayments } from "@/components/loan-repayments";
 import type { CreditLoan } from "@/lib/loan-credit-data";
-import type { PersonalPace } from "@/lib/personal-pace";
+import type { Loan } from "@/lib/loans";
+import { KEEP_A_DAY, type PersonalPace } from "@/lib/personal-pace";
 import { todayIST } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
 import type { MoneyItem, MoneyStatus, Payable } from "@/lib/money-status";
@@ -96,7 +98,10 @@ export function MoneyBoard({
   household = [],
   pace = null,
   creditLoans = [],
+  payLoan = null,
 }: {
+  /** Money above ₹1,000 a day till salary that could go to a self loan. */
+  payLoan?: { loan: Loan; amount: number } | null;
   /** Loans money coming back can follow (a loan from your own savings). */
   creditLoans?: CreditLoan[];
   /** Overall a day till salary (lib/personal-pace.ts). */
@@ -136,6 +141,7 @@ export function MoneyBoard({
   useDayRefresh(today);
   // The big number: Overall, or Cashflow until a card has an outstanding.
   const big = status.afterAll ?? status.status;
+  const [paying, setPaying] = useState(false);
   const [sheet, setSheet] = useState<SheetState>(() => {
     if (action === "card" || (action === "bill" && cards.length === 0))
       return { kind: "card", card: null };
@@ -337,6 +343,26 @@ export function MoneyBoard({
               )}
               {pace?.hint && (
                 <p className="mt-1 text-xs text-hero-negative">{pace.hint}</p>
+              )}
+              {/* Owner, 28 Dec 2026: what's above ₹1,000 a day till salary
+                  could go to the loan from your own savings. A suggestion:
+                  Pay it opens Log payment filled in. */}
+              {payLoan && (
+                <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-white/5 px-3 py-2">
+                  <p className="tabular min-w-0 text-xs text-hero-muted">
+                    {formatINR(payLoan.amount)} could go to {payLoan.loan.name},
+                    keeping {formatINR(KEEP_A_DAY)} a day till salary.
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="min-h-10 shrink-0"
+                    onClick={() => setPaying(true)}
+                  >
+                    Pay it
+                  </Button>
+                </div>
               )}
               <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm lg:justify-start lg:gap-14 lg:text-base">
                 <div>
@@ -728,6 +754,20 @@ export function MoneyBoard({
           bank={hasBank && !bankEmail.active ? status.bank : null}
           onClose={close}
         />
+      )}
+      {paying && payLoan && (
+        <Sheet
+          title={`Pay ${payLoan.loan.name}`}
+          onClose={() => setPaying(false)}
+        >
+          <LoanRepayments
+            loan={payLoan.loan}
+            log={[]}
+            today={today}
+            amount={payLoan.amount}
+            onSaved={() => setPaying(false)}
+          />
+        </Sheet>
       )}
       {sheet?.kind === "item" && (
         <ItemSheet

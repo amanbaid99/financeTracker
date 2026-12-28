@@ -50,3 +50,26 @@ export function overallPace({
       }
     : { state: "fine", label: "On track", text, hint: null, daysLeft };
 }
+
+/** What to keep a day till salary before suggesting a loan payment (owner). */
+export const KEEP_A_DAY = 1000;
+
+/**
+ * How much could go to a loan from your own savings (owner, 28 Dec 2026):
+ * Overall above ₹1,000 a day till salary, rounded down to ₹500, no more
+ * than what's left on the loan. Null under ₹500. Only a suggestion: it
+ * opens Log payment filled in, and you press Save.
+ */
+export function spareForLoan({
+  overall,
+  daysLeft,
+  outstanding,
+}: {
+  overall: number;
+  daysLeft: number;
+  outstanding: number;
+}): number | null {
+  const spare = overall - KEEP_A_DAY * Math.max(1, daysLeft);
+  const amount = Math.min(outstanding, Math.floor(spare / 500) * 500);
+  return amount >= 500 ? amount : null;
+}

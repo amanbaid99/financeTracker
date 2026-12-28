@@ -25,12 +25,18 @@ export function LoanRepayments({
   loan,
   log,
   today,
+  amount: suggested = null,
+  onSaved,
 }: {
   loan: Loan;
   log: Repayment[];
   today: string;
+  /** Fill the amount in (a suggestion from Status); you still press Log. */
+  amount?: number | null;
+  /** After a payment is logged. */
+  onSaved?: () => void;
 }) {
-  const [amount, setAmount] = useState<number | null>(null);
+  const [amount, setAmount] = useState<number | null>(suggested);
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -42,7 +48,10 @@ export function LoanRepayments({
     setConfirmId(null);
     setEditId(null);
   };
-  const { pending, run, errorText } = useRun(reset);
+  const { pending, run, errorText } = useRun(() => {
+    reset();
+    onSaved?.();
+  });
   const startEdit = (p: Repayment) => {
     setEditId(p.id);
     setAmount(p.amount);
