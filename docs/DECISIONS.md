@@ -9,8 +9,11 @@ holdings picker, no goal maths). Items are typed names with an amount and a type
 investment); add, edit and delete them on Budget. Budget is the second tab. An older budget keeps
 today's numbers: its goal split becomes items with the same names, once. Supersedes the Budget
 split by goal (14 and 26 Dec 2026) and setting a goal's amount from Goals (built and removed the
-same day). Goals and Net worth stay as they are for now; hiding them is an option the owner
-raised.
+same day). Goals and Net worth stay as they are for now; Settings can hide their tabs.
+
+Later the same day the owner asked to always see every holding on Budget, even one getting
+nothing that month. So Save and invest lists every holding on Net worth (₹0 unless set), then
+the owner's typed items. Holdings are read only for their names; there's still no goal maths.
 
 ## A simpler app, 28 Dec 2026
 

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { budgetNeeds, itemsFromGoals } from "@/lib/budget-migrate";
+import { budgetNeeds, itemsFromGoals, linkItems } from "@/lib/budget-migrate";
 import { saveItems, type SimpleBudget } from "@/lib/simple-budget";
 import { trackGoal, type GoalInput, type Investment } from "@/lib/tracker";
 
@@ -90,4 +90,32 @@ it("shows what's not given out yet, and savings against investments", () => {
     savingsPct: 25,
   });
   expect(saveItems({ ...b, save: 15000 }).left).toBe(-5000);
+});
+
+it("gives items made from a holding their holding back", () => {
+  const h = "11111111-1111-4111-8111-111111111111";
+  const b: SimpleBudget = {
+    ...base,
+    itemsByHand: true,
+    lines: [
+      {
+        id: `item-${h}`,
+        name: "Index SIP",
+        amount: 4000,
+        goalId: null,
+        item: true,
+      },
+      {
+        id: "item-goal-x",
+        name: "Trip",
+        amount: 1000,
+        goalId: null,
+        item: true,
+      },
+    ],
+  };
+  const linked = linkItems(b, [
+    { id: h, name: "Index SIP", saveKind: "investments" },
+  ]);
+  expect(linked.lines.map((l) => l.holdingId ?? null)).toEqual([h, null]);
 });

@@ -1,5 +1,12 @@
 import "server-only";
-import { budgetNeeds, itemsFromGoals } from "./budget-migrate";
+import {
+  budgetNeeds,
+  itemsFromGoals,
+  linkItems,
+  type BudgetHolding,
+} from "./budget-migrate";
+import { holdingLabel } from "./holding-label";
+import { saveKindOf } from "./save-split";
 import { budgetSheetSchema, readBudgetSheet } from "./budget-sheet";
 import { loadGoals, loadLoans, loadSnapshot, requireUser } from "./data";
 import { loanView } from "./loans";
@@ -14,14 +21,30 @@ import {
 const onItsOwn = (b: SimpleBudget) => !!b.emisByHand && !!b.itemsByHand;
 
 /**
- * The saved budget, on its own (owner, 28 Dec 2026): it reads nothing from
- * goals, investments or loans. Only a budget saved before then reads them
+ * Every holding on Net worth, for Save and invest's rows (owner, 28 Dec
+ * 2026): shown always, at ₹0 when it gets nothing this month.
+ */
+export async function loadBudgetHoldings(): Promise<BudgetHolding[]> {
+  const { investments } = await loadGoals();
+  return investments
+    .map((i) => ({
+      id: i.id,
+      name: holdingLabel(i).slice(0, 60),
+      saveKind: saveKindOf("", i.category),
+    }))
+    .toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The saved budget (owner, 28 Dec 2026): it reads nothing from goals or
+ * loans; investments only for their names on Save and invest's rows. Only a budget saved before then reads them
  * once, to keep today's EMIs and Save and invest amounts as its own lines.
  * `migrate` does the same for a budget idea.
  */
 export async function loadOwnBudget(): Promise<{
   budget: SimpleBudget | null;
   error: string | null;
+  holdings: BudgetHolding[];
   migrate: (b: SimpleBudget) => Promise<SimpleBudget>;
 }> {
   const { supabase, user } = await requireUser();
@@ -60,14 +83,16 @@ export async function loadOwnBudget(): Promise<{
     };
     return { emis, fix };
   };
+  const holdings = await loadBudgetHoldings();
   const migrate = async (b: SimpleBudget) =>
-    onItsOwn(b) ? settle(b) : (await old()).fix(b);
+    linkItems(onItsOwn(b) ? settle(b) : (await old()).fix(b), holdings);
   if (saved.error)
     return {
       budget: null,
       error:
         "Your saved budget could not be loaded. Reload before making changes.",
       migrate,
+      holdings,
     };
   const raw = saved.data?.plan ?? null;
   const parsed = budgetSheetSchema.safeParse(raw);
@@ -85,6 +110,7 @@ export async function loadOwnBudget(): Promise<{
       budget: null,
       error: "Your saved budget needs checking. Reload before making changes.",
       migrate,
+      holdings,
     };
   // A new budget has no goal split to keep.
   const read = readSimpleBudget(sheet);
@@ -92,5 +118,5 @@ export async function loadOwnBudget(): Promise<{
     raw === null
       ? settle({ ...read, emisByHand: true, itemsByHand: true })
       : await migrate(read);
-  return { budget, error: null, migrate };
+  return { budget, error: null, migrate, holdings };
 }

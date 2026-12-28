@@ -65,6 +65,17 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Every holding on Budget, 28 Dec 2026
+
+- Save and invest lists **every holding on Net worth**, always, at ₹0 when it gets nothing this
+  month, sorted by name. Tap one to set its amount; ₹0 takes it back to nothing. Holdings have
+  no Delete. Your own typed items follow, with Add, edit and Delete as before.
+- Budget reads holdings only for their names and type (savings for bank money, else
+  investment). Still nothing from goals or loans.
+- Items made earlier from a holding get their holding back on read (`linkItems`), so their
+  amount sits on the holding's row.
+- Unit, Python and e2e tests pass.
+
 ## Hide tabs in Settings, and shares in Save and invest, 28 Dec 2026
 
 - **Settings, Tabs:** "Show Goals" and "Show Net worth" switches, saved as you tap, on every

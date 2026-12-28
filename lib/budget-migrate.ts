@@ -155,9 +155,34 @@ export function itemsFromGoals(
         name: l.name.trim().slice(0, 60) || "Investment",
         amount: l.amount,
         goalId: null,
+        holdingId: l.holdingId,
         item: true,
         saveKind: saveKindOf(g.type, l.holdingId ? category : null),
       });
     }
   return { ...b, lines: [...items.values()].slice(0, 30), itemsByHand: true };
+}
+
+/** A holding as a Save and invest row: its name and savings or investment. */
+export interface BudgetHolding {
+  id: string;
+  name: string;
+  saveKind: "savings" | "investments";
+}
+
+/**
+ * Items made before holdings showed on Budget carry the holding only in
+ * their id (`item-<holding id>`): give them the holding back, so its amount
+ * sits on its row.
+ */
+export function linkItems(b: SimpleBudget, holdings: BudgetHolding[]) {
+  const ids = new Set(holdings.map((h) => h.id));
+  return {
+    ...b,
+    lines: b.lines.map((l) => {
+      if (!l.item || l.holdingId) return l;
+      const id = l.id.startsWith("item-") ? l.id.slice(5) : "";
+      return ids.has(id) ? { ...l, holdingId: id } : l;
+    }),
+  };
 }

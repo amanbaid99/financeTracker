@@ -85,6 +85,7 @@ export default async function BudgetPage({
             key={idea?.id ?? "budget"}
             budget={shown}
             ideaId={idea?.id}
+            holdings={own.holdings}
           />
         </>
       )}

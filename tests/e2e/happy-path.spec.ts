@@ -1268,6 +1268,23 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(items.getByRole("button", { name: "Edit RD" })).toHaveCount(0);
   await page.reload();
   await expect(saveRegion).toContainText(/Not given out yet\s*₹20,000/);
+  // Every holding shows, at ₹0 when it gets nothing this month (owner,
+  // 28 Dec 2026). Set one, then put it back to ₹0; no Delete on a holding.
+  const indexSip = items.getByRole("button", { name: "Edit Index SIP" });
+  await expect(indexSip).toContainText(/Investment · 0%\s*₹0/);
+  await indexSip.click();
+  await expect(
+    page.getByRole("button", { name: "Delete", exact: true }),
+  ).toHaveCount(0);
+  await page.getByLabel("Amount a month").fill("5000");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(indexSip).toContainText(/Investment · 10%\s*₹5,000/);
+  await expect(saveRegion).toContainText(/Not given out yet\s*₹15,000/);
+  await indexSip.click();
+  await page.getByLabel("Amount a month").fill("0");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(indexSip).toContainText("₹0");
+  await expect(saveRegion).toContainText(/Not given out yet\s*₹20,000/);
   await expect(carRow).toContainText("₹10,000");
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,

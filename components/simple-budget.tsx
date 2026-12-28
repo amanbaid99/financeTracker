@@ -24,6 +24,7 @@ import {
   type SaveLine,
   type SimpleBudget,
 } from "@/lib/simple-budget";
+import type { BudgetHolding } from "@/lib/budget-migrate";
 import { cn, EDITABLE } from "@/lib/utils";
 
 const signed = (n: number) => `${n < 0 ? "−" : ""}${formatINR(Math.abs(n))}`;
@@ -43,6 +44,7 @@ type SheetState =
   | { kind: "fixed"; line: FixedLine | null }
   | { kind: "save"; value?: number }
   | { kind: "item"; line: SaveLine | null }
+  | { kind: "holding"; holding: BudgetHolding; line: SaveLine | null }
   | { kind: "personal" }
   | null;
 
@@ -55,8 +57,11 @@ type SheetState =
 export function SimpleBudgetBoard({
   budget: given,
   ideaId,
+  holdings = [],
 }: {
   budget: SimpleBudget;
+  /** Every holding on Net worth, shown always (owner, 28 Dec 2026). */
+  holdings?: BudgetHolding[];
   /** Looking at a budget idea: edits save to it, not to the budget. */
   ideaId?: string;
 }) {
@@ -79,6 +84,20 @@ export function SimpleBudgetBoard({
   const close = () => setSheet(null);
   const v = budgetView(budget);
   const items = saveItems(budget);
+  const onHolding = new Map(
+    items.items.flatMap((l) =>
+      l.holdingId ? [[l.holdingId, l] as const] : [],
+    ),
+  );
+  const shownIds = new Set(holdings.map((h) => h.id));
+  // Your own items: typed names (and amounts on a holding that's gone).
+  const typed = items.items.filter(
+    (l) => !l.holdingId || !shownIds.has(l.holdingId),
+  );
+  const share = (kind: string | undefined, amount: number) =>
+    `${kind === "savings" ? "Savings" : "Investment"}${
+      budget.save > 0 ? ` · ${Math.round((amount / budget.save) * 100)}%` : ""
+    }`;
   const over = v.personal < 0;
   const shares = budgetShares(budget);
 
@@ -189,23 +208,35 @@ export function SimpleBudgetBoard({
           </div>
           {items.given > 0 && <SaveKindsBar kinds={items} />}
           <div className="rounded-2xl border bg-card px-4 lg:rounded-3xl">
-            {items.items.length === 0 ? (
+            {holdings.length + typed.length === 0 ? (
               <p className="py-3 text-sm text-muted-foreground">
                 Add where your Save and invest goes, like an index fund SIP or
                 an RD.
               </p>
             ) : (
               <ul className="divide-y" aria-label="Save and invest items">
-                {items.items.map((l) => (
+                {/* Every holding, even at ₹0 this month (owner, 28 Dec
+                    2026), then your own items. Its share of Save and
+                    invest after the type. */}
+                {holdings.map((h) => {
+                  const line = onHolding.get(h.id) ?? null;
+                  return (
+                    <Row
+                      key={h.id}
+                      label={h.name}
+                      detail={share(h.saveKind, line?.amount ?? 0)}
+                      amount={line?.amount ?? 0}
+                      onEdit={() =>
+                        setSheet({ kind: "holding", holding: h, line })
+                      }
+                    />
+                  );
+                })}
+                {typed.map((l) => (
                   <Row
                     key={l.id}
                     label={l.name}
-                    // Its share of Save and invest (owner, 28 Dec 2026).
-                    detail={`${l.saveKind === "savings" ? "Savings" : "Investment"}${
-                      budget.save > 0
-                        ? ` · ${Math.round((l.amount / budget.save) * 100)}%`
-                        : ""
-                    }`}
+                    detail={share(l.saveKind, l.amount)}
                     amount={l.amount}
                     onEdit={() => setSheet({ kind: "item", line: l })}
                   />
@@ -303,6 +334,15 @@ export function SimpleBudgetBoard({
                   }
           }
           placeholder="e.g. Rent"
+          onClose={close}
+        />
+      )}
+      {sheet?.kind === "holding" && (
+        <HoldingSheet
+          budget={budget}
+          holding={sheet.holding}
+          line={sheet.line}
+          left={items.left + (sheet.line?.amount ?? 0)}
           onClose={close}
         />
       )}
@@ -733,6 +773,81 @@ function SaveKindsBar({
         </div>
       </dl>
     </div>
+  );
+}
+
+/**
+ * What goes to one of your holdings a month. Holdings always show, so
+ * there's no delete: ₹0 means nothing this month.
+ */
+function HoldingSheet({
+  budget,
+  holding: h,
+  line,
+  left,
+  onClose,
+}: {
+  budget: SimpleBudget;
+  holding: BudgetHolding;
+  line: SaveLine | null;
+  left: number;
+  onClose: () => void;
+}) {
+  const [amount, setAmount] = useState<number | null>(line?.amount ?? null);
+  const persist = useContext(SaveTo);
+  const { pending, run, errorText } = useRun(onClose);
+  const id = line?.id ?? `item-${h.id}`;
+  return (
+    <Sheet title={h.name} onClose={onClose}>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const others = budget.lines.filter(
+            (l) => l.id !== id && l.holdingId !== h.id,
+          );
+          const n = amount ?? 0;
+          run(() =>
+            persist({
+              ...budget,
+              lines:
+                n > 0
+                  ? [
+                      ...others,
+                      {
+                        id,
+                        name: h.name,
+                        amount: n,
+                        goalId: null,
+                        holdingId: h.id,
+                        item: true,
+                        saveKind: h.saveKind,
+                      },
+                    ]
+                  : others,
+            }),
+          );
+        }}
+      >
+        <Field label="Amount a month" htmlFor="h-amount">
+          <MoneyInput id="h-amount" value={amount} onChange={setAmount} />
+        </Field>
+        <p
+          className={cn(
+            "tabular text-xs",
+            (amount ?? 0) > left ? "text-warning" : "text-muted-foreground",
+          )}
+        >
+          {(amount ?? 0) > left
+            ? `That's more than the ${formatINR(Math.max(0, left))} not given out yet.`
+            : `${formatINR(left)} of Save and invest is not given out yet. Leave it at ₹0 for nothing this month.`}
+        </p>
+        {errorText}
+        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+      </form>
+    </Sheet>
   );
 }
 
