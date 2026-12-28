@@ -69,8 +69,8 @@ Safety and tidy-up
 
 - **Settings, Tabs:** "Show Goals" and "Show Net worth" switches, saved as you tap, on every
   device. Status and Budget always show. Hidden pages still open from a link. Stored in
-  `profiles.hidden_tabs` (migration `20261228160000_hidden_tabs.sql`); until it's on the hosted
-  database, every tab shows and the switches say it needs a database update.
+  `profiles.hidden_tabs` (migration `20261228160000_hidden_tabs.sql`, applied to the hosted
+  database 28 Dec 2026).
 - **Save and invest shares:** each item says "Investment · 60%" (its share of Save and invest),
   and the savings and investments bar reads "14% (₹5,000)".
 - Unit, Python and e2e tests pass (e2e hides and shows both tabs).
