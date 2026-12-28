@@ -65,6 +65,12 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## What you owe rows: just the percent repaid, 28 Dec 2026
+
+- Owner: show a percent without clutter. Rows on Goals now read "24% repaid · ends Jul 2030"
+  instead of "₹55,365 repaid of ₹2.3L". "Under 1%" once anything is paid. The amounts stay in the
+  loan's sheet. `repaidPct` in `components/owe-list.tsx`, unit tested.
+
 ## Pay yourself back when adding money coming back, 28 Dec 2026
 
 - The money coming back sheet (add and edit) has **Pay yourself back (optional)**: No, **New loan

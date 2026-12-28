@@ -1521,7 +1521,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // Its repaid bar starts from what was owed when added.
   await expect(
     page.getByRole("button", { name: "Manage Bike loan" }),
-  ).toContainText("repaid of ₹50,000");
+  ).toContainText("0% repaid");
   await page.getByRole("button", { name: "Manage Bike loan" }).click();
   await page.getByRole("button", { name: "Edit loan" }).click();
   await page.getByRole("button", { name: "Delete loan" }).click();
@@ -1542,7 +1542,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await addLoanSheet.getByLabel("What you owe now").fill("25000");
   await addLoanSheet.getByRole("button", { name: "Add loan" }).click();
   const friendLoan = page.getByRole("button", { name: "Manage Friend loan" });
-  await expect(friendLoan).toContainText("repaid of ₹25,000");
+  await expect(friendLoan).toContainText("0% repaid");
   await expect(friendLoan).not.toContainText("ends");
   await go("/goals/budget");
   await expect(

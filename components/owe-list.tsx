@@ -2,7 +2,7 @@ import { ChevronRight, Landmark } from "lucide-react";
 import { AddLoan } from "@/components/add-loan";
 import { LoanManagement } from "@/components/loan-management";
 import { Progress } from "@/components/ui/progress";
-import { formatINR, formatINRCompact } from "@/lib/format";
+import { formatINR } from "@/lib/format";
 import { monthYear } from "@/lib/goal-summary";
 import type { Repayment } from "@/lib/data";
 import { closePlan } from "@/lib/loan-close";
@@ -107,7 +107,7 @@ function LoanRow({
           ) : null}
           <span className="tabular block text-xs text-muted-foreground">
             {bar
-              ? `${formatINRCompact(bar.repaid)} repaid of ${formatINRCompact(bar.of)}`
+              ? `${repaidPct(bar.repaid, bar.of)} repaid`
               : v.state.emi > 0
                 ? `${formatINR(v.state.emi)} a month`
                 : "No EMI"}
@@ -168,4 +168,15 @@ export function LoansToClose({
       </ul>
     </section>
   );
+}
+
+/**
+ * Share repaid as a whole percent (owner, 28 Dec 2026: just the percent on
+ * the row; the amounts are in the loan's sheet). "Under 1%" once anything
+ * is paid, so a start doesn't read as 0%.
+ */
+export function repaidPct(repaid: number, of: number): string {
+  if (of <= 0) return "0%";
+  const pct = Math.floor((repaid / of) * 100);
+  return pct === 0 && repaid > 0 ? "Under 1%" : `${Math.min(100, pct)}%`;
 }
