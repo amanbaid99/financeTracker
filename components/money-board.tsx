@@ -94,7 +94,7 @@ export function MoneyBoard({
   household = [],
   pace = null,
 }: {
-  /** The read on spending against Personal (lib/personal-pace.ts). */
+  /** Overall a day till salary (lib/personal-pace.ts). */
   pace?: PersonalPace | null;
   cards: Card[];
   /** Household logs and the account with Mom (lib/household.ts). */
@@ -319,8 +319,8 @@ export function MoneyBoard({
                 signed={status.afterAll === null}
                 className="text-[2.25rem] lg:text-5xl"
               />
-              {/* How spending is going against Personal (owner, 26 Dec
-                  2026): Slow down only when it won't last till salary. */}
+              {/* Overall a day till salary (owner, 28 Dec 2026): Slow down
+                  under ₹500 a day. */}
               {pace && (
                 <p
                   role="group"

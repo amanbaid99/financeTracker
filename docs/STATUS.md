@@ -65,6 +65,15 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Status card pace: Overall a day till salary, 28 Dec 2026
+
+- Owner: "make it simple". The Status card's pace is now Overall divided by the days until the
+  next salary: "₹1,619 a day • 32 days until salary". Under ₹500 a day it's **Slow down** with
+  "Under ₹500 a day till salary. Go easy."; else **On track**. No more Personal, spending since
+  salary, usual pace or "Over". It shows with or without a budget.
+- Why: card spends a friend paid back (₹22,959 and ₹5,954) counted against Personal and showed
+  "Personal is used up". `lib/personal-pace.ts` is now `overallPace`.
+
 ## Spending: see each spend in a category, and move a merchant, 27 Dec 2026
 
 - Every row in By category on Spending folds open (chevron) to each spend in it: the merchant,

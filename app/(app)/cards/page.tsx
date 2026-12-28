@@ -24,7 +24,7 @@ import {
 } from "@/lib/data";
 import { moneyStatus, type MoneyItem } from "@/lib/money-status";
 import { moneyLine } from "@/lib/money-lines";
-import { personalPace } from "@/lib/personal-pace";
+import { overallPace } from "@/lib/personal-pace";
 import { loadPersonalMonth } from "@/lib/wish-plan-data";
 
 export const metadata: Metadata = { title: "Status" };
@@ -114,17 +114,11 @@ export default async function CardsPage({
         line={moneyLine(today)}
         household={household}
         salaryMonth={<SalaryMonth state={salaryMonth} />}
-        pace={
-          personalMonth?.hasBudget
-            ? personalPace({
-                personal: personalMonth.personal,
-                spent: personalMonth.spentSinceSalary,
-                lastSalary: personalMonth.lastSalary,
-                today,
-                usual: personalMonth.avgSpend,
-              })
-            : null
-        }
+        pace={overallPace({
+          overall: status.afterAll ?? status.status,
+          lastSalary: personalMonth?.lastSalary ?? null,
+          today,
+        })}
       />
     </main>
   );
