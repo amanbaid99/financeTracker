@@ -1,6 +1,6 @@
 "use client";
 
-import { Gauge, Target, Wallet } from "lucide-react";
+import { Gauge, Landmark, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useSyncExternalStore } from "react";
@@ -20,9 +20,15 @@ export const TABS = [
     href: "/goals",
     label: "Goals",
     icon: Target,
-    match: ["/goals", "/import"],
+    match: ["/goals"],
     // Budget pages sit under /goals but have their own tab.
     not: BUDGET,
+  },
+  {
+    href: "/net-worth",
+    label: "Net worth",
+    icon: Landmark,
+    match: ["/net-worth", "/import"],
   },
   { href: "/goals/budget", label: "Budget", icon: Wallet, match: BUDGET },
 ];

@@ -65,6 +65,18 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Net worth gets its own tab again; Goals is just goals, 28 Dec 2026
+
+- Owner: a simpler page for investments and debt, and a separate page for goals. Tabs are now
+  Status, Goals, **Net worth** (`/net-worth`) and Budget.
+- **Net worth:** the total (own less owe, with a bar), What you own (by asset, each holding, Add,
+  Update values, import, money not linked to a goal) and What you owe (loans). Import's back link
+  goes here. `/assets`, `/portfolio` and `/liabilities` redirect here; `/goals?do=add|update`
+  forwards here.
+- **Goals:** "Saved for your goals" with its bar, then the goal list. `GoalsHero` and
+  `NetWorthHero` in `components/goals-hero.tsx`.
+- e2e follows the new homes for holdings, loans and the laptop layout.
+
 ## A simpler app: Wishlist, Spending, pace, self loan tools and graphs removed, 28 Dec 2026
 
 - Owner: "I had overcomplicated the app". Removed the **Wishlist** tab (and On my mind, "Make it a

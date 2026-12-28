@@ -36,7 +36,7 @@ export default async function ImportPage({
   const fromEmail = await emailed(statement);
   const back = fromEmail
     ? { href: "/cards", label: "Status" }
-    : { href: "/goals", label: "Your goals" };
+    : { href: "/net-worth", label: "Net worth" };
   return (
     <main className="space-y-4">
       <BackLink fallback={back.href} label={back.label} />

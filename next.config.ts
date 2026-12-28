@@ -30,17 +30,17 @@ const nextConfig: NextConfig = {
     return [
       { source: "/radar/:path*", destination: "/goals", permanent: false },
       // 14 Dec 2026: Net worth joined Goals, and Plan a withdrawal was removed.
-      { source: "/assets", destination: "/goals", permanent: false },
+      { source: "/assets", destination: "/net-worth", permanent: false },
       { source: "/assets/withdraw", destination: "/goals", permanent: false },
       {
         source: "/assets/net-worth/:path*",
-        destination: "/goals",
+        destination: "/net-worth",
         permanent: false,
       },
       // 16 Nov 2026: Portfolio became Assets and Roadmap joined Your plan.
       // 17 Nov 2026: Liabilities was removed; loans live in goals, cards
       // are back at /cards and Covered till salary is under Goals.
-      { source: "/portfolio", destination: "/goals", permanent: false },
+      { source: "/portfolio", destination: "/net-worth", permanent: false },
       {
         source: "/portfolio/:rest*",
         destination: "/assets/:rest*",
@@ -81,7 +81,7 @@ const nextConfig: NextConfig = {
         destination: "/cards/:id",
         permanent: false,
       },
-      { source: "/liabilities", destination: "/goals", permanent: false },
+      { source: "/liabilities", destination: "/net-worth", permanent: false },
       ...["/goals/plan", "/goals/order", "/goals/roadmap"].map((source) => ({
         source,
         destination: "/goals",

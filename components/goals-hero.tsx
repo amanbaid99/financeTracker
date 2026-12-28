@@ -24,107 +24,89 @@ function Bar({ share }: { share: number }) {
 }
 
 /**
- * The dark card on Goals, two halves of the same shape: net worth (what you
- * own less what you owe, and how much of it is owed) and what's saved for
- * your goals (of the total, with a bar). Side by side from 1024px, stacked
- * on a phone.
+ * The dark card on Goals: what's saved for your goals, of the total, with
+ * a bar and how many are on track (owner, 28 Dec 2026: goals on their own
+ * page, net worth on its own).
  */
-export function GoalsHero({
-  goals,
-  netWorth = null,
-}: {
-  goals: TrackedGoal[];
-  netWorth?: { own: number; owe: number } | null;
-}) {
+export function GoalsHero({ goals }: { goals: TrackedGoal[] }) {
   const t = goalsTotals(goals);
   const p = goalsPulse(goals);
   const counts = [
     p.onTrack > 0 && `${p.onTrack} on track`,
     p.reached > 0 && `${p.reached} reached`,
   ].filter(Boolean) as string[];
-  const gross = netWorth ? netWorth.own + netWorth.owe : 0;
-  const sameAsOwn = !!netWorth && Math.abs(netWorth.own - t.saved) < 1;
   return (
     <section
       aria-label="Goals summary"
-      className="hero-card grid gap-5 rounded-[28px] p-5 lg:grid-cols-2 lg:gap-0 lg:p-7"
+      className="hero-card space-y-3 rounded-[28px] p-5 lg:p-7"
     >
-      {netWorth && (
-        <div
-          role="group"
-          aria-label="Net worth"
-          className="space-y-3 border-b border-white/10 pb-5 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-7"
-        >
-          <div>
-            <p className="text-sm text-hero-muted">Net worth</p>
-            <p
-              className={cn(
-                "tabular mt-1 text-3xl font-semibold tracking-tight lg:text-4xl",
-                netWorth.own - netWorth.owe < 0
-                  ? "text-hero-negative"
-                  : "text-hero-positive",
-              )}
-            >
-              {signed(netWorth.own - netWorth.owe)}
-            </p>
-          </div>
-          {gross > 0 && (
-            <div className="flex h-1.5 gap-1" aria-hidden>
-              {netWorth.own > 0 && (
-                <span
-                  className="h-full rounded-full bg-hero-positive"
-                  style={{
-                    width: `${Math.max(2, (netWorth.own / gross) * 100)}%`,
-                  }}
-                />
-              )}
-              {netWorth.owe > 0 && (
-                <span className="h-full min-w-[2%] flex-1 rounded-full bg-hero-negative" />
-              )}
-            </div>
-          )}
-          <p className="tabular flex justify-between gap-3 text-xs text-hero-muted">
-            <span>Own {formatINRCompact(netWorth.own)}</span>
-            <span>Owe {formatINRCompact(netWorth.owe)}</span>
-          </p>
-        </div>
-      )}
-      <div className={netWorth ? "space-y-3 lg:pl-7" : "space-y-3"}>
-        <div>
-          <p className="text-sm text-hero-muted">Saved for your goals</p>
-          {/* When it's everything you own, Own already says the amount
-              (owner, 24 Dec 2026): show how far along you are instead. */}
-          {sameAsOwn && t.target > 0 ? (
-            <p className="tabular mt-1 text-3xl font-semibold tracking-tight lg:text-4xl">
-              {pct(t.progress)}{" "}
-              <span className="text-base font-normal text-hero-muted">
-                of {formatINRCompact(t.target)}
-              </span>
-            </p>
-          ) : (
-            <p className="tabular mt-1 text-3xl font-semibold tracking-tight lg:text-4xl">
-              {formatINRCompact(t.saved)}
-            </p>
-          )}
-        </div>
-        {t.target > 0 && <Bar share={t.progress} />}
-        <p className="tabular flex justify-between gap-3 text-xs text-hero-muted">
-          {t.target > 0 && !sameAsOwn && (
-            <span>
-              {pct(t.progress)} of {formatINRCompact(t.target)}
-            </span>
-          )}
-          {counts.length > 0 && (
-            <a
-              href="#your-goals"
-              aria-label={`${counts.join(", ")}, see your goals`}
-              className="press relative after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-['']"
-            >
-              {counts.join(" · ")}
-            </a>
-          )}
+      <div>
+        <p className="text-sm text-hero-muted">Saved for your goals</p>
+        <p className="tabular mt-1 text-3xl font-semibold tracking-tight lg:text-4xl">
+          {formatINRCompact(t.saved)}
         </p>
       </div>
+      {t.target > 0 && <Bar share={t.progress} />}
+      <p className="tabular flex justify-between gap-3 text-xs text-hero-muted">
+        {t.target > 0 && (
+          <span>
+            {pct(t.progress)} of {formatINRCompact(t.target)}
+          </span>
+        )}
+        {counts.length > 0 && (
+          <a
+            href="#your-goals"
+            aria-label={`${counts.join(", ")}, see your goals`}
+            className="press relative after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-['']"
+          >
+            {counts.join(" · ")}
+          </a>
+        )}
+      </p>
+    </section>
+  );
+}
+
+/**
+ * The dark card on Net worth: what you own less what you owe, with a bar
+ * of the two.
+ */
+export function NetWorthHero({ own, owe }: { own: number; owe: number }) {
+  const gross = own + owe;
+  return (
+    <section
+      role="group"
+      aria-label="Net worth"
+      className="hero-card space-y-3 rounded-[28px] p-5 lg:p-7"
+    >
+      <div>
+        <p className="text-sm text-hero-muted">Net worth</p>
+        <p
+          className={cn(
+            "tabular mt-1 text-3xl font-semibold tracking-tight lg:text-4xl",
+            own - owe < 0 ? "text-hero-negative" : "text-hero-positive",
+          )}
+        >
+          {signed(own - owe)}
+        </p>
+      </div>
+      {gross > 0 && (
+        <div className="flex h-1.5 gap-1" aria-hidden>
+          {own > 0 && (
+            <span
+              className="h-full rounded-full bg-hero-positive"
+              style={{ width: `${Math.max(2, (own / gross) * 100)}%` }}
+            />
+          )}
+          {owe > 0 && (
+            <span className="h-full min-w-[2%] flex-1 rounded-full bg-hero-negative" />
+          )}
+        </div>
+      )}
+      <p className="tabular flex justify-between gap-3 text-xs text-hero-muted">
+        <span>Own {formatINRCompact(own)}</span>
+        <span>Owe {formatINRCompact(owe)}</span>
+      </p>
     </section>
   );
 }

@@ -109,7 +109,7 @@ and its dependencies are available there (it brings `pypdfium2`; `pypdf` is **no
 - `requireUser()` uses `getClaims()` (local JWT check), not `getUser()`. Keep it that way for speed.
 - `/home`, `/overview`, `/dashboard`, `/budget`, `/holdings` and other old routes redirect to
   `/goals` (`next.config.ts`), because installed PWAs remember their old start URL. Don't reuse
-  them. `/portfolio`, `/assets` and `/assets/net-worth` go to `/goals` (Net worth joined Goals), `/liabilities` to `/goals`, `/liabilities/cards` to
+  them. `/portfolio`, `/assets` and `/assets/net-worth` go to `/net-worth` (its own tab again, 28 Dec 2026), `/liabilities` to `/net-worth`, `/liabilities/cards` to
   `/cards`, `/goals/plan` and `/goals/roadmap` to `/goals`, `/liabilities/salary`, `/goals/runway`
   and `/goals/salary` to `/goals/budget`, `/updates` to `/goals` (the balance page joined Edit loan),
   `/wishlist`, `/cards/spends` and `/cards/household` to `/cards` (removed 28 Dec 2026), and

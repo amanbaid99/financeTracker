@@ -59,7 +59,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     }
   };
   const addHolding = async (fill: () => Promise<void>) => {
-    await go("/goals");
+    await go("/net-worth");
     await page.waitForLoadState("networkidle");
     await page
       .getByRole("button", { name: "Add an investment or saving" })
@@ -114,8 +114,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .click();
   await expect(
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveCount(3);
-  // Status, Goals and Budget (Wishlist removed 28 Dec 2026).
+  ).toHaveCount(4);
+  // Status, Goals, Net worth and Budget (28 Dec 2026).
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Guide:/ })).toHaveCount(0);
   // Ask is hidden from the header; it lives in Settings.
@@ -252,7 +252,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByText(/Paying off a loan\? Add it under What you owe/),
   ).toBeVisible();
-  await go("/goals");
+  await go("/net-worth");
   await page.getByRole("button", { name: "Add a loan" }).click();
   const loanSheet = page.getByRole("dialog", { name: "Add a loan" });
   await loanSheet.getByLabel("Name").fill("Close my loan");
@@ -322,7 +322,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Save goal" }).click();
   await expect(page.getByText(/grown at 6% a year/)).toHaveCount(0);
 
-  // Update amounts for everything in one go.
+  // Update amounts for everything in one go (on Net worth).
+  await go("/net-worth");
   await page.getByRole("button", { name: "Update values" }).click();
   await expect(
     page.getByText(/Type in what each investment is worth today/),
@@ -332,6 +333,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.screenshot({ path: "test-results/update-375.png" });
   await page.getByRole("button", { name: "Save 1 change" }).click();
   await expect(page.getByText("Was ₹1,00,000")).toHaveCount(0);
+  await go("/goals?open=" + houseId);
   await page.getByRole("button", { name: /^House/ }).click();
   await expect(page.getByRole("button", { name: /^House/ })).toHaveAttribute(
     "aria-expanded",
@@ -460,7 +462,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const LIQ = "Edelweiss Liquid Fund - Direct Growth";
   const MYST = "Quant Mystery Opportunities Fund - Direct Growth";
   // Goals: Update by What you own offers importing a statement.
-  await go("/goals");
+  await go("/net-worth");
   await page.getByRole("button", { name: "Update values" }).click();
   await page.getByRole("link", { name: "import a statement" }).click();
   await expect(page).toHaveURL(/\/import$/);
@@ -570,8 +572,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     path: "test-results/import-confirmed-375.png",
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Back to your goals" }).click();
+  await page.getByRole("button", { name: "Back to net worth" }).click();
+  await expect(page).toHaveURL(/\/net-worth$/);
   // The bills fund keeps its liquid fund, now at the statement's value.
+  await go("/goals");
   await page.getByRole("button", { name: /^Reached/ }).click();
   await page.getByRole("button", { name: /^Bills fund/ }).click();
   await expect(
@@ -604,8 +608,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Yes, save" })).toBeEnabled();
   await page.getByRole("button", { name: "Go back" }).click();
 
-  // Net worth joined Goals: the total at the top, then what you own and owe.
-  await tab("Goals").click();
+  // Net worth: the total at the top, then what you own and owe.
+  await tab("Net worth").click();
   await expect(page.getByRole("group", { name: "Net worth" })).toContainText(
     "Owe",
   );
@@ -639,6 +643,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText("Where your money is")).toBeVisible();
   // An open goal shows the holdings under it and its figures in one row.
+  await tab("Goals").click();
   await page.getByRole("button", { name: /^House/ }).click();
   await expect(
     page.getByRole("button", { name: "Edit Index SIP in House" }),
@@ -646,6 +651,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("group", { name: "House figures", exact: true }),
   ).toContainText("Needs a month");
+  // What you own, on Net worth: by asset, then each holding.
+  await tab("Net worth").click();
   await expect(
     page
       .getByRole("group", { name: "Where your money is" })
@@ -765,7 +772,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   }
   expect(sent).toContain("[G1] house goal");
   // The AI portfolio review is hidden for now.
-  await tab("Goals").click();
+  await tab("Net worth").click();
   await expect(
     page.getByRole("region", { name: "Portfolio overview" }),
   ).toBeVisible();
@@ -1431,7 +1438,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .click();
   await expect(ideas.getByRole("link", { name: "New job" })).toHaveCount(0);
   // A loan added straight from What you owe, no goal (owner, 24 Dec 2026).
-  await go("/goals");
+  await go("/net-worth");
   await page.getByRole("button", { name: "Add a loan" }).click();
   const addLoanSheet = page.getByRole("dialog", { name: "Add a loan" });
   await addLoanSheet.getByLabel("Name").fill("Bike loan");
@@ -1456,7 +1463,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toHaveCount(0);
   // A loan with no EMI (a credit line, money you owe someone): just what's
   // owed, no EMI in the budget.
-  await go("/goals");
+  await go("/net-worth");
   await page.getByRole("button", { name: "Add a loan" }).click();
   await addLoanSheet.getByLabel("Name").fill("Friend loan");
   await addLoanSheet.getByRole("radio", { name: "A person" }).click();
@@ -1479,7 +1486,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toHaveCount(0);
   // Its sheet logs payments (amount, day, note); each comes off what's owed
   // and removing one puts it back.
-  await go("/goals");
+  await go("/net-worth");
   await page.getByRole("button", { name: "Manage Friend loan" }).click();
   await expect(
     page.getByRole("region", { name: "Prepayment check" }),
@@ -1544,7 +1551,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     0,
   );
   // Left out of Overall from Edit loan.
-  await go("/goals");
+  await go("/net-worth");
   await friendLoan.click();
   await page.getByRole("button", { name: "Edit loan" }).click();
   await page.getByLabel(/Count in Overall on Status/).uncheck();
@@ -1566,7 +1573,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Edit loan" }).click();
   await page.getByLabel(/Show on Status/).uncheck();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  // Off Status, the card (and the sheet opened from it) goes.
   await expect(payingBack).toHaveCount(0);
   // Goals show status only: no SIP lines.
   await page.goto("/goals");
@@ -1609,17 +1616,17 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.goto("/liabilities/cards");
   await expect(page).toHaveURL(/\/cards$/);
   await page.goto("/liabilities");
-  await expect(page).toHaveURL(/\/goals$/);
+  await expect(page).toHaveURL(/\/net-worth$/);
 
   // Removed salary-coverage links safely return to Budget.
   await page.goto("/goals/salary");
   await expect(page).toHaveURL(/\/goals\/budget$/);
   await expect(page.getByText(/^Covered till salary/)).toHaveCount(0);
 
-  // Net worth's old links go to Goals.
+  // Net worth's old links go to its own page again (owner, 28 Dec 2026).
   for (const old of ["/assets", "/assets/net-worth", "/portfolio"]) {
     await page.goto(old);
-    await expect(page).toHaveURL(/\/goals$/);
+    await expect(page).toHaveURL(/\/net-worth$/);
   }
   await expect(page.getByRole("group", { name: "Net worth" })).toBeVisible();
   await expect(
@@ -1741,9 +1748,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const sidebar = page.locator("aside");
   await expect(sidebar).toBeVisible();
   await expect(
-    // The three sections.
+    // The four sections.
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveCount(3);
+  ).toHaveCount(4);
   await expect(sidebar.getByRole("link", { name: "Status" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -1776,22 +1783,23 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("region", { name: "Personal" }).getByText("Save and invest"),
   ).toBeVisible();
   await page.screenshot({ path: "test-results/budget-1280.png" });
-  // Goals: net worth on top, goals on the left, what you own on the right.
-  await page.goto("/goals");
+  // Net worth: the total on top, what you own on the left, what you owe
+  // on the right (owner, 28 Dec 2026: goals on their own page).
+  await page.goto("/net-worth");
   await expect(page.getByRole("group", { name: "Net worth" })).toBeVisible();
-  const goalsBox = await page
-    .getByRole("heading", { name: "Goals", level: 2 })
-    .boundingBox();
   const ownBox = await page
     .getByRole("heading", { name: "What you own" })
     .boundingBox();
-  expect(ownBox!.x).toBeGreaterThan(goalsBox!.x + goalsBox!.width);
-  // What you owe sits under the goals, so both columns end close together.
   const oweBox = await page
     .getByRole("heading", { name: "What you owe" })
     .boundingBox();
-  expect(oweBox!.x).toBeLessThan(ownBox!.x);
-  expect(oweBox!.y).toBeGreaterThan(goalsBox!.y);
+  expect(oweBox!.x).toBeGreaterThan(ownBox!.x + ownBox!.width);
+  await page.screenshot({
+    path: "test-results/net-worth-1280.png",
+    fullPage: true,
+  });
+  await page.goto("/goals");
+  await expect(page.getByRole("group", { name: "Net worth" })).toHaveCount(0);
   await page.screenshot({
     path: "test-results/goals-1280.png",
     fullPage: true,

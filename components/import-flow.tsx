@@ -107,7 +107,7 @@ async function readStatement(
 }
 
 export function ImportFlow({
-  back = { href: "/goals", label: "Your goals" },
+  back = { href: "/net-worth", label: "Net worth" },
   fromEmail = null,
 }: {
   back?: { href: string; label: string };
