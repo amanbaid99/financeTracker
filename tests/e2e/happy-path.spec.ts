@@ -1302,6 +1302,24 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(houseSplit).toContainText(/Index SIP\s*₹7,000/);
   await expect(houseRow).toContainText("Set by you");
   await expect(total.locator("..")).toContainText("₹50,000");
+  // The same amount can be set from Goals, and Budget shows it.
+  await page.goto("/goals?open=" + houseId);
+  await expect(
+    page.getByRole("button", { name: "Set the monthly amount for House" }),
+  ).toContainText(/₹[\d,]+/);
+  await page
+    .getByRole("button", { name: "Set the monthly amount for House" })
+    .click();
+  const fromGoals = page.getByRole("dialog", { name: "House" });
+  await expect(fromGoals.getByLabel("Index SIP")).toHaveValue(/7,?000/);
+  await fromGoals.getByLabel("Index SIP").fill("8000");
+  await fromGoals.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(fromGoals).toHaveCount(0);
+  await page.goto("/goals/budget");
+  await houseRow.click();
+  await expect(houseSplit).toContainText(/Index SIP\s*₹8,000/);
+  await expect(houseRow).toContainText("Set by you");
+  await expect(total.locator("..")).toContainText("₹50,000");
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );

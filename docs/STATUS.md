@@ -65,6 +65,20 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Set a goal's monthly amount from Goals, 28 Dec 2026
+
+- An open goal on Goals has a **Budget a month** row: the amount Budget's Save and invest puts on
+  that goal. Tap it to set the amount (per investment when the goal has more than one). It saves
+  into the budget like Budget's own goal sheet, so Budget shows the same amount with "Set by you",
+  and "Let the app set this" hands it back. With no salary on Budget yet, the row links there.
+- Goals with no date can now have an amount set too; Budget then shows them with "Set by you".
+- The goal split moved to `lib/budget-goals.ts`, shared by Goals and Budget. The save is
+  `saveGoalBudget` in `lib/simple-budget-actions.ts`, which reads the saved budget on the server
+  and changes only that goal's amounts.
+- No start date for the amount: Budget is one monthly template with no history, so it counts from
+  this month.
+- Unit, Python and e2e tests pass (e2e sets House from Goals and checks Budget).
+
 ## Simpler still: Ask, AI estimate, Salary month, Add to Debit, keep-full pots and dead code removed, 28 Dec 2026
 
 - Removed **Ask** (page, Settings card, its AI), the **AI cost estimate** ("Not sure? Work it

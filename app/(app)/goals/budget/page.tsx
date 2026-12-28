@@ -1,15 +1,10 @@
-import { formatINR } from "@/lib/format";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BudgetIdeas } from "@/components/budget-ideas";
 import { SimpleBudgetBoard } from "@/components/simple-budget";
 import { loadBudgetSheet } from "@/lib/budget-ratio-data";
+import { budgetNeeds } from "@/lib/budget-goals";
 import { loadBudget, loadGoals, loadLoans, requireUser } from "@/lib/data";
-import { closePlan } from "@/lib/loan-close";
-import { loanView } from "@/lib/loans";
-import { goalHoldings } from "@/lib/goal-holdings";
-import { orderGoals } from "@/lib/goal-order";
-import { holdingLabel } from "@/lib/holding-label";
 import {
   budgetView,
   emisAsLines,
@@ -18,10 +13,6 @@ import {
   type SimpleBudget,
 } from "@/lib/simple-budget";
 import { simpleBudgetSchema } from "@/lib/simple-budget-check";
-
-/** Left out of the Budget split: Don't count in Budget, or employer-paid. */
-const outsideBudget = (i: { noNewMoney?: boolean; paidByEmployer?: boolean }) =>
-  !!i.noNewMoney || !!i.paidByEmployer;
 
 export const metadata: Metadata = { title: "Budget" };
 
@@ -75,80 +66,13 @@ export default async function BudgetPage({
   const real = settle(emisAsLines(readSimpleBudget(sheet.plan), loanEmis));
   const idea = loaded.ideas.find((i) => i.id === ideaId) ?? null;
   const shown = idea ? settle(emisAsLines(idea.budget, loanEmis)) : real;
-  // Save and invest is split by goal, in the order Goals shows them, using
-  // the same Required a month as the goal cards. Under each goal: the
-  // holdings linked to it that can take new money.
-  const rank = new Map(
-    orderGoals(g.goals, g.today).map((x, i) => [x.id, i] as const),
-  );
-  const goalNeeds = goalHoldings(g.goals, g.investments, g.today)
-    .groups.toSorted(
-      (a, b) => (rank.get(a.goal.id) ?? 0) - (rank.get(b.goal.id) ?? 0),
-    )
-    .flatMap(({ goal, required, rows }) => {
-      if (required === null) return [];
-      // A goal with nothing to put in shows only if you set an amount on it.
-      const pinned = shown.lines.some(
-        (l) => l.goalId === goal.id && l.holdingId,
-      );
-      if (required <= 0 && !pinned) return [];
-      return [
-        {
-          id: goal.id,
-          name: goal.name,
-          type: goal.type,
-          required,
-          fixed: goal.type === "savings_fund",
-          // Don't count in Budget, or paid by your employer (owner, 26 Dec
-          // 2026): no share of Save and invest, shown greyed under the goal.
-          holdings: rows
-            .filter((r) => !outsideBudget(r.investment))
-            .map((r) => ({
-              id: r.investment.id,
-              name: holdingLabel(r.investment),
-              category: r.investment.category,
-            })),
-          outside: rows
-            .filter((r) => outsideBudget(r.investment))
-            .map((r) => ({
-              id: r.investment.id,
-              name: holdingLabel(r.investment),
-              note:
-                r.investment.paidByEmployer && r.investment.monthlySip > 0
-                  ? `${formatINR(r.investment.monthlySip)} a month from your employer`
-                  : r.investment.paidByEmployer
-                    ? "Paid by your employer"
-                    : "Not counted in Budget",
-            })),
-        },
-      ];
-    });
-  // A loan with a Close it by date is a row too (owner, 26 Dec 2026): what
-  // closing it by then needs a month, sitting on the loan with no
-  // investment. Right after the emergency fund, before other goals.
-  const loanNeeds = loans.flatMap((loan) => {
-    if (loan.cardId) return [];
-    const v = loanView(loan, g.today);
-    if (v.closed) return [];
-    const plan = closePlan(v.state, loan.closeBy, g.today);
-    if (plan?.kind !== "save") return [];
-    return [
-      {
-        id: loan.id,
-        name: loan.name,
-        type: "loan",
-        required: plan.monthly,
-        holdings: [],
-      },
-    ];
+  const needs = budgetNeeds({
+    goals: g.goals,
+    investments: g.investments,
+    loans,
+    lines: shown.lines,
+    today: g.today,
   });
-  // Order: the emergency fund, then loans to close, then the rest.
-  const efEnd = goalNeeds.findLastIndex((n) => n.type === "emergency_fund");
-  const needs = [
-    ...goalNeeds.slice(0, efEnd + 1),
-    ...loanNeeds,
-    ...goalNeeds.slice(efEnd + 1),
-  ];
   return (
     <main className="page-wide relative space-y-4">
       <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">

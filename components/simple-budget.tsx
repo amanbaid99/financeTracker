@@ -765,8 +765,9 @@ function GoalSplitRow({
           {g.name}
         </span>
         <span className="tabular block text-xs text-muted-foreground">
-          Needs {formatINR(g.required)} a month
-          {g.pinned ? " · Set by you" : ""}
+          {g.required > 0
+            ? `Needs ${formatINR(g.required)} a month${g.pinned ? " · Set by you" : ""}`
+            : "Set by you"}
         </span>
       </span>
     </>
@@ -895,8 +896,8 @@ function GoalAmountsSheet({
         }}
       >
         <p className="text-sm text-muted-foreground">
-          Needs {formatINR(g.required)} a month. What you set stays put; the app
-          fills the other goals around it.
+          {g.required > 0 ? `Needs ${formatINR(g.required)} a month. ` : ""}
+          What you set stays put; the app fills the other goals around it.
         </p>
         {g.leaves.map((l, i) => (
           <Field
