@@ -1,5 +1,17 @@
 # Product decisions
 
+## Budget on its own, 28 Dec 2026
+
+The owner wants a basic budget: salary, monthly costs, Personal, and what's left goes to Save and
+invest, where they decide how much goes to each item themselves. Budget no longer splits Save and
+invest by goal, and reads nothing from goals, investments or loans (no loan EMIs added, no
+holdings picker, no goal maths). Items are typed names with an amount and a type (savings or
+investment); add, edit and delete them on Budget. Budget is the second tab. An older budget keeps
+today's numbers: its goal split becomes items with the same names, once. Supersedes the Budget
+split by goal (14 and 26 Dec 2026) and setting a goal's amount from Goals (built and removed the
+same day). Goals and Net worth stay as they are for now; hiding them is an option the owner
+raised.
+
 ## A simpler app, 28 Dec 2026
 
 Later the same day the owner also removed Ask and the AI cost estimate, Salary month and Add to

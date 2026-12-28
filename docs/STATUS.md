@@ -65,19 +65,22 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
-## Set a goal's monthly amount from Goals, 28 Dec 2026
+## Budget on its own, second tab, 28 Dec 2026
 
-- An open goal on Goals has a **Budget a month** row: the amount Budget's Save and invest puts on
-  that goal. Tap it to set the amount (per investment when the goal has more than one). It saves
-  into the budget like Budget's own goal sheet, so Budget shows the same amount with "Set by you",
-  and "Let the app set this" hands it back. With no salary on Budget yet, the row links there.
-- Goals with no date can now have an amount set too; Budget then shows them with "Set by you".
-- The goal split moved to `lib/budget-goals.ts`, shared by Goals and Budget. The save is
-  `saveGoalBudget` in `lib/simple-budget-actions.ts`, which reads the saved budget on the server
-  and changes only that goal's amounts.
-- No start date for the amount: Budget is one monthly template with no history, so it counts from
-  this month.
-- Unit, Python and e2e tests pass (e2e sets House from Goals and checks Budget).
+- **Budget is the second tab** (Status, Budget, Goals, Net worth). Its address stays
+  `/goals/budget`.
+- **Save and invest is items you set by hand**: a name, an amount a month and Savings or
+  Investment. Add an item, tap one to edit or delete it. Below the items: "Not given out yet", or
+  "Over Save and invest" in red. The savings and investments bar follows each item's type.
+- **No link to goals, investments or loans.** No goal split, no "Needs ₹X a month", no loan EMIs
+  added to a new budget (add an EMI as a line with the EMI type). Goals and Net worth don't read the
+  budget either.
+- An older budget keeps today's numbers: the first time it loads, its goal split becomes items
+  with the same names and amounts (holding names, or the goal or loan name), and its loan EMIs
+  become lines if they weren't already. Saved with the next change. Budget ideas do the same.
+- The "Budget a month" row on Goals (built earlier the same day) is removed.
+- Open: hide Goals and Net worth for now? The owner raised it as an option; not done.
+- Unit, Python and e2e tests pass.
 
 ## Simpler still: Ask, AI estimate, Salary month, Add to Debit, keep-full pots and dead code removed, 28 Dec 2026
 

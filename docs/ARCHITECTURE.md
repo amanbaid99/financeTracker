@@ -61,13 +61,15 @@ section wins.
       uses it.
 - **Coverage** (which holding covers which goal) is the saved `goal_allocations` when any exist,
   otherwise `autoAllocate` (`lib/auto-allocate.ts`). It only decides links, never monthly amounts.
-- **Budget** (`/goals/budget`, `components/simple-budget.tsx`) is the owner's sheet: salary, fixed
-  costs, EMIs (from loans), Save and invest, Personal = the rest. Save and invest lines (each
-  optionally for a goal) and an equal mutual fund split of what's left. `lib/simple-budget.ts`
-  reads and writes it inside the existing budget sheet JSON (version 2, `saveLines` and
-  `mfFundIds`), so `savedBudgetInputs` and the emergency target still read fixed costs and EMIs
-  from it. Saved by `saveSimpleBudget` (`lib/simple-budget-actions.ts`). Old SIP rows in the JSON
-  are dropped on the next save.
+- **Budget** (`/goals/budget`, second tab, `components/simple-budget.tsx`) is the owner's sheet,
+  on its own (28 Dec 2026): salary, monthly lines (typed as expense, EMI, save or personal), Save
+  and invest, Personal = the rest. Save and invest is a list of items the owner types (name,
+  amount, savings or investment); what's left shows as "Not given out yet". It reads nothing from
+  goals, investments or loans. `lib/budget-load.ts` loads it; a budget saved before then reads
+  goals and loans once (`lib/budget-migrate.ts`) to keep its EMIs and goal split as its own lines
+  and items, saved with the next change. `lib/simple-budget.ts` reads and writes it inside the
+  budget sheet JSON (version 2, `saveLines` with `item: true`, `itemsByHand`). Saved by
+  `saveSimpleBudget` (`lib/simple-budget-actions.ts`).
 
 ## Goal and vehicle SIP worksheet, 23 Nov 2026
 

@@ -1,6 +1,8 @@
-// The goals Budget splits Save and invest across (owner, 28 Dec 2026), shared
-// by Budget and Goals so both show the same amount a month. Pure: callers
-// pass today.
+// One-time move of an older budget to Save and invest items (owner, 28 Dec
+// 2026). Budget used to split Save and invest by goal; now it's a list of
+// items you set by hand, with no link to goals, investments or loans. An
+// older budget keeps today's numbers: each amount it showed becomes an item
+// with the same name. Pure: callers pass today.
 
 import { formatINR } from "./format";
 import { goalHoldings, type GoalHoldingGroup } from "./goal-holdings";
@@ -11,11 +13,11 @@ import { loanView, type Loan } from "./loans";
 import {
   ON_GOAL,
   pinKey,
+  saveKindOf,
   splitSave,
-  type SplitGoal,
   type SplitGoalInput,
 } from "./save-split";
-import type { SaveLine } from "./simple-budget";
+import type { SaveLine, SimpleBudget } from "./simple-budget";
 import type { Investment, TrackedGoal } from "./tracker";
 
 /** Left out of the Budget split: Don't count in Budget, or employer-paid. */
@@ -124,68 +126,38 @@ export function budgetNeeds({
   ];
 }
 
-/** What Budget puts on a goal a month, for the Goals page. */
-export interface GoalBudget {
-  amount: number;
-  /** Any amount here was set by you. */
-  pinned: boolean;
-  /** Where it goes: each holding, or the goal itself when it has none. */
-  leaves: { holdingId: string | null; name: string; amount: number }[];
-  /** Save and invest a month, and what you set on other goals. */
-  save: number;
-  pinnedElsewhere: number;
-}
-
 /**
- * Each open goal's share of Save and invest, as Budget shows it. Goals that
- * Budget leaves out get ₹0, with the holdings you could set amounts on.
+ * Today's goal split as items: one per holding (or per goal or loan with no
+ * holding), named as Budget showed it, with the amount it had. Budgets that
+ * already have items are returned as they are.
  */
-export function goalBudgets(input: {
-  goals: TrackedGoal[];
-  investments: Investment[];
-  loans: Loan[];
-  lines: SaveLine[];
-  save: number;
-  today: string;
-}): Map<string, GoalBudget> {
-  const needs = budgetNeeds(input);
-  const pins = budgetPins(input.lines);
-  const split = new Map<string, SplitGoal>(
-    splitSave(input.save, needs, pins).goals.map((g) => [g.id, g]),
-  );
-  const out = new Map<string, GoalBudget>();
-  for (const group of goalHoldings(input.goals, input.investments, input.today)
-    .groups) {
-    const id = group.goal.id;
-    const s = split.get(id);
-    const leaves = s
-      ? s.leaves.map(({ holdingId, name, amount }) => ({
-          holdingId,
-          name,
-          amount,
-        }))
-      : (() => {
-          const g = budgetGoalInput(group);
-          return g.holdings.length
-            ? g.holdings.map((h) => ({
-                holdingId: h.id,
-                name: h.name,
-                amount: 0,
-              }))
-            : [{ holdingId: null, name: g.name, amount: 0 }];
-        })();
-    const pinnedElsewhere = input.lines
-      .filter(
-        (l) => l.goalId !== id && l.goalId && (l.holdingId || l.wholeGoal),
-      )
-      .reduce((sum, l) => sum + l.amount, 0);
-    out.set(id, {
-      amount: s?.amount ?? 0,
-      pinned: s?.pinned ?? false,
-      leaves,
-      save: input.save,
-      pinnedElsewhere,
-    });
-  }
-  return out;
+export function itemsFromGoals(
+  b: SimpleBudget,
+  needs: SplitGoalInput[],
+): SimpleBudget {
+  if (b.itemsByHand) return b;
+  const split = splitSave(b.save, needs, budgetPins(b.lines));
+  const items = new Map<string, SaveLine>();
+  for (const g of split.goals)
+    for (const l of g.leaves) {
+      if (l.amount <= 0) continue;
+      const key = l.holdingId ?? `goal-${g.id}`;
+      const prev = items.get(key);
+      if (prev) {
+        prev.amount += l.amount;
+        continue;
+      }
+      const category = needs
+        .find((n) => n.id === g.id)
+        ?.holdings.find((h) => h.id === l.holdingId)?.category;
+      items.set(key, {
+        id: `item-${key}`.slice(0, 100),
+        name: l.name.trim().slice(0, 60) || "Investment",
+        amount: l.amount,
+        goalId: null,
+        item: true,
+        saveKind: saveKindOf(g.type, l.holdingId ? category : null),
+      });
+    }
+  return { ...b, lines: [...items.values()].slice(0, 30), itemsByHand: true };
 }

@@ -2,16 +2,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BudgetIdeas } from "@/components/budget-ideas";
 import { SimpleBudgetBoard } from "@/components/simple-budget";
-import { loadBudgetSheet } from "@/lib/budget-ratio-data";
-import { budgetNeeds } from "@/lib/budget-goals";
-import { loadBudget, loadGoals, loadLoans, requireUser } from "@/lib/data";
-import {
-  budgetView,
-  emisAsLines,
-  readSimpleBudget,
-  settle,
-  type SimpleBudget,
-} from "@/lib/simple-budget";
+import { loadOwnBudget } from "@/lib/budget-load";
+import { requireUser } from "@/lib/data";
+import { budgetView, type SimpleBudget } from "@/lib/simple-budget";
 import { simpleBudgetSchema } from "@/lib/simple-budget-check";
 
 export const metadata: Metadata = { title: "Budget" };
@@ -36,54 +29,38 @@ async function loadIdeas() {
 }
 
 /**
- * The Budget tab: salary, fixed costs, EMIs, Save and invest, Personal.
- * `?idea=<id>` shows a budget idea instead, a what-if copy to play with.
+ * The Budget tab, on its own (owner, 28 Dec 2026): salary, monthly lines,
+ * Personal, and Save and invest as items you set by hand. Nothing here
+ * reads goals, investments or loans. `?idea=<id>` shows a budget idea, a
+ * what-if copy to play with.
  */
 export default async function BudgetPage({
   searchParams,
 }: {
   searchParams: Promise<{ idea?: string; do?: string }>;
 }) {
-  const [
-    { idea: ideaId, do: action },
-    { loanEmis, recordIncome },
-    g,
-    loaded,
-    loans,
-  ] = await Promise.all([
+  const [{ idea: ideaId, do: action }, own, loaded] = await Promise.all([
     searchParams,
-    loadBudget(),
-    loadGoals(),
+    loadOwnBudget(),
     loadIdeas(),
-    loadLoans(),
   ]);
   // I have extra money lives on Status now.
   if (action === "extra") redirect("/cards?do=extra");
-  const sheet = await loadBudgetSheet(recordIncome, loanEmis);
-  // Personal stays what you set; Save and invest takes the rest. EMIs are
-  // lines you edit like any other: loans don't add theirs (owner, 16 Dec
-  // 2026). An older budget gets today's loan EMIs as lines once.
-  const real = settle(emisAsLines(readSimpleBudget(sheet.plan), loanEmis));
-  const idea = loaded.ideas.find((i) => i.id === ideaId) ?? null;
-  const shown = idea ? settle(emisAsLines(idea.budget, loanEmis)) : real;
-  const needs = budgetNeeds({
-    goals: g.goals,
-    investments: g.investments,
-    loans,
-    lines: shown.lines,
-    today: g.today,
-  });
+  const real = own.budget;
+  const found = loaded.ideas.find((i) => i.id === ideaId) ?? null;
+  const idea = found && { ...found, budget: await own.migrate(found.budget) };
+  const shown = idea ? idea.budget : real;
   return (
     <main className="page-wide relative space-y-4">
       <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">
         Budget
       </h1>
-      {sheet.error ? (
+      {own.error || !real || !shown ? (
         <p
           role="alert"
           className="rounded-lg bg-danger-soft p-3 text-sm text-danger"
         >
-          {sheet.error}
+          {own.error ?? "Your saved budget could not be loaded."}
         </p>
       ) : (
         <>
@@ -108,7 +85,6 @@ export default async function BudgetPage({
             key={idea?.id ?? "budget"}
             budget={shown}
             ideaId={idea?.id}
-            goals={needs}
           />
         </>
       )}

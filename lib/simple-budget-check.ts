@@ -27,6 +27,8 @@ export const simpleBudgetSchema = z.object({
         goalId: z.string().uuid().nullable(),
         holdingId: z.string().uuid().nullable().optional(),
         wholeGoal: z.boolean().optional(),
+        item: z.boolean().optional(),
+        saveKind: z.enum(["savings", "investments"]).optional(),
       }),
     )
     .max(30),
@@ -34,6 +36,7 @@ export const simpleBudgetSchema = z.object({
   emiOverrides: z.record(z.string().uuid(), z.number().int().min(0).max(1e9)),
   personal: z.number().int().min(-1e9).max(1e9).optional(),
   emisByHand: z.boolean().optional(),
+  itemsByHand: z.boolean().optional(),
 });
 
 type Checked =
@@ -89,7 +92,9 @@ export async function checkSimpleBudget(input: unknown): Promise<Checked> {
       // An amount set on a holding that's gone, or under a goal that's gone.
       .filter(
         (l) =>
-          (!l.holdingId && !l.wholeGoal) ||
+          // An item: a typed name, or a holding that's still yours.
+          (l.item && (!l.holdingId || ownFunds.has(l.holdingId))) ||
+          (!l.item && !l.holdingId && !l.wholeGoal) ||
           ((!l.holdingId || ownFunds.has(l.holdingId)) &&
             !!l.goalId &&
             ownGoals.has(l.goalId)),

@@ -11,15 +11,10 @@ import {
   investmentSub,
   investmentTitle,
 } from "@/components/investment-sheet";
-import { useRun } from "@/components/bill-sheet";
-import { Field } from "@/components/forms/field";
-import { MoneyInput } from "@/components/money-input";
 import { Sheet } from "@/components/sheet";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { setGoalHoldings } from "@/lib/actions";
-import type { GoalBudget } from "@/lib/budget-goals";
-import { saveGoalBudget } from "@/lib/simple-budget-actions";
 import { formatDate, formatINR, formatINRCompact, pct } from "@/lib/format";
 import { goalAim, isReached } from "@/lib/goal-aim";
 import { goalHoldings, type GoalHoldingGroup } from "@/lib/goal-holdings";
@@ -27,7 +22,7 @@ import { reachEstimate } from "@/lib/goal-reach";
 import { orderGoals } from "@/lib/goal-order";
 import { monthYear, type Tone } from "@/lib/goal-summary";
 import type { Investment, Link, TrackedGoal } from "@/lib/tracker";
-import { cn, EDITABLE } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 function when(g: TrackedGoal): string {
   if (g.billsFund) {
@@ -258,150 +253,6 @@ function Figures({
   );
 }
 
-/**
- * What Budget puts on this goal a month, set from Goals (owner, 28 Dec
- * 2026). It's the same amount as the goal's row in Budget's Save and invest.
- */
-function BudgetRow({
-  goal: g,
-  budget,
-  onEdit,
-}: {
-  goal: TrackedGoal;
-  budget: GoalBudget | null | undefined;
-  onEdit: () => void;
-}) {
-  if (budget === undefined) return null;
-  if (budget === null)
-    return (
-      <p className="text-xs text-muted-foreground">
-        Add your salary on{" "}
-        <NextLink href="/goals/budget" className="font-medium underline">
-          Budget
-        </NextLink>{" "}
-        to set a monthly amount here.
-      </p>
-    );
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border px-3 py-1">
-      <span className="min-w-0">
-        <span className="block text-sm font-medium">Budget a month</span>
-        <span className="block text-xs text-muted-foreground">
-          {budget.pinned ? "Set by you" : "Set by the app from Save and invest"}
-        </span>
-      </span>
-      <button
-        type="button"
-        onClick={onEdit}
-        aria-label={`Set the monthly amount for ${g.name}`}
-        className={cn(
-          "press tabular min-h-11 shrink-0 text-sm font-semibold",
-          EDITABLE,
-        )}
-      >
-        {formatINR(budget.amount)}
-      </button>
-    </div>
-  );
-}
-
-function GoalBudgetSheet({
-  goal: g,
-  budget,
-  required,
-  onClose,
-}: {
-  goal: TrackedGoal;
-  budget: GoalBudget;
-  required: number | null;
-  onClose: () => void;
-}) {
-  const [values, setValues] = useState<(number | null)[]>(() =>
-    budget.leaves.map((l) => l.amount),
-  );
-  const { pending, run, errorText } = useRun(onClose);
-  const total = values.reduce<number>((s, n) => s + (n ?? 0), 0);
-  const room = Math.max(0, budget.save - budget.pinnedElsewhere);
-  const single = budget.leaves.length === 1;
-  return (
-    <Sheet title={g.name} onClose={onClose}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(() =>
-            saveGoalBudget({
-              goalId: g.id,
-              leaves: budget.leaves.map((l, i) => ({
-                holdingId: l.holdingId,
-                name: l.name,
-                amount: values[i] ?? 0,
-              })),
-            }),
-          );
-        }}
-      >
-        <p className="text-sm text-muted-foreground">
-          {required !== null && required > 0
-            ? `Needs ${formatINR(required)} a month. `
-            : ""}
-          This is what Budget puts on this goal each month. The app fills the
-          other goals around it.
-        </p>
-        {budget.leaves.map((l, i) => (
-          <Field
-            key={l.holdingId ?? "goal"}
-            label={single ? "Amount a month" : l.name}
-            htmlFor={`gb-${i}`}
-          >
-            <MoneyInput
-              id={`gb-${i}`}
-              value={values[i]}
-              onChange={(n) =>
-                setValues((v) => v.map((x, j) => (j === i ? n : x)))
-              }
-            />
-          </Field>
-        ))}
-        {!single && (
-          <p className="tabular flex justify-between text-sm font-semibold">
-            <span>Total</span>
-            <span>{formatINR(total)}</span>
-          </p>
-        )}
-        <p
-          className={cn(
-            "tabular text-xs",
-            total > room ? "text-warning" : "text-muted-foreground",
-          )}
-        >
-          {total > room
-            ? `That's more than the ${formatINR(room)} left in Save and invest. Budget cuts it to fit, so raise Save and invest on Budget first.`
-            : `Save and invest has ${formatINR(room)} a month for this goal and the ones the app fills.`}
-        </p>
-        {errorText}
-        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
-          {pending ? "Saving…" : "Save"}
-        </Button>
-        {budget.pinned && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="min-h-11 w-full"
-            disabled={pending}
-            onClick={() =>
-              run(() => saveGoalBudget({ goalId: g.id, leaves: null }))
-            }
-          >
-            Let the app set this
-          </Button>
-        )}
-      </form>
-    </Sheet>
-  );
-}
-
 /** Goals as rows that open in place. */
 export function GoalList({
   goals,
@@ -409,15 +260,12 @@ export function GoalList({
   links,
   today,
   initialOpen,
-  budgets,
 }: {
   goals: TrackedGoal[];
   investments: Investment[];
   links: Link[];
   today: string;
   initialOpen: string | null;
-  /** What Budget puts on each goal; null with no budget yet. */
-  budgets: Record<string, GoalBudget> | null;
 }) {
   const [open, setOpen] = useState<string | null>(initialOpen);
   // A link to /goals?open=... from this page keeps this list mounted, so
@@ -435,8 +283,6 @@ export function GoalList({
     percent: number;
   } | null>(null);
   const closeEdit = useCallback(() => setEditing(null), []);
-  const [budgeting, setBudgeting] = useState<TrackedGoal | null>(null);
-  const closeBudget = useCallback(() => setBudgeting(null), []);
   // Required a month beside your own SIPs, the same numbers as Budget.
   const needs = new Map(
     goalHoldings(goals, investments, today).groups.map((g) => [g.goal.id, g]),
@@ -541,13 +387,6 @@ export function GoalList({
                 what it needs a month and your SIPs. The short line on the
                 closed row already says how far off it is. */}
             <Figures goal={g} need={need} />
-            {!reached && (
-              <BudgetRow
-                goal={g}
-                budget={budgets ? budgets[g.id] : null}
-                onEdit={() => setBudgeting(g)}
-              />
-            )}
             {need && need.required === null && (
               <p className="text-xs text-muted-foreground">
                 Add a date to this goal to see what it needs a month.
@@ -734,14 +573,6 @@ export function GoalList({
           links={links}
           onClose={closeEdit}
           fromPlan={false}
-        />
-      )}
-      {budgeting && budgets?.[budgeting.id] && (
-        <GoalBudgetSheet
-          goal={budgeting}
-          budget={budgets[budgeting.id]}
-          required={needs.get(budgeting.id)?.required ?? null}
-          onClose={closeBudget}
         />
       )}
       {choosing && (

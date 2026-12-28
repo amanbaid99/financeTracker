@@ -16,6 +16,8 @@ const serverSnapshot = () => false;
 /** The main sections, shared by the phone tab bar and the laptop sidebar. */
 export const TABS = [
   { href: "/cards", label: "Status", icon: Gauge, match: ["/cards"] },
+  // Second, right after Status (owner, 28 Dec 2026).
+  { href: "/goals/budget", label: "Budget", icon: Wallet, match: BUDGET },
   {
     href: "/goals",
     label: "Goals",
@@ -30,7 +32,6 @@ export const TABS = [
     icon: Landmark,
     match: ["/net-worth", "/import"],
   },
-  { href: "/goals/budget", label: "Budget", icon: Wallet, match: BUDGET },
 ];
 
 /** Whether a tab is the current section. */

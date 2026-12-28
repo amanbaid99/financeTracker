@@ -1,7 +1,6 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { GoalIcon } from "@/components/goal-icon";
 import { createContext, useContext, useState } from "react";
 import { useRun } from "@/components/bill-sheet";
 import { Field } from "@/components/forms/field";
@@ -17,6 +16,7 @@ import {
   budgetView,
   LINE_KINDS,
   lineKind,
+  saveItems,
   settle,
   type BudgetShare,
   type FixedLine,
@@ -24,14 +24,6 @@ import {
   type SaveLine,
   type SimpleBudget,
 } from "@/lib/simple-budget";
-import {
-  ON_GOAL,
-  pinKey,
-  saveKinds,
-  splitSave,
-  type SplitGoal,
-  type SplitGoalInput,
-} from "@/lib/save-split";
 import { cn, EDITABLE } from "@/lib/utils";
 
 const signed = (n: number) => `${n < 0 ? "−" : ""}${formatINR(Math.abs(n))}`;
@@ -50,31 +42,35 @@ type SheetState =
   | { kind: "salary" }
   | { kind: "fixed"; line: FixedLine | null }
   | { kind: "save"; value?: number }
-  | { kind: "goal"; goal: SplitGoal }
+  | { kind: "item"; line: SaveLine | null }
   | { kind: "personal" }
   | null;
 
 /**
- * Budget, like the owner's sheet: salary, fixed costs, EMIs from loans,
- * Personal (what you set) and Save and invest (the rest). Then Save and
- * invest split by goal, with the holdings under each (lib/save-split.ts).
+ * Budget, like the owner's sheet: salary, monthly lines, Personal (what you
+ * set) and Save and invest (the rest). Save and invest is a list of items
+ * you set by hand (owner, 28 Dec 2026), with no link to goals, investments
+ * or loans.
  */
 export function SimpleBudgetBoard({
   budget: given,
-  goals,
   ideaId,
 }: {
   budget: SimpleBudget;
-  /** Goals in the Goals order, each with what it needs and its holdings. */
-  goals: SplitGoalInput[];
   /** Looking at a budget idea: edits save to it, not to the budget. */
   ideaId?: string;
 }) {
   // Personal stays what you set; Save and invest takes the rest (settle).
   const budget = settle(given);
-  // Only amounts you set on a holding are kept; older lines are dropped.
+  // Only items are kept; older goal amounts were turned into items on read.
   const tidy = (b: SimpleBudget) =>
-    settle({ ...b, lines: b.lines.filter((l) => l.holdingId || l.wholeGoal) });
+    settle({
+      ...b,
+      lines: b.lines.filter((l) => l.item),
+      fundIds: [],
+      emisByHand: true,
+      itemsByHand: true,
+    });
   const save: Saver = (b) =>
     ideaId
       ? saveBudgetIdea({ id: ideaId, budget: tidy(b) })
@@ -82,15 +78,7 @@ export function SimpleBudgetBoard({
   const [sheet, setSheet] = useState<SheetState>(null);
   const close = () => setSheet(null);
   const v = budgetView(budget);
-  const pins = new Map(
-    budget.lines.flatMap((l) =>
-      l.goalId && (l.holdingId || l.wholeGoal)
-        ? [[pinKey(l.goalId, l.holdingId ?? ON_GOAL), l.amount] as const]
-        : [],
-    ),
-  );
-  const split = splitSave(budget.save, goals, pins);
-  const kinds = saveKinds(split.goals, goals);
+  const items = saveItems(budget);
   const over = v.personal < 0;
   const shares = budgetShares(budget);
 
@@ -199,41 +187,42 @@ export function SimpleBudgetBoard({
               {formatINR(budget.save)} a month
             </span>
           </div>
-          {split.over > 0 && (
-            <p
-              role="alert"
-              className="rounded-lg bg-warning-soft p-2 text-sm text-warning"
-            >
-              Save and invest is {formatINR(split.over)} less than the amounts
-              you set, so the last ones were cut to fit.
-            </p>
-          )}
-          {kinds.savings + kinds.investments > 0 && (
-            <SaveKindsBar kinds={kinds} />
-          )}
-          {split.goals.length === 0 ? (
-            <p className="rounded-2xl border bg-card p-4 text-sm text-muted-foreground">
-              Add a goal with a date to split Save and invest by goal.
-            </p>
-          ) : (
-            <div className="rounded-2xl border bg-card px-4 lg:rounded-3xl">
-              <ul className="divide-y" aria-label="Save and invest by goal">
-                {split.goals.map((g) => (
-                  <GoalSplitRow
-                    key={g.id}
-                    goal={g}
-                    onEdit={() => setSheet({ kind: "goal", goal: g })}
+          {items.given > 0 && <SaveKindsBar kinds={items} />}
+          <div className="rounded-2xl border bg-card px-4 lg:rounded-3xl">
+            {items.items.length === 0 ? (
+              <p className="py-3 text-sm text-muted-foreground">
+                Add where your Save and invest goes, like an index fund SIP or
+                an RD.
+              </p>
+            ) : (
+              <ul className="divide-y" aria-label="Save and invest items">
+                {items.items.map((l) => (
+                  <Row
+                    key={l.id}
+                    label={l.name}
+                    detail={l.saveKind === "savings" ? "Savings" : "Investment"}
+                    amount={l.amount}
+                    onEdit={() => setSheet({ kind: "item", line: l })}
                   />
                 ))}
               </ul>
-              <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
-                <span>Total</span>
-                <span>
-                  {formatINR(split.goals.reduce((s, g) => s + g.amount, 0))}
-                </span>
-              </p>
-            </div>
-          )}
+            )}
+            <p
+              className={cn(
+                "tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold",
+                items.left < 0 && "text-danger",
+              )}
+            >
+              <span>
+                {items.left < 0 ? "Over Save and invest" : "Not given out yet"}
+              </span>
+              <span>{formatINR(Math.abs(items.left))}</span>
+            </p>
+            <AddRow
+              text="Add an item"
+              onClick={() => setSheet({ kind: "item", line: null })}
+            />
+          </div>
         </section>
       </div>
 
@@ -312,8 +301,13 @@ export function SimpleBudgetBoard({
           onClose={close}
         />
       )}
-      {sheet?.kind === "goal" && (
-        <GoalAmountsSheet budget={budget} goal={sheet.goal} onClose={close} />
+      {sheet?.kind === "item" && (
+        <ItemSheet
+          budget={budget}
+          line={sheet.line}
+          left={items.left + (sheet.line?.amount ?? 0)}
+          onClose={close}
+        />
       )}
     </SaveTo.Provider>
   );
@@ -673,15 +667,8 @@ function SplitBar({ shares }: { shares: BudgetShare[] }) {
 }
 
 /**
- * One goal in Save and invest: its name, need and total. Tapping the name
- * folds it open to show each investment, even just one (no arrow, owner
- * 16 and 26 Dec 2026). Every amount is underlined and right-aligned: tap one
- * to edit all of the goal's amounts in one sheet.
- */
-/**
  * Savings against investments (owner, 28 Dec 2026): one bar with each
- * part's amount and share. Savings: travel, emergency, bills, closing a
- * loan and bank money; investments: funds, ETFs, shares, PF, NPS, gold.
+ * part's amount and share, by each item's type.
  */
 function SaveKindsBar({
   kinds,
@@ -744,196 +731,127 @@ function SaveKindsBar({
   );
 }
 
-function GoalSplitRow({
-  goal: g,
-  onEdit,
-}: {
-  goal: SplitGoal;
-  onEdit: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const holdings = g.leaves.filter((l) => l.holdingId);
-  // Every goal opens (owner, 26 Dec 2026): even with one investment, you
-  // see where its money goes.
-  const folds = true;
-  const toggle = () => setOpen((o) => !o);
-  const heading = (
-    <>
-      <GoalIcon type={g.type} tinted className="size-9 rounded-xl" />
-      <span className="min-w-0 flex-1">
-        <span className="block break-words text-sm font-semibold">
-          {g.name}
-        </span>
-        <span className="tabular block text-xs text-muted-foreground">
-          {g.required > 0
-            ? `Needs ${formatINR(g.required)} a month${g.pinned ? " · Set by you" : ""}`
-            : "Set by you"}
-        </span>
-      </span>
-    </>
-  );
-  return (
-    <li className="py-1">
-      <div className="flex items-center gap-3">
-        {folds ? (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={`split-${g.id}`}
-            onClick={toggle}
-            className="press flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 text-left"
-          >
-            {heading}
-          </button>
-        ) : (
-          <div className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2">
-            {heading}
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={onEdit}
-          aria-label={`Edit ${g.name} amounts`}
-          className={cn(
-            "press tabular min-h-11 shrink-0 text-sm font-semibold",
-            EDITABLE,
-            g.amount < g.required && "text-warning",
-          )}
-        >
-          {formatINR(g.amount)}
-        </button>
-      </div>
-      {folds && open && (
-        <ul
-          id={`split-${g.id}`}
-          // No right padding: these amounts end where the goal's total does.
-          className="expand-in divide-y pb-1 pl-12 text-sm"
-          aria-label={`${g.name} investments`}
-        >
-          {holdings.length === 0 && g.outside.length === 0 && (
-            <li className="py-2 text-xs text-muted-foreground">
-              {g.type === "loan"
-                ? "Set aside to close this loan by its date. Log payments on it under What you owe on Goals."
-                : "No investment linked yet. Link one to this goal on Goals."}
-            </li>
-          )}
-          {holdings.map((l) => (
-            <li
-              key={l.holdingId}
-              className="flex items-center justify-between gap-3 py-1"
-            >
-              <span className="min-w-0 break-words">{l.name}</span>
-              <button
-                type="button"
-                onClick={onEdit}
-                aria-label={`Edit ${l.name} in ${g.name}`}
-                className={cn("press tabular min-h-11 shrink-0", EDITABLE)}
-              >
-                {formatINR(l.amount)}
-              </button>
-            </li>
-          ))}
-          {g.outside.map((o) => (
-            <li
-              key={o.id}
-              className="flex items-center justify-between gap-3 py-2 text-muted-foreground"
-            >
-              <span className="min-w-0 break-words">{o.name}</span>
-              <span className="tabular shrink-0 text-xs">{o.note}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </li>
-  );
-}
-
 /**
- * Edit every amount under a goal at once. What you type stays put; the app
- * fills the other goals around it. "Let the app set this" hands them back.
+ * Add, edit or delete one Save and invest item: a name you type, what goes
+ * to it a month, and whether it's savings or an investment.
  */
-function GoalAmountsSheet({
+function ItemSheet({
   budget,
-  goal: g,
+  line,
+  left,
   onClose,
 }: {
   budget: SimpleBudget;
-  goal: SplitGoal;
+  line: SaveLine | null;
+  /** What's not given out yet, counting this item's current amount. */
+  left: number;
   onClose: () => void;
 }) {
-  const [values, setValues] = useState<(number | null)[]>(() =>
-    g.leaves.map((l) => l.amount),
+  const [name, setName] = useState(line?.name ?? "");
+  const [amount, setAmount] = useState<number | null>(line?.amount ?? null);
+  const [kind, setKind] = useState<"savings" | "investments">(
+    line?.saveKind ?? "investments",
   );
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const persist = useContext(SaveTo);
   const { pending, run, errorText } = useRun(onClose);
-  const total = values.reduce<number>((s, n) => s + (n ?? 0), 0);
-  const without = budget.lines.filter(
-    (l) => l.goalId !== g.id || (!l.holdingId && !l.wholeGoal),
-  );
-  const single = g.leaves.length === 1;
+  const others = budget.lines.filter((l) => l.id !== line?.id);
   return (
-    <Sheet title={g.name} onClose={onClose}>
+    <Sheet title={line ? `Edit ${line.name}` : "Add an item"} onClose={onClose}>
       <form
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
+          const next: SaveLine = {
+            id: line?.id ?? newId("item"),
+            name: name.trim(),
+            amount: amount ?? 0,
+            goalId: null,
+            item: true,
+            saveKind: kind,
+          };
           run(() =>
             persist({
               ...budget,
-              lines: [
-                ...without,
-                ...g.leaves.map((l, i) => ({
-                  id: `pin-${g.id}-${l.holdingId ?? ON_GOAL}`,
-                  name: l.name.slice(0, 60),
-                  amount: values[i] ?? 0,
-                  goalId: g.id,
-                  holdingId: l.holdingId,
-                  ...(l.holdingId ? {} : { wholeGoal: true }),
-                })),
-              ],
+              lines: line
+                ? budget.lines.map((l) => (l.id === line.id ? next : l))
+                : [...budget.lines, next],
             }),
           );
         }}
       >
-        <p className="text-sm text-muted-foreground">
-          {g.required > 0 ? `Needs ${formatINR(g.required)} a month. ` : ""}
-          What you set stays put; the app fills the other goals around it.
-        </p>
-        {g.leaves.map((l, i) => (
-          <Field
-            key={l.holdingId ?? ON_GOAL}
-            label={single && !l.holdingId ? "Amount a month" : l.name}
-            htmlFor={`amt-${i}`}
+        <Field label="Name" htmlFor="i-name">
+          <Input
+            id="i-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={60}
+            placeholder="e.g. Index fund SIP"
+            required
+          />
+        </Field>
+        <Field label="Amount a month" htmlFor="i-amount">
+          <MoneyInput
+            id="i-amount"
+            value={amount}
+            onChange={setAmount}
+            required
+          />
+        </Field>
+        <fieldset className="space-y-1.5">
+          <legend className="text-sm font-medium">Type</legend>
+          <div
+            className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1"
+            role="radiogroup"
+            aria-label="Type"
           >
-            <MoneyInput
-              id={`amt-${i}`}
-              value={values[i]}
-              onChange={(n) =>
-                setValues((v) => v.map((x, j) => (j === i ? n : x)))
-              }
-            />
-          </Field>
-        ))}
-        {!single && (
-          <p className="tabular flex justify-between text-sm font-semibold">
-            <span>Total</span>
-            <span>{formatINR(total)}</span>
-          </p>
-        )}
+            {(["investments", "savings"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={kind === k}
+                onClick={() => setKind(k)}
+                className={cn(
+                  "min-h-11 rounded-md px-2 text-sm",
+                  kind === k
+                    ? "bg-card font-medium shadow-sm"
+                    : "text-muted-foreground",
+                )}
+              >
+                {k === "savings" ? "Savings" : "Investment"}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <p
+          className={cn(
+            "tabular text-xs",
+            (amount ?? 0) > left ? "text-warning" : "text-muted-foreground",
+          )}
+        >
+          {(amount ?? 0) > left
+            ? `That's more than the ${formatINR(Math.max(0, left))} not given out yet.`
+            : `${formatINR(left)} of Save and invest is not given out yet.`}
+        </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
-        {g.pinned && (
+        {line && (
           <Button
             type="button"
-            variant="ghost"
+            variant={confirmDelete ? "destructive" : "dangerGhost"}
             size="sm"
             className="min-h-11 w-full"
             disabled={pending}
-            onClick={() => run(() => persist({ ...budget, lines: without }))}
+            onClick={() =>
+              confirmDelete
+                ? run(() => persist({ ...budget, lines: others }))
+                : setConfirmDelete(true)
+            }
           >
-            Let the app set this
+            {confirmDelete ? "Tap again to delete" : "Delete"}
           </Button>
         )}
       </form>
