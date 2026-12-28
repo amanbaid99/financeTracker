@@ -1,13 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Field } from "@/components/forms/field";
 import { applyTheme, ThemePicker } from "@/components/theme-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { deleteAccount, saveTheme, signOut } from "@/lib/actions";
-import { setAskEnabled } from "@/lib/ask/actions";
 import type { Accent, Theme } from "@/lib/theme";
 
 function useAction() {
@@ -107,40 +105,6 @@ export function AccountSettings() {
           </div>
         </div>
       </details>
-    </div>
-  );
-}
-
-export function AskSettings({ enabled }: { enabled: boolean }) {
-  const router = useRouter();
-  const { pending, run, status } = useAction();
-  return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">
-        {enabled
-          ? "AI is on for Ask and reading card features. Your goals and investments are sent as codes with rounded amounts, and card documents with personal numbers masked. Never your names or PAN."
-          : "AI is off for Ask and reading card features. Nothing is sent to AI."}
-      </p>
-      <div className="flex items-center gap-3">
-        <Button
-          type="button"
-          variant={enabled ? "outline" : "default"}
-          disabled={pending}
-          onClick={() =>
-            run(
-              async () => {
-                const res = await setAskEnabled(!enabled);
-                router.refresh();
-                return res;
-              },
-              enabled ? "Turned off" : "Turned on",
-            )
-          }
-        >
-          {enabled ? "Turn Ask off" : "Turn Ask on"}
-        </Button>
-        {status}
-      </div>
     </div>
   );
 }

@@ -24,9 +24,8 @@ These come from the owner. Breaking one is a bug even if the tests pass.
    categories ("a liquid fund", "an index fund"). The user's own holdings may be named by the name
    they typed or imported. This applies to code, seed data, UI copy, tests and AI prompts.
 2. **Never send personal details to AI.** No names, emails, PAN, phone or card numbers, and no
-   names the user typed (goals, holdings, bills). See `lib/ask/context.ts` (names become codes like
-   `[G1]`), `lib/card-extract.ts` (`maskPersonal`) and `lib/statement/ai-categories.ts` (only
-   public scheme names). AI never calculates; it explains or extracts, and its output is checked.
+   names the user typed (goals, holdings, bills). The only AI use left is
+   `lib/statement/ai-categories.ts` (only public scheme names). AI never calculates; it explains or extracts, and its output is checked.
    (The one exception, Quick add on Household, was removed with Household on 28 Dec 2026.)
 3. **Nothing is saved without the user confirming it.** Suggestions open a prefilled form; the
    user presses Save. Imports show a review step first. Don't write to the user's hosted data
@@ -102,7 +101,8 @@ and its dependencies are available there (it brings `pypdfium2`; `pypdf` is **no
 
 - Update `docs/STATUS.md` at the end of each task. It is the changelog: there is no in-app Help,
   What's new, tour or first-visit guide (removed 1 Dec 2026), so don't add them back.
-- Ask (AI) is hidden: no header button, opened from Settings ("Open Ask"). Its code stays.
+- Ask, Salary month, Add to Debit and "Always keep this much" were removed (28 Dec 2026). Don't
+  add them back unless the owner asks.
 
 ## Gotchas
 
@@ -112,7 +112,7 @@ and its dependencies are available there (it brings `pypdfium2`; `pypdf` is **no
   them. `/portfolio`, `/assets` and `/assets/net-worth` go to `/net-worth` (its own tab again, 28 Dec 2026), `/liabilities` to `/net-worth`, `/liabilities/cards` to
   `/cards`, `/goals/plan` and `/goals/roadmap` to `/goals`, `/liabilities/salary`, `/goals/runway`
   and `/goals/salary` to `/goals/budget`, `/updates` to `/goals` (the balance page joined Edit loan),
-  `/wishlist`, `/cards/spends` and `/cards/household` to `/cards` (removed 28 Dec 2026), and
+  `/wishlist`, `/cards/spends`, `/cards/household` and `/ask` to `/cards` (removed 28 Dec 2026), and
   `/help` and `/whats-new` to `/today`.
 - There's no + button (removed 14 Dec 2026): each page has its own quick buttons. Links with
   `?do=...` open a page's sheet, and buttons on the same page fire a `tracker:quick-action` event

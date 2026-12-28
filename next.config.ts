@@ -53,11 +53,13 @@ const nextConfig: NextConfig = {
       },
       // 28 Dec 2026: Household became the Mom loan; Spending and Wishlist
       // were removed (owner: simpler).
-      ...["/cards/household", "/cards/spends", "/wishlist"].map((source) => ({
-        source,
-        destination: "/cards",
-        permanent: false,
-      })),
+      ...["/cards/household", "/cards/spends", "/wishlist", "/ask"].map(
+        (source) => ({
+          source,
+          destination: "/cards",
+          permanent: false,
+        }),
+      ),
       // 1 Dec 2026: Covered till salary, Help and What's new were removed.
       ...["/liabilities/salary", "/goals/runway", "/goals/salary"].map(
         (source) => ({
@@ -87,6 +89,18 @@ const nextConfig: NextConfig = {
         destination: "/goals",
         permanent: false,
       })),
+      // Old SIP and records pages live in Budget (stubs removed 28 Dec 2026).
+      ...["/goals/sip", "/goals/budget/records"].map((source) => ({
+        source,
+        destination: "/goals/budget",
+        permanent: false,
+      })),
+      // An old goal link opens that goal on the list.
+      {
+        source: "/goals/:id([0-9a-fA-F-]{36})",
+        destination: "/goals?open=:id",
+        permanent: false,
+      },
       // Home returned on 18 Nov 2026 at /today.
       ...[...old, "/home", "/overview"].flatMap((p) => [
         {

@@ -2,6 +2,11 @@
 
 ## A simpler app, 28 Dec 2026
 
+Later the same day the owner also removed Ask and the AI cost estimate, Salary month and Add to
+Debit, and "Always keep this much", and asked for net worth to be its own tab again with goals on
+their own. Typed text never goes to AI now.
+
+
 The owner felt the app had grown too complicated and asked to remove: the Wishlist tab (and On
 my mind), the Spending page (categories, date ranges, merchant tags), the daily pace on the
 Status card (and payday working-day maths), the self loan tools (money coming back that follows

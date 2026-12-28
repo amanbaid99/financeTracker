@@ -84,7 +84,6 @@ export function MoneyBoard({
   action,
   syncWarning = null,
   canSyncNow = false,
-  salaryMonth = null,
   backupDue = false,
   cashback = null,
   fundUpdate = null,
@@ -115,8 +114,6 @@ export function MoneyBoard({
   syncWarning?: string | null;
   /** The Gmail script's web app link is saved: show Sync now. */
   canSyncNow?: boolean;
-  /** Salary month: start it when the salary lands, or Undo. */
-  salaryMonth?: React.ReactNode;
   /** No backup yet, or the last one is a month old. */
   backupDue?: boolean;
   /** Cashback caps this month (server-rendered), under the summary. */
@@ -472,7 +469,6 @@ export function MoneyBoard({
             </section>
           </div>
           <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
-            <div className="empty:hidden max-lg:order-3">{salaryMonth}</div>
             {/* Loans live under What you owe on Goals; ones switched to Show
                 on Status (owner, 28 Dec 2026) show their progress here too. */}
             {payingBack.length > 0 && (

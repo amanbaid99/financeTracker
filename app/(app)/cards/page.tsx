@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import { SalaryMonth } from "@/components/salary-month";
-import { loadSalaryMonth } from "@/lib/salary-month-data";
 import { CashbackCaps } from "@/components/cashback-caps";
 import { ExtraMoney } from "@/components/extra-money";
 import { FundUpdate } from "@/components/fund-update";
@@ -42,7 +40,6 @@ export default async function CardsPage({
     backupOn,
     { goals },
     fundStatement,
-    salaryMonth,
     repayments,
   ] = await Promise.all([
     loadCards(),
@@ -54,7 +51,6 @@ export default async function CardsPage({
     loadBackupOn(),
     loadGoals(),
     loadPendingStatement(),
-    loadSalaryMonth(),
     loadRepayments(),
   ]);
   const cashback = await loadCashbackCaps(monthOf(today));
@@ -105,7 +101,6 @@ export default async function CardsPage({
         cashback={<CashbackCaps cards={cashback} />}
         fundUpdate={<FundUpdate statement={fundStatement} />}
         line={moneyLine(today)}
-        salaryMonth={<SalaryMonth state={salaryMonth} />}
         payingBack={loans.filter((l) => l.onStatus && l.outstanding > 0)}
         repayments={repayments}
       />

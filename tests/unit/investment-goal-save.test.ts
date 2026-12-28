@@ -3,9 +3,6 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
-vi.mock("@/lib/portfolio-review/service", () => ({
-  schedulePortfolioReview: vi.fn(),
-}));
 import { createClient } from "@/lib/supabase/server";
 import { saveInvestment } from "@/lib/actions";
 const goalId = "00000000-0000-4000-8000-000000000001",

@@ -1,6 +1,5 @@
 "use server";
 
-import { schedulePortfolioReview } from "@/lib/portfolio-review/service";
 import { revalidatePath } from "next/cache";
 import { investedAfterWithdrawal } from "@/lib/withdrawal";
 import { cookies } from "next/headers";
@@ -322,7 +321,6 @@ export async function saveInvestment(
         if (error) throw new Error(error.message);
       }
     }
-    await schedulePortfolioReview(supabase, userId, "holding");
     return done(investmentId);
   } catch (e) {
     return fail(e);
@@ -423,7 +421,6 @@ export async function updateValues(
         .eq("user_id", userId);
       if (error) throw new Error(error.message);
     }
-    await schedulePortfolioReview(supabase, userId, "balance");
     return done();
   } catch (e) {
     return fail(e);
@@ -439,7 +436,6 @@ export async function deleteInvestment(id: string): Promise<ActionResult> {
       .eq("id", uuid.parse(id))
       .eq("user_id", userId);
     if (error) throw new Error(error.message);
-    await schedulePortfolioReview(supabase, userId, "holding");
     return done();
   } catch (e) {
     return fail(e);
@@ -638,7 +634,6 @@ export async function applyPlanStep(
         .update({ plan_lump_sum: Math.max(0, Number(planLump) - v.addLump) })
         .eq("user_id", userId);
     }
-    await schedulePortfolioReview(supabase, userId, "holding");
     revalidatePath("/", "layout");
     return {
       ok: true,

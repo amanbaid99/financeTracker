@@ -1,6 +1,6 @@
 "use client";
 
-import { Calculator, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { useState, useTransition } from "react";
 import { DraftBanner, useDraft } from "@/components/use-draft";
 import { Field } from "@/components/forms/field";
@@ -9,7 +9,6 @@ import {
   newBillKey,
   type BillRow,
 } from "@/components/bills-editor";
-import { GoalCalculator } from "@/components/goal-calculator";
 import { GoalIcon } from "@/components/goal-icon";
 import { MoneyInput } from "@/components/money-input";
 import { Button } from "@/components/ui/button";
@@ -47,7 +46,6 @@ export function GoalForm({
   // A fund: a set amount each month, no target or date.
   const isFund = type === "savings_fund";
   // Always keep this much: offered on goals you name yourself.
-  const canKeep = type === "custom";
   // Emergency funds and bills funds always come first.
   const canRank = !!type && !isBills && !isFund && type !== "emergency_fund";
 
@@ -55,7 +53,6 @@ export function GoalForm({
   const [target, setTarget] = useState<number | null>(
     initial?.target ?? (goal ? goal.target : null),
   );
-  const [calc, setCalc] = useState(false);
   // The growth line opens to its controls on Change.
   const [editGrowth, setEditGrowth] = useState(false);
   const [noDate, setNoDate] = useState(
@@ -95,10 +92,8 @@ export function GoalForm({
     emergencyReserve: goal?.emergencyReserve ?? 0,
     emergencyReserveDate: goal?.emergencyReserveDate ?? null,
     fundMonthly: goal?.fundMonthly,
-    keepFull: goal?.keepFull ?? false,
   });
 
-  const keeping = canKeep && !!planning.keepFull;
   const [inflation, setInflation] = useState(
     String(
       goal?.inflationPct ??
@@ -227,21 +222,18 @@ export function GoalForm({
           : type === "emergency_fund" && planning.emergencyTargetMonths
             ? (efPerMonth ?? 0) * planning.emergencyTargetMonths
             : (target ?? 0),
-        targetDate:
-          isBills || isFund || noDate || keeping ? null : date || null,
+        targetDate: isBills || isFund || noDate ? null : date || null,
         inflationPct:
           !isBills &&
           !isFund &&
           !(type === "emergency_fund" && planning.emergencyTargetMonths) &&
           inflate &&
-          !noDate &&
-          !keeping
+          !noDate
             ? (num(inflation) ?? 0)
             : null,
         niceToHave: canRank && planning.priorityLevel === "low",
         planningSettings: {
           ...planning,
-          keepFull: keeping,
           targetType: planning.targetType as "today" | "future",
           priorityLevel: planning.priorityLevel as "high" | "medium" | "low",
           goalCategory: planning.goalCategory as "essential" | "flexible",
@@ -431,34 +423,10 @@ export function GoalForm({
             placeholder="e.g. 20,00,000"
             required
           />
-          <button
-            type="button"
-            onClick={() => setCalc(true)}
-            className="mt-1.5 inline-flex items-center gap-1 text-sm font-medium text-primary"
-          >
-            <Calculator className="size-4" aria-hidden /> Not sure? Work it out
-          </button>
         </Field>
       )}
 
-      {canKeep && (
-        <label className="flex items-start gap-2 text-sm">
-          <Checkbox
-            checked={keeping}
-            onChange={(e) =>
-              setPlanning((p) => ({ ...p, keepFull: e.target.checked }))
-            }
-          />
-          <span>
-            Always keep this much
-            <span className="block text-xs text-muted-foreground">
-              No date. Budget tops it back up to this amount after you use some.
-            </span>
-          </span>
-        </label>
-      )}
-
-      {!isBills && !isFund && !keeping && (
+      {!isBills && !isFund && (
         <div className="space-y-2">
           <Field label="By when?" htmlFor="g-date">
             <Input
@@ -484,7 +452,6 @@ export function GoalForm({
       {!isBills &&
         !isFund &&
         !noDate &&
-        !keeping &&
         !(type === "emergency_fund" && planning.emergencyTargetMonths) && (
           // One quiet line (owner, 26 Dec 2026): the type's usual rate,
           // with Change to edit it or turn it off.
@@ -551,28 +518,6 @@ export function GoalForm({
       <Button type="submit" disabled={pending} className={cn("w-full")}>
         {pending ? "Saving…" : goal ? "Save goal" : "Create goal"}
       </Button>
-      {calc && type && (
-        <GoalCalculator
-          goalType={type}
-          today={today}
-          onClose={() => setCalc(false)}
-          onUse={(r) => {
-            // Fill the form in; the person checks it and saves.
-            setTarget(r.target);
-            if (r.targetDate) {
-              setNoDate(false);
-              setDate(r.targetDate);
-            } else setNoDate(true);
-            setInflate(r.inflationPct > 0);
-            setPlanning((p) => ({
-              ...p,
-              targetType: r.inflationPct > 0 ? "today" : "future",
-            }));
-            if (r.inflationPct > 0) setInflation(String(r.inflationPct));
-            setCalc(false);
-          }}
-        />
-      )}
     </form>
   );
 }

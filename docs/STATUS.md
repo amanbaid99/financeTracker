@@ -65,6 +65,20 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Simpler still: Ask, AI estimate, Salary month, Add to Debit, keep-full pots and dead code removed, 28 Dec 2026
+
+- Removed **Ask** (page, Settings card, its AI), the **AI cost estimate** ("Not sure? Work it
+  out") in the goal form, **Salary month** on Status, **Add to Debit** on Budget, and **"Always
+  keep this much"** on goals (form, Budget order, status lines, money rules).
+- Dead code removed: the background **AI portfolio review** (it still ran on every investment
+  save), card-feature AI extraction, the old Home and review-reminder code, and stub pages.
+  `/goals/sip`, `/goals/budget/records` and `/goals/<id>` are now redirects; `/ask` goes to Status.
+- The only AI left is fund categories during a CAS import (public scheme names only). The privacy
+  page says so. `lib/ai/router.ts` keeps its task list so its tests stay meaningful.
+- Database tables for removed features (`portfolio_reviews`, salary month rows) are left as they
+  are; nothing reads them.
+- Unit, Python and e2e tests pass.
+
 ## Net worth gets its own tab again; Goals is just goals, 28 Dec 2026
 
 - Owner: a simpler page for investments and debt, and a separate page for goals. Tabs are now

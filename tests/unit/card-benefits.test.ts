@@ -6,8 +6,6 @@ import {
   readCardBenefits,
   type CardBenefits,
 } from "@/lib/card-benefits";
-import { combine, parseExtraction } from "@/lib/card-extract";
-import { buildAskContext, codeAskText, restoreNames } from "@/lib/ask/context";
 import type { Card } from "@/lib/cards";
 const today = "2026-11-25";
 const reward = {
@@ -140,38 +138,7 @@ describe("verified card rules", () => {
         .success,
     ).toBe(false);
   });
-  it("extracts structured drafts without marking them human reviewed", () => {
-    const parsed = parseExtraction(JSON.stringify({ feature_draft: details }));
-    expect(parsed?.featureDraft?.rewardRules[0].cashbackBps).toBe(500);
-    const review = combine([parsed!, parsed!], reward.evidence);
-    expect(review.featureDraft?.rewardRules).toHaveLength(1);
-    expect(readCardBenefits(review.featureDraft)).toBeNull();
-    expect(parseExtraction("{}")?.featureDraft).toBeUndefined();
-  });
 });
-it("Ask uses coded human-reviewed card terms, without private labels", () => {
-  const c = card();
-  c.label = "Private card label";
-  c.featureDetails = {
-    ...details,
-    details: "Private card label gives 4 points. Email a@b.test for support.",
-  };
-  const ctx = buildAskContext({
-    goals: [],
-    investments: [],
-    links: [],
-    plan: null,
-    todayISO: today,
-    cards: [c, card("b", null)],
-  });
-  expect(ctx.facts).not.toContain("Private card label");
-  expect(ctx.facts).not.toContain("a@b.test");
-  expect(ctx.facts).toContain('"cashbackPercent":5');
-  expect(ctx.facts).toContain("no current human-reviewed terms");
-  expect(codeAskText("Use Private card label?", ctx.names)).toBe("Use [C1]?");
-  expect(restoreNames("Use [C1]", ctx.names)).toContain("Private card label");
-});
-
 it("does not suggest a general reward rule for an explicitly excluded category", () => {
   const c = card("a", {
     ...details,

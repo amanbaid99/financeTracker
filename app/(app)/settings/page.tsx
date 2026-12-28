@@ -1,11 +1,7 @@
 import { BackLink } from "@/components/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  AccountSettings,
-  AskSettings,
-  ThemeSettings,
-} from "@/components/settings-forms";
+import { AccountSettings, ThemeSettings } from "@/components/settings-forms";
 import { InviteSettings } from "@/components/invite-settings";
 import { BackupButton } from "@/components/backup-button";
 import { CardEmailSettings } from "@/components/card-email-settings";
@@ -30,7 +26,6 @@ export default async function SettingsPage() {
   ]);
   const theme = snap.profile?.theme ?? "auto";
   const accent = snap.profile?.accent ?? "ink";
-  const profile = snap.profile;
   const isAdmin = snap.is_admin;
   const [health, cardRows, h, backupOn] = await Promise.all([
     loadSyncHealth(),
@@ -124,22 +119,6 @@ export default async function SettingsPage() {
                 : "No backup yet."}
             </p>
             <BackupButton />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Ask</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <AskSettings enabled={profile?.ai_enabled ?? false} />
-            <p className="mt-3 text-sm">
-              <Link
-                href="/ask"
-                className="inline-flex min-h-11 items-center text-primary underline"
-              >
-                Open Ask
-              </Link>
-            </p>
           </CardContent>
         </Card>
         <Card>

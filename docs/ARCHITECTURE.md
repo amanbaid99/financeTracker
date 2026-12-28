@@ -8,7 +8,7 @@ Your plan, Covered till salary, guides and Help). Where they disagree with this 
 section wins.
 
 - **Tabs:** Cards (the first page: Status, Debit, Credit, your cards), Goals (with net worth), Budget
-  (with Your SIPs). The old Home page was removed (10 Dec 2026); `/today` redirects to `/cards`. Ask is hidden and opened from Settings.
+  (with Your SIPs). The old Home page was removed (10 Dec 2026); `/today` redirects to `/cards`.
 - **Goals mapping:** `lib/goal-map.ts` (`mapGoals`) runs in `readGoals`: saved `goal_allocations`
   are the owner's links (`linkedBy: "you"`), and goals without any are filled from what's left
   (`linkedBy: "auto"`). `autoAllocate` has no caller since withdrawal previews were removed (14 Dec 2026); `poolOf` and `poolsFor` are still used by `lib/goal-map.ts`. `components/goal-list.tsx`
@@ -259,7 +259,7 @@ The latest single-sheet budget supersedes the assisted wizard described below. B
    `BackLink` (`components/back-link.tsx`), and `error.tsx` boundaries. The root layout registers
    `public/sw.js` (offline page only). Form drafts use `useDraft` (`components/use-draft.tsx`).
 6. Client components call server actions (`lib/actions.ts`, `lib/cards-actions.ts`,
-   `lib/statement/actions.ts`, `lib/ask/actions.ts`, ...) and then `router.refresh()`.
+   `lib/statement/actions.ts`, ...) and then `router.refresh()`.
 
 ## Routes
 
@@ -274,9 +274,8 @@ The latest single-sheet budget supersedes the assisted wizard described below. B
 | `/assets`, `/assets/net-worth`, `/assets/withdraw` | Redirect to `/goals` (Net worth joined Goals; Plan a withdrawal removed, 14 Dec 2026)                                                                                                  |
 | `/cards`                                           | The first page: Status, Debit (unpaid bills, EMIs this month), Credit (bank), your cards                                                                                               |
 | `/wishlist`, `/cards/spends`, `/cards/household`  | Redirect to `/cards` (removed 28 Dec 2026 to keep the app simple) |
-| `/ask`                                             | Private Q&A about your own numbers (AI, opt-in), linked from Settings                                                                                                                  |
 | `/import`                                          | CAS statement import with a review step                                                                                                                                                |
-| `/settings`                                        | Theme and accent, Ask, invites (admins), delete account                                                                                                                                |
+| `/settings`                                        | Theme and accent, backup, invites (admins), delete account                                                                                                                             |
 | `/privacy`                                         | Public privacy policy                                                                                                                                                                  |
 
 ## Data model
@@ -324,8 +323,6 @@ unit tests in `tests/unit/`.
 - **Net worth**: `net_worth_history` (one row per day) is filled by database triggers on
   `holdings` and `loans`. The retained archive loader `loadNetWorth` reads it and adds a point for today; active Home and Portfolio use `loadCurrentNetWorth` without reading history;
   `components/net-worth-card.tsx` draws it as a small SVG chart (no chart library).
-- **`lib/ask/amount.ts`**: finds "where should ₹X go?" questions, splits the amount with
-  `splitAmount` (codes only), and checks the reply's figures against the facts.
 - **`lib/goal-status.ts`**: a goal's status label, its time group (`horizonGroup`: next month,
   this quarter, 6 months, a year, 1 to 5 years, 5+ years, no fixed date; bills funds by their next
   payment), the line under its name, and `gapOptions` (extra a month) for a goal that's behind.
@@ -345,20 +342,12 @@ unit tests in `tests/unit/`.
   hours) and key status, ranks free models, uses two different makers when answers must agree,
   rests models that fail, and falls back to cheap paid models within `AI_PAID_DAILY_USD` and
   `AI_PAID_PER_USER_DAILY` (`lib/ai/budget.ts`). Paid requests always ask for no data retention.
-- Features that use it:
-  - **Ask** (`lib/ask/`): `buildAskContext` sends rounded numbers with names replaced by codes;
-    `restoreNames` puts the user's names back into the reply.
-  - **Card features** (`lib/card-extract.ts`, `components/card-features.tsx`): text from a pasted
-    description or a PDF (`/api/pdf_text`), masked, read twice by different models; a fact is
-    "confirmed" only if both agree and the amount or words appear in the source. The user checks
-    each fact before saving.
-  - **Statement categories** (`lib/statement/ai-categories.ts`): only for scheme names the rules
-    in `lib/statement/categories.ts` can't place. Only public scheme names are sent.
+- The one feature that uses it: **statement categories** (`lib/statement/ai-categories.ts`),
+  only for scheme names the rules in `lib/statement/categories.ts` can't place. Only public scheme
+  names are sent. Ask, card features, the goal cost estimate and portfolio reviews were removed
+  (28 Dec 2026).
 - Tests point `OPENROUTER_BASE_URL` at `tests/e2e/fake-openrouter.mjs`.
 
-## Portfolio reviews
-
-`lib/portfolio-review/checks.ts` computes findings and material-change thresholds. `service.ts` queues a revision in `portfolio_reviews`, then uses Next `after` for an uncached post-save read and optional AI prioritisation. `actions.ts` handles the separate opt-in and manual retries. Holding saves, deletions, value updates and confirmed CAS imports schedule checks. The Portfolio card polls while a review runs. AI only returns an ordering of known finding codes, checked before storage; failures retain deterministic checks. Apply migration `20261114000000_portfolio_reviews.sql` before enabling the feature. Existing holdings saves remain available if review storage is absent.
 
 ## Statement import
 

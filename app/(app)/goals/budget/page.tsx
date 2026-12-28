@@ -2,7 +2,6 @@ import { formatINR } from "@/lib/format";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BudgetIdeas } from "@/components/budget-ideas";
-import { BudgetToBills } from "@/components/budget-to-bills";
 import { SimpleBudgetBoard } from "@/components/simple-budget";
 import { loadBudgetSheet } from "@/lib/budget-ratio-data";
 import { loadBudget, loadGoals, loadLoans, requireUser } from "@/lib/data";
@@ -143,17 +142,12 @@ export default async function BudgetPage({
       },
     ];
   });
-  // Order: the emergency fund, then always-keep pots (owner, 26 Dec 2026),
-  // then loans to close, then the rest.
+  // Order: the emergency fund, then loans to close, then the rest.
   const efEnd = goalNeeds.findLastIndex((n) => n.type === "emergency_fund");
-  const before = goalNeeds.slice(0, efEnd + 1);
-  const after = goalNeeds.slice(efEnd + 1);
-  const keep = new Set(g.goals.filter((x) => x.keepFull).map((x) => x.id));
   const needs = [
-    ...before,
-    ...after.filter((n) => keep.has(n.id)),
+    ...goalNeeds.slice(0, efEnd + 1),
     ...loanNeeds,
-    ...after.filter((n) => !keep.has(n.id)),
+    ...goalNeeds.slice(efEnd + 1),
   ];
   return (
     <main className="page-wide relative space-y-4">
@@ -192,15 +186,6 @@ export default async function BudgetPage({
             ideaId={idea?.id}
             goals={needs}
           />
-          {/* Phone: last. Laptop: beside the title. Once there's a salary. */}
-          {shown.salary > 0 && (
-            <div className="lg:absolute lg:right-0 lg:top-0 lg:!mt-0">
-              <BudgetToBills
-                key={`bills-${idea?.id ?? "budget"}`}
-                ideaId={idea?.id ?? null}
-              />
-            </div>
-          )}
         </>
       )}
     </main>

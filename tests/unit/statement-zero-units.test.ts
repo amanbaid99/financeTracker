@@ -2,9 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
-vi.mock("@/lib/portfolio-review/service", () => ({
-  schedulePortfolioReview: vi.fn(),
-}));
 import { createClient } from "@/lib/supabase/server";
 import { buildReview, type ParsedStatement } from "@/lib/statement/review";
 import { applyImport } from "@/lib/statement/actions";

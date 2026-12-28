@@ -716,79 +716,11 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     fullPage: true,
   });
 
-  // Ask: hidden from the header, opened from Settings. Off until turned on,
-  // asks a follow-up, answers with your own names.
+  // Ask was removed (owner, 28 Dec 2026): no Ask in Settings.
   await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByRole("link", { name: "Open Ask" }).click();
-  // Card questions are answered locally; AI sits behind its own fold.
-  await page
-    .getByText("Enable AI for broader questions", { exact: true })
-    .click();
-  await page.getByText("What's sent to the AI", { exact: true }).click();
-  await expect(page.getByText("Sent through OpenRouter:")).toBeVisible();
-  await page.screenshot({
-    path: "test-results/ask-consent-375.png",
-    fullPage: true,
-  });
-  await page.getByRole("button", { name: "Turn on Ask" }).click();
-  // Once on, money questions sit under My money (My cards stays local).
-  await page.getByRole("button", { name: "My money", exact: true }).click();
-  // Plan a withdrawal was removed (14 Dec 2026), so no withdrawal starter.
-  await expect(
-    page.getByRole("button", { name: /withdraw ₹10,000 from/ }),
-  ).toHaveCount(0);
-  // "Where should 10k go?": asks once or monthly, then the app's own split,
-  // with a made-up figure caught and rewritten, and a button to add it.
-  await page.getByLabel("Your question").fill("Where should 10k go?");
-  await page.getByRole("button", { name: "Send" }).click();
-  await expect(
-    page.getByText("Is ₹10,000 a one-time amount, or every month?"),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "₹10,000 once" }).click();
-  const split = page.locator(`ol[aria-label="Conversation"] > li`).last();
-  await expect(split).toContainText(
-    /as the app worked out|Nothing needs it right now/,
-  );
-  await expect(split).not.toContainText("₹1,23,456");
-  await expect(split).not.toContainText("Couldn't check");
-  await page.screenshot({ path: "test-results/ask-375.png", fullPage: true });
-  // Goals here are all covered already, so there's nothing to add.
-  await expect(
-    split.getByRole("button", { name: "Add to This month" }),
-  ).toHaveCount(0);
-  // What reached the AI: codes and rounded amounts, none of your names.
-  const sent = JSON.stringify(
-    await (await page.request.get("http://127.0.0.1:5329/last")).json(),
-  );
-  for (const name of [
-    "Bank FD",
-    "House",
-    "Index SIP",
-    "Quant Mystery",
-    "Bills liquid fund",
-    email,
-  ]) {
-    expect(sent, `${name} was sent to the AI`).not.toContain(name);
-  }
-  expect(sent).toContain("[G1] house goal");
-  // The AI portfolio review is hidden for now.
-  await tab("Net worth").click();
-  await expect(
-    page.getByRole("region", { name: "Portfolio overview" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Portfolio review" }),
-  ).toHaveCount(0);
-
-  // Ask can be turned off in Settings.
-  await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByRole("button", { name: "Turn Ask off" }).click();
-  await expect(page.getByText("Turned off")).toBeVisible();
-  await page.getByRole("link", { name: "Open Ask" }).click();
-  await page
-    .getByText("Enable AI for broader questions", { exact: true })
-    .click();
-  await expect(page.getByRole("button", { name: "Turn on Ask" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Ask" })).toHaveCount(0);
+  await page.goto("/ask");
+  await expect(page.getByRole("link", { name: "Open Ask" })).toHaveCount(0);
 
   // Invites: hidden from normal users; admins can invite and remove people.
   await page.getByRole("link", { name: "Settings" }).click();
@@ -1224,17 +1156,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await expect(page).toHaveURL(/\/cards$/);
   }
 
-  // Not sure how much? The calculator works it out and fills the goal in.
+  // No AI cost estimate in the goal form (owner, 28 Dec 2026).
   await quick("New goal");
   await page.getByRole("button", { name: /^Retirement/ }).click();
-  await page.getByRole("button", { name: /Work it out/ }).click();
-  await page.getByLabel("Your age").fill("30");
-  await page.getByLabel("Monthly spending today").fill("50000");
-  await expect(
-    page.getByText(/That takes about ₹[\d.]+ Cr at 60/),
-  ).toBeVisible();
-  await page.getByRole("button", { name: /^Use ₹/ }).click();
-  await expect(page.getByLabel("How much do you need?")).not.toHaveValue("");
+  await expect(page.getByRole("button", { name: /Work it out/ })).toHaveCount(
+    0,
+  );
   // Back is named after the screen you came from, not always "Your goals".
   await page.getByRole("main").getByRole("link").first().click();
 
@@ -1804,20 +1731,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     path: "test-results/goals-1280.png",
     fullPage: true,
   });
-  // Budget's Add to Debit: every line goes in once a month, to tick
-  // off on Status. A second press is refused.
+  // No Add to Debit on Budget (owner, 28 Dec 2026).
   await page.goto("/goals/budget");
-  await page.getByRole("button", { name: "Add to Debit" }).click();
-  await expect(
-    page.getByText(/bills \(₹[\d,]+\) added to Debit/),
-  ).toBeVisible();
-  await page.reload();
-  await page.getByRole("button", { name: "Add to Debit" }).click();
-  await expect(
-    page.getByText("This month's bills are already in Debit."),
-  ).toBeVisible();
-  await page.goto("/cards");
-  await expect(
-    page.getByRole("list", { name: "To pay" }).getByText("Personal"),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add to Debit" })).toHaveCount(
+    0,
+  );
 });
