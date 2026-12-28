@@ -65,6 +65,18 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Budget: savings against investments; Pay it in ₹1,000s; pace colours, 28 Dec 2026
+
+- Budget's Save and invest shows one bar: **Savings** and **Investments**, each with its amount
+  and share. Savings is money for travel, the emergency fund, bills, a set-aside fund or closing a
+  loan, plus bank money (savings account, sweep FD, FD/RD). Everything else (funds, ETFs, shares,
+  PF, NPS, gold) is investments. Money on a goal with no holding goes by the goal
+  (`saveKindOf`, `saveKinds` in `lib/save-split.ts`, unit tested; e2e checks the bar).
+- Pay it suggests what's above ₹1,200 a day till salary (was ₹1,000), rounded down to ₹1,000
+  (was ₹500); the last payment can be whatever is left.
+- Status pace has three steps: **On track** from ₹800 a day till salary, **Getting tight**
+  (orange, `--hero-caution`) under ₹800, **Slow down** (red) under ₹600. Was red under ₹500.
+
 ## Loans made simple (owner's design review), 28 Dec 2026
 
 From a walk through every loan screen (add, sheet, payments, edit, self loan):

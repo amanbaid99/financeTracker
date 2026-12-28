@@ -40,11 +40,17 @@ describe("overallPace", () => {
 });
 
 describe("spareForLoan", () => {
-  it("is what's above ₹1,200 a day till salary, in ₹500s", () => {
+  it("is what's above ₹1,200 a day till salary, in ₹1,000s", () => {
     // ₹51,808 over 32 days: keep ₹38,400, ₹13,408 spare, so ₹13,000.
     expect(
       spareForLoan({ overall: 51808, daysLeft: 32, outstanding: 200000 }),
     ).toBe(13000);
+  });
+
+  it("rounds down to ₹1,000s", () => {
+    expect(
+      spareForLoan({ overall: 40900, daysLeft: 32, outstanding: 200000 }),
+    ).toBe(2000);
   });
 
   it("never asks for more than what's left on the loan", () => {
@@ -53,9 +59,9 @@ describe("spareForLoan", () => {
     ).toBe(4000);
   });
 
-  it("is nothing under ₹500 spare", () => {
+  it("is nothing under ₹1,000 spare", () => {
     expect(
-      spareForLoan({ overall: 38800, daysLeft: 32, outstanding: 200000 }),
+      spareForLoan({ overall: 39300, daysLeft: 32, outstanding: 200000 }),
     ).toBeNull();
     expect(
       spareForLoan({ overall: -5000, daysLeft: 32, outstanding: 200000 }),

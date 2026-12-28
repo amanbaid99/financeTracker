@@ -107,6 +107,7 @@ export default async function BudgetPage({
             .map((r) => ({
               id: r.investment.id,
               name: holdingLabel(r.investment),
+              category: r.investment.category,
             })),
           outside: rows
             .filter((r) => outsideBudget(r.investment))

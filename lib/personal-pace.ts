@@ -70,8 +70,9 @@ export const KEEP_A_DAY = 1200;
 
 /**
  * How much could go to a loan from your own savings (owner, 28 Dec 2026):
- * Overall above ₹1,200 a day till salary, rounded down to ₹500, no more
- * than what's left on the loan. Null under ₹500. Only a suggestion: it
+ * Overall above ₹1,200 a day till salary, rounded down to ₹1,000, no more
+ * than what's left on the loan. Null under ₹1,000 (unless that's all that's
+ * left). Only a suggestion: it
  * opens Log payment filled in, and you press Save.
  */
 export function spareForLoan({
@@ -84,6 +85,9 @@ export function spareForLoan({
   outstanding: number;
 }): number | null {
   const spare = overall - KEEP_A_DAY * Math.max(1, daysLeft);
-  const amount = Math.min(outstanding, Math.floor(spare / 500) * 500);
-  return amount >= 500 ? amount : null;
+  // In ₹1,000s (owner, 28 Dec 2026); the last payment can be what's left.
+  const amount = Math.min(outstanding, Math.floor(spare / 1000) * 1000);
+  return amount >= 1000 || (amount > 0 && amount === outstanding)
+    ? amount
+    : null;
 }

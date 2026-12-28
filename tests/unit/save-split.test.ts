@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   ON_GOAL,
   pinKey,
+  saveKindOf,
+  saveKinds,
   splitSave,
   type SplitGoalInput,
 } from "@/lib/save-split";
@@ -167,5 +169,42 @@ describe("at least ₹100 anywhere", () => {
       ["Flexi cap", 0],
     ]);
     expect(sum(r)).toBe(21076);
+  });
+});
+
+describe("savings or investments", () => {
+  it("puts travel, emergency, bills, loans and bank money in savings", () => {
+    expect(saveKindOf("travel", "mid_small_cap")).toBe("savings");
+    expect(saveKindOf("emergency_fund", "liquid_fund")).toBe("savings");
+    expect(saveKindOf("bills_fund", null)).toBe("savings");
+    expect(saveKindOf("loan", null)).toBe("savings");
+    expect(saveKindOf("house_down_payment", "fd_rd")).toBe("savings");
+    expect(saveKindOf("retirement", "savings_account")).toBe("savings");
+  });
+
+  it("puts funds, ETFs, PF and NPS in investments", () => {
+    expect(saveKindOf("retirement", "nps")).toBe("investments");
+    expect(saveKindOf("retirement", "epf_vpf")).toBe("investments");
+    expect(saveKindOf("wedding", "flexi_cap")).toBe("investments");
+    expect(saveKindOf("house_down_payment", "gold")).toBe("investments");
+  });
+
+  it("adds up a split with whole percents", () => {
+    const inputs = [
+      { id: "t", name: "Trip", type: "travel", required: 3000, holdings: [] },
+      {
+        id: "r",
+        name: "Later",
+        type: "retirement",
+        required: 7000,
+        holdings: [{ id: "h", name: "Index", category: "equity_index" }],
+      },
+    ];
+    const split = splitSave(10000, inputs, new Map());
+    expect(saveKinds(split.goals, inputs)).toEqual({
+      savings: 3000,
+      investments: 7000,
+      savingsPct: 30,
+    });
   });
 });

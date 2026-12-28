@@ -27,6 +27,7 @@ import {
 import {
   ON_GOAL,
   pinKey,
+  saveKinds,
   splitSave,
   type SplitGoal,
   type SplitGoalInput,
@@ -89,6 +90,7 @@ export function SimpleBudgetBoard({
     ),
   );
   const split = splitSave(budget.save, goals, pins);
+  const kinds = saveKinds(split.goals, goals);
   const over = v.personal < 0;
   const shares = budgetShares(budget);
 
@@ -205,6 +207,9 @@ export function SimpleBudgetBoard({
               Save and invest is {formatINR(split.over)} less than the amounts
               you set, so the last ones were cut to fit.
             </p>
+          )}
+          {kinds.savings + kinds.investments > 0 && (
+            <SaveKindsBar kinds={kinds} />
           )}
           {split.goals.length === 0 ? (
             <p className="rounded-2xl border bg-card p-4 text-sm text-muted-foreground">
@@ -673,6 +678,72 @@ function SplitBar({ shares }: { shares: BudgetShare[] }) {
  * 16 and 26 Dec 2026). Every amount is underlined and right-aligned: tap one
  * to edit all of the goal's amounts in one sheet.
  */
+/**
+ * Savings against investments (owner, 28 Dec 2026): one bar with each
+ * part's amount and share. Savings: travel, emergency, bills, closing a
+ * loan and bank money; investments: funds, ETFs, shares, PF, NPS, gold.
+ */
+function SaveKindsBar({
+  kinds,
+}: {
+  kinds: { savings: number; investments: number; savingsPct: number };
+}) {
+  const investPct = 100 - kinds.savingsPct;
+  return (
+    <div
+      role="group"
+      aria-label="Savings and investments"
+      className="space-y-2 rounded-2xl border bg-card p-4 lg:rounded-3xl"
+    >
+      <div
+        className="flex h-2 overflow-hidden rounded-full bg-muted"
+        aria-hidden
+      >
+        <span
+          className="h-full bg-[var(--series-3)]"
+          style={{ width: `${kinds.savingsPct}%` }}
+        />
+        <span
+          className="h-full bg-[var(--series-1)]"
+          style={{ width: `${investPct}%` }}
+        />
+      </div>
+      <dl className="tabular grid grid-cols-2 gap-3 text-sm">
+        <div>
+          <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span
+              className="size-2 rounded-full bg-[var(--series-3)]"
+              aria-hidden
+            />
+            Savings
+          </dt>
+          <dd className="font-semibold">
+            {formatINR(kinds.savings)}{" "}
+            <span className="font-normal text-muted-foreground">
+              {kinds.savingsPct}%
+            </span>
+          </dd>
+        </div>
+        <div className="text-right">
+          <dt className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
+            <span
+              className="size-2 rounded-full bg-[var(--series-1)]"
+              aria-hidden
+            />
+            Investments
+          </dt>
+          <dd className="font-semibold">
+            {formatINR(kinds.investments)}{" "}
+            <span className="font-normal text-muted-foreground">
+              {investPct}%
+            </span>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
 function GoalSplitRow({
   goal: g,
   onEdit,

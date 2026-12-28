@@ -1383,6 +1383,11 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // Save and invest is split by goal, in the Goals order, with the holdings
   // linked to each goal under it. Amounts round to ₹100; the total is exact.
   const byGoal = page.getByRole("list", { name: "Save and invest by goal" });
+  // Savings against investments, each with its share (owner, 28 Dec 2026).
+  const kinds = page.getByRole("group", { name: "Savings and investments" });
+  await expect(kinds).toContainText(/Savings₹[\d,]+ \d+%/);
+  await expect(kinds).toContainText(/Investments₹[\d,]+ \d+%/);
+  await kinds.screenshot({ path: "test-results/save-kinds.png" });
   // A loan with a Close it by date is a row too, before other goals (owner,
   // 26 Dec 2026), with its money on the loan.
   await expect(byGoal.getByRole("listitem").first()).toContainText(

@@ -14,7 +14,7 @@ export interface SplitGoalInput {
   /** Required a month. */
   required: number;
   /** Holdings linked to this goal that can take new money, in order. */
-  holdings: { id: string; name: string }[];
+  holdings: { id: string; name: string; category?: string | null }[];
   /** A fund: takes exactly what it needs, never what's left over. */
   fixed?: boolean;
   /**
@@ -197,5 +197,56 @@ export function splitSave(
       };
     }),
     over,
+  };
+}
+
+/**
+ * Savings or investments (owner, 28 Dec 2026). Savings: money for travel,
+ * the emergency fund, bills, a set-aside fund or closing a loan, and money
+ * in the bank (savings account, sweep FD, FD or RD). Everything else (funds,
+ * ETFs, shares, PF, NPS, gold) is investments. Money on a goal with no
+ * holding goes by the goal.
+ */
+export type SaveKind = "savings" | "investments";
+
+const SAVING_GOALS = new Set([
+  "travel",
+  "emergency_fund",
+  "bills_fund",
+  "savings_fund",
+  "loan",
+]);
+const BANK = new Set(["savings_account", "sweep_fd", "fd_rd"]);
+
+export function saveKindOf(
+  goalType: string,
+  category: string | null | undefined,
+): SaveKind {
+  if (SAVING_GOALS.has(goalType)) return "savings";
+  if (category && BANK.has(category)) return "savings";
+  return "investments";
+}
+
+/** Save and invest split into savings and investments, with whole percents. */
+export function saveKinds(
+  split: SplitGoal[],
+  inputs: SplitGoalInput[],
+): { savings: number; investments: number; savingsPct: number } {
+  let savings = 0;
+  let investments = 0;
+  for (const g of split)
+    for (const l of g.leaves) {
+      const category = inputs
+        .find((i) => i.id === g.id)
+        ?.holdings.find((h) => h.id === l.holdingId)?.category;
+      if (saveKindOf(g.type, l.holdingId ? category : null) === "savings")
+        savings += l.amount;
+      else investments += l.amount;
+    }
+  const total = savings + investments;
+  return {
+    savings,
+    investments,
+    savingsPct: total > 0 ? Math.round((savings / total) * 100) : 0,
   };
 }
