@@ -2048,7 +2048,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     paceCard.getByRole("group", { name: "Spending pace" }),
   ).toContainText(/a day • \d+ days? until salary/);
   // The label sits in the card's top right corner.
-  await expect(paceCard).toContainText(/On track|Slow down/);
+  await expect(paceCard).toContainText(/On track|Getting tight|Slow down/);
   await page.screenshot({ path: "test-results/status-pace-375.png" });
 
   // Laptop: a sidebar replaces the bottom tab bar, and Status spreads out.

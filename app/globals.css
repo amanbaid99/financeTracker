@@ -289,10 +289,13 @@
      25 Dec 2026). Both pass 4.5:1 on every hero background. */
   --hero-positive: #4cc38a;
   --hero-negative: #ff6b6f;
+  /* Orange between the two: getting tight (owner, 28 Dec 2026). */
+  --hero-caution: #f5a54a;
 }
 [data-theme="beige"] {
   --hero-positive: #7fd3a1;
   --hero-negative: #ff8f80;
+  --hero-caution: #ffb866;
 }
 
 @theme inline {
@@ -337,6 +340,7 @@
   --color-hero-danger: var(--hero-danger);
   --color-hero-positive: var(--hero-positive);
   --color-hero-negative: var(--hero-negative);
+  --color-hero-caution: var(--hero-caution);
   --color-hero-on-accent: var(--hero-on-accent);
   --font-sans: var(--font-jakarta), -apple-system, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);

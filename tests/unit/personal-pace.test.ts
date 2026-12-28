@@ -15,12 +15,21 @@ describe("overallPace", () => {
     });
   });
 
-  it("says slow down under ₹500 a day", () => {
-    const p = overallPace({ ...base, overall: 15999 });
-    expect(p.state).toBe("slow");
-    expect(p.text).toBe("₹499 a day • 32 days until salary");
-    expect(p.hint).toBe("Under ₹500 a day till salary. Go easy.");
-    expect(overallPace({ ...base, overall: 16000 }).state).toBe("fine");
+  it("is orange under ₹800 a day and red under ₹600", () => {
+    // 32 days: ₹800 a day is ₹25,600; ₹600 a day is ₹19,200.
+    expect(overallPace({ ...base, overall: 25600 }).state).toBe("fine");
+    const tight = overallPace({ ...base, overall: 25599 });
+    expect(tight.state).toBe("tight");
+    expect(tight.label).toBe("Getting tight");
+    expect(tight.text).toBe("₹799 a day • 32 days until salary");
+    expect(tight.hint).toBe("Under ₹800 a day till salary. Go easy.");
+    expect(overallPace({ ...base, overall: 19200 }).state).toBe("tight");
+    const slow = overallPace({ ...base, overall: 19199 });
+    expect(slow.state).toBe("slow");
+    expect(slow.label).toBe("Slow down");
+    expect(slow.hint).toBe(
+      "Under ₹600 a day till salary. Spend only on what you need.",
+    );
   });
 
   it("is ₹0 a day when Overall is below zero", () => {
@@ -31,11 +40,11 @@ describe("overallPace", () => {
 });
 
 describe("spareForLoan", () => {
-  it("is what's above ₹1,000 a day till salary, in ₹500s", () => {
-    // ₹51,808 over 32 days: keep ₹32,000, ₹19,808 spare, so ₹19,500.
+  it("is what's above ₹1,200 a day till salary, in ₹500s", () => {
+    // ₹51,808 over 32 days: keep ₹38,400, ₹13,408 spare, so ₹13,000.
     expect(
       spareForLoan({ overall: 51808, daysLeft: 32, outstanding: 200000 }),
-    ).toBe(19500);
+    ).toBe(13000);
   });
 
   it("never asks for more than what's left on the loan", () => {
@@ -46,7 +55,7 @@ describe("spareForLoan", () => {
 
   it("is nothing under ₹500 spare", () => {
     expect(
-      spareForLoan({ overall: 32400, daysLeft: 32, outstanding: 200000 }),
+      spareForLoan({ overall: 38800, daysLeft: 32, outstanding: 200000 }),
     ).toBeNull();
     expect(
       spareForLoan({ overall: -5000, daysLeft: 32, outstanding: 200000 }),

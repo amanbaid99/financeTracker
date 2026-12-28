@@ -105,7 +105,7 @@ export function MoneyBoard({
   payingBack?: Loan[];
   /** Payments logged on loans with no EMI, for their sheets. */
   repayments?: Repayment[];
-  /** Money above ₹1,000 a day till salary that could go to a self loan. */
+  /** Money above ₹1,200 a day till salary that could go to a self loan. */
   payLoan?: { loan: Loan; amount: number } | null;
   /** Loans money coming back can follow (a loan from your own savings). */
   creditLoans?: CreditLoan[];
@@ -218,7 +218,6 @@ export function MoneyBoard({
     if (card && bill) setSheet({ kind: "bill", card, bill });
   };
 
-
   // The same three actions (Credit and To pay are the + Add on each list): round buttons under the summary on a phone, small
   // buttons beside the title on a laptop.
   const quickActions = (compact: boolean) => (
@@ -320,7 +319,9 @@ export function MoneyBoard({
                       "shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold",
                       pace.state === "fine"
                         ? "bg-hero-positive/15 text-hero-positive"
-                        : "bg-hero-negative/15 text-hero-negative",
+                        : pace.state === "tight"
+                          ? "bg-hero-caution/15 text-hero-caution"
+                          : "bg-hero-negative/15 text-hero-negative",
                     )}
                   >
                     {pace.label}
@@ -332,8 +333,8 @@ export function MoneyBoard({
                 signed={status.afterAll === null}
                 className="text-[2.25rem] lg:text-5xl"
               />
-              {/* Overall a day till salary (owner, 28 Dec 2026): Slow down
-                  under ₹500 a day. */}
+              {/* Overall a day till salary (owner, 28 Dec 2026): orange
+                  under ₹800 a day, red under ₹600. */}
               {pace && (
                 <p
                   role="group"
@@ -344,9 +345,18 @@ export function MoneyBoard({
                 </p>
               )}
               {pace?.hint && (
-                <p className="mt-1 text-xs text-hero-negative">{pace.hint}</p>
+                <p
+                  className={cn(
+                    "mt-1 text-xs",
+                    pace.state === "tight"
+                      ? "text-hero-caution"
+                      : "text-hero-negative",
+                  )}
+                >
+                  {pace.hint}
+                </p>
               )}
-              {/* Owner, 28 Dec 2026: what's above ₹1,000 a day till salary
+              {/* Owner, 28 Dec 2026: what's above ₹1,200 a day till salary
                   could go to the loan from your own savings. A suggestion:
                   Pay it opens Log payment filled in. */}
               {payLoan && (

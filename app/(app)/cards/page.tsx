@@ -83,7 +83,7 @@ export default async function CardsPage({
     items,
     today,
   });
-  // Money above ₹1,000 a day till salary could go to a loan from your own
+  // Money above ₹1,200 a day till salary could go to a loan from your own
   // savings (one that carries money coming back): a suggestion only.
   const overall = status.afterAll ?? status.status;
   const pace = overallPace({

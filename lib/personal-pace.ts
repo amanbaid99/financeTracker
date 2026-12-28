@@ -1,32 +1,38 @@
 // The Status card's read on spending (owner, 28 Dec 2026: "make it
-// simple"): Overall divided by the days until the next salary. Under ₹500
-// a day, it's Slow down. That's all. Pure: callers pass today and the
+// simple"): Overall divided by the days until the next salary. Orange under
+// ₹800 a day, red under ₹600. Pure: callers pass today and the
 // numbers in.
 
 import { formatINR } from "./format";
 import { salaryWindow } from "./wish-plan";
 
-export type PaceState = "fine" | "slow";
+export type PaceState = "fine" | "tight" | "slow";
 
 export interface PersonalPace {
   state: PaceState;
-  /** "On track" or "Slow down". */
+  /** "On track", "Getting tight" or "Slow down". */
   label: string;
   /** "₹1,619 a day • 32 days until salary". */
   text: string;
-  /** A short nudge under ₹500 a day, else null. */
+  /** A short nudge under ₹800 a day, else null. */
   hint: string | null;
   daysLeft: number;
 }
 
-/** Below this much a day till salary, it's Slow down (owner). */
-export const SLOW_BELOW = 500;
+/** Under this much a day till salary: orange, Getting tight (owner). */
+export const TIGHT_BELOW = 800;
+/** Under this much a day till salary: red, Slow down (owner). */
+export const SLOW_BELOW = 600;
 
 const days = (a: string, b: string) =>
   Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 const dayWord = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 
-/** Overall (the big number on Status) spread over the days till salary. */
+/**
+ * Overall (the big number on Status) spread over the days till salary
+ * (owner, 28 Dec 2026): On track from ₹800 a day, orange under ₹800, red
+ * under ₹600.
+ */
 export function overallPace({
   overall,
   lastSalary,
@@ -40,23 +46,31 @@ export function overallPace({
   const daysLeft = Math.max(1, days(today, next));
   const perDay = Math.floor(Math.max(0, overall) / daysLeft);
   const text = `${formatINR(perDay)} a day • ${dayWord(daysLeft)} until salary`;
-  return perDay < SLOW_BELOW
-    ? {
-        state: "slow",
-        label: "Slow down",
-        text,
-        hint: `Under ${formatINR(SLOW_BELOW)} a day till salary. Go easy.`,
-        daysLeft,
-      }
-    : { state: "fine", label: "On track", text, hint: null, daysLeft };
+  if (perDay < SLOW_BELOW)
+    return {
+      state: "slow",
+      label: "Slow down",
+      text,
+      hint: `Under ${formatINR(SLOW_BELOW)} a day till salary. Spend only on what you need.`,
+      daysLeft,
+    };
+  if (perDay < TIGHT_BELOW)
+    return {
+      state: "tight",
+      label: "Getting tight",
+      text,
+      hint: `Under ${formatINR(TIGHT_BELOW)} a day till salary. Go easy.`,
+      daysLeft,
+    };
+  return { state: "fine", label: "On track", text, hint: null, daysLeft };
 }
 
 /** What to keep a day till salary before suggesting a loan payment (owner). */
-export const KEEP_A_DAY = 1000;
+export const KEEP_A_DAY = 1200;
 
 /**
  * How much could go to a loan from your own savings (owner, 28 Dec 2026):
- * Overall above ₹1,000 a day till salary, rounded down to ₹500, no more
+ * Overall above ₹1,200 a day till salary, rounded down to ₹500, no more
  * than what's left on the loan. Null under ₹500. Only a suggestion: it
  * opens Log payment filled in, and you press Save.
  */
