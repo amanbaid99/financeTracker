@@ -38,24 +38,21 @@ export function AddLoan() {
   );
 }
 
-type Lender = "bank" | "person" | "self";
+type Lender = "bank" | "person";
 
 const LENDERS: [Lender, string][] = [
   ["bank", "Bank or card"],
   ["person", "A person"],
-  ["self", "My savings"],
 ];
 
 const LENDER_HINT: Record<Lender, string> = {
   bank: "Counts in Overall on Status and in net worth.",
   person: "Paid back bit by bit, no EMI. Counts in Overall on Status.",
-  self: "Money you took from your own savings. It's added as money coming back on Status, goes down as you pay it back, and stays out of net worth.",
 };
 
 /**
  * Add a loan (owner, 28 Dec 2026: simple). Who lent it sets the rest: a
- * bank can have an EMI, a person is paid back bit by bit, and your own
- * savings becomes money coming back on Status, linked.
+ * bank can have an EMI, a person is paid back bit by bit.
  */
 function LoanForm({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState("");

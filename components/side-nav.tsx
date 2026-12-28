@@ -11,11 +11,7 @@ import { cn } from "@/lib/utils";
  * Pages inside a section, listed under it from 1280px where there's room.
  * On a phone they're opened from Status.
  */
-const INSIDE: Record<string, { href: string; label: string }[]> = {
-  "/cards": [
-    { href: "/cards/spends", label: "Spending" },
-  ],
-};
+const INSIDE: Record<string, { href: string; label: string }[]> = {};
 
 /**
  * The main sections on a laptop or desktop: a slim icon rail from 1024px,

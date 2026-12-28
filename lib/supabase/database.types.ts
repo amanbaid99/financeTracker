@@ -952,7 +952,6 @@ export type Database = {
           bill_day: number | null;
           card_id: string | null;
           close_by: string | null;
-          credit_item_id: string | null;
           created_at: string;
           emi: number | null;
           emi_day: number | null;
@@ -978,7 +977,6 @@ export type Database = {
           bill_day?: number | null;
           card_id?: string | null;
           close_by?: string | null;
-          credit_item_id?: string | null;
           created_at?: string;
           emi?: number | null;
           emi_day?: number | null;
@@ -1004,7 +1002,6 @@ export type Database = {
           bill_day?: number | null;
           card_id?: string | null;
           close_by?: string | null;
-          credit_item_id?: string | null;
           created_at?: string;
           emi?: number | null;
           emi_day?: number | null;

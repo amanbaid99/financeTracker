@@ -65,6 +65,19 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## A simpler app: Wishlist, Spending, pace, self loan tools and graphs removed, 28 Dec 2026
+
+- Owner: "I had overcomplicated the app". Removed the **Wishlist** tab (and On my mind, "Make it a
+  goal"), the **Spending** page (its Status button and sidebar link), the **daily pace** and **Pay
+  it** on the Status card, **payday** working-day maths, the **self loan tools** (Follows a loan,
+  Pay yourself back, My savings when adding a loan, linked loans out of net worth) and the
+  **net worth graphs** (Show trend) with their history loaders. The tab bar is Status, Goals and
+  Budget. `/wishlist` and `/cards/spends` redirect to Status.
+- Database: migration `20261228140000_drop_loan_credit_link.sql` drops `loans.credit_item_id`, its
+  trigger, and restores `record_net_worth` to count every loan. `mind_items`,
+  `merchant_categories` and `household_entries` stay (old data, backups).
+- Tests trimmed to match; unit, RLS and e2e pass.
+
 ## Budget: savings against investments; Pay it in ₹1,000s; pace colours, 28 Dec 2026
 
 - Budget's Save and invest shows one bar: **Savings** and **Investments**, each with its amount

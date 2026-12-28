@@ -26,13 +26,12 @@ import { savedBudgetInputs } from "./planner-budget";
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import type { CreditLoan } from "@/lib/loan-credit-data";
 import { recentUse, type Card, type Period } from "@/lib/cards";
 import { cardColor } from "@/lib/card-colors";
 import { budget, type Cost, type Income } from "@/lib/budget";
 import { emisAhead } from "@/lib/card-emis";
 import { loanView, type Loan, type LoanType } from "@/lib/loans";
-import { addMonths, todayIST } from "@/lib/dates";
+import { todayIST } from "@/lib/dates";
 import { PRIVACY_VERSION } from "@/lib/legal";
 import type { Database, Tables } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -587,24 +586,16 @@ export const loadCards = cache(
   },
 );
 
-/**
- * Loan settings the snapshot doesn't carry: Show on Status, and the money
- * coming back a loan from your own savings carries. Empty if the columns
- * aren't on the database yet.
- */
+/** Show on Status, which the snapshot doesn't carry. */
 const loadLoanFlags = cache(async () => {
   const { supabase, user } = await requireUser();
   const { data, error } = await supabase
     .from("loans")
-    .select("id,on_status,credit_item_id")
+    .select("id,on_status")
     .eq("user_id", user.id);
-  const map = new Map<
-    string,
-    { onStatus: boolean; creditItemId: string | null }
-  >();
+  const map = new Map<string, { onStatus: boolean }>();
   if (!error)
-    for (const l of data ?? [])
-      map.set(l.id, { onStatus: l.on_status, creditItemId: l.credit_item_id });
+    for (const l of data ?? []) map.set(l.id, { onStatus: l.on_status });
   return map;
 });
 
@@ -646,7 +637,6 @@ export const loadLoans = cache(async (): Promise<Loan[]> => {
       inOverall: l.in_overall ?? true,
       closeBy: l.close_by ?? null,
       onStatus: flags.get(l.id)?.onStatus ?? false,
-      creditItemId: flags.get(l.id)?.creditItemId ?? null,
       payments: ps
         .filter((p) => p.loan_id === l.id)
         .map((p) => ({
@@ -726,80 +716,9 @@ export const loadBudget = cache(async () => {
   };
 });
 
-/** Net worth history rows from about five weeks back, for the change chip. */
-export const loadNetWorthHistory = cache(async (today: string) => {
-  const { supabase, user } = await requireUser();
-  const from = addMonths(today, -2);
-  const [recent, oldest] = await Promise.all([
-    supabase
-      .from("net_worth_history")
-      .select("day,assets,liabilities")
-      .eq("user_id", user.id)
-      .gte("day", from)
-      .order("day", { ascending: true }),
-    supabase
-      .from("net_worth_history")
-      .select("day,assets,liabilities")
-      .eq("user_id", user.id)
-      .order("day", { ascending: true })
-      .limit(1),
-  ]);
-  // History is a nice-to-have: without it the chip just doesn't show.
-  if (recent.error || oldest.error) return [];
-  const rows = [...(oldest.data ?? []), ...(recent.data ?? [])];
-  return rows.filter((r, i) => rows.findIndex((x) => x.day === r.day) === i);
-});
-
-/** All of the net worth history, oldest first, for the Goals card's trend. */
-export const loadNetWorthSeries = cache(async () => {
-  const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from("net_worth_history")
-    .select("day,assets,liabilities")
-    .eq("user_id", user.id)
-    .order("day", { ascending: true });
-  // A nice-to-have: without it the trend is just today.
-  return error ? [] : (data ?? []);
-});
-
-/**
- * Loans you're still paying, with the item each carries. Empty until the
- * link migration reaches the hosted database.
- */
-export const loadCreditLoans = cache(async (): Promise<CreditLoan[]> => {
-  const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from("loans")
-    .select("id,name,outstanding,credit_item_id,emi")
-    .eq("user_id", user.id)
-    .order("created_at");
-  if (error) return [];
-  return (
-    data
-      // Loans paid back bit by bit (no EMI), or one already linked.
-      .filter(
-        (l) => (l.outstanding > 0 && !(l.emi && l.emi > 0)) || l.credit_item_id,
-      )
-      .map((l) => ({
-        id: l.id,
-        name: l.name,
-        outstanding: l.outstanding,
-        itemId: l.credit_item_id,
-      }))
-  );
-});
-
 /** Current balances only. No performance history or market-price fetch. */
 export const loadCurrentNetWorth = cache(async () => {
-  const [g, all, credit] = await Promise.all([
-    loadGoals(),
-    loadLoans(),
-    loadCreditLoans(),
-  ]);
-  // A loan carrying money coming back is from your own savings: out of net
-  // worth (owner, 28 Dec 2026).
-  const own = new Set(credit.filter((l) => l.itemId).map((l) => l.id));
-  const loans = all.filter((l) => !own.has(l.id));
+  const [g, loans] = await Promise.all([loadGoals(), loadLoans()]);
   return {
     assets: Math.round(g.investments.reduce((sum, i) => sum + i.value, 0)),
     liabilities: Math.round(

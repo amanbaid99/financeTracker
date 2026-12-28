@@ -130,9 +130,7 @@ export function LoanManagement({
                         ]
                           .filter(Boolean)
                           .join(" · ")
-                      : loan.creditItemId
-                        ? "From your savings · no EMI"
-                        : "No EMI · paid back bit by bit"}
+                      : "No EMI · paid back bit by bit"}
                   </p>
                   {plan && (
                     <p

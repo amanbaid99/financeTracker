@@ -424,11 +424,8 @@ const newLoanSchema = z
       .nullable()
       .optional(),
     inOverall: z.boolean().optional(),
-    /**
-     * Who lent it (owner, 28 Dec 2026). "self": your own savings, kept as
-     * money coming back on Status and linked; out of Overall and net worth.
-     */
-    lender: z.enum(["bank", "person", "self"]).optional(),
+    /** Who lent it (owner, 28 Dec 2026): a person's loan has no EMI. */
+    lender: z.enum(["bank", "person"]).optional(),
   })
   .superRefine((v, ctx) => {
     if (v.emi && !v.emiDay)
@@ -453,24 +450,7 @@ export async function addLoan(
     const v = newLoanSchema.parse(input);
     const { supabase, userId } = await session();
     const today = todayIST();
-    const self = v.lender === "self";
-    const withEmi = !self && v.lender !== "person" && !!v.emi && v.emi > 0;
-    // From your own savings: the money coming back it carries, first.
-    let creditItemId: string | null = null;
-    if (self) {
-      const item = await supabase
-        .from("runway_items")
-        .insert({
-          user_id: userId,
-          kind: "owed_to_me",
-          label: v.name,
-          amount: Math.min(v.outstanding, 100_000_000),
-        })
-        .select("id")
-        .single();
-      if (item.error) throw new Error(item.error.message);
-      creditItemId = item.data.id;
-    }
+    const withEmi = v.lender !== "person" && !!v.emi && v.emi > 0;
     const res = await supabase
       .from("loans")
       .insert({
@@ -487,16 +467,11 @@ export async function addLoan(
         outstanding_as_of: today,
         balance_confirmed_on: today,
         close_by: v.closeBy && v.closeBy > today ? v.closeBy : null,
-        in_overall: self ? false : withEmi ? true : (v.inOverall ?? true),
-        credit_item_id: creditItemId,
+        in_overall: withEmi ? true : (v.inOverall ?? true),
       })
       .select("id")
       .single();
-    if (res.error) {
-      if (creditItemId)
-        await supabase.from("runway_items").delete().eq("id", creditItemId);
-      throw new Error(res.error.message);
-    }
+    if (res.error) throw new Error(res.error.message);
     return done(res.data.id);
   } catch (e) {
     return fail(e);

@@ -1,6 +1,6 @@
 "use client";
 
-import { Gauge, Gift, Target, Wallet } from "lucide-react";
+import { Gauge, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useSyncExternalStore } from "react";
@@ -25,7 +25,6 @@ export const TABS = [
     not: BUDGET,
   },
   { href: "/goals/budget", label: "Budget", icon: Wallet, match: BUDGET },
-  { href: "/wishlist", label: "Wishlist", icon: Gift, match: ["/wishlist"] },
 ];
 
 /** Whether a tab is the current section. */

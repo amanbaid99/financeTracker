@@ -611,66 +611,6 @@ describe("merchant categories", () => {
   });
 });
 
-describe("money coming back that follows a loan", () => {
-  it("links only your own item, and keeps it at what's left", async () => {
-    const item = await a
-      .from("runway_items")
-      .insert({ kind: "owed_to_me", label: "Self loan", amount: 200000 })
-      .select("id")
-      .single();
-    expect(item.error).toBeNull();
-    const loan = await a
-      .from("loans")
-      .insert({ name: "Self", type: "other", outstanding: 150000 })
-      .select("id")
-      .single();
-    expect(loan.error).toBeNull();
-    // B can't hang A's item on a loan of theirs.
-    const theirs = await b
-      .from("loans")
-      .insert({ name: "B", type: "other", outstanding: 1000 })
-      .select("id")
-      .single();
-    expect(theirs.error).toBeNull();
-    expect(
-      (
-        await b
-          .from("loans")
-          .update({ credit_item_id: item.data!.id })
-          .eq("id", theirs.data!.id)
-      ).error,
-    ).toBeTruthy();
-    // A links it: the item follows what's left, and is done at 0.
-    expect(
-      (
-        await a
-          .from("loans")
-          .update({ credit_item_id: item.data!.id })
-          .eq("id", loan.data!.id)
-      ).error,
-    ).toBeNull();
-    const amount = async () =>
-      (
-        await a
-          .from("runway_items")
-          .select("amount,done")
-          .eq("id", item.data!.id)
-          .single()
-      ).data;
-    expect(await amount()).toEqual({ amount: 150000, done: false });
-    await a
-      .from("loans")
-      .update({ outstanding: 120000 })
-      .eq("id", loan.data!.id);
-    expect(await amount()).toEqual({ amount: 120000, done: false });
-    await a.from("loans").update({ outstanding: 0 }).eq("id", loan.data!.id);
-    expect((await amount())?.done).toBe(true);
-    await a.from("loans").delete().eq("id", loan.data!.id);
-    await b.from("loans").delete().eq("id", theirs.data!.id);
-    await a.from("runway_items").delete().eq("id", item.data!.id);
-  });
-});
-
 describe("row level security", () => {
   let streamA = "";
   let goalA = "";

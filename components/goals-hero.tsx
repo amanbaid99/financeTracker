@@ -1,9 +1,7 @@
-import { GoalsTrend } from "@/components/goals-trend";
 import { cn } from "@/lib/utils";
 import { formatINR, formatINRCompact, pct } from "@/lib/format";
 import { goalsTotals } from "@/lib/goal-aim";
 import { goalsPulse } from "@/lib/goal-summary";
-import type { TrendPoint } from "@/lib/net-worth-trend";
 import type { TrackedGoal } from "@/lib/tracker";
 
 /** "−₹1,79,483" for a negative amount. */
@@ -29,16 +27,14 @@ function Bar({ share }: { share: number }) {
  * The dark card on Goals, two halves of the same shape: net worth (what you
  * own less what you owe, and how much of it is owed) and what's saved for
  * your goals (of the total, with a bar). Side by side from 1024px, stacked
- * on a phone. Show trend at the bottom opens both over time.
+ * on a phone.
  */
 export function GoalsHero({
   goals,
   netWorth = null,
-  trend = [],
 }: {
   goals: TrackedGoal[];
   netWorth?: { own: number; owe: number } | null;
-  trend?: TrendPoint[];
 }) {
   const t = goalsTotals(goals);
   const p = goalsPulse(goals);
@@ -129,7 +125,6 @@ export function GoalsHero({
           )}
         </p>
       </div>
-      {netWorth && trend.length > 0 && <GoalsTrend points={trend} />}
     </section>
   );
 }

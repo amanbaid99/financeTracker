@@ -114,8 +114,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .click();
   await expect(
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveCount(4);
-  // Status, Goals, Budget and Wishlist: Net worth joined Goals (14 Dec 2026).
+  ).toHaveCount(3);
+  // Status, Goals and Budget (Wishlist removed 28 Dec 2026).
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Guide:/ })).toHaveCount(0);
   // Ask is hidden from the header; it lives in Settings.
@@ -609,17 +609,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByRole("group", { name: "Net worth" })).toContainText(
     "Owe",
   );
-  // Show trend opens net worth and savings over time; Hide trend folds it.
-  const summary = page.getByRole("region", { name: "Goals summary" });
-  await summary.getByRole("button", { name: "Show trend" }).click();
-  await expect(
-    summary.getByRole("img", { name: /^Net worth: .* today$/ }),
-  ).toBeVisible();
-  await expect(
-    summary.getByRole("img", { name: /^Savings: .* today$/ }),
-  ).toBeVisible();
-  await summary.getByRole("button", { name: "Hide trend" }).click();
-  await expect(summary.getByRole("img")).toHaveCount(0);
+  // No graphs under net worth (owner, 28 Dec 2026).
+  await expect(page.getByRole("button", { name: "Show trend" })).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "What you owe" }),
   ).toBeVisible();
@@ -1113,78 +1104,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await expect(spendList).toContainText("Amazon Pay India");
     await expect(spendList).toContainText(/Today, \d{1,2}:\d{2} [ap]m/);
     await spendList.screenshot({ path: "test-results/card-spends-375.png" });
-    // Spending, from Status: this month by category, then by card.
-    const back = page.url();
-    await go("/cards");
-    await page.getByRole("link", { name: "Spending this month" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Spending", exact: true }),
-    ).toBeVisible();
-    // Card spends plus a UPI payment from the bank alert earlier: one big
-    // total, then a line on where most went.
-    const spent = page.getByRole("region", { name: "Spent" });
-    await expect(spent).toContainText("Spent so far");
-    await expect(spent).toContainText("₹2,596");
-    await expect(spent).toContainText(/Most went to Shopping \(\d+%\)\./);
-    const byCategory = page.getByRole("list", { name: "By category" });
-    await expect(byCategory).toContainText("Shopping");
-    await expect(byCategory).toContainText("Food");
-    await expect(byCategory).toContainText("UPI");
-    await page.screenshot({
-      path: "test-results/spending-category-375.png",
-      fullPage: true,
-    });
-    await page.getByRole("tab", { name: "By card" }).click();
-    // By card leaves UPI out, and says so.
-    await expect(
-      page.getByText(/paid by UPI isn't on a card/).filter({ visible: true }),
-    ).toBeVisible();
-    await expect(page.getByRole("list", { name: "By card" })).toContainText(
-      "Regalia Gold",
-    );
-    await page.screenshot({
-      path: "test-results/spending-375.png",
-      fullPage: true,
-    });
-    // Pick dates: the first of the month to today holds the same spends.
-    await page.getByRole("button", { name: "Pick dates" }).click();
-    await page.getByRole("button", { name: "Show" }).click();
-    await expect(page).toHaveURL(/from=\d{4}-\d{2}-01&to=/);
-    await expect(spent).toContainText("₹2,596");
-    await expect(spent).toContainText(/\d+ days?, about ₹[\d,]+ a day\./);
-    await page.screenshot({
-      path: "test-results/spending-dates-375.png",
-      fullPage: true,
-    });
-    await page.getByRole("button", { name: "By month" }).click();
-    await expect(spent).toContainText("Spent so far");
-    // Tap a category to see each spend in it, then move one: every spend
-    // from that merchant goes to the category you pick.
-    await page.getByRole("tab", { name: "By category" }).click();
-    await page.getByRole("button", { name: /^Food, ₹494, 1 spend$/ }).click();
-    const food = page.getByRole("list", { name: "Food spends" });
-    await expect(food).toContainText("Regalia Gold");
-    await food
-      .getByRole("button", { name: /Pick a category for Swiggy/i })
-      .click();
-    await page.getByRole("radio", { name: "Fun" }).click();
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(byCategory).not.toContainText("Food");
-    await expect(byCategory).toContainText("Fun");
-    await page.screenshot({
-      path: "test-results/spending-tag-375.png",
-      fullPage: true,
-    });
-    // Back where the fixed words put it: the tag goes.
-    await page.getByRole("button", { name: /^Fun, ₹494, 1 spend$/ }).click();
-    await page
-      .getByRole("list", { name: "Fun spends" })
-      .getByRole("button", { name: /Pick a category for Swiggy/i })
-      .click();
-    await page.getByRole("radio", { name: "Food" }).click();
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(byCategory).toContainText("Food");
-    await go(back);
     for (const amount of ["₹2,000", "₹494"])
       await page
         .getByRole("button", { name: `Remove ${amount} spend` })
@@ -1649,111 +1568,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(payingBack).toHaveCount(0);
-  // A loan from your own savings, added on Goals: it becomes money coming
-  // back on Status, linked, in one go.
-  await go("/goals");
-  await page.getByRole("button", { name: "Add a loan" }).click();
-  await addLoanSheet.getByLabel("Name").fill("Own savings");
-  await addLoanSheet.getByRole("radio", { name: "My savings" }).click();
-  await expect(addLoanSheet).toContainText("stays out of net worth");
-  await addLoanSheet.getByLabel("Left to pay").fill("3000");
-  await addLoanSheet.getByRole("button", { name: "Add loan" }).click();
-  const ownLoan = page.getByRole("button", { name: "Manage Own savings" });
-  await expect(ownLoan).toContainText("₹3,000");
-  await go("/cards");
-  const ownRow = page.getByRole("button", { name: "Update Own savings" });
-  await expect(ownRow).toContainText("₹3,000");
-  await expect(ownRow).toContainText("Follows Own savings");
-  await go("/goals");
-  await ownLoan.click();
-  await page.getByRole("button", { name: "Edit loan" }).click();
-  await page.getByRole("button", { name: "Delete loan" }).click();
-  await page.getByRole("button", { name: "Delete loan for good" }).click();
-  await expect(ownLoan).toHaveCount(0);
-  await go("/cards");
-  await ownRow.click();
-  const ownSheet = page.getByRole("dialog", { name: "Update Own savings" });
-  await ownSheet.getByRole("button", { name: "Remove" }).click();
-  await ownSheet.getByRole("button", { name: "Tap again to remove" }).click();
-  await expect(ownRow).toHaveCount(0);
-  // Money coming back can follow a loan (owner, 28 Dec 2026: a loan from
-  // your own savings): it's what's left, and a payment lowers it too.
-  await go("/cards");
-  await page.getByRole("button", { name: "Add a credit" }).click();
-  const selfCredit = page.getByRole("dialog", { name: "Money coming back" });
-  await selfCredit.getByLabel("What is it").fill("Self loan");
-  await selfCredit.getByLabel("Amount").fill("1000");
-  await selfCredit.getByRole("button", { name: "Save" }).click();
-  await page.getByRole("button", { name: "Update Self loan" }).click();
-  const selfSheet = page.getByRole("dialog", { name: "Update Self loan" });
-  await selfSheet
-    .getByLabel("Pay yourself back (optional)")
-    .selectOption({ label: "Friend loan (₹25,000 left)" });
-  await expect(selfSheet).toContainText("Payments you log there lower it too.");
-  await selfSheet.getByRole("button", { name: "Save" }).click();
-  const selfRow = page.getByRole("button", { name: "Update Self loan" });
-  await expect(selfRow).toContainText("₹25,000");
-  await expect(selfRow).toContainText("Follows Friend loan");
-  await go("/goals");
-  await friendLoan.click();
-  await payments.getByRole("button", { name: "Log payment" }).click();
-  await payments.getByLabel("Amount paid").fill("4000");
-  await payments.getByRole("button", { name: "Log payment" }).click();
-  await expect(friendSummary).toContainText("₹21,000 left to pay");
-  await go("/cards");
-  await expect(selfRow).toContainText("₹21,000");
-  await page.screenshot({
-    path: "test-results/self-loan-375.png",
-    fullPage: true,
-  });
-  // Unlink, remove, and put the payment back for what follows.
-  await selfRow.click();
-  await selfSheet
-    .getByLabel("Pay yourself back (optional)")
-    .selectOption({ label: "No" });
-  await selfSheet.getByRole("button", { name: "Save" }).click();
-  await expect(selfRow).not.toContainText("Follows");
-  await selfRow.click();
-  await selfSheet.getByRole("button", { name: "Remove" }).click();
-  await selfSheet.getByRole("button", { name: "Tap again to remove" }).click();
-  await expect(selfRow).toHaveCount(0);
-  // Adding money coming back can make its loan on Goals in one go.
-  await page.getByRole("button", { name: "Add a credit" }).click();
-  await selfCredit.getByLabel("What is it").fill("Savings loan");
-  await selfCredit.getByLabel("Amount").fill("5000");
-  await selfCredit
-    .getByLabel("Pay yourself back (optional)")
-    .selectOption({ label: "New loan on Goals" });
-  await selfCredit.getByRole("button", { name: "Save" }).click();
-  const savingsRow = page.getByRole("button", { name: "Update Savings loan" });
-  await expect(savingsRow).toContainText("Follows Savings loan");
-  await go("/goals");
-  const savingsLoan = page.getByRole("button", {
-    name: "Manage Savings loan",
-  });
-  await expect(savingsLoan).toContainText("₹5,000");
-  // Deleting the loan leaves the money coming back on its own; remove it.
-  await savingsLoan.click();
-  await page.getByRole("button", { name: "Edit loan" }).click();
-  await page.getByRole("button", { name: "Delete loan" }).click();
-  await page.getByRole("button", { name: "Delete loan for good" }).click();
-  await expect(savingsLoan).toHaveCount(0);
-  await go("/cards");
-  await savingsRow.click();
-  const savingsSheet = page.getByRole("dialog", {
-    name: "Update Savings loan",
-  });
-  await savingsSheet.getByRole("button", { name: "Remove" }).click();
-  await savingsSheet
-    .getByRole("button", { name: "Tap again to remove" })
-    .click();
-  await expect(savingsRow).toHaveCount(0);
-  await go("/goals");
-  await friendLoan.click();
-  await log.getByRole("button", { name: /^Remove the / }).click();
-  await log.getByRole("button", { name: /^Tap again to remove/ }).click();
-  await expect(friendSummary).toContainText("₹25,000 left to pay");
-  await page.getByRole("button", { name: "Close", exact: true }).click();
   // Goals show status only: no SIP lines.
   await page.goto("/goals");
   await page.getByRole("button", { name: /^House/ }).click();
@@ -1912,149 +1726,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .evaluate((e) => Math.round(e.getBoundingClientRect().left));
   expect(firstLeft).toBe(16);
 
-  // Wishlist (its own tab) is a buying plan (owner, 26 Dec 2026): Personal
-  // left till salary and the pot on top, your order of things, then each
-  // want in the month it fits with a verdict. The type is picked from the
-  // name as you type. Make it a goal fills a new goal.
-  await page.goto("/goals");
-  await page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("link", { name: "Wishlist", exact: true })
-    .click();
-  await expect(page).toHaveURL(/\/wishlist$/);
-  const about = page.getByRole("region", { name: "About your wishlist" });
-  // Just what the wants are worth, and the pot (owner, 26 Dec 2026).
-  await expect(about).toContainText("Your wants are worth");
-  await expect(about).not.toContainText("Personal left");
-  await expect(about).toContainText("Not started");
-  await expect(page.getByText("Nothing on your wishlist yet.")).toBeVisible();
-  await page.getByRole("button", { name: "Add a want" }).click();
-  const sheet = page.getByRole("dialog", { name: "Add to your wishlist" });
-  await sheet.getByLabel("What do you want?").fill("Electric guitar");
-  // "guitar" picks Hobby on its own.
-  await expect(sheet.getByRole("radio", { name: "Hobby" })).toBeChecked();
-  await expect(
-    sheet.getByRole("radio", { name: "Nice to have" }),
-  ).toBeChecked();
-  await sheet.getByLabel("Rough price").fill("40000");
-  await sheet.getByRole("button", { name: "Save" }).click();
-  const guitar = page.getByRole("button", { name: /^Electric guitar/ });
-  await expect(about).toContainText("₹40,000");
-  await expect(about).toContainText("1 want");
-  await expect(
-    page.getByRole("heading", { name: "Your order of things" }),
-  ).toBeVisible();
-  // Opened: what it costs you, and the buttons.
-  await guitar.click();
-  await expect(
-    page.getByRole("group", { name: "What Electric guitar costs you" }),
-  ).toContainText("Wanted for");
-  await page.screenshot({
-    path: "test-results/wishlist-375.png",
-    fullPage: true,
-  });
-  await page.getByRole("button", { name: "Edit Electric guitar" }).click();
-  await expect(page.getByRole("dialog", { name: "Edit want" })).toBeVisible();
-  await page.getByRole("link", { name: "Make it a goal" }).click();
-  await expect(page).toHaveURL(/\/goals\/new\?/);
-  await page.getByRole("button", { name: /^Something else/ }).click();
-  await expect(page.getByLabel("Name")).toHaveValue("Electric guitar");
-  await page.getByText("No fixed date: tell me when I'll get there").click();
-  await page.getByRole("button", { name: "Create goal" }).click();
-  await expect(page).toHaveURL(/\/goals\?open=/);
-  await expect(
-    page.getByRole("button", { name: /^Electric guitar/ }).first(),
-  ).toBeVisible();
-  await page.goto("/wishlist");
-  await expect(page.getByText("Past wants (1)")).toBeVisible();
-  await expect(page.getByText("Nothing on your wishlist yet.")).toBeVisible();
-
-  // The Wishlist pot: a prefilled amount, what Personal becomes, Save. It
-  // goes on Budget as a Wishlist pot line.
-  await about.getByRole("button", { name: "Start a pot" }).click();
-  const potSheet = page.getByRole("dialog", { name: "Wishlist pot" });
-  await expect(potSheet).toContainText("Suggested:");
-  await expect(potSheet.getByLabel("A month")).not.toHaveValue("");
-  await potSheet.getByLabel("A month").fill("5000");
-  await expect(potSheet).toContainText("Personal becomes");
-  await potSheet.getByRole("button", { name: "Save" }).click();
-  await expect(potSheet).toHaveCount(0);
-  await expect(about).toContainText("₹5,000 a month");
-  await expect(about).toContainText("Fills from your next salary");
-
-  // A Really want gets a star. Bought from its row; "Was it worth it?" waits
-  // two weeks, with Rate it now before that.
-  await page.getByRole("button", { name: "Add a want" }).click();
-  await sheet.getByLabel("What do you want?").fill("Headphones");
-  await sheet.getByText("Gadget", { exact: true }).click();
-  await sheet.getByText("Really want", { exact: true }).click();
-  await sheet.getByLabel("Rough price").fill("800");
-  await page.screenshot({ path: "test-results/wishlist-sheet-375.png" });
-  await sheet.getByRole("button", { name: "Save" }).click();
-  const phones = page.getByRole("button", { name: /^Headphones/ });
-  await expect(phones).toContainText("(really want)");
-  await phones.click();
-  await page.getByRole("button", { name: "Bought Headphones" }).click();
-  await expect(phones).toHaveCount(0);
-  await page.getByText("Past wants (2)").click();
-  await expect(
-    page.getByText(/^Bought · asks if it was worth it on /),
-  ).toBeVisible();
-  await page.getByRole("button", { name: /Rate Headphones now$/ }).click();
-  await page
-    .getByRole("group", { name: "Was Headphones worth it?" })
-    .getByRole("button", { name: "Worth it", exact: true })
-    .click();
-  await expect(page.getByText("Bought · worth it")).toBeVisible();
-  await page.screenshot({ path: "test-results/wishlist-past-375.png" });
-
-  // Archive keeps the want in Past wants; Put back returns it to the list.
-  await page.getByRole("button", { name: "Add a want" }).click();
-  await sheet.getByLabel("What do you want?").fill("Smart watch");
-  await sheet.getByText("Gadget", { exact: true }).click();
-  await sheet.getByRole("button", { name: "Save" }).click();
-  const watch = page.getByRole("button", { name: /^Smart watch/ });
-  await expect(watch).toContainText("Add a rough price to plan it");
-  await watch.click();
-  await page.getByRole("button", { name: "Edit Smart watch" }).click();
-  await page.getByRole("button", { name: "Archive", exact: true }).click();
-  await expect(watch).toHaveCount(0);
-  await expect(page.getByText("Past wants (3)", { exact: true })).toBeVisible();
-  await expect(page.getByText("Archived", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Put back: Smart watch" }).click();
-  await expect(watch).toBeVisible();
-  await expect(page.getByText("Past wants (2)", { exact: true })).toBeVisible();
-
-  // Archived again, then added again from the add sheet: it comes back
-  // counted twice. (Its row is still open from before.)
-  if ((await watch.getAttribute("aria-expanded")) !== "true")
-    await watch.click();
-  await page.getByRole("button", { name: "Edit Smart watch" }).click();
-  await page.getByRole("button", { name: "Archive", exact: true }).click();
-  await expect(watch).toHaveCount(0);
-  await page.getByRole("button", { name: "Add a want" }).click();
-  await sheet.getByLabel("What do you want?").fill("smart");
-  await sheet.getByRole("button", { name: "Add Smart watch again" }).click();
-  await expect(sheet).toHaveCount(0);
-  await expect(watch).toContainText("2×");
-
-  // Stopping the pot gives the money back to Personal.
-  await about.getByRole("button", { name: "Change the pot" }).click();
-  await potSheet.getByRole("button", { name: "Stop the pot" }).click();
-  await potSheet
-    .getByRole("button", { name: "Tap again to stop the pot" })
-    .click();
-  await expect(about).toContainText("Not started");
-
-  // The Status card: Overall a day till salary.
-  await page.goto("/cards");
-  const paceCard = page.getByRole("region", { name: "Status" });
-  await expect(
-    paceCard.getByRole("group", { name: "Spending pace" }),
-  ).toContainText(/a day • \d+ days? until salary/);
-  // The label sits in the card's top right corner.
-  await expect(paceCard).toContainText(/On track|Getting tight|Slow down/);
-  await page.screenshot({ path: "test-results/status-pace-375.png" });
+  // Simpler (owner, 28 Dec 2026): no Wishlist, Spending or daily pace.
+  for (const old of ["/wishlist", "/cards/spends"]) {
+    await page.goto(old);
+    await expect(page).toHaveURL(/\/cards$/);
+  }
+  await expect(page.getByRole("group", { name: "Spending pace" })).toHaveCount(
+    0,
+  );
 
   // Laptop: a sidebar replaces the bottom tab bar, and Status spreads out.
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -2062,9 +1741,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const sidebar = page.locator("aside");
   await expect(sidebar).toBeVisible();
   await expect(
-    // The four sections, plus Spending under Status.
+    // The three sections.
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveCount(5);
+  ).toHaveCount(3);
   await expect(sidebar.getByRole("link", { name: "Status" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -2091,18 +1770,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   expect(cardsBox!.y).toBeGreaterThan(debitBox!.y);
   expect(cardsBox!.width).toBeGreaterThan(heroBox!.width);
   await page.screenshot({ path: "test-results/status-1280.png" });
-  // Spending opens from the sidebar, with both groupings in view (no tabs).
-  await sidebar.getByRole("link", { name: "Spending" }).click();
-  await expect(page).toHaveURL(/\/cards\/spends$/);
-  await expect(sidebar.getByRole("link", { name: "Spending" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  await expect(
-    page.getByRole("heading", { name: "By category" }),
-  ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "By card" })).toBeVisible();
-  await expect(page.getByRole("tab")).toHaveCount(0);
   // Budget: where the salary goes, across the top.
   await page.goto("/goals/budget");
   await expect(

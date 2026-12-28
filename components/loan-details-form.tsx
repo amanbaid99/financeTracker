@@ -28,10 +28,8 @@ export function LoanDetailsForm({
   onDone: () => void;
 }) {
   const hasEmi = !!loan.emi && loan.emi > 0;
-  const self = !!loan.creditItemId;
-  // Count in Overall is a choice only for a person's loan: an EMI loan
-  // always counts, your own savings never does.
-  const overallChoice = !hasEmi && !self && !loan.cardId;
+  // Count in Overall is a choice only for a loan with no EMI.
+  const overallChoice = !hasEmi && !loan.cardId;
   const [name, setName] = useState(loan.name);
   const [owed, setOwed] = useState<number | null>(left);
   const [emi, setEmi] = useState<number | null>(loan.emi);
@@ -82,11 +80,7 @@ export function LoanDetailsForm({
         <Field
           label="Left to pay"
           htmlFor={`${id}-left`}
-          hint={
-            self
-              ? "Your money coming back on Status changes with it."
-              : "Change it to match your lender. It counts from today."
-          }
+          hint="Change it to match your lender. It counts from today."
         >
           <MoneyInput
             id={`${id}-left`}

@@ -1,5 +1,16 @@
 # Product decisions
 
+## A simpler app, 28 Dec 2026
+
+The owner felt the app had grown too complicated and asked to remove: the Wishlist tab (and On
+my mind), the Spending page (categories, date ranges, merchant tags), the daily pace on the
+Status card (and payday working-day maths), the self loan tools (money coming back that follows
+a loan, Pay it, Pay yourself back, My savings) and the graphs under net worth. Household had
+already become the Mom loan. The app is now Status, Goals and Budget. Old links go to Status.
+Their tables (`mind_items`, `merchant_categories`, `household_entries`) stay for old data and
+backups; `loans.credit_item_id` and its trigger were dropped. Don't add these back without the
+owner asking.
+
 ## Mom is a loan from a person, 28 Dec 2026
 
 With loans made simple, the owner asked to drop the custom Household page and its Mom account.

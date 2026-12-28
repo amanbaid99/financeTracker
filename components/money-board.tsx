@@ -6,7 +6,6 @@ import {
   CreditCard,
   HandCoins,
   Landmark,
-  PieChart,
   Plus,
   Receipt,
   type LucideIcon,
@@ -34,24 +33,19 @@ import { saveBankBalance } from "@/lib/bank-actions";
 import type { BankMove } from "@/lib/bank-alerts";
 import type { Bill, Card } from "@/lib/cards";
 import { clearParam } from "@/lib/clear-param";
-import { LoanRepayments } from "@/components/loan-repayments";
-import type { CreditLoan } from "@/lib/loan-credit-data";
 import { LoanRow } from "@/components/owe-list";
 import type { Repayment } from "@/lib/data";
 import { loanView, type Loan } from "@/lib/loans";
-import { KEEP_A_DAY, type PersonalPace } from "@/lib/personal-pace";
 import { todayIST } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
 import type { MoneyItem, MoneyStatus, Payable } from "@/lib/money-status";
 import {
-  addSelfLoan,
   deleteMoneyItem,
-  linkMoneyItemToLoan,
   saveMoneyItem,
   setMoneyItemDone,
 } from "@/lib/money-item-actions";
 import { Field } from "@/components/forms/field";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { cn, EDITABLE } from "@/lib/utils";
 
 const shortDate = (iso: string) => formatDate(iso).replace(/ \d{4}$/, "");
@@ -95,9 +89,6 @@ export function MoneyBoard({
   cashback = null,
   fundUpdate = null,
   line,
-  pace = null,
-  creditLoans = [],
-  payLoan = null,
   payingBack = [],
   repayments = [],
 }: {
@@ -105,12 +96,6 @@ export function MoneyBoard({
   payingBack?: Loan[];
   /** Payments logged on loans with no EMI, for their sheets. */
   repayments?: Repayment[];
-  /** Money above ₹1,200 a day till salary that could go to a self loan. */
-  payLoan?: { loan: Loan; amount: number } | null;
-  /** Loans money coming back can follow (a loan from your own savings). */
-  creditLoans?: CreditLoan[];
-  /** Overall a day till salary (lib/personal-pace.ts). */
-  pace?: PersonalPace | null;
   cards: Card[];
   status: MoneyStatus;
   bankOn: string | null;
@@ -144,7 +129,6 @@ export function MoneyBoard({
   useDayRefresh(today);
   // The big number: Overall, or Cashflow until a card has an outstanding.
   const big = status.afterAll ?? status.status;
-  const [paying, setPaying] = useState(false);
   const [sheet, setSheet] = useState<SheetState>(() => {
     if (action === "card" || (action === "bill" && cards.length === 0))
       return { kind: "card", card: null };
@@ -236,16 +220,6 @@ export function MoneyBoard({
         label="Update bank balance"
         onClick={() => setSheet({ kind: "bank" })}
       />
-      {/* From 1280px the sidebar lists Spending under Status. */}
-      <span className="contents xl:hidden">
-        <QuickButton
-          compact={compact}
-          icon={PieChart}
-          text="Spending"
-          label="Spending this month"
-          href="/cards/spends"
-        />
-      </span>
       <QuickButton
         compact={compact}
         icon={Coins}
@@ -308,74 +282,16 @@ export function MoneyBoard({
               aria-label="Status"
               className="hero-card rounded-[28px] p-6 max-lg:order-1 lg:p-8"
             >
-              {/* The pace label in the card's top right corner (owner). */}
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm text-hero-muted">
                   {status.afterAll === null ? "Cashflow" : "Overall"}
                 </p>
-                {pace && (
-                  <span
-                    className={cn(
-                      "shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                      pace.state === "fine"
-                        ? "bg-hero-positive/15 text-hero-positive"
-                        : pace.state === "tight"
-                          ? "bg-hero-caution/15 text-hero-caution"
-                          : "bg-hero-negative/15 text-hero-negative",
-                    )}
-                  >
-                    {pace.label}
-                  </span>
-                )}
               </div>
               <StatusAmount
                 value={big}
                 signed={status.afterAll === null}
                 className="text-[2.25rem] lg:text-5xl"
               />
-              {/* Overall a day till salary (owner, 28 Dec 2026): orange
-                  under ₹800 a day, red under ₹600. */}
-              {pace && (
-                <p
-                  role="group"
-                  aria-label="Spending pace"
-                  className="tabular mt-3 text-sm text-hero-muted"
-                >
-                  {pace.text}
-                </p>
-              )}
-              {pace?.hint && (
-                <p
-                  className={cn(
-                    "mt-1 text-xs",
-                    pace.state === "tight"
-                      ? "text-hero-caution"
-                      : "text-hero-negative",
-                  )}
-                >
-                  {pace.hint}
-                </p>
-              )}
-              {/* Owner, 28 Dec 2026: what's above ₹1,200 a day till salary
-                  could go to the loan from your own savings. A suggestion:
-                  Pay it opens Log payment filled in. */}
-              {payLoan && (
-                <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-white/5 px-3 py-2">
-                  <p className="tabular min-w-0 text-xs text-hero-muted">
-                    {formatINR(payLoan.amount)} could go to {payLoan.loan.name},
-                    keeping {formatINR(KEEP_A_DAY)} a day till salary.
-                  </p>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="min-h-10 shrink-0"
-                    onClick={() => setPaying(true)}
-                  >
-                    Pay it
-                  </Button>
-                </div>
-              )}
               <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm lg:justify-start lg:gap-14 lg:text-base">
                 <div>
                   <dt className="text-xs">
@@ -626,10 +542,6 @@ export function MoneyBoard({
                       <OwedRow
                         key={i.id}
                         item={i}
-                        follows={
-                          creditLoans.find((l) => l.itemId === i.id)?.name ??
-                          null
-                        }
                         onEdit={() =>
                           setSheet({
                             kind: "item",
@@ -728,25 +640,10 @@ export function MoneyBoard({
           onClose={close}
         />
       )}
-      {paying && payLoan && (
-        <Sheet
-          title={`Pay ${payLoan.loan.name}`}
-          onClose={() => setPaying(false)}
-        >
-          <LoanRepayments
-            loan={payLoan.loan}
-            log={[]}
-            today={today}
-            amount={payLoan.amount}
-            onSaved={() => setPaying(false)}
-          />
-        </Sheet>
-      )}
       {sheet?.kind === "item" && (
         <ItemSheet
           itemKind={sheet.itemKind}
           item={sheet.item}
-          loans={creditLoans}
           onClose={close}
         />
       )}
@@ -867,27 +764,17 @@ function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
   );
 }
 
-/** The "Pay yourself back" choice that makes a new loan on Goals. */
-const NEW_LOAN = "new";
-
 /** Money owed to you (Credit) or something else to pay (Debit). */
 function ItemSheet({
   itemKind,
   item,
-  loans,
   onClose,
 }: {
   itemKind: MoneyItem["kind"];
   item: MoneyItem | null;
-  loans: CreditLoan[];
   onClose: () => void;
 }) {
   const owed = itemKind === "owed_to_me";
-  const linked = item
-    ? (loans.find((l) => l.itemId === item.id) ?? null)
-    : null;
-  const [loanId, setLoanId] = useState(linked?.id ?? "");
-  const loan = loans.find((l) => l.id === loanId) ?? null;
   const [label, setLabel] = useState(item?.label ?? "");
   const [amount, setAmount] = useState<number | null>(item?.amount ?? null);
   const [due, setDue] = useState(item?.due ?? "");
@@ -908,27 +795,15 @@ function ItemSheet({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          run(async () => {
-            const saved = await saveMoneyItem({
+          run(() =>
+            saveMoneyItem({
               id: item?.id ?? null,
               kind: itemKind,
               label,
-              amount: loan ? Math.max(1, loan.outstanding) : (amount ?? 0),
+              amount: amount ?? 0,
               due: due || null,
-            });
-            if (!saved.ok || !saved.id || (linked?.id ?? "") === loanId)
-              return saved;
-            return loanId === NEW_LOAN
-              ? addSelfLoan({
-                  itemId: saved.id,
-                  name: label,
-                  amount: amount ?? 0,
-                })
-              : linkMoneyItemToLoan({
-                  itemId: saved.id,
-                  loanId: loanId || null,
-                });
-          });
+            }),
+          );
         }}
       >
         <Field label={owed ? "What is it" : "What for"} htmlFor="i-label">
@@ -945,21 +820,12 @@ function ItemSheet({
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Amount" htmlFor="i-amount">
-            {loan ? (
-              <p
-                id="i-amount"
-                className="tabular flex h-12 items-center rounded-2xl bg-muted px-4 text-base text-muted-foreground"
-              >
-                {formatINR(loan.outstanding)}
-              </p>
-            ) : (
-              <MoneyInput
-                id="i-amount"
-                value={amount}
-                onChange={setAmount}
-                required
-              />
-            )}
+            <MoneyInput
+              id="i-amount"
+              value={amount}
+              onChange={setAmount}
+              required
+            />
           </Field>
           <Field
             label={owed ? "Expected by (optional)" : "Due by (optional)"}
@@ -973,33 +839,6 @@ function ItemSheet({
             />
           </Field>
         </div>
-        {owed && (
-          <Field
-            label="Pay yourself back (optional)"
-            htmlFor="i-loan"
-            hint={
-              loanId === NEW_LOAN
-                ? "Adds it to Goals under What you owe. Log payments there and this goes down with it."
-                : loan
-                  ? `Always what's left on ${loan.name}. Payments you log there lower it too.`
-                  : "For money you took from your own savings: pay it back like a loan on Goals."
-            }
-          >
-            <Select
-              id="i-loan"
-              value={loanId}
-              onChange={(e) => setLoanId(e.target.value)}
-            >
-              <option value="">No</option>
-              <option value={NEW_LOAN}>New loan on Goals</option>
-              {loans.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name} ({formatINR(l.outstanding)} left)
-                </option>
-              ))}
-            </Select>
-          </Field>
-        )}
         <p className="text-xs text-muted-foreground">
           {owed
             ? "Counts in Overall on Status right away. Remove it once it lands in your bank."
@@ -1071,16 +910,7 @@ function StatusAmount({
 }
 
 /** Money someone owes you: tap to change it, or Remove it in the sheet once it lands. */
-function OwedRow({
-  item,
-  follows = null,
-  onEdit,
-}: {
-  item: MoneyItem;
-  /** The loan it follows, if linked. */
-  follows?: string | null;
-  onEdit: () => void;
-}) {
+function OwedRow({ item, onEdit }: { item: MoneyItem; onEdit: () => void }) {
   return (
     <li>
       <button
@@ -1104,11 +934,6 @@ function OwedRow({
           {item.due && (
             <span className="block text-xs text-muted-foreground">
               Expected {shortDate(item.due)}
-            </span>
-          )}
-          {follows && (
-            <span className="block text-xs text-muted-foreground">
-              Follows {follows}
             </span>
           )}
         </span>

@@ -273,7 +273,7 @@ The latest single-sheet budget supersedes the assisted wizard described below. B
 | `/goals/new`                                       | New goal                                                                                                                                                                               |
 | `/assets`, `/assets/net-worth`, `/assets/withdraw` | Redirect to `/goals` (Net worth joined Goals; Plan a withdrawal removed, 14 Dec 2026)                                                                                                  |
 | `/cards`                                           | The first page: Status, Debit (unpaid bills, EMIs this month), Credit (bank), your cards                                                                                               |
-| `/wishlist`                                        | Wishlist as a buying plan: Personal left till salary, the Wishlist pot, your order of things, each want in the month it fits (`lib/wish-plan.ts`, pure; `lib/wish-plan-data.ts` loads) |
+| `/wishlist`, `/cards/spends`, `/cards/household`  | Redirect to `/cards` (removed 28 Dec 2026 to keep the app simple) |
 | `/ask`                                             | Private Q&A about your own numbers (AI, opt-in), linked from Settings                                                                                                                  |
 | `/import`                                          | CAS statement import with a review step                                                                                                                                                |
 | `/settings`                                        | Theme and accent, Ask, invites (admins), delete account                                                                                                                                |
@@ -292,8 +292,8 @@ All tables have `user_id` and RLS. Types are generated into `lib/supabase/databa
 | `loans`, `loan_payments`                        | Loans and each EMI marked paid (with the figures before, for Undo)                            | `lib/loans.ts` |
 | `credit_cards`, `card_milestones`, `card_bills` | Cards, spend milestones, monthly bills                                                        | `lib/cards.ts` |
 | `profiles`                                      | Theme, accent, money plan amounts, AI opt-in                                                  |                |
-| `settings`                                      | Last CAS import, snoozed reminders, bank balance, salary payer, Wishlist pot start day        |                |
-| `mind_items`                                    | Wishlist wants: name, price, type, Really want, status, worth it, paid from (Personal or pot) | `MindItem`     |
+| `settings`                                      | Last CAS import, snoozed reminders, bank balance, salary payer                                 |                |
+| `mind_items`, `merchant_categories`, `household_entries` | Kept for old data and backups; nothing reads them (28 Dec 2026) | |
 | `pending_statements`                            | CAS from email waiting for review (fund-level only)                                           |                |
 | `consents`                                      | Every privacy, disclaimer and AI consent, with version                                        |                |
 | `ai_requests`                                   | Time, feature, model and tier of each AI call (never content), for limits                     |                |
