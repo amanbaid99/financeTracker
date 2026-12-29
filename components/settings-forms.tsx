@@ -5,12 +5,7 @@ import { Field } from "@/components/forms/field";
 import { applyTheme, ThemePicker } from "@/components/theme-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  deleteAccount,
-  saveHiddenTabs,
-  saveTheme,
-  signOut,
-} from "@/lib/actions";
+import { deleteAccount, saveTheme, signOut } from "@/lib/actions";
 import type { Accent, Theme } from "@/lib/theme";
 
 function useAction() {
@@ -65,55 +60,6 @@ export function ThemeSettings({
       />
       <p className="min-h-4 text-xs text-muted-foreground" aria-live="polite">
         {pending ? "Saving…" : (status ?? "Changes save as you tap.")}
-      </p>
-    </div>
-  );
-}
-
-const TAB_CHOICES = [
-  { id: "goals", label: "Goals" },
-  { id: "net-worth", label: "Net worth" },
-] as const;
-
-/**
- * Show or hide the Goals and Net worth tabs (owner, 28 Dec 2026). Status
- * and Budget always show. Hidden pages still open from a link.
- */
-export function TabSettings({ hidden: h0 }: { hidden: string[] }) {
-  const [hidden, setHidden] = useState(h0);
-  const { pending, run, status } = useAction();
-  return (
-    <div className="space-y-2">
-      <ul className="divide-y">
-        {TAB_CHOICES.map((t) => {
-          const shown = !hidden.includes(t.id);
-          return (
-            <li key={t.id}>
-              <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-medium">
-                Show {t.label}
-                <input
-                  type="checkbox"
-                  className="size-5 accent-primary"
-                  checked={shown}
-                  disabled={pending}
-                  onChange={(e) => {
-                    const next = e.target.checked
-                      ? hidden.filter((x) => x !== t.id)
-                      : [...hidden, t.id];
-                    setHidden(next);
-                    run(() => saveHiddenTabs({ hidden: next }));
-                  }}
-                />
-              </label>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="min-h-4 text-xs text-muted-foreground" aria-live="polite">
-        {pending
-          ? "Saving…"
-          : (status ??
-            "Status and Budget always show. Changes save as you tap.")}
       </p>
     </div>
   );

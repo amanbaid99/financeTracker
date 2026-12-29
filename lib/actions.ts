@@ -471,34 +471,6 @@ export async function saveTheme(
   }
 }
 
-/** Shows or hides the Goals and Net worth tabs (owner, 28 Dec 2026). */
-export async function saveHiddenTabs(input: {
-  hidden: string[];
-}): Promise<ActionResult> {
-  try {
-    const hidden = z
-      .array(z.enum(["goals", "net-worth"]))
-      .max(2)
-      .parse([...new Set(input.hidden)]);
-    const { supabase, userId } = await session();
-    const { error } = await supabase
-      .from("profiles")
-      .update({ hidden_tabs: hidden })
-      .eq("user_id", userId);
-    // Before the migration reaches the hosted database.
-    if (error)
-      throw new Error(
-        error.code === "42703" || error.code === "PGRST204"
-          ? "This needs a database update first."
-          : error.message,
-      );
-    revalidatePath("/", "layout");
-    return done();
-  } catch (e) {
-    return fail(e);
-  }
-}
-
 export async function acceptPrivacy(): Promise<ActionResult> {
   try {
     const { supabase, userId } = await session();

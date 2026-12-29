@@ -41,13 +41,6 @@ export interface SaveLine {
   holdingId?: string | null;
   /** An amount you set on a goal that has no holding yet. */
   wholeGoal?: boolean;
-  /**
-   * An item in Save and invest (owner, 28 Dec 2026): one of your holdings
-   * (`holdingId`) or a name you typed, with the amount you set. No goal.
-   */
-  item?: boolean;
-  /** Savings or investments, for the bar above the items. */
-  saveKind?: "savings" | "investments";
 }
 export interface SimpleBudget {
   salary: number;
@@ -70,14 +63,8 @@ export interface SimpleBudget {
    * EMIs as lines once (`emisAsLines`), saved with the next change.
    */
   emisByHand?: boolean;
-  /**
-   * Save and invest is a list of items you set by hand (owner, 28 Dec
-   * 2026), not split by goal. Older budgets get today's split as items once
-   * (`itemsFromGoals`), saved with the next change.
-   */
-  itemsByHand?: boolean;
-  /** Holdings you removed from Save and invest; the rest always show. */
-  hiddenHoldings?: string[];
+  /** The yearly SIP review month, 1 to 12 (owner, 29 Dec 2026). */
+  reviewMonth?: number;
 }
 export interface Emi {
   id: string;
@@ -121,10 +108,7 @@ export function readSimpleBudget(sheet: BudgetSheet | null): SimpleBudget {
     emiOverrides: { ...(sheet.emiOverrides ?? {}) },
     ...(sheet.personal !== undefined ? { personal: sheet.personal } : {}),
     ...(sheet.emisByHand ? { emisByHand: true } : {}),
-    ...(sheet.itemsByHand ? { itemsByHand: true } : {}),
-    ...(sheet.hiddenHoldings?.length
-      ? { hiddenHoldings: [...sheet.hiddenHoldings] }
-      : {}),
+    ...(sheet.reviewMonth ? { reviewMonth: sheet.reviewMonth } : {}),
   };
 }
 
@@ -177,8 +161,7 @@ export function toSheet(b: SimpleBudget): BudgetSheet {
     emiOverrides: b.emiOverrides,
     ...(b.personal !== undefined ? { personal: b.personal } : {}),
     ...(b.emisByHand ? { emisByHand: true } : {}),
-    ...(b.itemsByHand ? { itemsByHand: true } : {}),
-    ...(b.hiddenHoldings?.length ? { hiddenHoldings: b.hiddenHoldings } : {}),
+    ...(b.reviewMonth ? { reviewMonth: b.reviewMonth } : {}),
   };
 }
 
@@ -194,23 +177,6 @@ export function settle(b: SimpleBudget, emis: Emi[] = []): SimpleBudget {
   const free = b.salary - fixed - emi;
   const personal = b.personal ?? free - b.save;
   return { ...b, personal, save: Math.max(0, free - personal) };
-}
-
-/** Save and invest items, and what's not given out yet (negative: over). */
-export function saveItems(b: SimpleBudget) {
-  const items = b.lines.filter((l) => l.item);
-  const given = items.reduce((s, l) => s + l.amount, 0);
-  const savings = items
-    .filter((l) => l.saveKind === "savings")
-    .reduce((s, l) => s + l.amount, 0);
-  return {
-    items,
-    given,
-    left: b.save - given,
-    savings,
-    investments: given - savings,
-    savingsPct: given > 0 ? Math.round((savings / given) * 100) : 0,
-  };
 }
 
 /** `total` in whole rupees across `n` funds; the last takes the remainder. */

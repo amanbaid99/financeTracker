@@ -6,7 +6,7 @@ import { NavHistory } from "@/components/back-link";
 import { ToastProvider } from "@/components/ui/toast";
 import { SettingsLink } from "@/components/nav-pending";
 import { SideNav } from "@/components/side-nav";
-import { loadHiddenTabs, needsPrivacyConsent, requireUser } from "@/lib/data";
+import { needsPrivacyConsent, requireUser } from "@/lib/data";
 
 export default async function AppLayout({
   children,
@@ -19,17 +19,14 @@ export default async function AppLayout({
   ]);
   if (needsConsent) redirect("/consent");
   // Sync on open only once the Gmail script's web app link is saved.
-  const [script, hidden] = await Promise.all([
-    supabase
-      .from("card_alert_keys")
-      .select("script_url")
-      .eq("user_id", user.id)
-      .maybeSingle(),
-    loadHiddenTabs(),
-  ]);
+  const script = await supabase
+    .from("card_alert_keys")
+    .select("script_url")
+    .eq("user_id", user.id)
+    .maybeSingle();
   return (
     <ToastProvider>
-      <SideNav hidden={hidden} />
+      <SideNav />
       <div className="lg:pl-20 xl:pl-60">
         {/* Phone: no logo bar (the home screen icon already says Tracker).
           A strip behind the status bar keeps scrolled content off the clock. */}
@@ -56,7 +53,7 @@ export default async function AppLayout({
           </ViewTransition>
         </div>
       </div>
-      <AppTabs hidden={hidden} />
+      <AppTabs />
       {script.data?.script_url && <AutoSync />}
       <Suspense fallback={null}>
         <NavHistory />

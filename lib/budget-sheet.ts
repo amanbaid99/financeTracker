@@ -100,8 +100,6 @@ export const budgetSheetSchema = z
           goalId: z.string().uuid().nullable(),
           holdingId: z.string().uuid().nullable().optional(),
           wholeGoal: z.boolean().optional(),
-          item: z.boolean().optional(),
-          saveKind: z.enum(["savings", "investments"]).optional(),
         }),
       )
       .max(30)
@@ -119,10 +117,7 @@ export const budgetSheetSchema = z
      * loans no longer add theirs to the budget.
      */
     emisByHand: z.boolean().optional(),
-    /** Save and invest is items you set by hand, not split by goal. */
-    itemsByHand: z.boolean().optional(),
-    /** Holdings removed from Save and invest. */
-    hiddenHoldings: z.array(z.string().uuid()).max(200).optional(),
+    reviewMonth: z.number().int().min(1).max(12).optional(),
   })
   .superRefine((plan, ctx) => {
     if (plan.salary <= 0 && !plan.noSalary)

@@ -15,23 +15,10 @@ const serverSnapshot = () => false;
 
 /** The main sections, shared by the phone tab bar and the laptop sidebar. */
 export const TABS = [
-  {
-    id: "status",
-    href: "/cards",
-    label: "Status",
-    icon: Gauge,
-    match: ["/cards"],
-  },
+  { href: "/cards", label: "Status", icon: Gauge, match: ["/cards"] },
   // Second, right after Status (owner, 28 Dec 2026).
+  { href: "/goals/budget", label: "Budget", icon: Wallet, match: BUDGET },
   {
-    id: "budget",
-    href: "/goals/budget",
-    label: "Budget",
-    icon: Wallet,
-    match: BUDGET,
-  },
-  {
-    id: "goals",
     href: "/goals",
     label: "Goals",
     icon: Target,
@@ -40,28 +27,12 @@ export const TABS = [
     not: BUDGET,
   },
   {
-    id: "net-worth",
     href: "/net-worth",
     label: "Net worth",
     icon: Landmark,
     match: ["/net-worth", "/import"],
   },
 ];
-
-const COLS: Record<number, string> = {
-  2: "grid-cols-2",
-  3: "grid-cols-3",
-  4: "grid-cols-4",
-};
-
-/** Tabs that can be hidden in Settings (owner, 28 Dec 2026). */
-export const HIDEABLE = ["goals", "net-worth"] as const;
-export type HideableTab = (typeof HIDEABLE)[number];
-
-/** The tabs to show, without the ones hidden in Settings. */
-export function shownTabs(hidden: readonly string[]) {
-  return TABS.filter((t) => !hidden.includes(t.id));
-}
 
 /** Whether a tab is the current section. */
 export function isActiveTab(tab: (typeof TABS)[number], path: string): boolean {
@@ -71,7 +42,7 @@ export function isActiveTab(tab: (typeof TABS)[number], path: string): boolean {
 
 /** The main sections, as a tab bar fixed to the bottom of the screen. On a
  * laptop or desktop the sidebar (`SideNav`) takes its place. */
-export function AppTabs({ hidden = [] }: { hidden?: string[] }) {
+export function AppTabs() {
   const path = usePathname();
   const mounted = useSyncExternalStore(
     subscribe,
@@ -162,7 +133,6 @@ export function AppTabs({ hidden = [] }: { hidden?: string[] }) {
   // Keep viewport controls outside containers that can establish a fixed-position
   // containing block during page animations. Match server hydration before portalling.
   if (!mounted) return null;
-  const tabs = shownTabs(hidden);
   return createPortal(
     <>
       {/* Pinned flat to the bottom edge (owner, 26 Dec 2026): the floating
@@ -171,8 +141,8 @@ export function AppTabs({ hidden = [] }: { hidden?: string[] }) {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 translate-y-(--tabs-drop,0px) border-t border-white/5 bg-nav px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 lg:hidden"
       >
-        <ul className={cn("mx-auto grid max-w-sm gap-1", COLS[tabs.length])}>
-          {tabs.map((t) => {
+        <ul className="mx-auto grid max-w-sm grid-cols-4 gap-1">
+          {TABS.map((t) => {
             const active = isActiveTab(t, path);
             return (
               <Fragment key={t.href}>

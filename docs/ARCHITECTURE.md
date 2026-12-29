@@ -61,15 +61,15 @@ section wins.
       uses it.
 - **Coverage** (which holding covers which goal) is the saved `goal_allocations` when any exist,
   otherwise `autoAllocate` (`lib/auto-allocate.ts`). It only decides links, never monthly amounts.
-- **Budget** (`/goals/budget`, second tab, `components/simple-budget.tsx`) is the owner's sheet,
-  on its own (28 Dec 2026): salary, monthly lines (typed as expense, EMI, save or personal), Save
-  and invest, Personal = the rest. Save and invest is a list of items the owner types (name,
-  amount, savings or investment); what's left shows as "Not given out yet". It reads nothing from
-  goals, investments or loans. `lib/budget-load.ts` loads it; a budget saved before then reads
-  goals and loans once (`lib/budget-migrate.ts`) to keep its EMIs and goal split as its own lines
-  and items, saved with the next change. `lib/simple-budget.ts` reads and writes it inside the
-  budget sheet JSON (version 2, `saveLines` with `item: true`, `itemsByHand`). Saved by
-  `saveSimpleBudget` (`lib/simple-budget-actions.ts`).
+- **Budget** (`/goals/budget`, second tab, `components/simple-budget.tsx`) is the owner's sheet:
+  salary, monthly lines (typed as expense, EMI, save or personal), Save and invest, Personal = the
+  rest. Save and invest is split by goal (`lib/budget-goals.ts`, `budgetNeeds`), with each goal's
+  **locked SIP**: the amounts set on it (`saveLines` pins, per holding or on the goal), never
+  filled in by the app (`lockedSplit` in `lib/save-split.ts`). `lib/locked-sip.ts` gives each goal
+  a status and, when it's well off or in the yearly review month (`reviewMonth`), a suggestion.
+  Goals shows the same numbers (`goalBudgets`) and saves through `saveGoalBudget`
+  (`lib/simple-budget-actions.ts`). `lib/simple-budget.ts` reads and writes it inside the budget
+  sheet JSON (version 2). Saved by `saveSimpleBudget`.
 
 ## Goal and vehicle SIP worksheet, 23 Nov 2026
 

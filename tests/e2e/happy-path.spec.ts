@@ -1189,19 +1189,31 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "What your goals need" }),
   ).toHaveCount(0);
-  // Budget is on its own (owner, 28 Dec 2026): a new budget adds nothing
-  // from your loans. An EMI is a line you add, with the EMI type.
-  await expect(
-    page.getByRole("button", { name: "Edit Close my loan EMI" }),
-  ).toHaveCount(0);
-  await page.getByRole("button", { name: "Add a fixed cost" }).click();
+  // A new budget starts with your loans' EMIs as lines (the card EMI added
+  // on the card page too). After that they're ordinary lines: rename,
+  // change or delete them, and loans add nothing more (owner, 16 Dec 2026).
+  const emiRow = page.getByRole("button", { name: "Edit Close my loan EMI" });
+  await expect(emiRow).toBeVisible();
+  const phoneRow = page.getByRole("button", { name: "Edit Phone EMI" });
+  await expect(phoneRow).toContainText("₹10,500");
+  await emiRow.click();
   await page.getByLabel("Name").fill("Car loan");
   await page.getByLabel("Amount a month").fill("10000");
-  await page.getByRole("radio", { name: "EMI", exact: true }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   const carRow = page.getByRole("button", { name: "Edit Car loan" });
   await expect(carRow).toContainText("₹10,000");
+  await expect(emiRow).toHaveCount(0);
+  // A line from a loan counts as an EMI.
   await expect(carRow).toContainText("EMI");
+  await phoneRow.click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Tap again to delete", exact: true })
+    .click();
+  await expect(phoneRow).toHaveCount(0);
+  await page.reload();
+  await expect(carRow).toContainText("₹10,000");
+  await expect(phoneRow).toHaveCount(0);
   const emis = 10000;
   // Personal is what you set; Save and invest gets the rest.
   await page.getByRole("button", { name: "Edit Personal" }).click();
@@ -1221,87 +1233,95 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(personal).toContainText("Expenses");
   await expect(personal).toContainText("EMI");
   await expect(personal).toContainText(/\d+%/);
-  // Save and invest is items you set by hand: no goals, no app split.
-  await expect(
-    page.getByRole("list", { name: "Save and invest by goal" }),
-  ).toHaveCount(0);
+  // Save and invest by goal, in the Goals order, with the holdings linked to
+  // each goal under it. Locked SIPs (owner, 29 Dec 2026): each goal gets
+  // only what you set, so a new budget has ₹0 everywhere and says so.
+  const byGoal = page.getByRole("list", { name: "Save and invest by goal" });
   const saveRegion = page.getByRole("region", { name: "Save and invest" });
+  await expect(saveRegion).toContainText(/Your SIPs\s*₹0/);
   await expect(saveRegion).toContainText(/Unallocated\s*₹50,000/);
-  const addItem = async (name: string, amount: string, kind?: string) => {
-    await page.getByRole("button", { name: "Add an item" }).click();
-    const sheet = page.getByRole("dialog", { name: "Add an item" });
-    await sheet.getByLabel("Name").fill(name);
-    await sheet.getByLabel("Amount a month").fill(amount);
-    if (kind) await sheet.getByRole("radio", { name: kind }).click();
-    await sheet.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(sheet).toHaveCount(0);
-  };
-  await addItem("Index fund SIP", "30000");
-  await addItem("RD", "5000", "Savings");
-  const items = page.getByRole("list", { name: "Save and invest items" });
-  await expect(
-    items.getByRole("button", { name: "Edit Index fund SIP" }),
-  ).toContainText(/Investment · 60%\s*₹30,000/);
-  await expect(items.getByRole("button", { name: "Edit RD" })).toContainText(
-    /Savings · 10%\s*₹5,000/,
+  // A loan with a Close it by date is a row too, before other goals (owner,
+  // 26 Dec 2026), with its money on the loan.
+  await expect(byGoal.getByRole("listitem").first()).toContainText(
+    /Close my loanNo SIP set yet · Suggested ₹[\d,]+ a month/,
   );
-  await expect(saveRegion).toContainText(/Unallocated\s*₹15,000/);
+  const loanRow = byGoal.getByRole("button", { name: /^Close my loan/ });
+  await loanRow.click();
+  await expect(
+    page.getByRole("list", { name: "Close my loan investments" }),
+  ).toContainText("Set aside to close this loan by its date.");
+  await loanRow.click();
+  // Every goal folds, even with one investment (owner, 26 Dec 2026): tap
+  // its name to see where the money goes.
+  const billsRow = byGoal.getByRole("button", { name: /^Bills fund/ });
+  await billsRow.click();
+  await expect(billsRow).toHaveAttribute("aria-expanded", "true");
+  await billsRow.click();
+  // Use what it needs now: one tap fills it in, Save locks it.
+  await page.getByRole("button", { name: "Edit Bills fund amounts" }).click();
+  const editBills = page.getByRole("dialog", { name: "Bills fund" });
+  await editBills
+    .getByRole("button", { name: /^Use ₹[\d,]+ a month$/ })
+    .click();
+  await editBills.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(editBills).toHaveCount(0);
+  await expect(billsRow).toContainText("On track");
+  // Tap its name to see the investments under it. No arrow (owner, 16 Dec
+  // 2026).
+  const houseRow = byGoal.getByRole("button", { name: /^House/ });
+  await houseRow.click();
+  await expect(houseRow).toHaveAttribute("aria-expanded", "true");
+  const houseSplit = page.getByRole("list", { name: "House investments" });
+  await expect(houseSplit).toContainText("Index SIP");
+  // The amounts under a goal end where the goal's total does.
+  const rightOf = async (l: import("@playwright/test").Locator) => {
+    const b = (await l.boundingBox())!;
+    return Math.round(b.x + b.width);
+  };
+  expect(
+    await rightOf(
+      houseSplit.getByRole("button", { name: "Edit Index SIP in House" }),
+    ),
+  ).toBe(
+    await rightOf(page.getByRole("button", { name: "Edit House amounts" })),
+  );
+  await expect(houseSplit).toContainText("Bank FD");
+  // One Edit for the whole goal. The SIP stays what you set.
+  await page.getByRole("button", { name: "Edit House amounts" }).click();
+  const editHouse = page.getByRole("dialog", { name: "House" });
+  await editHouse.getByLabel("Index SIP").fill("7000");
+  await editHouse.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(editHouse).toHaveCount(0);
+  await expect(houseSplit).toContainText(/Index SIP\s*₹7,000/);
+  await page.reload();
+  await houseRow.click();
+  await expect(houseSplit).toContainText(/Index SIP\s*₹7,000/);
   // Savings against investments, each with its share (owner, 28 Dec 2026).
   const kinds = page.getByRole("group", { name: "Savings and investments" });
-  await expect(kinds).toContainText("Savings14% (₹5,000)");
-  await expect(kinds).toContainText("Investments86% (₹30,000)");
+  await expect(kinds).toContainText(/Savings\d+% \(₹[\d,]+\)/);
+  await expect(kinds).toContainText(/Investments\d+% \(₹[\d,]+\)/);
   await kinds.screenshot({ path: "test-results/save-kinds.png" });
-  // More than Save and invest: it says by how much.
-  await items.getByRole("button", { name: "Edit RD" }).click();
-  await page.getByLabel("Amount a month").fill("25000");
-  await expect(page.getByRole("dialog")).toContainText(
-    "That's more than the ₹20,000 unallocated.",
-  );
+  // The same SIP can be set from Goals, and Budget shows it.
+  await page.goto("/goals?open=" + houseId);
+  const houseSip = page.getByRole("button", { name: "Set the SIP for House" });
+  await expect(houseSip).toContainText("₹7,000");
+  await houseSip.click();
+  const fromGoals = page.getByRole("dialog", { name: "House" });
+  await expect(fromGoals.getByLabel("Index SIP")).toHaveValue(/7,?000/);
+  await fromGoals.getByLabel("Index SIP").fill("8000");
+  await fromGoals.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(fromGoals).toHaveCount(0);
+  await expect(houseSip).toContainText("₹8,000");
+  await page.goto("/goals/budget");
+  await houseRow.click();
+  await expect(houseSplit).toContainText(/Index SIP\s*₹8,000/);
+  // The yearly review month: every suggestion shows then.
+  await page.getByRole("button", { name: /^Yearly SIP review/ }).click();
+  await page.getByLabel("Review month").selectOption("5");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(saveRegion).toContainText(/Over Save and invest\s*₹5,000/);
-  // Delete takes it off.
-  await items.getByRole("button", { name: "Edit RD" }).click();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Tap again to delete", exact: true })
-    .click();
-  await expect(items.getByRole("button", { name: "Edit RD" })).toHaveCount(0);
-  await page.reload();
-  await expect(saveRegion).toContainText(/Unallocated\s*₹20,000/);
-  // Every holding shows, at ₹0 when it gets nothing this month (owner,
-  // 28 Dec 2026). Set one, then put it back to ₹0; no Delete on a holding.
-  // A liquid fund counts as savings (owner, 29 Dec 2026).
   await expect(
-    items.getByRole("button", { name: "Edit Bills liquid fund" }),
-  ).toContainText("Savings · 0%");
-  const indexSip = items.getByRole("button", { name: "Edit Index SIP" });
-  await expect(indexSip).toContainText(/Investment · 0%\s*₹0/);
-  await indexSip.click();
-  await expect(
-    page.getByRole("button", { name: "Delete", exact: true }),
-  ).toHaveCount(0);
-  await page.getByLabel("Amount a month").fill("5000");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(indexSip).toContainText(/Investment · 10%\s*₹5,000/);
-  await expect(saveRegion).toContainText(/Unallocated\s*₹15,000/);
-  await indexSip.click();
-  await page.getByLabel("Amount a month").fill("0");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(indexSip).toContainText("₹0");
-  await expect(saveRegion).toContainText(/Unallocated\s*₹20,000/);
-  // Fully allocated: no Unallocated row (owner, 28 Dec 2026).
-  await indexSip.click();
-  await page.getByLabel("Amount a month").fill("20000");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(saveRegion).not.toContainText("Unallocated");
-  // Remove from Budget: off the list, still on Net worth.
-  await indexSip.click();
-  await page.getByRole("button", { name: "Remove from Budget" }).click();
-  await page.getByRole("button", { name: "Tap again to remove" }).click();
-  await expect(indexSip).toHaveCount(0);
-  await expect(saveRegion).toContainText(/Unallocated\s*₹20,000/);
-  await expect(saveRegion).not.toContainText("Removed from Budget");
-  await expect(carRow).toContainText("₹10,000");
+    page.getByRole("button", { name: /^Yearly SIP review/ }),
+  ).toContainText("May");
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
@@ -1331,15 +1351,21 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByText("Save and invest +₹30,000 a month"),
   ).toBeVisible();
-  await addItem("Gold", "2000");
-  await expect(items.getByRole("button", { name: "Edit Gold" })).toBeVisible();
   await page.screenshot({ path: "test-results/budget-idea-375.png" });
+  // Inside an idea too: a different SIP stays in the idea.
+  await byGoal.getByRole("button", { name: /^House/ }).click();
+  await page.getByRole("button", { name: "Edit House amounts" }).click();
+  await editHouse.getByLabel("Index SIP").fill("9000");
+  await editHouse.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(houseSplit).toContainText(/Index SIP\s*₹9,000/);
   await ideas.getByRole("link", { name: "Your budget" }).click();
   await expect(
     page.getByRole("region", { name: "About this idea" }),
   ).toHaveCount(0);
   await expect(personal).toContainText(signedINR(budgetPersonal));
-  await expect(items.getByRole("button", { name: "Edit Gold" })).toHaveCount(0);
+  await byGoal.getByRole("button", { name: /^House/ }).click();
+  await expect(houseSplit).toContainText(/Index SIP\s*₹8,000/);
   await ideas.getByRole("link", { name: "New job" }).click();
   await page.getByRole("button", { name: "Use this budget" }).click();
   await page
@@ -1352,7 +1378,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Edit Save and invest" }),
   ).toContainText("₹80,000");
-  await expect(items.getByRole("button", { name: "Edit Gold" })).toBeVisible();
+  await byGoal.getByRole("button", { name: /^House/ }).click();
+  await expect(houseSplit).toContainText(/Index SIP\s*₹9,000/);
   await ideas.getByRole("link", { name: "New job" }).click();
   await page.getByRole("button", { name: "Rename" }).click();
   await page.getByRole("button", { name: "Delete idea" }).click();
@@ -1505,7 +1532,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("link", { name: /a month from your SIPs/ }),
   ).toHaveCount(0);
 
-  // A fund: a set amount each month, no target or date.
+  // A fund: a set amount each month, no target or date. Budget sets it
+  // aside from Save and invest.
   await quick("New goal");
   await page.getByRole("button", { name: /^Fund/ }).click();
   await expect(page.getByLabel("How much do you need?")).toHaveCount(0);
@@ -1516,9 +1544,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const funFund = page.getByRole("button", { name: /^Fun fund/ });
   await expect(funFund).toContainText("₹0 saved · ₹3,000 a month");
   await expect(funFund.getByRole("progressbar")).toHaveCount(0);
-  // Budget doesn't read goals (owner, 28 Dec 2026).
   await page.goto("/goals/budget");
-  await expect(page.getByRole("main")).not.toContainText("Fun fund");
+  await expect(
+    page.getByRole("button", { name: "Edit Fun fund amounts" }),
+  ).toBeVisible();
 
   await page.goto("/goals/budget");
   await page.getByRole("link", { name: "Goals", exact: true }).first().click();
@@ -1626,22 +1655,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     path: "test-results/settings-375.png",
     fullPage: true,
   });
-  // Hide Goals and Net worth from the tabs, then show them again (owner,
-  // 28 Dec 2026). Status and Budget always show.
-  await expect(tab("Goals")).toBeVisible();
-  await page.getByRole("checkbox", { name: "Show Goals" }).uncheck();
-  await expect(tab("Goals")).toHaveCount(0);
-  await page.getByRole("checkbox", { name: "Show Net worth" }).uncheck();
-  await expect(tab("Net worth")).toHaveCount(0);
-  await page.reload();
-  await expect(tab("Goals")).toHaveCount(0);
-  await expect(tab("Status")).toBeVisible();
-  await expect(tab("Budget")).toBeVisible();
-  await page.screenshot({ path: "test-results/tabs-hidden-375.png" });
-  await page.getByRole("checkbox", { name: "Show Goals" }).check();
-  await page.getByRole("checkbox", { name: "Show Net worth" }).check();
-  await expect(tab("Goals")).toBeVisible();
-  await expect(tab("Net worth")).toBeVisible();
 
   // A second card, to swipe between.
   await go("/cards?do=card");

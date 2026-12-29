@@ -216,21 +216,6 @@ export const loadSnapshot = cache(async (): Promise<Snapshot> => {
   return data as unknown as Snapshot;
 });
 
-/**
- * Tabs hidden in Settings (owner, 28 Dec 2026). None when the column isn't
- * on the database yet, so the app works before the migration is applied.
- */
-export const loadHiddenTabs = cache(async (): Promise<string[]> => {
-  const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("hidden_tabs")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (error) return [];
-  return data?.hidden_tabs ?? [];
-});
-
 /** True when the user hasn't accepted the current privacy policy version. */
 export const needsPrivacyConsent = cache(async (): Promise<boolean> => {
   return !(await loadSnapshot()).privacy_ok;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { isActiveTab, shownTabs } from "@/components/app-tabs";
+import { isActiveTab, TABS } from "@/components/app-tabs";
 import { Logo } from "@/components/logo";
 import { SettingsLink, TabPending } from "@/components/nav-pending";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ const INSIDE: Record<string, { href: string; label: string }[]> = {};
  * The main sections on a laptop or desktop: a slim icon rail from 1024px,
  * with labels from 1280px. Phones use the bottom tab bar instead.
  */
-export function SideNav({ hidden = [] }: { hidden?: string[] }) {
+export function SideNav() {
   const path = usePathname();
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-20 flex-col items-center gap-6 bg-background px-3 py-5 lg:flex xl:w-60 xl:items-stretch xl:px-4">
@@ -30,7 +30,7 @@ export function SideNav({ hidden = [] }: { hidden?: string[] }) {
       </Link>
       <nav aria-label="Main" className="w-full">
         <ul className="space-y-1">
-          {shownTabs(hidden).map((t) => {
+          {TABS.map((t) => {
             const inside = INSIDE[t.href] ?? [];
             const here = inside.some((p) => path.startsWith(p.href));
             const active = isActiveTab(t, path);

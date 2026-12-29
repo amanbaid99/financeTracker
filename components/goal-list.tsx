@@ -11,10 +11,16 @@ import {
   investmentSub,
   investmentTitle,
 } from "@/components/investment-sheet";
+import { useRun } from "@/components/bill-sheet";
+import { Field } from "@/components/forms/field";
+import { MoneyInput } from "@/components/money-input";
 import { Sheet } from "@/components/sheet";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { setGoalHoldings } from "@/lib/actions";
+import type { GoalBudget } from "@/lib/budget-goals";
+import { spreadSuggestion, suggestText } from "@/lib/locked-sip";
+import { saveGoalBudget } from "@/lib/simple-budget-actions";
 import { formatDate, formatINR, formatINRCompact, pct } from "@/lib/format";
 import { goalAim, isReached } from "@/lib/goal-aim";
 import { goalHoldings, type GoalHoldingGroup } from "@/lib/goal-holdings";
@@ -22,7 +28,7 @@ import { reachEstimate } from "@/lib/goal-reach";
 import { orderGoals } from "@/lib/goal-order";
 import { monthYear, type Tone } from "@/lib/goal-summary";
 import type { Investment, Link, TrackedGoal } from "@/lib/tracker";
-import { cn } from "@/lib/utils";
+import { cn, EDITABLE } from "@/lib/utils";
 
 function when(g: TrackedGoal): string {
   if (g.billsFund) {
@@ -209,9 +215,12 @@ function ChooseSheet({
 function Figures({
   goal: g,
   need,
+  locked,
 }: {
   goal: TrackedGoal;
   need: GoalHoldingGroup | null | undefined;
+  /** Your locked SIP from Budget, when there's a budget. */
+  locked?: number;
 }) {
   const items: { label: string; value: number; tone?: string }[] = [
     {
@@ -225,12 +234,17 @@ function Figures({
   if (shows) {
     const short = need.required! > need.ownMonthly;
     items.push(
-      {
-        label: "Needs a month",
-        value: need.required!,
-        tone: short ? "text-warning" : "text-success",
-      },
-      { label: "Your SIPs", value: need.ownMonthly },
+      locked !== undefined
+        ? // Locked SIPs: what it needs now is a guide, not an alarm.
+          { label: "Needs now", value: need.required! }
+        : {
+            label: "Needs a month",
+            value: need.required!,
+            tone: short ? "text-warning" : "text-success",
+          },
+      locked !== undefined
+        ? { label: "Your SIP", value: locked }
+        : { label: "Your SIPs", value: need.ownMonthly },
     );
   }
   return (
@@ -253,6 +267,169 @@ function Figures({
   );
 }
 
+/**
+ * What Budget puts on this goal a month, set from Goals (owner, 28 Dec
+ * 2026). It's the same amount as the goal's row in Budget's Save and invest.
+ */
+function BudgetRow({
+  goal: g,
+  budget,
+  onEdit,
+}: {
+  goal: TrackedGoal;
+  budget: GoalBudget | null | undefined;
+  onEdit: () => void;
+}) {
+  if (budget === undefined) return null;
+  if (budget === null)
+    return (
+      <p className="text-xs text-muted-foreground">
+        Add your salary on{" "}
+        <NextLink href="/goals/budget" className="font-medium underline">
+          Budget
+        </NextLink>{" "}
+        to set an SIP here.
+      </p>
+    );
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl border px-3 py-1">
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">Your SIP</span>
+        {budget.status && (
+          <span className="tabular block text-xs">
+            <span className={cn("font-medium", REACH[budget.status.tone])}>
+              {budget.status.text}
+            </span>
+            {suggestText(budget.status) && (
+              <span className="text-muted-foreground">
+                {" "}
+                · {suggestText(budget.status)}
+              </span>
+            )}
+          </span>
+        )}
+      </span>
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label={`Set the SIP for ${g.name}`}
+        className={cn(
+          "press tabular min-h-11 shrink-0 text-sm font-semibold",
+          EDITABLE,
+        )}
+      >
+        {formatINR(budget.amount)}
+      </button>
+    </div>
+  );
+}
+
+function GoalBudgetSheet({
+  goal: g,
+  budget,
+  required,
+  onClose,
+}: {
+  goal: TrackedGoal;
+  budget: GoalBudget;
+  required: number | null;
+  onClose: () => void;
+}) {
+  const [values, setValues] = useState<(number | null)[]>(() =>
+    budget.leaves.map((l) => l.amount),
+  );
+  const { pending, run, errorText } = useRun(onClose);
+  const total = values.reduce<number>((s, n) => s + (n ?? 0), 0);
+  const room = Math.max(0, budget.save - budget.pinnedElsewhere);
+  const single = budget.leaves.length === 1;
+  return (
+    <Sheet title={g.name} onClose={onClose}>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(() =>
+            saveGoalBudget({
+              goalId: g.id,
+              leaves: budget.leaves.map((l, i) => ({
+                holdingId: l.holdingId,
+                name: l.name,
+                amount: values[i] ?? 0,
+              })),
+            }),
+          );
+        }}
+      >
+        <p className="text-sm text-muted-foreground">
+          Your SIP for this goal, the same on Budget. It stays the same until
+          you change it, even when markets move or you import a statement.
+        </p>
+        {budget.status && (
+          <p className="tabular text-sm">
+            <span className={cn("font-medium", REACH[budget.status.tone])}>
+              {budget.status.text}
+            </span>
+            {required !== null && required > 0 && (
+              <span className="text-muted-foreground">
+                {" "}
+                · needs {formatINR(required)} a month now
+              </span>
+            )}
+          </p>
+        )}
+        {required !== null && required > 0 && required !== total && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11 w-full"
+            onClick={() =>
+              setValues(spreadSuggestion(required, budget.leaves.length))
+            }
+          >
+            Use {formatINR(required)} a month
+          </Button>
+        )}
+        {budget.leaves.map((l, i) => (
+          <Field
+            key={l.holdingId ?? "goal"}
+            label={single ? "Amount a month" : l.name}
+            htmlFor={`gb-${i}`}
+          >
+            <MoneyInput
+              id={`gb-${i}`}
+              value={values[i]}
+              onChange={(n) =>
+                setValues((v) => v.map((x, j) => (j === i ? n : x)))
+              }
+            />
+          </Field>
+        ))}
+        {!single && (
+          <p className="tabular flex justify-between text-sm font-semibold">
+            <span>Total</span>
+            <span>{formatINR(total)}</span>
+          </p>
+        )}
+        <p
+          className={cn(
+            "tabular text-xs",
+            total > room ? "text-warning" : "text-muted-foreground",
+          )}
+        >
+          {total > room
+            ? `That's more than the ${formatINR(room)} left in Save and invest. Budget will show it as over, so raise Save and invest there too.`
+            : `${formatINR(room)} of Save and invest is left for this goal.`}
+        </p>
+        {errorText}
+        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+      </form>
+    </Sheet>
+  );
+}
+
 /** Goals as rows that open in place. */
 export function GoalList({
   goals,
@@ -260,12 +437,15 @@ export function GoalList({
   links,
   today,
   initialOpen,
+  budgets,
 }: {
   goals: TrackedGoal[];
   investments: Investment[];
   links: Link[];
   today: string;
   initialOpen: string | null;
+  /** What Budget puts on each goal; null with no budget yet. */
+  budgets: Record<string, GoalBudget> | null;
 }) {
   const [open, setOpen] = useState<string | null>(initialOpen);
   // A link to /goals?open=... from this page keeps this list mounted, so
@@ -283,6 +463,8 @@ export function GoalList({
     percent: number;
   } | null>(null);
   const closeEdit = useCallback(() => setEditing(null), []);
+  const [budgeting, setBudgeting] = useState<TrackedGoal | null>(null);
+  const closeBudget = useCallback(() => setBudgeting(null), []);
   // Required a month beside your own SIPs, the same numbers as Budget.
   const needs = new Map(
     goalHoldings(goals, investments, today).groups.map((g) => [g.goal.id, g]),
@@ -305,8 +487,12 @@ export function GoalList({
     const need = !reached && g.type !== "savings_fund" ? needs.get(g.id) : null;
     const gap =
       need && need.required !== null ? need.required - need.ownMonthly : null;
-    const status =
-      gap === null
+    // With a budget, the locked SIP decides (owner, 29 Dec 2026): steady,
+    // not moved by every market change.
+    const locked = !reached ? budgets?.[g.id]?.status : null;
+    const status = locked
+      ? { text: locked.text, tone: locked.tone }
+      : gap === null
         ? reach
         : gap > 0
           ? {
@@ -386,7 +572,14 @@ export function GoalList({
             {/* The figures in one row (owner, 25 Dec 2026): what's saved,
                 what it needs a month and your SIPs. The short line on the
                 closed row already says how far off it is. */}
-            <Figures goal={g} need={need} />
+            <Figures goal={g} need={need} locked={budgets?.[g.id]?.amount} />
+            {!reached && (
+              <BudgetRow
+                goal={g}
+                budget={budgets ? budgets[g.id] : null}
+                onEdit={() => setBudgeting(g)}
+              />
+            )}
             {need && need.required === null && (
               <p className="text-xs text-muted-foreground">
                 Add a date to this goal to see what it needs a month.
@@ -573,6 +766,14 @@ export function GoalList({
           links={links}
           onClose={closeEdit}
           fromPlan={false}
+        />
+      )}
+      {budgeting && budgets?.[budgeting.id] && (
+        <GoalBudgetSheet
+          goal={budgeting}
+          budget={budgets[budgeting.id]}
+          required={needs.get(budgeting.id)?.required ?? null}
+          onClose={closeBudget}
         />
       )}
       {choosing && (

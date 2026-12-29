@@ -1,5 +1,17 @@
 # Product decisions
 
+## Locked SIPs, 29 Dec 2026
+
+Budget is split by goal again (owner): goals are what the SIPs are for. But the SIP a goal needs,
+worked out fresh every day, moved with markets, deposits and every statement import, so the
+owner would have had to change SIPs all the time. So each goal's SIP is set once and locked. The
+app only checks it: on track from 90% of the target, a little behind from 75%, and a suggestion
+only below 75%, at 125% or more (way ahead), when no SIP is set, or in the yearly review month
+(default April). Suggestions round up to ₹500; nothing changes until the owner presses Save. No
+yearly step-up: the owner expects to earn more and change goals anyway. Supersedes "Budget on its
+own" below (one day) and the Settings option to hide Goals and Net worth (removed: they always
+show).
+
 ## Budget on its own, 28 Dec 2026
 
 The owner wants a basic budget: salary, monthly costs, Personal, and what's left goes to Save and

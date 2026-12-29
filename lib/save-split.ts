@@ -8,6 +8,8 @@
 // amount is under ₹100: one that would be goes to the one before it.
 
 export interface SplitGoalInput {
+  /** How it does on its locked SIP (lib/locked-sip.ts). */
+  status?: import("./locked-sip").LockStatus;
   id: string;
   name: string;
   type: string;
@@ -42,6 +44,7 @@ export interface SplitLeaf {
 }
 
 export interface SplitGoal {
+  status?: import("./locked-sip").LockStatus;
   id: string;
   name: string;
   type: string;
@@ -59,6 +62,44 @@ export const pinKey = (goalId: string, holdingId: string) =>
 
 /** Pin key part for a goal with no holding: the amount sits on the goal. */
 export const ON_GOAL = "goal";
+
+/**
+ * Locked SIPs (owner, 29 Dec 2026): each goal gets exactly the amounts you
+ * set on it, ₹0 where you set none. Nothing is filled in by the app, so
+ * the amounts only change when you change them.
+ */
+export function lockedSplit(
+  goals: SplitGoalInput[],
+  pins: Map<string, number>,
+): SplitGoal[] {
+  return goals.map((g) => {
+    const leaves: SplitLeaf[] = (
+      g.holdings.length
+        ? g.holdings.map((h) => ({ key: h.id, holdingId: h.id, name: h.name }))
+        : [{ key: ON_GOAL, holdingId: null, name: g.name }]
+    ).map(({ key, holdingId, name }) => {
+      const pin = pins.get(pinKey(g.id, key));
+      return {
+        goalId: g.id,
+        holdingId,
+        name,
+        amount: pin ?? 0,
+        pinned: pin !== undefined,
+      };
+    });
+    return {
+      id: g.id,
+      name: g.name,
+      type: g.type,
+      required: g.required,
+      amount: leaves.reduce((s, l) => s + l.amount, 0),
+      pinned: leaves.some((l) => l.pinned),
+      leaves,
+      outside: g.outside ?? [],
+      ...(g.status ? { status: g.status } : {}),
+    };
+  });
+}
 
 const round100 = (n: number) => Math.round(n / 100) * 100;
 

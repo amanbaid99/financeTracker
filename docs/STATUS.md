@@ -65,57 +65,37 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
-## Liquid funds count as savings, 29 Dec 2026
+## Locked SIPs; Budget by goal again, 29 Dec 2026
 
-- On Budget, liquid and overnight funds now count as **Savings**, like bank money (savings
-  account, sweep FD, FD or RD). Amounts already set on a holding follow its type as it is now.
-- Unit, Python and e2e tests pass.
+The owner tried Budget on its own (28 Dec: typed items, every holding, Remove from Budget, Hide
+tabs in Settings) and asked to bring back the goal split, because goals are what the SIPs are for.
+The problem with the old split was that it changed every day (markets, imports), so the SIPs kept
+moving. Now:
 
-## Remove from Budget, and Unallocated, 28 Dec 2026
-
-- A holding on Save and invest can be **removed from Budget** (tap it, Remove from Budget, tap
-  again). It stays on Net worth. There's no list to add them back (owner, 29 Dec 2026: ask if
-  one is needed). New holdings still show on their own. Stored as `hiddenHoldings` in the budget
-  sheet.
-- "Not given out yet" is now **Unallocated**, shown only when it's more than ₹0. Over Save and
-  invest still shows in red.
-- Unit, Python and e2e tests pass.
-
-## Every holding on Budget, 28 Dec 2026
-
-- Save and invest lists **every holding on Net worth**, always, at ₹0 when it gets nothing this
-  month, sorted by name. Tap one to set its amount; ₹0 takes it back to nothing. Holdings have
-  no Delete. Your own typed items follow, with Add, edit and Delete as before.
-- Budget reads holdings only for their names and type (savings for bank money, else
-  investment). Still nothing from goals or loans.
-- Items made earlier from a holding get their holding back on read (`linkItems`), so their
-  amount sits on the holding's row.
-- Unit, Python and e2e tests pass.
-
-## Hide tabs in Settings, and shares in Save and invest, 28 Dec 2026
-
-- **Settings, Tabs:** "Show Goals" and "Show Net worth" switches, saved as you tap, on every
-  device. Status and Budget always show. Hidden pages still open from a link. Stored in
-  `profiles.hidden_tabs` (migration `20261228160000_hidden_tabs.sql`, applied to the hosted
-  database 28 Dec 2026).
-- **Save and invest shares:** each item says "Investment · 60%" (its share of Save and invest),
-  and the savings and investments bar reads "14% (₹5,000)".
-- Unit, Python and e2e tests pass (e2e hides and shows both tabs).
-
-## Budget on its own, second tab, 28 Dec 2026
-
-- **Budget is the second tab** (Status, Budget, Goals, Net worth). Its address stays
-  `/goals/budget`.
-- **Save and invest is items you set by hand**: a name, an amount a month and Savings or
-  Investment. Add an item, tap one to edit or delete it. Below the items: "Not given out yet", or
-  "Over Save and invest" in red. The savings and investments bar follows each item's type.
-- **No link to goals, investments or loans.** No goal split, no "Needs ₹X a month", no loan EMIs
-  added to a new budget (add an EMI as a line with the EMI type). Goals and Net worth don't read the
-  budget either.
-- An older budget keeps today's numbers: the first time it loads, its goal split becomes items
-  with the same names and amounts (holding names, or the goal or loan name), and its loan EMIs
-  become lines if they weren't already. Saved with the next change. Budget ideas do the same.
-- The "Budget a month" row on Goals (built earlier the same day) is removed.
+- **Each goal's SIP is locked.** Budget's Save and invest shows each goal (holdings under it) with
+  exactly what you set, ₹0 where you set none. The app never fills amounts in. "Your SIPs" is the
+  total; **Unallocated** shows only when something's left, **Over Save and invest** in red.
+- **Status, not a moving number** (`lib/locked-sip.ts`): the locked SIP, plus what an employer
+  pays in, projected at the goal's return to its date against its target. 90% or more: On track
+  (or "Ahead, reaches it by ..." when early). 75% to 90%: A little behind (no suggestion). Under
+  75%: Needs a change, with "Suggested ₹X a month". 125% or more: Way ahead, "₹X a month is
+  enough". No SIP yet: "No SIP set yet · Suggested ₹X". Funds, bills funds and loans compare the
+  SIP with what they need a month. Suggestions are rounded up to ₹500.
+- **Yearly SIP review** on Budget (default April, saved as `reviewMonth`): in that month every goal
+  shows its suggestion, for a once-a-year top-up. No step-up (owner).
+- **Set it from either place.** The goal sheet on Budget and **Your SIP** on an open goal on Goals
+  edit the same amounts (`saveGoalBudget`). Both have "Use ₹X a month" to fill in what the goal
+  needs now; nothing saves until Save. Goals' closed rows show the same status, and the open
+  goal shows Saved, Needs now and Your SIP.
+- **Kept from 28 Dec:** Budget is the second tab; liquid and overnight funds count as savings; the
+  savings and investments bar reads "33% (₹4,000)".
+- **Removed again:** typed items, every-holding rows, Remove from Budget, and the Tabs card in
+  Settings (Goals and Net worth always show). `profiles.hidden_tabs` stays in the database,
+  unused.
+- **Budgets saved during the item days:** an amount set on a holding becomes a locked SIP on the
+  goal that holding pays for (`itemsToPins`), saved with the next change. Typed items and ₹0
+  amounts are dropped. Holdings removed from Budget show again; mark them "Don't count in
+  Budget" on Net worth to keep them out.
 - Unit, Python and e2e tests pass.
 
 ## Simpler still: Ask, AI estimate, Salary month, Add to Debit, keep-full pots and dead code removed, 28 Dec 2026
