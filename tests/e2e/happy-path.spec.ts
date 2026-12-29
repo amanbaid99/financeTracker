@@ -1243,7 +1243,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // A loan with a Close it by date is a row too, before other goals (owner,
   // 26 Dec 2026), with its money on the loan.
   await expect(byGoal.getByRole("listitem").first()).toContainText(
-    /Close my loanNo SIP set yet · Suggested ₹[\d,]+ a month/,
+    /Close my loanNo SIP yet · ₹[\d,]+ suggested/,
   );
   const loanRow = byGoal.getByRole("button", { name: /^Close my loan/ });
   await loanRow.click();
@@ -1315,22 +1315,19 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.goto("/goals/budget");
   await houseRow.click();
   await expect(houseSplit).toContainText(/Index SIP\s*₹8,000/);
-  // When the SIPs start (owner, 29 Dec 2026): suggestions count from then.
-  const startRow = page.getByRole("button", { name: /^SIPs start/ });
-  await expect(startRow).toContainText("Running");
+  // SIP settings, one quiet line (owner, 29 Dec 2026): when the SIPs start
+  // (suggestions count from then) and the yearly review month.
+  const sipLine = page.getByRole("button", { name: /SIP settings$/ });
+  await expect(sipLine).toContainText("SIPs running · review every April");
   const soon = new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10);
-  await startRow.click();
+  await sipLine.click();
   await page.getByLabel("First SIP date").fill(soon);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(startRow).toContainText(/[A-Z][a-z]{2} \d{4}/);
-  await expect(houseSplit).toContainText(/Index SIP\s*₹8,000/);
-  // The yearly review month: every suggestion shows then.
-  await page.getByRole("button", { name: /^Yearly SIP review/ }).click();
   await page.getByLabel("Review month").selectOption("5");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: /^Yearly SIP review/ }),
-  ).toContainText("May");
+  await expect(sipLine).toContainText(
+    /SIPs start [A-Z][a-z]{2} \d{4} · review every May/,
+  );
+  await expect(houseSplit).toContainText(/Index SIP\s*₹8,000/);
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );

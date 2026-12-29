@@ -38,10 +38,19 @@ import {
 import {
   DEFAULT_REVIEW_MONTH,
   spreadSuggestion,
-  suggestText,
   type LockStatus,
 } from "@/lib/locked-sip";
 import { cn, EDITABLE } from "@/lib/utils";
+
+/** One word or two for a goal row on Budget (owner, 29 Dec 2026). */
+const shortStatus = (st: LockStatus) =>
+  st.kind === "ahead"
+    ? "Ahead"
+    : st.kind === "unset"
+      ? "No SIP yet"
+      : st.kind === "no-date"
+        ? "No date"
+        : st.text;
 
 const TONE: Record<LockStatus["tone"], string> = {
   success: "text-success",
@@ -82,8 +91,7 @@ type SheetState =
   | { kind: "save"; value?: number }
   | { kind: "goal"; goal: SplitGoal }
   | { kind: "personal" }
-  | { kind: "review" }
-  | { kind: "start" }
+  | { kind: "sip" }
   | null;
 
 /**
@@ -297,37 +305,22 @@ export function SimpleBudgetBoard({
               )}
             </div>
           )}
+          {/* One quiet line for both settings (owner, 29 Dec 2026: fewer
+              numbers on Budget). */}
           <button
             type="button"
-            onClick={() => setSheet({ kind: "start" })}
-            className="press flex min-h-11 w-full items-center justify-between rounded-2xl border bg-card px-4 text-left text-sm lg:rounded-3xl"
+            onClick={() => setSheet({ kind: "sip" })}
+            className="press flex min-h-11 w-full items-center justify-between gap-3 px-1 text-left text-xs text-muted-foreground"
           >
             <span>
-              <span className="block font-medium">SIPs start</span>
-              <span className="block text-xs text-muted-foreground">
-                Suggestions count your SIPs from this date.
-              </span>
-            </span>
-            <span className={cn("shrink-0 font-semibold", EDITABLE)}>
+              SIPs{" "}
               {budget.sipStart && budget.sipStart > todayIST()
-                ? monthYear(budget.sipStart)
-                : "Running"}
+                ? `start ${monthYear(budget.sipStart)}`
+                : "running"}{" "}
+              · review every {MONTHS[reviewMonth - 1]}
             </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSheet({ kind: "review" })}
-            className="press flex min-h-11 w-full items-center justify-between rounded-2xl border bg-card px-4 text-left text-sm lg:rounded-3xl"
-          >
-            <span>
-              <span className="block font-medium">Yearly SIP review</span>
-              <span className="block text-xs text-muted-foreground">
-                Every suggestion shows that month. Otherwise only when a goal is
-                well off track.
-              </span>
-            </span>
-            <span className={cn("shrink-0 font-semibold", EDITABLE)}>
-              {MONTHS[reviewMonth - 1]}
+            <span className="shrink-0 font-medium text-primary">
+              SIP settings
             </span>
           </button>
         </section>
@@ -408,11 +401,8 @@ export function SimpleBudgetBoard({
           onClose={close}
         />
       )}
-      {sheet?.kind === "start" && (
-        <StartSheet budget={budget} onClose={close} />
-      )}
-      {sheet?.kind === "review" && (
-        <ReviewSheet budget={budget} month={reviewMonth} onClose={close} />
+      {sheet?.kind === "sip" && (
+        <SipSettingsSheet budget={budget} month={reviewMonth} onClose={close} />
       )}
       {sheet?.kind === "goal" && (
         <GoalAmountsSheet budget={budget} goal={sheet.goal} onClose={close} />
@@ -873,12 +863,13 @@ function GoalSplitRow({
         {g.status ? (
           <span className="tabular block text-xs">
             <span className={cn("font-medium", TONE[g.status.tone])}>
-              {g.status.text}
+              {shortStatus(g.status)}
             </span>
-            {suggestText(g.status) && (
+            {/* Way ahead says so; the lower amount is in the sheet. */}
+            {g.status.suggest !== null && g.status.kind !== "way-ahead" && (
               <span className="text-muted-foreground">
                 {" "}
-                · {suggestText(g.status)}
+                · {formatINR(g.status.suggest)} suggested
               </span>
             )}
           </span>
@@ -1074,8 +1065,12 @@ function GoalAmountsSheet({
   );
 }
 
-/** The yearly SIP review month (owner, 29 Dec 2026). */
-function ReviewSheet({
+/**
+ * When your SIPs start, and the yearly review month (owner, 29 Dec 2026).
+ * Until the start date, suggestions count your SIPs from then. In the
+ * review month every goal shows what it needs now.
+ */
+function SipSettingsSheet({
   budget,
   month: m0,
   onClose,
@@ -1084,18 +1079,33 @@ function ReviewSheet({
   month: number;
   onClose: () => void;
 }) {
+  const [date, setDate] = useState(budget.sipStart ?? "");
   const [month, setMonth] = useState(m0);
   const persist = useContext(SaveTo);
   const { pending, run, errorText } = useRun(onClose);
   return (
-    <Sheet title="Yearly SIP review" onClose={onClose}>
+    <Sheet title="SIP settings" onClose={onClose}>
       <form
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          run(() => persist({ ...budget, reviewMonth: month }));
+          const rest = { ...budget, reviewMonth: month };
+          delete rest.sipStart;
+          run(() => persist(date ? { ...rest, sipStart: date } : rest));
         }}
       >
+        <Field label="First SIP date" htmlFor="sip-start">
+          <Input
+            id="sip-start"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </Field>
+        <p className="text-xs text-muted-foreground">
+          Leave it empty if your SIPs are already running. Until this date,
+          suggestions count your SIPs from then.
+        </p>
         <Field label="Review month" htmlFor="review-month">
           <select
             id="review-month"
@@ -1111,52 +1121,8 @@ function ReviewSheet({
           </select>
         </Field>
         <p className="text-xs text-muted-foreground">
-          That month, each goal shows what it needs now, so you can top up your
-          SIPs once a year. Pick the month your salary goes up.
-        </p>
-        {errorText}
-        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
-          {pending ? "Saving…" : "Save"}
-        </Button>
-      </form>
-    </Sheet>
-  );
-}
-
-/** When your SIPs start (owner, 29 Dec 2026): first week of February. */
-function StartSheet({
-  budget,
-  onClose,
-}: {
-  budget: SimpleBudget;
-  onClose: () => void;
-}) {
-  const [date, setDate] = useState(budget.sipStart ?? "");
-  const persist = useContext(SaveTo);
-  const { pending, run, errorText } = useRun(onClose);
-  return (
-    <Sheet title="SIPs start" onClose={onClose}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const { sipStart: _old, ...rest } = budget;
-          void _old;
-          run(() => persist(date ? { ...rest, sipStart: date } : rest));
-        }}
-      >
-        <Field label="First SIP date" htmlFor="sip-start">
-          <Input
-            id="sip-start"
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </Field>
-        <p className="text-xs text-muted-foreground">
-          Until then, what you&apos;ve saved still grows, and the SIPs count
-          from this date. Once it passes, nothing changes. Leave it empty if
-          they&apos;re already running.
+          Once a year, every goal shows what it needs now, so you can top up
+          your SIPs. Pick the month your salary goes up.
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>

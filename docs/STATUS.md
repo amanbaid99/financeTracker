@@ -65,6 +65,15 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Slimmer Save and invest, 29 Dec 2026
+
+- Each goal row reads one status word ("On track", "Ahead", "A little behind", "Needs a change",
+  "No SIP yet") and, only when it's worth acting on, "· ₹X suggested". Way ahead says so; the lower
+  amount is in the goal's sheet.
+- SIPs start and the yearly review are one quiet line under the goals ("SIPs start Feb 2027 ·
+  review every April"), with **SIP settings** opening one sheet for both.
+- Unit, Python and e2e tests pass.
+
 ## Icons on Budget's lines, 29 Dec 2026
 
 - Each line in Each month has a tinted icon (`components/line-icon.tsx`): from its name first
