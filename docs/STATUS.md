@@ -68,8 +68,9 @@ Safety and tidy-up
 ## Remove from Budget, and Unallocated, 28 Dec 2026
 
 - A holding on Save and invest can be **removed from Budget** (tap it, Remove from Budget, tap
-  again). It stays on Net worth. "Removed from Budget (n)" at the bottom lists them with Add back.
-  New holdings still show on their own. Stored as `hiddenHoldings` in the budget sheet.
+  again). It stays on Net worth. There's no list to add them back (owner, 29 Dec 2026: ask if
+  one is needed). New holdings still show on their own. Stored as `hiddenHoldings` in the budget
+  sheet.
 - "Not given out yet" is now **Unallocated**, shown only when it's more than ₹0. Over Save and
   invest still shows in red.
 - Unit, Python and e2e tests pass.

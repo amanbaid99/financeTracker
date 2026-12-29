@@ -1290,17 +1290,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByLabel("Amount a month").fill("20000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(saveRegion).not.toContainText("Unallocated");
-  // Remove from Budget: off the list, back from Removed from Budget.
+  // Remove from Budget: off the list, still on Net worth.
   await indexSip.click();
   await page.getByRole("button", { name: "Remove from Budget" }).click();
   await page.getByRole("button", { name: "Tap again to remove" }).click();
   await expect(indexSip).toHaveCount(0);
   await expect(saveRegion).toContainText(/Unallocated\s*₹20,000/);
-  await page
-    .getByRole("button", { name: /^Removed from Budget \(1\)/ })
-    .click();
-  await page.getByRole("button", { name: "Add back Index SIP" }).click();
-  await expect(indexSip).toContainText("₹0");
+  await expect(saveRegion).not.toContainText("Removed from Budget");
   await expect(carRow).toContainText("₹10,000");
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,

@@ -91,11 +91,8 @@ export function SimpleBudgetBoard({
   );
   // Removed from Budget by you; new holdings show on their own.
   const hiddenIds = new Set(budget.hiddenHoldings ?? []);
-  const removed = holdings.filter((h) => hiddenIds.has(h.id));
   const listed = holdings.filter((h) => !hiddenIds.has(h.id));
   const shownIds = new Set(listed.map((h) => h.id));
-  const [showRemoved, setShowRemoved] = useState(false);
-  const putBack = useContext(SaveTo);
   // Your own items: typed names (and amounts on a holding that's gone).
   const typed = items.items.filter(
     (l) => !l.holdingId || !shownIds.has(l.holdingId),
@@ -267,48 +264,6 @@ export function SimpleBudgetBoard({
               text="Add an item"
               onClick={() => setSheet({ kind: "item", line: null })}
             />
-            {removed.length > 0 && (
-              <div className="border-t py-1">
-                <button
-                  type="button"
-                  aria-expanded={showRemoved}
-                  onClick={() => setShowRemoved((v) => !v)}
-                  className="press flex min-h-11 w-full items-center justify-between text-sm text-muted-foreground"
-                >
-                  <span>Removed from Budget ({removed.length})</span>
-                  <span aria-hidden>{showRemoved ? "Hide" : "Show"}</span>
-                </button>
-                {showRemoved && (
-                  <ul className="divide-y" aria-label="Removed from Budget">
-                    {removed.map((h) => (
-                      <li
-                        key={h.id}
-                        className="flex min-h-11 items-center justify-between gap-3 text-sm"
-                      >
-                        <span className="min-w-0 break-words">{h.name}</span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="min-h-11 shrink-0"
-                          aria-label={`Add back ${h.name}`}
-                          onClick={() =>
-                            putBack({
-                              ...budget,
-                              hiddenHoldings: (
-                                budget.hiddenHoldings ?? []
-                              ).filter((x) => x !== h.id),
-                            })
-                          }
-                        >
-                          Add back
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
           </div>
         </section>
       </div>
@@ -922,9 +877,7 @@ function HoldingSheet({
         >
           {confirmRemove ? "Tap again to remove" : "Remove from Budget"}
         </Button>
-        <p className="text-xs text-muted-foreground">
-          It stays on Net worth. Add it back from Removed from Budget.
-        </p>
+        <p className="text-xs text-muted-foreground">It stays on Net worth.</p>
       </form>
     </Sheet>
   );
