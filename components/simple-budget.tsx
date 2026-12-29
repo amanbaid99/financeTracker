@@ -126,6 +126,12 @@ export function SimpleBudgetBoard({
   const kinds = saveKinds(split.goals, goals);
   const locked = split.goals.reduce((s, g) => s + g.amount, 0);
   const unallocated = budget.save - locked;
+  // Costs, EMIs, Personal and your SIPs against the salary (owner, 29 Dec
+  // 2026): when they add up to more, say so in red at the top.
+  const overAllocated = Math.max(
+    0,
+    v.fixedTotal + v.emiTotal + (budget.personal ?? 0) + locked - budget.salary,
+  );
   const reviewMonth = budget.reviewMonth ?? DEFAULT_REVIEW_MONTH;
   const over = v.personal < 0;
   const shares = budgetShares(budget);
@@ -148,6 +154,20 @@ export function SimpleBudgetBoard({
 
   return (
     <SaveTo.Provider value={save}>
+      {overAllocated > 0 && (
+        <div
+          role="alert"
+          className="mb-4 rounded-2xl bg-danger-soft p-4 text-danger lg:max-w-xl"
+        >
+          <p className="tabular text-base font-semibold">
+            Over-allocated by {formatINR(overAllocated)} a month
+          </p>
+          <p className="mt-1 text-sm">
+            Your costs, Personal and SIPs add up to more than your salary. Lower
+            one of them.
+          </p>
+        </div>
+      )}
       {/* Phone: one column. Laptop: the summary across the top, then the
           month's lines beside where Save and invest goes, read left to right. */}
       <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-8 lg:space-y-0">

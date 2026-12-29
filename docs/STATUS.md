@@ -95,6 +95,8 @@ moving. Now:
 - **SIPs start** on Budget (`sipStart`, owner: first week of February 2027): until that date,
   suggestions and statuses count your own SIP only from then; what's saved and employer money
   grow from now. Once it passes it changes nothing.
+- **A cut shows at the top:** when costs, EMIs, Personal and the locked SIPs add up to more than
+  the salary, a red "Over-allocated by ₹X a month" sits above everything until you lower one.
 - **A raise never moves the plan:** Personal stays, Save and invest takes the raise, and the
   locked SIPs stay, so the extra shows as Unallocated until you give it to a goal.
 - **Set it from either place.** The goal sheet on Budget and **Your SIP** on an open goal on Goals

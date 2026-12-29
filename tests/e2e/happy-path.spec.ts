@@ -1364,6 +1364,18 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // 2026), so it never moves the plan.
   await expect(saveRegion).toContainText(/Your SIPs\s*₹12,000/);
   await expect(saveRegion).toContainText(/Unallocated\s*₹68,000/);
+  // A lower salary: over-allocated, in red at the top (owner, 29 Dec 2026).
+  // Personal 1,17,000 and SIPs 12,000 against 1,40,000 less 33,000 of costs.
+  const overTop = page.getByRole("alert").filter({ hasText: "Over-allocated" });
+  await expect(overTop).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit Salary" }).click();
+  await page.getByLabel("Salary in hand, a month").fill("140000");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(overTop).toContainText("Over-allocated by ₹22,000 a month");
+  await page.getByRole("button", { name: "Edit Salary" }).click();
+  await page.getByLabel("Salary in hand, a month").fill("230000");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(overTop).toHaveCount(0);
   await page.screenshot({ path: "test-results/budget-idea-375.png" });
   // Inside an idea too: a different SIP stays in the idea.
   await byGoal.getByRole("button", { name: /^House/ }).click();
