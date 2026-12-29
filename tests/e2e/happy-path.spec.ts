@@ -43,18 +43,8 @@ test.beforeAll(async () => {
 test("invite-only sign in and goal tracking", async ({ page }) => {
   // The bottom tab bar. There's no + menu (removed 14 Dec 2026): each page
   // has its own buttons, and these open the same pages.
-  // Home only for now (owner, 29 Dec 2026): the tabs are hidden, so the
-  // other pages are opened by their address.
-  const TAB_URL: Record<string, string> = {
-    Status: "/cards",
-    Home: "/cards",
-    Budget: "/goals/budget",
-    Goals: "/goals",
-    "Net worth": "/net-worth",
-  };
-  const tab = (name: string) => ({
-    click: () => go(TAB_URL[name]),
-  });
+  const tab = (name: string) =>
+    page.getByRole("navigation", { name: "Main" }).getByRole("link", { name });
   const quick = async (name: "New goal" | "Import statement") => {
     await page.goto(name === "New goal" ? "/goals/new" : "/import");
   };
@@ -67,20 +57,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
       if (!String(e).includes("ERR_ABORTED")) throw e;
       await page.goto(url);
     }
-  };
-  // Home has no card faces now: open a card's page by its name.
-  const openCard = async (label: string) => {
-    const db = createClient(SUPABASE_URL, SECRET, {
-      auth: { persistSession: false },
-    });
-    const { data } = await db
-      .from("credit_cards")
-      .select("id, created_at")
-      .eq("label", label)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .single();
-    await go(`/cards/${data!.id}`);
   };
   const addHolding = async (fill: () => Promise<void>) => {
     await go("/net-worth");
@@ -132,9 +108,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/cards$/);
   // No first-visit guides or tour: it's a personal app.
-  // Home only for now (owner, 29 Dec 2026): no tab bar.
-  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
-  await tab("Goals").click();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Goals", exact: true })
+    .click();
+  await expect(
+    page.getByRole("navigation", { name: "Main" }).getByRole("link"),
+  ).toHaveCount(4);
+  // Status, Goals, Net worth and Budget (28 Dec 2026).
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Guide:/ })).toHaveCount(0);
   // Ask is hidden from the header; it lives in Settings.
@@ -783,24 +764,19 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await service.from("allowed_emails").delete().eq("email", friend);
   }
 
-  // Home is one card (owner, 29 Dec 2026): cashflow till salary, the bank
-  // and card bills.
-  await tab("Home").click();
+  // Status, the first page: Overall (or This month), what's due
+  // this month, money coming back to you, and your cards.
+  await tab("Status").click();
   await expect(
-    page.getByRole("heading", { name: "Home", exact: true }),
-  ).toBeAttached();
-  const statusCard = page.getByRole("region", { name: "Cashflow" });
-  const credit = statusCard;
-  await expect(statusCard).toContainText("Not added");
-  await expect(
-    statusCard.getByRole("button", { name: "Add your bank balance" }),
+    page.getByRole("heading", { name: "Status", exact: true }),
   ).toBeVisible();
-  // No Debit, Credit or card faces on Home.
   await expect(
-    page.getByRole("heading", { name: "Debit", exact: true }),
+    page.getByText("Add your cards with their bill and due days."),
+  ).toBeVisible();
+  // No Add a card button for now (owner, 21 Dec 2026); ?do=card opens it.
+  await expect(
+    page.getByRole("button", { name: "Add a card", exact: true }),
   ).toHaveCount(0);
-  await expect(page.getByRole("list", { name: "Card faces" })).toHaveCount(0);
-  // ?do=card still opens Add a card.
   await go("/cards?do=card");
   await page.getByLabel("Card name").fill("Regalia Gold");
   await page.getByLabel("Annual fee").fill("2500");
@@ -809,64 +785,67 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByLabel("Due day").fill("8");
   await page.getByRole("radio", { name: "teal" }).click();
   await page.getByRole("button", { name: "Save card", exact: true }).click();
-  // Saving tidies the URL; wait for it so the next sheet isn't lost.
-  await expect(page).toHaveURL(/\/cards$/);
-  await page.waitForLoadState("networkidle");
-  await expect(statusCard).toContainText("Nothing due");
-  // Tap "In your bank" to change it.
+  const face = page.getByRole("link", { name: "Open Regalia Gold" });
+  await expect(face).toContainText("Bill on 20th · Due on 8th");
+  await expect(face).toContainText("No bill to pay");
+  // A line about money instead of a visible title; the title stays for
+  // screen readers.
+  await expect(page.getByText("Write a note for the top")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/status-line-375.png" });
+  // The bank balance is in the big card, outside net worth. Tap "In your
+  // bank" to change it.
+  const statusCard = page.getByRole("region", { name: "Status" });
+  const credit = statusCard;
+  await expect(statusCard).toContainText("Not added yet");
   await statusCard.getByRole("button", { name: "In your bank" }).click();
   await page.getByLabel("Amount in the bank").fill("72810");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(statusCard).toContainText("₹72,810");
+  // A new bill is unpaid: it shows under Debit with its due date
+  // worked out from the card's days, and the big number is the bank minus
+  // what's on the cards minus other bills this month.
+  await page.getByRole("button", { name: "Add a card bill" }).click();
+  await page.getByLabel("Statement month").fill("2026-09");
+  await expect(page.getByLabel("Due date")).toHaveValue("2026-10-08");
+  await page.getByLabel("Bill amount").fill("100000");
+  await page.getByRole("button", { name: "Add bill", exact: true }).click();
+  const debit = page.getByRole("region", { name: "Debit", exact: true });
+  const regalia = debit
+    .getByRole("listitem")
+    .filter({ hasText: "Regalia Gold" });
+  await expect(regalia).toContainText("₹1,00,000");
+  await expect(regalia).toContainText("Overdue, was due 8 Oct");
   const rupees = (t: string) => Number(t.replace(/[^\d]/g, ""));
   const formatRupees = (n: number) =>
     `₹${new Intl.NumberFormat("en-IN").format(n)}`;
   const signedINR = (n: number) =>
     `${n < 0 ? "−" : ""}₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))}`;
-  // "+₹30,281" or "−₹61,009".
+  // "₹30,281 left" or "₹61,009 short".
   const leftOrShort = (n: number) =>
     `${n > 0 ? "+" : n < 0 ? "−" : ""}₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))}`;
-  // What the card shows before any bill: the bank minus anything else
-  // before salary (a loan's EMI from earlier).
-  const big = statusCard.getByTestId("cashflow-amount");
-  const readBig = async () => {
-    const t = await big.innerText();
-    return (t.startsWith("−") ? -1 : 1) * rupees(t);
-  };
-  const base = await readBig();
-  expect(base).toBeLessThanOrEqual(72810);
-  // Card bills opens a sheet with the unpaid bills and Add a bill. A new
-  // bill's due date is worked out from the card's days.
-  await statusCard.getByRole("button", { name: "Card bills" }).click();
-  const billsSheet = page.getByRole("dialog");
-  await expect(billsSheet).toContainText("No card bills to pay right now.");
-  await billsSheet.getByRole("button", { name: "Add a card bill" }).click();
-  await page.getByLabel("Statement month").fill("2026-09");
-  await expect(page.getByLabel("Due date")).toHaveValue("2026-10-08");
-  await page.getByLabel("Bill amount").fill("100000");
-  await page.getByRole("button", { name: "Add bill", exact: true }).click();
-  await expect(statusCard).toContainText("₹1,00,000");
-  await expect(statusCard).toContainText("Overdue");
-  // The big number: the bank minus everything before salary. Short shows
-  // as a minus and a line saying by how much.
-  await expect(big).toHaveText(leftOrShort(base - 100000));
-  await expect(statusCard).toContainText(
-    `Short by ${formatRupees(100000 - base)} before salary on`,
+  // No outstanding typed yet, so the big number is This month: the bank
+  // minus what's due now (the bill and any EMIs this month).
+  await expect(statusCard).toContainText("Cashflow");
+  await expect(statusCard).not.toContainText("Outstanding");
+  const big = statusCard.getByTestId("status-amount");
+  // Short shows as a minus, no word (owner, 25 Dec 2026).
+  await expect(big).toContainText("−₹");
+  await expect(big).not.toContainText(/short|left/);
+  const bigText = await big.innerText();
+  const toPay = 72810 + rupees(bigText);
+  expect(toPay).toBeGreaterThanOrEqual(100000);
+  await expect(debit).toContainText(
+    "Card bills are already counted in Outstanding.",
   );
-  await statusCard.getByText(/^What goes out before salary/).click();
-  await expect(
-    statusCard.getByRole("list", { name: "Going out before salary" }),
-  ).toContainText("Regalia Gold");
-  // Mark it paid from the sheet; the bank stays as typed.
-  await statusCard.getByRole("button", { name: "Card bills" }).click();
-  await expect(billsSheet).toContainText("Overdue, was due 8 Oct");
-  await billsSheet
+  // The face shows its own bill as the big number, with its due date.
+  await expect(face).toContainText(/₹1,00,000Bill · (Due|Overdue since) 8 Oct/);
+  // Marking it paid takes it off the list; the bank stays as typed.
+  await regalia
     .getByRole("button", { name: "Mark Regalia Gold bill paid" })
     .click();
   await expect(page.getByText("Regalia Gold bill marked paid.")).toBeVisible();
-  await expect(billsSheet).toContainText("No card bills to pay right now.");
-  await page.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(big).toHaveText(leftOrShort(base));
+  await expect(regalia).toHaveCount(0);
+  await expect(statusCard).toContainText(leftOrShort(72810 - (toPay - 100000)));
   await expect(credit).toContainText("₹72,810");
   // The toast offers to take the bill off the bank too; Undo puts it back.
   await page
@@ -931,7 +910,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await expect(credit).toContainText("₹72,810");
   }
   // Logging the same month again doesn't overwrite it.
-  await statusCard.getByRole("button", { name: "Card bills" }).click();
   await page.getByRole("button", { name: "Add a card bill" }).click();
   await page.getByLabel("Statement month").fill("2026-09");
   await page.getByLabel("Bill amount").fill("1");
@@ -940,13 +918,41 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByText("That month already has a bill. Edit it instead."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
+  // Money someone owes you shows under Credit; it counts in
+  // Overall, not This month. Something else to pay comes off This month and
+  // the tick removes the line.
+  const left = 72810 - (toPay - 100000);
+  const back = page.getByRole("region", { name: "Credit", exact: true });
+  await page.getByRole("button", { name: "Add a credit" }).click();
+  await page.getByLabel("What is it").fill("Friend");
+  await page.getByLabel("Amount").fill("5000");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(back.getByRole("list", { name: "Owed to you" })).toContainText(
+    "₹5,000",
+  );
+  await expect(statusCard).toContainText(leftOrShort(left));
+  await page.getByRole("button", { name: "Add something to pay" }).click();
+  await page.getByLabel("What for").fill("Rent share");
+  await page.getByLabel("Amount").fill("2000");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const rent = debit.getByRole("listitem").filter({ hasText: "Rent share" });
+  await expect(rent).toContainText("₹2,000");
+  await expect(statusCard).toContainText(leftOrShort(left - 2000));
+  await rent.getByRole("button", { name: "Mark Rent share paid" }).click();
+  await expect(rent).toHaveCount(0);
+  // No Got it button (owner, 25 Dec 2026): open the row and Remove it.
+  await back.getByRole("button", { name: "Update Friend" }).click();
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByRole("button", { name: "Tap again to remove" }).click();
+  await expect(back.getByRole("list", { name: "Owed to you" })).toHaveCount(0);
+  await expect(statusCard).toContainText(leftOrShort(left));
   await page.screenshot({ path: "test-results/cards-375.png", fullPage: true });
   // Milestones are on the card's own page; paid and unpaid bills both count.
   // Status has no separate milestones link.
   await expect(
     page.getByRole("link", { name: /^Card milestones/ }),
   ).toHaveCount(0);
-  await openCard("Regalia Gold");
+  await page.getByRole("link", { name: "Open Regalia Gold" }).click();
   await page
     .getByRole("button", { name: "Add a Regalia Gold milestone" })
     .click();
@@ -962,13 +968,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page.getByText("Counted from 1 bill")).toBeVisible();
   // No cheat sheet.
   await expect(page.getByText(/Which card to use|Visit log/)).toHaveCount(0);
-  await page.getByRole("link", { name: "Home" }).first().click();
-  await statusCard.getByRole("button", { name: "Card bills" }).click();
+  await page.getByRole("link", { name: "Status" }).first().click();
   await page.getByRole("button", { name: "Add a card bill" }).click();
   await page.getByLabel("Statement month").fill("2026-10");
   await page.getByLabel("Bill amount").fill("300000");
   await page.getByRole("button", { name: "Add bill", exact: true }).click();
-  await openCard("Regalia Gold");
+  await page.getByRole("link", { name: "Open Regalia Gold" }).click();
   await expect(feeBar).toHaveAttribute("aria-valuenow", "100");
   await expect(page.getByText(/^✓ Target of ₹[\d,]+ reached$/)).toBeVisible();
   // A reached target drops the working out, and there's no "Spent so far,
@@ -985,7 +990,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   });
 
   // Each card has its own page: bills, outstanding, milestones.
-  await openCard("Regalia Gold");
+  await page.getByRole("link", { name: "Status" }).first().click();
+  await page.getByRole("link", { name: "Open Regalia Gold" }).click();
   await expect(
     page.getByRole("list", { name: "Bill history" }).getByRole("listitem"),
   ).toHaveCount(2);
@@ -1073,30 +1079,44 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   );
   expect(o, "card page overflows at 375px").toBeLessThanOrEqual(0);
   await page.screenshot({ path: "test-results/card-375.png", fullPage: true });
-  // Home counts the new bill under Card bills, and the bill in what goes
-  // out before salary.
-  await page.getByRole("link", { name: "Home" }).first().click();
-  await expect(statusCard).toContainText("₹3,00,000");
-  await expect(statusCard).toContainText(
-    /before salary on \d{1,2} [A-Z][a-z]{2}/,
+  // Status counts the outstanding in Overall and Outstanding. Overall
+  // leaves out the EMIs not billed yet.
+  await page.getByRole("link", { name: "Status" }).first().click();
+  await expect(page.getByRole("region", { name: "Status" })).toContainText(
+    "Overall",
   );
-  // No Overall or Outstanding on Home any more.
-  await expect(statusCard).not.toContainText("Overall");
-  await expect(statusCard).not.toContainText("Outstanding");
+  await expect(page.getByRole("region", { name: "Status" })).toContainText(
+    "Outstanding",
+  );
+  // The "with future EMIs" line was removed (owner, 24 Dec 2026).
+  await expect(page.getByRole("region", { name: "Status" })).not.toContainText(
+    "with future EMIs",
+  );
+  await expect(page.getByRole("region", { name: "Status" })).not.toContainText(
+    "EMIs ahead",
+  );
+  // A bill is generated: it's the big number, and the outstanding sits
+  // small under it (owner, 25 Dec 2026).
+  await expect(
+    page.getByRole("link", { name: "Open Regalia Gold" }),
+  ).toContainText(
+    /₹3,00,000Bill · .*Outstanding ₹3,50,000 · Updated \d{1,2}:\d{2} [ap]m/,
+  );
   await page.screenshot({
     path: "test-results/status-375.png",
     fullPage: true,
   });
 
-  // ?do=extra opens I have extra money. A one-time amount
-  // first covers what Home is short, kept in the bank.
+  // Status has I have extra money among its quick buttons. A one-time amount
+  // first covers what Status is short, kept in the bank.
   await go("/cards");
   // Short shows as a minus on the big number.
   // Overall has no sign, only its colour: short is marked on the number.
-  const statusShort = await statusCard
-    .getByTestId("cashflow-amount")
+  const statusShort = await page
+    .getByRole("region", { name: "Status" })
+    .getByTestId("status-amount")
     .getAttribute("data-short");
-  await go("/cards?do=extra");
+  await page.getByRole("button", { name: "I have extra money" }).click();
   const extraSheet = page.getByRole("dialog", { name: "I have extra money" });
   await expect(extraSheet).toBeVisible();
   await extraSheet.getByLabel("How much?").fill("1000000");
@@ -1104,7 +1124,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     extraSheet.getByRole("group", { name: "Keep in the bank" }),
   ).toHaveCount(statusShort ? 1 : 0);
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  // Home opens its sheets from links too (?do=...).
+  // Status opens its sheets from links too (?do=...). Money coming back and
+  // To pay are the + Add on each list, not round buttons.
   await expect(
     page.getByRole("button", { name: "Money coming back", exact: true }),
   ).toHaveCount(0);
@@ -1114,12 +1135,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL(/\/cards$/);
-  await go("/cards?do=credit");
+  await page.getByRole("button", { name: "Add a credit" }).click();
   await expect(
     page.getByRole("dialog", { name: "Money coming back" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await go("/cards?do=to_pay");
+  await page.getByRole("button", { name: "Add something to pay" }).click();
   await expect(
     page.getByRole("dialog", { name: "Something to pay" }),
   ).toBeVisible();
@@ -1496,8 +1517,24 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByLabel(/Count in Overall on Status/).uncheck();
   await expect(page.getByText(/Left out of the big number/)).toBeVisible();
   await page.getByLabel(/Count in Overall on Status/).check();
+  // Show on Status (owner, 28 Dec 2026): the loan's progress on Status.
+  await page.getByLabel(/Show on Status/).check();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Close", exact: true }).click();
+  await go("/cards");
+  const payingBack = page.getByRole("region", { name: "Paying back" });
+  await expect(payingBack).toContainText("Friend loan");
+  await expect(payingBack).toContainText("0% repaid");
+  await page.screenshot({
+    path: "test-results/paying-back-375.png",
+    fullPage: true,
+  });
+  await payingBack.getByRole("button", { name: "Manage Friend loan" }).click();
+  await page.getByRole("button", { name: "Edit loan" }).click();
+  await page.getByLabel(/Show on Status/).uncheck();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  // Off Status, the card (and the sheet opened from it) goes.
+  await expect(payingBack).toHaveCount(0);
   // Goals show status only: no SIP lines.
   await page.goto("/goals");
   await page.getByRole("button", { name: /^House/ }).click();
@@ -1522,7 +1559,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     page.getByRole("button", { name: "Edit Fun fund amounts" }),
   ).toBeVisible();
 
-  await tab("Goals").click();
+  await page.goto("/goals/budget");
+  await page.getByRole("link", { name: "Goals", exact: true }).first().click();
 
   // Removed pages and old bookmarks return to Goals.
   await expect(
@@ -1561,8 +1599,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(page).toHaveURL(/\/cards$/);
   await expect(page.getByRole("region", { name: "Household" })).toHaveCount(0);
 
-  // Backup: Settings downloads every table as CSVs in one .zip. Home has
-  // no backup nudge (owner, 29 Dec 2026: one card).
+  // Backup: Status nudges until there's one this month; Settings downloads
+  // every table as CSVs in one .zip.
+  await page.goto("/cards");
+  await expect(page.getByText("Time for this month's backup.")).toBeVisible();
   await page.goto("/settings");
   const backup = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download backup" }).click();
@@ -1576,6 +1616,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   expect(zip.toString("utf8")).toContain("Close my loan");
   await page.reload();
   await expect(page.getByText(/Last backup \d/)).toBeVisible();
+  await page.goto("/cards");
+  await expect(page.getByText("Time for this month's backup.")).toHaveCount(0);
   await page.goto("/settings");
   // Phone notifications: the e2e build has no push keys, so it says so.
   await expect(
@@ -1624,20 +1666,32 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     fullPage: true,
   });
 
-  // A second card: with two, Add a bill asks which card.
+  // A second card, to swipe between.
   await go("/cards?do=card");
   await page.getByLabel("Card name").fill("Second card");
   await page.getByLabel("Bill day").fill("5");
   await page.getByLabel("Due day").fill("25");
   await page.getByRole("button", { name: "Save card", exact: true }).click();
-  await expect(page).toHaveURL(/\/cards$/);
-  await page.waitForLoadState("networkidle");
-  await statusCard.getByRole("button", { name: "Card bills" }).click();
-  await page.getByRole("button", { name: "Add a card bill" }).click();
   await expect(
-    page.getByRole("dialog", { name: "Which card's bill?" }),
-  ).toContainText("Second card");
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+    page.getByRole("link", { name: "Open Second card" }),
+  ).toBeVisible();
+  // Swiping back to the start: the first card snaps 16px in from the edge,
+  // the page's gutter, not flush against the screen.
+  const faces = page.getByRole("list", { name: "Card faces" });
+  await expect(faces.getByRole("listitem")).toHaveCount(2);
+  await faces.evaluate((el) => {
+    el.scrollLeft = 40;
+  });
+  await page.waitForTimeout(400);
+  await faces.evaluate((el) => {
+    el.scrollLeft = 6;
+  });
+  await page.waitForTimeout(600);
+  const firstLeft = await faces
+    .getByRole("listitem")
+    .first()
+    .evaluate((e) => Math.round(e.getBoundingClientRect().left));
+  expect(firstLeft).toBe(16);
 
   // Simpler (owner, 28 Dec 2026): no Wishlist, Spending or daily pace.
   for (const old of ["/wishlist", "/cards/spends"]) {
@@ -1648,14 +1702,40 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     0,
   );
 
-  // Laptop: Home only for now (owner, 29 Dec 2026), so no sidebar or tab
-  // bar; the one card sits in the middle with Settings in the corner.
+  // Laptop: a sidebar replaces the bottom tab bar, and Status spreads out.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/cards");
-  await expect(page.locator("aside")).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();
-  await expect(statusCard).toBeVisible();
+  const sidebar = page.locator("aside");
+  await expect(sidebar).toBeVisible();
+  await expect(
+    // The four sections.
+    page.getByRole("navigation", { name: "Main" }).getByRole("link"),
+  ).toHaveCount(4);
+  await expect(sidebar.getByRole("link", { name: "Status" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(
+    sidebar.getByRole("button", { name: "Add or update" }),
+  ).toHaveCount(0);
+  // A main column (the summary, then Debit) and a side column that
+  // starts level with the summary, then the cards across the bottom.
+  const heroBox = await page
+    .getByRole("region", { name: "Status" })
+    .boundingBox();
+  const debitBox = await page
+    .getByRole("heading", { name: "Debit", exact: true })
+    .boundingBox();
+  const creditBox = await page
+    .getByRole("heading", { name: "Credit", exact: true })
+    .boundingBox();
+  expect(debitBox!.y).toBeGreaterThan(heroBox!.y + heroBox!.height);
+  expect(creditBox!.x).toBeGreaterThan(heroBox!.x + heroBox!.width);
+  const cardsBox = await page
+    .getByRole("list", { name: "Card faces" })
+    .boundingBox();
+  expect(cardsBox!.y).toBeGreaterThan(debitBox!.y);
+  expect(cardsBox!.width).toBeGreaterThan(heroBox!.width);
   await page.screenshot({ path: "test-results/status-1280.png" });
   // Budget: where the salary goes, across the top.
   await page.goto("/goals/budget");

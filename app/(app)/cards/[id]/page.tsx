@@ -34,7 +34,7 @@ export default async function CardPage({
   return (
     <main className="page-wide space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <BackLink fallback="/cards" label="Home" />
+        <BackLink fallback="/cards" label="Status" />
         {prev && next && (
           <CardSwitcher
             prev={prev}

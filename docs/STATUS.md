@@ -65,38 +65,11 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
-## Home is one card; tabs hidden, 29 Dec 2026
+## Back to 29 Dec, 6:15 PM, 29 Dec 2026
 
-- Owner: the app was too complicated. Home (`/cards`) is now one card: **Cashflow till salary**
-  (green plus or red minus, with "You're fine till salary on ..." or "Short by ₹X ..."), then
-  **In your bank** (tap to update) and **Card bills** (unpaid total and next due).
-- Card bills opens a sheet with each unpaid bill, a **Paid** button (same toast with "Also take
-  off bank" and Undo) and **Add a bill**. "What goes out before salary" opens the full list.
-- Gone from Home: Overall, Debit, Credit, card faces, Paying back, cashback caps, the backup
-  nudge and the daily line (`lib/money-lines.ts` removed). `?do=` links still open their sheets
-  (bill, bank, card, extra). Card pages are still at `/cards/<id>`, back link says Home.
-- **All tabs are hidden** (phone tab bar and laptop sidebar). Only the Settings gear stays, in
-  the corner on every size. Budget, Goals and Net worth still work by address. To bring the tabs
-  back, put `<SideNav />` and `<AppTabs />` back in `app/(app)/layout.tsx`.
-- Next: Budget redesign, to be discussed with the owner (goal: open once a month, see how much
-  is safe to invest, split it, done).
-- Unit, Python and e2e tests pass.
-
-## Cashflow till salary on Status, 29 Dec 2026
-
-- Owner: Status should be about cashflow, checked a few days before auto-debits, not Overall.
-  New first card, **Cashflow till salary** (`lib/cashflow.ts`): the bank minus everything that
-  goes out on its own before the next salary, with that list (soonest first, "overdue" when past).
-- Salary is the **last working day** of the month (Monday to Friday; on the day it counts as
-  landed). Counted: unpaid card bills due before it, loan EMIs from the bank (a card's EMI is in
-  its bill), things to pay you typed, **SIPs** (Budget's Save and invest) on the SIP day, and
-  **Budget lines with a day** (rent on the 1st). The rest of Budget comes out of the salary.
-- Budget lines have an optional **Day it leaves your bank**; SIP settings has **Day your SIPs
-  debit** (default the 5th) beside the start date. Nothing else to type: no Debit or Credit
-  entries for Budget items.
-- The Overall card stays, second and smaller; Debit and Credit are unchanged.
-- Card bills not generated yet aren't counted until their statement arrives.
-- Unit, Python and e2e tests pass.
+- Owner asked to go back to commit 87a3bec ("Save and invest automatic again"). Undone: the
+  one-card Home with hidden tabs, and Cashflow till salary on Status (with the Budget line day
+  and the SIP day). The code is as it was at 87a3bec. No database changes were involved.
 
 ## Save and invest automatic again, 29 Dec 2026
 

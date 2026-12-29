@@ -10,7 +10,6 @@ import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LineIcon } from "@/components/line-icon";
-import { DEFAULT_SIP_DAY } from "@/lib/cashflow";
 import { todayIST } from "@/lib/dates";
 import { formatINR } from "@/lib/format";
 import { monthYear } from "@/lib/goal-summary";
@@ -337,7 +336,6 @@ export function SimpleBudgetBoard({
         <LineSheet
           title={sheet.line ? `Edit ${sheet.line.name}` : "Add a fixed cost"}
           line={sheet.line ? { ...sheet.line, goalId: null } : null}
-          day={sheet.line?.day}
           kind={sheet.line ? lineKind(sheet.line) : "expense"}
           budget={budget}
           save={(b, l) =>
@@ -353,7 +351,6 @@ export function SimpleBudgetBoard({
                             name: l.name,
                             amount: l.amount,
                             kind: l.kind,
-                            ...(l.day ? { day: l.day } : {}),
                           }
                         : f,
                     ),
@@ -367,7 +364,6 @@ export function SimpleBudgetBoard({
                         name: l.name,
                         amount: l.amount,
                         kind: l.kind,
-                        ...(l.day ? { day: l.day } : {}),
                       },
                     ],
                   }
@@ -537,13 +533,12 @@ function AmountSheet({
   );
 }
 
-type KindLine = SaveLine & { kind?: LineKind; day?: number };
+type KindLine = SaveLine & { kind?: LineKind };
 
 function LineSheet({
   title,
   line,
   kind: givenKind,
-  day: givenDay,
   budget,
   goals,
   save,
@@ -554,8 +549,6 @@ function LineSheet({
   line: SaveLine | null;
   /** Shown as a type picker when given (fixed lines). */
   kind?: LineKind;
-  /** Day it goes out, for fixed lines (Status's cashflow). */
-  day?: number;
   budget: SimpleBudget;
   /** Shown only for Save and invest lines. */
   goals?: Option[];
@@ -568,7 +561,6 @@ function LineSheet({
   const [amount, setAmount] = useState<number | null>(line?.amount ?? null);
   const [goalId, setGoalId] = useState(line?.goalId ?? "");
   const [kind, setKind] = useState(givenKind);
-  const [day, setDay] = useState<number | null>(givenDay ?? null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const persist = useContext(SaveTo);
   const { pending, run, errorText } = useRun(onClose);
@@ -586,7 +578,6 @@ function LineSheet({
                 amount: amount ?? 0,
                 goalId: goals && goalId ? goalId : null,
                 ...(kind ? { kind } : {}),
-                ...(kind && day ? { day } : {}),
               }),
             ),
           );
@@ -640,30 +631,6 @@ function LineSheet({
               Sets where it counts in the bar at the top.
             </p>
           </fieldset>
-        )}
-        {kind && (
-          <Field label="Day it leaves your bank (optional)" htmlFor="l-day">
-            <Input
-              id="l-day"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={31}
-              value={day ?? ""}
-              onChange={(e) =>
-                setDay(
-                  e.target.value
-                    ? Math.min(31, Math.max(1, Number(e.target.value)))
-                    : null,
-                )
-              }
-              placeholder="e.g. 1"
-            />
-            <p className="text-xs text-muted-foreground">
-              Status counts it in the cashflow till salary. Leave card bills and
-              loan EMIs empty: those come from your cards and loans.
-            </p>
-          </Field>
         )}
         {goals && (
           <Field label="For a goal (optional)" htmlFor="l-goal">
@@ -1078,9 +1045,6 @@ function SipSettingsSheet({
   onClose: () => void;
 }) {
   const [date, setDate] = useState(budget.sipStart ?? "");
-  const [sipDay, setSipDay] = useState<number>(
-    budget.sipDay ?? DEFAULT_SIP_DAY,
-  );
   const persist = useContext(SaveTo);
   const { pending, run, errorText } = useRun(onClose);
   return (
@@ -1089,7 +1053,7 @@ function SipSettingsSheet({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          const rest = { ...budget, sipDay };
+          const rest = { ...budget };
           delete rest.sipStart;
           run(() => persist(date ? { ...rest, sipStart: date } : rest));
         }}
@@ -1105,22 +1069,6 @@ function SipSettingsSheet({
         <p className="text-xs text-muted-foreground">
           Leave it empty if your SIPs are already running. Until this date, what
           each goal needs counts your SIPs from then.
-        </p>
-        <Field label="Day your SIPs debit" htmlFor="sip-day">
-          <Input
-            id="sip-day"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={31}
-            value={sipDay}
-            onChange={(e) =>
-              setSipDay(Math.min(31, Math.max(1, Number(e.target.value) || 1)))
-            }
-          />
-        </Field>
-        <p className="text-xs text-muted-foreground">
-          Status counts Save and invest on this day in the cashflow till salary.
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>

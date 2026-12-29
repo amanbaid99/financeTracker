@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
+import { AppTabs } from "@/components/app-tabs";
 import { AutoSync } from "@/components/auto-sync";
 import { NavHistory } from "@/components/back-link";
 import { ToastProvider } from "@/components/ui/toast";
 import { SettingsLink } from "@/components/nav-pending";
+import { SideNav } from "@/components/side-nav";
 import { needsPrivacyConsent, requireUser } from "@/lib/data";
 
 export default async function AppLayout({
@@ -24,9 +26,8 @@ export default async function AppLayout({
     .maybeSingle();
   return (
     <ToastProvider>
-      {/* Home only for now (owner, 29 Dec 2026): no tab bar and no
-          sidebar. AppTabs and SideNav come back when the other tabs do. */}
-      <div>
+      <SideNav />
+      <div className="lg:pl-20 xl:pl-60">
         {/* Phone: no logo bar (the home screen icon already says Tracker).
           A strip behind the status bar keeps scrolled content off the clock. */}
         <div
@@ -37,9 +38,9 @@ export default async function AppLayout({
           all of it (two columns); the rest stay at a comfortable reading
           width. Both start at the same left edge, so titles don't jump when
           you move between pages (owner, 25 Dec 2026). */}
-        <div className="relative mx-auto w-full max-w-3xl px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+1rem)] lg:max-w-6xl lg:px-8 lg:pb-12 lg:pt-8 lg:[&>*:not(.page-wide)]:max-w-3xl">
-          {/* Settings sits in the corner on every screen size. */}
-          <div className="absolute right-2 top-[calc(env(safe-area-inset-top)+0.625rem)] z-10 lg:right-8 lg:top-8">
+        <div className="relative mx-auto w-full max-w-3xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+1rem)] lg:max-w-6xl lg:px-8 lg:pb-12 lg:pt-8 lg:[&>*:not(.page-wide)]:max-w-3xl">
+          {/* Phone: Settings sits level with the page title. */}
+          <div className="absolute right-2 top-[calc(env(safe-area-inset-top)+0.625rem)] z-10 lg:hidden">
             <SettingsLink />
           </div>
           {/* Fades only on tab changes (links tagged "tab"); saves and
@@ -52,6 +53,7 @@ export default async function AppLayout({
           </ViewTransition>
         </div>
       </div>
+      <AppTabs />
       {script.data?.script_url && <AutoSync />}
       <Suspense fallback={null}>
         <NavHistory />

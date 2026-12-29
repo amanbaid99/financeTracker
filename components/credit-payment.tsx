@@ -156,24 +156,6 @@ export function CreditPaymentButton({ payment }: { payment: Payment }) {
   );
 }
 
-/** A plain "Paid" button that shows on every screen (the home bills sheet). */
-export function PaidButton({ payment }: { payment: Payment }) {
-  const ctx = useContext(PaymentContext);
-  if (!ctx) throw new Error("Credit payments need their provider");
-  return (
-    <button
-      type="button"
-      className="press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium hover:border-primary disabled:opacity-50"
-      disabled={ctx.pending}
-      aria-label={`Mark ${payment.label} paid`}
-      onClick={() => ctx.pay(payment)}
-    >
-      <Check className="size-4" strokeWidth={3} aria-hidden />
-      Paid
-    </button>
-  );
-}
-
 /**
  * A Debit row you swipe left to mark paid, like a mail app. A short drag
  * springs back; past about a third of the row it pays, and the toast offers

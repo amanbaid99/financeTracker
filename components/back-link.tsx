@@ -32,7 +32,7 @@ const LABELS: [RegExp, string][] = [
   [/^\/cards\/milestones/, "Milestones"],
   [/^\/cards\/[0-9a-f-]{36}\/cashback/, "Cashback"],
   [/^\/cards\/[0-9a-f-]{36}/, "Card"],
-  [/^\/cards/, "Home"],
+  [/^\/cards/, "Status"],
   [/^\/import/, "Import"],
   [/^\/settings/, "Settings"],
 ];
