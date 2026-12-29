@@ -65,6 +65,15 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Icons on Budget's lines, 29 Dec 2026
+
+- Each line in Each month has a tinted icon (`components/line-icon.tsx`): from its name first
+  (rent or house: a house, groceries: a cart, utilities: a bolt, phone, internet, EMI or loan: a
+  bank, insurance, fuel, travel, school, gym, subscriptions, help at home, health, savings),
+  else from its type. The tint is the type's colour (expense, EMI, save, personal); Salary,
+  Save and invest and Personal have their own.
+- Unit, Python and e2e tests pass.
+
 ## Locked SIPs; Budget by goal again, 29 Dec 2026
 
 The owner tried Budget on its own (28 Dec: typed items, every holding, Remove from Budget, Hide

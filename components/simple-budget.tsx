@@ -9,6 +9,7 @@ import { MoneyInput } from "@/components/money-input";
 import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LineIcon } from "@/components/line-icon";
 import { todayIST } from "@/lib/dates";
 import { formatINR } from "@/lib/format";
 import { monthYear } from "@/lib/goal-summary";
@@ -188,6 +189,7 @@ export function SimpleBudgetBoard({
             <ul className="divide-y" aria-label="Budget lines">
               <Row
                 label="Salary"
+                icon="salary"
                 amount={budget.salary}
                 onEdit={() => setSheet({ kind: "salary" })}
                 strong
@@ -196,6 +198,7 @@ export function SimpleBudgetBoard({
                 <Row
                   key={f.id}
                   label={f.name}
+                  icon={lineKind(f)}
                   // Expenses is most lines: only other types say so.
                   detail={
                     lineKind(f) === "expense"
@@ -208,11 +211,13 @@ export function SimpleBudgetBoard({
               ))}
               <Row
                 label="Save and invest"
+                icon="invest"
                 amount={budget.save}
                 onEdit={() => setSheet({ kind: "save" })}
               />
               <Row
                 label="Personal"
+                icon="personal"
                 amount={v.personal}
                 danger={over}
                 onEdit={() => setSheet({ kind: "personal" })}
@@ -403,6 +408,7 @@ function Row({
   onEdit,
   strong,
   danger,
+  icon,
 }: {
   label: string;
   detail?: string;
@@ -410,6 +416,8 @@ function Row({
   onEdit: () => void;
   strong?: boolean;
   danger?: boolean;
+  /** The line's type, for its icon (owner, 29 Dec 2026). */
+  icon?: LineKind | "salary" | "invest";
 }) {
   return (
     <li>
@@ -419,6 +427,7 @@ function Row({
         aria-label={`Edit ${label}`}
         className="press flex min-h-11 w-full items-center gap-3 py-3 text-left"
       >
+        {icon && <LineIcon name={label} kind={icon} />}
         <span className="min-w-0 flex-1">
           <span
             className={cn(
