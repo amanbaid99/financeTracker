@@ -65,6 +65,22 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Cashflow till salary on Status, 29 Dec 2026
+
+- Owner: Status should be about cashflow, checked a few days before auto-debits, not Overall.
+  New first card, **Cashflow till salary** (`lib/cashflow.ts`): the bank minus everything that
+  goes out on its own before the next salary, with that list (soonest first, "overdue" when past).
+- Salary is the **last working day** of the month (Monday to Friday; on the day it counts as
+  landed). Counted: unpaid card bills due before it, loan EMIs from the bank (a card's EMI is in
+  its bill), things to pay you typed, **SIPs** (Budget's Save and invest) on the SIP day, and
+  **Budget lines with a day** (rent on the 1st). The rest of Budget comes out of the salary.
+- Budget lines have an optional **Day it leaves your bank**; SIP settings has **Day your SIPs
+  debit** (default the 5th) beside the start date. Nothing else to type: no Debit or Credit
+  entries for Budget items.
+- The Overall card stays, second and smaller; Debit and Credit are unchanged.
+- Card bills not generated yet aren't counted until their statement arrives.
+- Unit, Python and e2e tests pass.
+
 ## Save and invest automatic again, 29 Dec 2026
 
 - Owner: "no brainer auto plan". Save and invest is shared across goals by urgency again

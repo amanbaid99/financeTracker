@@ -38,6 +38,7 @@ import type { Repayment } from "@/lib/data";
 import { loanView, type Loan } from "@/lib/loans";
 import { todayIST } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
+import type { Cashflow } from "@/lib/cashflow";
 import type { MoneyItem, MoneyStatus, Payable } from "@/lib/money-status";
 import {
   deleteMoneyItem,
@@ -90,6 +91,7 @@ export function MoneyBoard({
   line,
   payingBack = [],
   repayments = [],
+  cashflow = null,
 }: {
   /** Loans switched to Show on Status: their progress, under the card. */
   payingBack?: Loan[];
@@ -122,6 +124,8 @@ export function MoneyBoard({
   fundUpdate?: React.ReactNode;
   /** Today's line about money, in place of the page title. */
   line: string;
+  /** Cashflow till salary: the first card (owner, 29 Dec 2026). */
+  cashflow?: Cashflow | null;
 }) {
   useDayRefresh(today);
   // The big number: Overall, or Cashflow until a card has an outstanding.
@@ -275,9 +279,12 @@ export function MoneyBoard({
                 out and shown on the line below. Underneath: In your bank (tap
                 to update), Cashflow (bank minus what's due now) and
                 Outstanding. Cashflow until a card has an outstanding typed. */}
+            {cashflow && <CashflowCard cashflow={cashflow} today={today} />}
+            {/* Overall, second and smaller (owner, 29 Dec 2026: cashflow
+                first). */}
             <section
               aria-label="Status"
-              className="hero-card rounded-[28px] p-6 max-lg:order-1 lg:p-8"
+              className="hero-card rounded-[28px] p-5 max-lg:order-1 lg:p-6"
             >
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm text-hero-muted">
@@ -287,7 +294,7 @@ export function MoneyBoard({
               <StatusAmount
                 value={big}
                 signed={status.afterAll === null}
-                className="text-[2.25rem] lg:text-5xl"
+                className="text-2xl lg:text-3xl"
               />
               <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm lg:justify-start lg:gap-14 lg:text-base">
                 <div>
@@ -902,6 +909,77 @@ function StatusAmount({
         {withSign ? signed(value) : formatINR(Math.abs(value))}
       </span>
     </p>
+  );
+}
+
+/**
+ * Is the bank enough for everything that goes out on its own before the
+ * next salary (owner, 29 Dec 2026)? Card bills, EMIs, SIPs and Budget lines
+ * with a day. The rest of Budget comes out of the salary once it lands.
+ */
+function CashflowCard({
+  cashflow: c,
+  today,
+}: {
+  cashflow: Cashflow;
+  today: string;
+}) {
+  const days = Math.max(
+    0,
+    Math.round(
+      (Date.parse(`${c.salaryOn}T00:00:00Z`) -
+        Date.parse(`${today}T00:00:00Z`)) /
+        86400000,
+    ),
+  );
+  const short = c.left < 0;
+  return (
+    <section
+      aria-label="Cashflow till salary"
+      className="hero-card rounded-[28px] p-6 max-lg:order-1 lg:p-8"
+    >
+      <p className="text-sm text-hero-muted">Cashflow till salary</p>
+      <p
+        data-testid="cashflow-amount"
+        className={cn(
+          "tabular mt-1 text-[2.25rem] font-semibold leading-tight tracking-tight lg:text-5xl",
+          short ? "text-hero-negative" : "text-hero-positive",
+        )}
+      >
+        {signed(c.left)}
+      </p>
+      <p className="mt-1.5 text-sm text-hero-muted">
+        {short
+          ? `Short by ${formatINR(-c.left)} before salary on ${shortDate(c.salaryOn)}`
+          : `Left after everything before salary on ${shortDate(c.salaryOn)}`}
+        {days > 0 ? ` · ${days} ${days === 1 ? "day" : "days"}` : ""}
+      </p>
+      <ul
+        aria-label="Going out before salary"
+        className="tabular mt-5 space-y-2 border-t border-white/10 pt-4 text-sm"
+      >
+        {c.rows.length === 0 && (
+          <li className="text-hero-muted">Nothing goes out before salary.</li>
+        )}
+        {c.rows.map((r) => (
+          <li key={r.key} className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0">
+              <span className="font-medium">{r.name}</span>
+              <span className="text-hero-muted">
+                {" "}
+                ·{" "}
+                {r.date === null
+                  ? r.detail
+                  : r.date < today
+                    ? "overdue"
+                    : shortDate(r.date)}
+              </span>
+            </span>
+            <span className="shrink-0 font-medium">{formatINR(r.amount)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

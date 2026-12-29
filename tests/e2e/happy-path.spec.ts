@@ -1102,6 +1102,17 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   ).toContainText(
     /₹3,00,000Bill · .*Outstanding ₹3,50,000 · Updated \d{1,2}:\d{2} [ap]m/,
   );
+  // Cashflow till salary comes first (owner, 29 Dec 2026): the bank after
+  // what goes out on its own before the next salary, with that list.
+  const cashflowCard = page.getByRole("region", {
+    name: "Cashflow till salary",
+  });
+  await expect(cashflowCard).toContainText(
+    /before salary on \d{1,2} [A-Z][a-z]{2}/,
+  );
+  await expect(
+    cashflowCard.getByRole("list", { name: "Going out before salary" }),
+  ).toBeVisible();
   await page.screenshot({
     path: "test-results/status-375.png",
     fullPage: true,

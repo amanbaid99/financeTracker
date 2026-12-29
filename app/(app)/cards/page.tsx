@@ -12,6 +12,7 @@ import {
   loadBank,
   loadCards,
   loadCashbackCaps,
+  loadBudget,
   loadGoals,
   loadLoans,
   loadPendingStatement,
@@ -20,6 +21,9 @@ import {
   loadSyncHealth,
 } from "@/lib/data";
 import { moneyStatus, type MoneyItem } from "@/lib/money-status";
+import { loadBudgetSheet } from "@/lib/budget-ratio-data";
+import { cashflowTillSalary, DEFAULT_SIP_DAY } from "@/lib/cashflow";
+import { emisAsLines, readSimpleBudget, settle } from "@/lib/simple-budget";
 import { moneyLine } from "@/lib/money-lines";
 
 export const metadata: Metadata = { title: "Status" };
@@ -53,6 +57,14 @@ export default async function CardsPage({
     loadPendingStatement(),
     loadRepayments(),
   ]);
+  // What goes out on its own before the next salary (owner, 29 Dec 2026):
+  // card bills, EMIs, SIPs on their day and Budget lines with a day.
+  const { recordIncome, loanEmis } = await loadBudget();
+  const sheet = await loadBudgetSheet(recordIncome, loanEmis);
+  const budget =
+    sheet.plan && !sheet.error
+      ? settle(emisAsLines(readSimpleBudget(sheet.plan), loanEmis))
+      : null;
   const cashback = await loadCashbackCaps(monthOf(today));
   // Money owed to you and other things to pay, typed on this page.
   const items: MoneyItem[] = (snap.runway_items ?? [])
@@ -71,6 +83,23 @@ export default async function CardsPage({
     items,
     today,
   });
+  const cashflow =
+    bank.balance === null
+      ? null
+      : cashflowTillSalary({
+          bank: bank.balance,
+          payables: status.payables,
+          loans,
+          budgetLines: (budget?.fixed ?? []).flatMap((f) =>
+            f.day
+              ? [{ id: f.id, name: f.name, amount: f.amount, day: f.day }]
+              : [],
+          ),
+          sips: budget && budget.salary > 0 ? budget.save : 0,
+          sipDay: budget?.sipDay ?? DEFAULT_SIP_DAY,
+          sipStart: budget?.sipStart,
+          today,
+        });
   // What Status is short: the big number (Overall, or This month).
   const short = Math.max(0, -(status.afterAll ?? status.status));
   return (
@@ -103,6 +132,7 @@ export default async function CardsPage({
         line={moneyLine(today)}
         payingBack={loans.filter((l) => l.onStatus && l.outstanding > 0)}
         repayments={repayments}
+        cashflow={cashflow}
       />
     </main>
   );

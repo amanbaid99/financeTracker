@@ -22,6 +22,8 @@ export interface FixedLine {
   amount: number;
   /** Not set: an EMI line from a loan (`emi-…`) is an EMI, others a cost. */
   kind?: LineKind;
+  /** Day of the month it goes out from the bank (rent on the 1st). */
+  day?: number;
 }
 
 /** A line's type, with the default for lines saved before types existed. */
@@ -67,6 +69,8 @@ export interface SimpleBudget {
   reviewMonth?: number;
   /** When your SIPs start, yyyy-mm-dd (owner, 29 Dec 2026). */
   sipStart?: string;
+  /** Day of the month SIPs debit (owner: first week, so the 5th). */
+  sipDay?: number;
 }
 export interface Emi {
   id: string;
@@ -103,6 +107,7 @@ export function readSimpleBudget(sheet: BudgetSheet | null): SimpleBudget {
         name: r.name,
         amount: rowAmount(r, sheet.salary),
         ...(r.kind ? { kind: r.kind } : {}),
+        ...(r.day ? { day: r.day } : {}),
       })),
     save,
     lines: (sheet.saveLines ?? []).map((l) => ({ ...l })),
@@ -112,6 +117,7 @@ export function readSimpleBudget(sheet: BudgetSheet | null): SimpleBudget {
     ...(sheet.emisByHand ? { emisByHand: true } : {}),
     ...(sheet.reviewMonth ? { reviewMonth: sheet.reviewMonth } : {}),
     ...(sheet.sipStart ? { sipStart: sheet.sipStart } : {}),
+    ...(sheet.sipDay ? { sipDay: sheet.sipDay } : {}),
   };
 }
 
@@ -150,6 +156,7 @@ export function toSheet(b: SimpleBudget): BudgetSheet {
       value: f.amount,
       loanId: null,
       ...(f.kind ? { kind: f.kind } : {}),
+      ...(f.day ? { day: f.day } : {}),
     })),
     excludedLoanIds: [],
     rules: {
@@ -166,6 +173,7 @@ export function toSheet(b: SimpleBudget): BudgetSheet {
     ...(b.emisByHand ? { emisByHand: true } : {}),
     ...(b.reviewMonth ? { reviewMonth: b.reviewMonth } : {}),
     ...(b.sipStart ? { sipStart: b.sipStart } : {}),
+    ...(b.sipDay ? { sipDay: b.sipDay } : {}),
   };
 }
 
