@@ -65,6 +65,23 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Home is one card; tabs hidden, 29 Dec 2026
+
+- Owner: the app was too complicated. Home (`/cards`) is now one card: **Cashflow till salary**
+  (green plus or red minus, with "You're fine till salary on ..." or "Short by ₹X ..."), then
+  **In your bank** (tap to update) and **Card bills** (unpaid total and next due).
+- Card bills opens a sheet with each unpaid bill, a **Paid** button (same toast with "Also take
+  off bank" and Undo) and **Add a bill**. "What goes out before salary" opens the full list.
+- Gone from Home: Overall, Debit, Credit, card faces, Paying back, cashback caps, the backup
+  nudge and the daily line (`lib/money-lines.ts` removed). `?do=` links still open their sheets
+  (bill, bank, card, extra). Card pages are still at `/cards/<id>`, back link says Home.
+- **All tabs are hidden** (phone tab bar and laptop sidebar). Only the Settings gear stays, in
+  the corner on every size. Budget, Goals and Net worth still work by address. To bring the tabs
+  back, put `<SideNav />` and `<AppTabs />` back in `app/(app)/layout.tsx`.
+- Next: Budget redesign, to be discussed with the owner (goal: open once a month, see how much
+  is safe to invest, split it, done).
+- Unit, Python and e2e tests pass.
+
 ## Cashflow till salary on Status, 29 Dec 2026
 
 - Owner: Status should be about cashflow, checked a few days before auto-debits, not Overall.

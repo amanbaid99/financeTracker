@@ -35,7 +35,7 @@ export default async function ImportPage({
   const { statement } = await searchParams;
   const fromEmail = await emailed(statement);
   const back = fromEmail
-    ? { href: "/cards", label: "Status" }
+    ? { href: "/cards", label: "Home" }
     : { href: "/net-worth", label: "Net worth" };
   return (
     <main className="space-y-4">

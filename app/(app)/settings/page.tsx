@@ -46,7 +46,7 @@ export default async function SettingsPage() {
     : [];
   return (
     <main className="page-wide space-y-5">
-      <BackLink fallback="/goals" label="Goals" />
+      <BackLink fallback="/cards" label="Home" />
       <div className="space-y-1">
         <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">
           Settings
