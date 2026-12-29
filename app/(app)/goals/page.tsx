@@ -55,6 +55,7 @@ export default async function GoalsPage({
             save: budget.save,
             today,
             reviewMonth: budget.reviewMonth ?? DEFAULT_REVIEW_MONTH,
+            sipStart: budget.sipStart,
           }),
         )
       : null;

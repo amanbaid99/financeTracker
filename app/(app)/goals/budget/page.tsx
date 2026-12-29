@@ -78,6 +78,7 @@ export default async function BudgetPage({
     lines: shown.lines,
     today: g.today,
     reviewMonth: shown.reviewMonth ?? DEFAULT_REVIEW_MONTH,
+    sipStart: shown.sipStart,
   });
   return (
     <main className="page-wide relative space-y-4">

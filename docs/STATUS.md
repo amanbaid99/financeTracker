@@ -83,6 +83,11 @@ moving. Now:
   SIP with what they need a month. Suggestions are rounded up to ₹500.
 - **Yearly SIP review** on Budget (default April, saved as `reviewMonth`): in that month every goal
   shows its suggestion, for a once-a-year top-up. No step-up (owner).
+- **SIPs start** on Budget (`sipStart`, owner: first week of February 2027): until that date,
+  suggestions and statuses count your own SIP only from then; what's saved and employer money
+  grow from now. Once it passes it changes nothing.
+- **A raise never moves the plan:** Personal stays, Save and invest takes the raise, and the
+  locked SIPs stay, so the extra shows as Unallocated until you give it to a goal.
 - **Set it from either place.** The goal sheet on Budget and **Your SIP** on an open goal on Goals
   edit the same amounts (`saveGoalBudget`). Both have "Use ₹X a month" to fill in what the goal
   needs now; nothing saves until Save. Goals' closed rows show the same status, and the open

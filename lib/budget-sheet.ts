@@ -118,6 +118,7 @@ export const budgetSheetSchema = z
      */
     emisByHand: z.boolean().optional(),
     reviewMonth: z.number().int().min(1).max(12).optional(),
+    sipStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   })
   .superRefine((plan, ctx) => {
     if (plan.salary <= 0 && !plan.noSalary)

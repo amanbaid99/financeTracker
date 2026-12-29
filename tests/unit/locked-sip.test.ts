@@ -78,3 +78,14 @@ it("spreads a suggestion over holdings in ₹500 steps", () => {
   expect(spreadSuggestion(10000, 3)).toEqual([3000, 3000, 4000]);
   expect(spreadSuggestion(10000, 1)).toEqual([10000]);
 });
+
+it("counts SIPs from their start date: a later start needs a little more", () => {
+  const g = tracked();
+  // Starting in February from late December: one month less of SIPs.
+  const later = lockedStatus(g, 10000, today, false, "2027-02-05");
+  expect(later.needed).toBe(11000);
+  expect(later.kind).toBe("on-track");
+  expect(lockedStatus(g, 7500, today, false, "2027-02-05").kind).toBe("change");
+  // Once the date has passed, it makes no difference.
+  expect(lockedStatus(g, 10000, today, false, "2026-12-01").needed).toBe(10000);
+});

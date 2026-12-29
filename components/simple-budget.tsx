@@ -9,7 +9,9 @@ import { MoneyInput } from "@/components/money-input";
 import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { todayIST } from "@/lib/dates";
 import { formatINR } from "@/lib/format";
+import { monthYear } from "@/lib/goal-summary";
 import { saveBudgetIdea } from "@/lib/budget-idea-actions";
 import { saveSimpleBudget } from "@/lib/simple-budget-actions";
 import {
@@ -80,6 +82,7 @@ type SheetState =
   | { kind: "goal"; goal: SplitGoal }
   | { kind: "personal" }
   | { kind: "review" }
+  | { kind: "start" }
   | null;
 
 /**
@@ -271,6 +274,23 @@ export function SimpleBudgetBoard({
           )}
           <button
             type="button"
+            onClick={() => setSheet({ kind: "start" })}
+            className="press flex min-h-11 w-full items-center justify-between rounded-2xl border bg-card px-4 text-left text-sm lg:rounded-3xl"
+          >
+            <span>
+              <span className="block font-medium">SIPs start</span>
+              <span className="block text-xs text-muted-foreground">
+                Suggestions count your SIPs from this date.
+              </span>
+            </span>
+            <span className={cn("shrink-0 font-semibold", EDITABLE)}>
+              {budget.sipStart && budget.sipStart > todayIST()
+                ? monthYear(budget.sipStart)
+                : "Running"}
+            </span>
+          </button>
+          <button
+            type="button"
             onClick={() => setSheet({ kind: "review" })}
             className="press flex min-h-11 w-full items-center justify-between rounded-2xl border bg-card px-4 text-left text-sm lg:rounded-3xl"
           >
@@ -362,6 +382,9 @@ export function SimpleBudgetBoard({
           placeholder="e.g. Rent"
           onClose={close}
         />
+      )}
+      {sheet?.kind === "start" && (
+        <StartSheet budget={budget} onClose={close} />
       )}
       {sheet?.kind === "review" && (
         <ReviewSheet budget={budget} month={reviewMonth} onClose={close} />
@@ -1061,6 +1084,50 @@ function ReviewSheet({
         <p className="text-xs text-muted-foreground">
           That month, each goal shows what it needs now, so you can top up your
           SIPs once a year. Pick the month your salary goes up.
+        </p>
+        {errorText}
+        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+      </form>
+    </Sheet>
+  );
+}
+
+/** When your SIPs start (owner, 29 Dec 2026): first week of February. */
+function StartSheet({
+  budget,
+  onClose,
+}: {
+  budget: SimpleBudget;
+  onClose: () => void;
+}) {
+  const [date, setDate] = useState(budget.sipStart ?? "");
+  const persist = useContext(SaveTo);
+  const { pending, run, errorText } = useRun(onClose);
+  return (
+    <Sheet title="SIPs start" onClose={onClose}>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const { sipStart: _old, ...rest } = budget;
+          void _old;
+          run(() => persist(date ? { ...rest, sipStart: date } : rest));
+        }}
+      >
+        <Field label="First SIP date" htmlFor="sip-start">
+          <Input
+            id="sip-start"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </Field>
+        <p className="text-xs text-muted-foreground">
+          Until then, what you&apos;ve saved still grows, and the SIPs count
+          from this date. Once it passes, nothing changes. Leave it empty if
+          they&apos;re already running.
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>

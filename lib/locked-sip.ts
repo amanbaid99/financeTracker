@@ -13,7 +13,13 @@ import {
   roundUpToStep,
 } from "./goal-required-sip";
 import { monthYear, type Tone } from "./goal-summary";
-import { monthsToReach, projectedValue, type TrackedGoal } from "./tracker";
+import { monthsBetween } from "./dates";
+import {
+  monthsToReach,
+  projectedValue,
+  requiredSip,
+  type TrackedGoal,
+} from "./tracker";
 
 /** On track from here: the locked SIP reaches 90% of the target or more. */
 export const ON_TRACK = 0.9;
@@ -54,13 +60,48 @@ export const inReview = (today: string, month: number) =>
  * SIP (plus what your employer pays in) gets you by the date with the
  * target. Funds, bills funds and loans compare it with what they need.
  */
+/**
+ * Months until your SIPs start (owner, 29 Dec 2026: they start in the first
+ * week of February). Zero once the date has passed or with none set.
+ */
+export function waitMonths(today: string, startsOn?: string | null): number {
+  if (!startsOn || startsOn <= today) return 0;
+  return Math.max(0, monthsBetween(today, startsOn));
+}
+
+/**
+ * A dated goal's value after `m` months: what's saved and your employer's
+ * part grow from now, your own SIP only from the month it starts.
+ */
+function valueAt(g: TrackedGoal, own: number, m: number, wait: number) {
+  const employer = Math.round(employerMonthly(g));
+  return (
+    projectedValue(g.current, employer, g.returnPct, m) +
+    (m > wait ? projectedValue(0, own, g.returnPct, m - wait) : 0)
+  );
+}
+
+/** What a dated goal needs a month from your SIP, when it starts later. */
+function neededAfterWait(g: TrackedGoal, wait: number): number | null {
+  if (g.months === null || g.months <= 0) return null;
+  const paying = g.months - wait;
+  if (paying <= 0) return null;
+  const gap = g.futureTarget - valueAt(g, 0, g.months, wait);
+  return gap <= 0 ? 0 : roundUpToStep(requiredSip(gap, 0, g.returnPct, paying));
+}
+
 export function lockedStatus(
   g: TrackedGoal,
   locked: number,
   today: string,
   review = false,
+  /** When your SIPs start, yyyy-mm-dd. Until then they don't count. */
+  startsOn?: string | null,
 ): LockStatus {
-  const needed = goalRequiredSip(g);
+  const wait = waitMonths(today, startsOn);
+  const dated = g.type !== "savings_fund" && !g.billsFund;
+  const needed =
+    wait > 0 && dated ? neededAfterWait(g, wait) : goalRequiredSip(g);
   const offer = (kind: LockKind) =>
     needed !== null &&
     needed !== locked &&
@@ -89,12 +130,18 @@ export function lockedStatus(
   }
   if (g.months === null || g.months <= 0 || g.futureTarget <= 0)
     return make("no-date", "Add a date to check this SIP", "muted");
-  const own = locked + Math.round(employerMonthly(g));
-  const share =
-    projectedValue(g.current, own, g.returnPct, g.months) / g.futureTarget;
+  const share = valueAt(g, locked, g.months, wait) / g.futureTarget;
   if (share >= WAY_AHEAD) return make("way-ahead", "Way ahead", "success");
   if (share >= 1) {
-    const m = monthsToReach(g.futureTarget, g.current, own, g.returnPct);
+    const m =
+      wait > 0
+        ? reachMonth(g, locked, wait)
+        : monthsToReach(
+            g.futureTarget,
+            g.current,
+            locked + Math.round(employerMonthly(g)),
+            g.returnPct,
+          );
     if (m !== null && m < g.months)
       return make(
         "ahead",
@@ -107,6 +154,13 @@ export function lockedStatus(
   if (share >= NEEDS_CHANGE)
     return make("behind", "A little behind", "warning");
   return make("change", "Needs a change", "danger");
+}
+
+/** First month the goal is reached, counting the wait, or null. */
+function reachMonth(g: TrackedGoal, own: number, wait: number): number | null {
+  for (let m = 1; m <= 600; m++)
+    if (valueAt(g, own, m, wait) >= g.futureTarget) return m;
+  return null;
 }
 
 /** "Suggested ₹12,500 a month", or "Way ahead: ₹8,000 a month is enough". */

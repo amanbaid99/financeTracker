@@ -1315,6 +1315,15 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.goto("/goals/budget");
   await houseRow.click();
   await expect(houseSplit).toContainText(/Index SIP\s*₹8,000/);
+  // When the SIPs start (owner, 29 Dec 2026): suggestions count from then.
+  const startRow = page.getByRole("button", { name: /^SIPs start/ });
+  await expect(startRow).toContainText("Running");
+  const soon = new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10);
+  await startRow.click();
+  await page.getByLabel("First SIP date").fill(soon);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(startRow).toContainText(/[A-Z][a-z]{2} \d{4}/);
+  await expect(houseSplit).toContainText(/Index SIP\s*₹8,000/);
   // The yearly review month: every suggestion shows then.
   await page.getByRole("button", { name: /^Yearly SIP review/ }).click();
   await page.getByLabel("Review month").selectOption("5");
@@ -1351,6 +1360,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByText("Save and invest +₹30,000 a month"),
   ).toBeVisible();
+  // The SIPs stay as set; the raise waits as Unallocated (owner, 29 Dec
+  // 2026), so it never moves the plan.
+  await expect(saveRegion).toContainText(/Your SIPs\s*₹12,000/);
+  await expect(saveRegion).toContainText(/Unallocated\s*₹68,000/);
   await page.screenshot({ path: "test-results/budget-idea-375.png" });
   // Inside an idea too: a different SIP stays in the idea.
   await byGoal.getByRole("button", { name: /^House/ }).click();

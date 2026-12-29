@@ -65,6 +65,8 @@ export interface SimpleBudget {
   emisByHand?: boolean;
   /** The yearly SIP review month, 1 to 12 (owner, 29 Dec 2026). */
   reviewMonth?: number;
+  /** When your SIPs start, yyyy-mm-dd (owner, 29 Dec 2026). */
+  sipStart?: string;
 }
 export interface Emi {
   id: string;
@@ -109,6 +111,7 @@ export function readSimpleBudget(sheet: BudgetSheet | null): SimpleBudget {
     ...(sheet.personal !== undefined ? { personal: sheet.personal } : {}),
     ...(sheet.emisByHand ? { emisByHand: true } : {}),
     ...(sheet.reviewMonth ? { reviewMonth: sheet.reviewMonth } : {}),
+    ...(sheet.sipStart ? { sipStart: sheet.sipStart } : {}),
   };
 }
 
@@ -162,6 +165,7 @@ export function toSheet(b: SimpleBudget): BudgetSheet {
     ...(b.personal !== undefined ? { personal: b.personal } : {}),
     ...(b.emisByHand ? { emisByHand: true } : {}),
     ...(b.reviewMonth ? { reviewMonth: b.reviewMonth } : {}),
+    ...(b.sipStart ? { sipStart: b.sipStart } : {}),
   };
 }
 

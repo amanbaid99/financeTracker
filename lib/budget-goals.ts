@@ -81,6 +81,7 @@ export function budgetNeeds({
   lines,
   today,
   reviewMonth,
+  sipStart,
 }: {
   goals: TrackedGoal[];
   investments: Investment[];
@@ -89,6 +90,8 @@ export function budgetNeeds({
   today: string;
   /** The yearly SIP review month, 1 to 12: every suggestion shows then. */
   reviewMonth?: number;
+  /** When your SIPs start, yyyy-mm-dd. */
+  sipStart?: string;
 }): SplitGoalInput[] {
   const review = reviewMonth !== undefined && inReview(today, reviewMonth);
   const lockedOn = (id: string) =>
@@ -116,6 +119,7 @@ export function budgetNeeds({
             lockedOn(group.goal.id),
             today,
             review,
+            sipStart,
           ),
         },
       ];
@@ -171,6 +175,7 @@ export function goalBudgets(input: {
   save: number;
   today: string;
   reviewMonth?: number;
+  sipStart?: string;
 }): Map<string, GoalBudget> {
   const needs = budgetNeeds(input);
   const pins = budgetPins(input.lines);
@@ -217,6 +222,7 @@ export function goalBudgets(input: {
           input.today,
           input.reviewMonth !== undefined &&
             inReview(input.today, input.reviewMonth),
+          input.sipStart,
         ),
     });
   }
