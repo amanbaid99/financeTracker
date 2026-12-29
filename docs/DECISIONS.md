@@ -1,5 +1,12 @@
 # Product decisions
 
+## Save and invest automatic again, 29 Dec 2026
+
+The owner tried locked SIPs for a day and chose the automatic split by urgency: "no brainer, no
+thinking". Amounts can move a little month to month; that's accepted. Supersedes the locked
+amounts and the yearly review in "Locked SIPs" below; the status words and the SIPs start date
+stay.
+
 ## Locked SIPs, 29 Dec 2026
 
 Budget is split by goal again (owner): goals are what the SIPs are for. But the SIP a goal needs,

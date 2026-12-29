@@ -4,7 +4,6 @@ import { BudgetIdeas } from "@/components/budget-ideas";
 import { SimpleBudgetBoard } from "@/components/simple-budget";
 import { loadBudgetSheet } from "@/lib/budget-ratio-data";
 import { budgetNeeds, itemsToPins } from "@/lib/budget-goals";
-import { DEFAULT_REVIEW_MONTH } from "@/lib/locked-sip";
 import { loadBudget, loadGoals, loadLoans, requireUser } from "@/lib/data";
 import {
   budgetView,
@@ -77,7 +76,7 @@ export default async function BudgetPage({
     loans,
     lines: shown.lines,
     today: g.today,
-    reviewMonth: shown.reviewMonth ?? DEFAULT_REVIEW_MONTH,
+    save: shown.save,
     sipStart: shown.sipStart,
   });
   return (

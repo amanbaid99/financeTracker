@@ -65,6 +65,20 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Save and invest automatic again, 29 Dec 2026
+
+- Owner: "no brainer auto plan". Save and invest is shared across goals by urgency again
+  (`splitSave`): each goal up to what it needs a month, in the Goals order (emergency fund, then
+  loans with a Close it by date, then the rest), amounts you set stay, and what's left goes to the
+  last goal. No Unallocated, no Over Save and invest rows; the total is Save and invest.
+- Each goal row keeps one status word for the amount it gets, and "· needs ₹X" only when it's
+  short. "Let the app set this" is back on a goal you set by hand. The "Use ₹X" button, the
+  yearly review month and its line are gone; SIP settings is just the start date, which still
+  raises what goals need when SIPs start later.
+- Goals: the open goal's row is "Budget a month" again, with the same status.
+- The red Over-allocated box at the top stays, for a salary that can't cover costs and Personal.
+- Unit, Python and e2e tests pass.
+
 ## Slimmer Save and invest, 29 Dec 2026
 
 - Each goal row reads one status word ("On track", "Ahead", "A little behind", "Needs a change",

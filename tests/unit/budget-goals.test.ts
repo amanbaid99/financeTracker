@@ -22,7 +22,7 @@ const goal = (id: string, targetDate: string | null): GoalInput => ({
   expectedReturnPct: 0,
 });
 
-it("shows each goal's locked SIP: only what you set, never filled in", () => {
+it("fills each goal by urgency, and keeps what you set", () => {
   const invs = [fund("f1")];
   const links = [{ goalId: "car", investmentId: "f1", percent: 100 }];
   const goals = [
@@ -31,21 +31,19 @@ it("shows each goal's locked SIP: only what you set, never filled in", () => {
   ];
   const base = { goals, investments: invs, loans: [], save: 20000, today };
 
-  // Nothing set: ₹0 everywhere, and the dated goal asks for an SIP.
+  // Nothing set: the dated goal gets Save and invest (all of it, as the
+  // last goal), so it's way ahead; the undated one ₹0.
   const auto = goalBudgets({ ...base, lines: [] });
-  expect(auto.get("car")).toMatchObject({ amount: 0, pinned: false });
-  expect(auto.get("car")?.status).toMatchObject({
-    kind: "unset",
-    suggest: 10000,
-  });
+  expect(auto.get("car")).toMatchObject({ amount: 20000, pinned: false });
+  expect(auto.get("car")?.status?.kind).toBe("way-ahead");
   expect(auto.get("someday")).toMatchObject({
     amount: 0,
     pinned: false,
     leaves: [{ holdingId: null, name: "someday", amount: 0 }],
   });
 
-  // ₹5,000 set on the undated goal: Budget shows it; the dated goal stays
-  // at ₹0 (nothing is moved to it).
+  // ₹5,000 set on the undated goal: Budget shows it, and the dated goal
+  // takes the rest.
   const set = goalBudgets({
     ...base,
     lines: [
@@ -61,7 +59,7 @@ it("shows each goal's locked SIP: only what you set, never filled in", () => {
   });
   expect(set.get("someday")).toMatchObject({ amount: 5000, pinned: true });
   expect(set.get("car")).toMatchObject({
-    amount: 0,
+    amount: 15000,
     pinnedElsewhere: 5000,
   });
 });

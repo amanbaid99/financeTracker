@@ -19,7 +19,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { setGoalHoldings } from "@/lib/actions";
 import type { GoalBudget } from "@/lib/budget-goals";
-import { spreadSuggestion, suggestText } from "@/lib/locked-sip";
 import { saveGoalBudget } from "@/lib/simple-budget-actions";
 import { formatDate, formatINR, formatINRCompact, pct } from "@/lib/format";
 import { goalAim, isReached } from "@/lib/goal-aim";
@@ -243,7 +242,7 @@ function Figures({
             tone: short ? "text-warning" : "text-success",
           },
       locked !== undefined
-        ? { label: "Your SIP", value: locked }
+        ? { label: "Budget", value: locked }
         : { label: "Your SIPs", value: need.ownMonthly },
     );
   }
@@ -294,25 +293,27 @@ function BudgetRow({
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border px-3 py-1">
       <span className="min-w-0">
-        <span className="block text-sm font-medium">Your SIP</span>
+        <span className="block text-sm font-medium">Budget a month</span>
         {budget.status && (
           <span className="tabular block text-xs">
             <span className={cn("font-medium", REACH[budget.status.tone])}>
               {budget.status.text}
             </span>
-            {suggestText(budget.status) && (
-              <span className="text-muted-foreground">
-                {" "}
-                · {suggestText(budget.status)}
-              </span>
-            )}
+            {(budget.status.kind === "behind" ||
+              budget.status.kind === "change") &&
+              budget.status.needed !== null && (
+                <span className="text-muted-foreground">
+                  {" "}
+                  · needs {formatINR(budget.status.needed)}
+                </span>
+              )}
           </span>
         )}
       </span>
       <button
         type="button"
         onClick={onEdit}
-        aria-label={`Set the SIP for ${g.name}`}
+        aria-label={`Set the monthly amount for ${g.name}`}
         className={cn(
           "press tabular min-h-11 shrink-0 text-sm font-semibold",
           EDITABLE,
@@ -340,7 +341,6 @@ function GoalBudgetSheet({
   );
   const { pending, run, errorText } = useRun(onClose);
   const total = values.reduce<number>((s, n) => s + (n ?? 0), 0);
-  const room = Math.max(0, budget.save - budget.pinnedElsewhere);
   const single = budget.leaves.length === 1;
   return (
     <Sheet title={g.name} onClose={onClose}>
@@ -361,8 +361,8 @@ function GoalBudgetSheet({
         }}
       >
         <p className="text-sm text-muted-foreground">
-          Your SIP for this goal, the same on Budget. It stays the same until
-          you change it, even when markets move or you import a statement.
+          The app sets this from what the goal needs and how soon, the same on
+          Budget. Type an amount to keep it fixed.
         </p>
         {budget.status && (
           <p className="tabular text-sm">
@@ -376,19 +376,6 @@ function GoalBudgetSheet({
               </span>
             )}
           </p>
-        )}
-        {required !== null && required > 0 && required !== total && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="min-h-11 w-full"
-            onClick={() =>
-              setValues(spreadSuggestion(required, budget.leaves.length))
-            }
-          >
-            Use {formatINR(required)} a month
-          </Button>
         )}
         {budget.leaves.map((l, i) => (
           <Field
@@ -411,20 +398,24 @@ function GoalBudgetSheet({
             <span>{formatINR(total)}</span>
           </p>
         )}
-        <p
-          className={cn(
-            "tabular text-xs",
-            total > room ? "text-warning" : "text-muted-foreground",
-          )}
-        >
-          {total > room
-            ? `That's more than the ${formatINR(room)} left in Save and invest. Budget will show it as over, so raise Save and invest there too.`
-            : `${formatINR(room)} of Save and invest is left for this goal.`}
-        </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
+        {budget.pinned && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 w-full"
+            disabled={pending}
+            onClick={() =>
+              run(() => saveGoalBudget({ goalId: g.id, leaves: null }))
+            }
+          >
+            Let the app set this
+          </Button>
+        )}
       </form>
     </Sheet>
   );

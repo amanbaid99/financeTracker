@@ -1234,16 +1234,16 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(personal).toContainText("EMI");
   await expect(personal).toContainText(/\d+%/);
   // Save and invest by goal, in the Goals order, with the holdings linked to
-  // each goal under it. Locked SIPs (owner, 29 Dec 2026): each goal gets
-  // only what you set, so a new budget has ₹0 everywhere and says so.
+  // each goal under it. Automatic by urgency (owner, 29 Dec 2026): the whole
+  // of Save and invest goes to goals, no unallocated or over rows.
   const byGoal = page.getByRole("list", { name: "Save and invest by goal" });
   const saveRegion = page.getByRole("region", { name: "Save and invest" });
-  await expect(saveRegion).toContainText(/Your SIPs\s*₹0/);
-  await expect(saveRegion).toContainText(/Unallocated\s*₹50,000/);
+  await expect(saveRegion).toContainText(/Total\s*₹50,000/);
+  await expect(saveRegion).not.toContainText("Unallocated");
   // A loan with a Close it by date is a row too, before other goals (owner,
   // 26 Dec 2026), with its money on the loan.
   await expect(byGoal.getByRole("listitem").first()).toContainText(
-    /Close my loanNo SIP yet · ₹[\d,]+ suggested/,
+    "Close my loan",
   );
   const loanRow = byGoal.getByRole("button", { name: /^Close my loan/ });
   await loanRow.click();
@@ -1257,15 +1257,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await billsRow.click();
   await expect(billsRow).toHaveAttribute("aria-expanded", "true");
   await billsRow.click();
-  // Use what it needs now: one tap fills it in, Save locks it.
-  await page.getByRole("button", { name: "Edit Bills fund amounts" }).click();
-  const editBills = page.getByRole("dialog", { name: "Bills fund" });
-  await editBills
-    .getByRole("button", { name: /^Use ₹[\d,]+ a month$/ })
-    .click();
-  await editBills.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(editBills).toHaveCount(0);
-  await expect(billsRow).toContainText("On track");
   // Tap its name to see the investments under it. No arrow (owner, 16 Dec
   // 2026).
   const houseRow = byGoal.getByRole("button", { name: /^House/ });
@@ -1286,13 +1277,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await rightOf(page.getByRole("button", { name: "Edit House amounts" })),
   );
   await expect(houseSplit).toContainText("Bank FD");
-  // One Edit for the whole goal. The SIP stays what you set.
+  // One Edit for the whole goal; what you set stays, the rest fills around it.
   await page.getByRole("button", { name: "Edit House amounts" }).click();
   const editHouse = page.getByRole("dialog", { name: "House" });
   await editHouse.getByLabel("Index SIP").fill("7000");
   await editHouse.getByRole("button", { name: "Save", exact: true }).click();
   await expect(editHouse).toHaveCount(0);
   await expect(houseSplit).toContainText(/Index SIP\s*₹7,000/);
+  await expect(saveRegion).toContainText(/Total\s*₹50,000/);
   await page.reload();
   await houseRow.click();
   await expect(houseSplit).toContainText(/Index SIP\s*₹7,000/);
@@ -1303,30 +1295,28 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await kinds.screenshot({ path: "test-results/save-kinds.png" });
   // The same SIP can be set from Goals, and Budget shows it.
   await page.goto("/goals?open=" + houseId);
-  const houseSip = page.getByRole("button", { name: "Set the SIP for House" });
-  await expect(houseSip).toContainText("₹7,000");
+  const houseSip = page.getByRole("button", {
+    name: "Set the monthly amount for House",
+  });
+  // Index SIP ₹7,000 you set, plus what the app gives Bank FD.
+  await expect(houseSip).toContainText(/₹[\d,]+/);
   await houseSip.click();
   const fromGoals = page.getByRole("dialog", { name: "House" });
   await expect(fromGoals.getByLabel("Index SIP")).toHaveValue(/7,?000/);
   await fromGoals.getByLabel("Index SIP").fill("8000");
   await fromGoals.getByRole("button", { name: "Save", exact: true }).click();
   await expect(fromGoals).toHaveCount(0);
-  await expect(houseSip).toContainText("₹8,000");
   await page.goto("/goals/budget");
   await houseRow.click();
   await expect(houseSplit).toContainText(/Index SIP\s*₹8,000/);
-  // SIP settings, one quiet line (owner, 29 Dec 2026): when the SIPs start
-  // (suggestions count from then) and the yearly review month.
+  // SIP settings, one quiet line (owner, 29 Dec 2026): when the SIPs start.
   const sipLine = page.getByRole("button", { name: /SIP settings$/ });
-  await expect(sipLine).toContainText("SIPs running · review every April");
+  await expect(sipLine).toContainText("SIPs running");
   const soon = new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10);
   await sipLine.click();
   await page.getByLabel("First SIP date").fill(soon);
-  await page.getByLabel("Review month").selectOption("5");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(sipLine).toContainText(
-    /SIPs start [A-Z][a-z]{2} \d{4} · review every May/,
-  );
+  await expect(sipLine).toContainText(/SIPs start [A-Z][a-z]{2} \d{4}/);
   await expect(houseSplit).toContainText(/Index SIP\s*₹8,000/);
   o = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
@@ -1357,18 +1347,16 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByText("Save and invest +₹30,000 a month"),
   ).toBeVisible();
-  // The SIPs stay as set; the raise waits as Unallocated (owner, 29 Dec
-  // 2026), so it never moves the plan.
-  await expect(saveRegion).toContainText(/Your SIPs\s*₹12,000/);
-  await expect(saveRegion).toContainText(/Unallocated\s*₹68,000/);
+  // The raise goes to the goals by itself.
+  await expect(saveRegion).toContainText(/Total\s*₹80,000/);
   // A lower salary: over-allocated, in red at the top (owner, 29 Dec 2026).
-  // Personal 1,17,000 and SIPs 12,000 against 1,40,000 less 33,000 of costs.
+  // Personal 1,17,000 against 1,40,000 less 33,000 of costs.
   const overTop = page.getByRole("alert").filter({ hasText: "Over-allocated" });
   await expect(overTop).toHaveCount(0);
   await page.getByRole("button", { name: "Edit Salary" }).click();
   await page.getByLabel("Salary in hand, a month").fill("140000");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(overTop).toContainText("Over-allocated by ₹22,000 a month");
+  await expect(overTop).toContainText("Over-allocated by ₹10,000 a month");
   await page.getByRole("button", { name: "Edit Salary" }).click();
   await page.getByLabel("Salary in hand, a month").fill("230000");
   await page.getByRole("button", { name: "Save", exact: true }).click();

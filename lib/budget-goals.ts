@@ -1,7 +1,6 @@
 // The goals Budget splits Save and invest across, shared by Budget and Goals
-// so both show the same amount a month. Each goal's amount is its locked SIP
-// (owner, 29 Dec 2026): what you set, never refilled by the app. Pure:
-// callers pass today.
+// so both show the same amount a month. The app fills each goal by urgency;
+// amounts you set stay put. Pure: callers pass today.
 
 import { formatINR } from "./format";
 import { goalHoldings, type GoalHoldingGroup } from "./goal-holdings";
@@ -9,11 +8,12 @@ import { orderGoals } from "./goal-order";
 import { holdingLabel } from "./holding-label";
 import { closePlan } from "./loan-close";
 import { loanView, type Loan } from "./loans";
-import { inReview, loanStatus, lockedStatus } from "./locked-sip";
+import { loanStatus, lockedStatus } from "./locked-sip";
 import {
   lockedSplit,
   ON_GOAL,
   pinKey,
+  splitSave,
   type SplitGoal,
   type SplitGoalInput,
 } from "./save-split";
@@ -69,10 +69,13 @@ export function budgetPins(lines: SaveLine[]): Map<string, number> {
 }
 
 /**
- * Save and invest is split by goal, in the order Goals shows them, using the
- * same Required a month as the goal cards. A goal with nothing to put in, or
- * no date, shows only if you set an amount on it. A loan with a Close it by
- * date is a row too, right after the emergency fund.
+ * Save and invest is split by goal, in the order Goals shows them (owner,
+ * 29 Dec 2026: automatic again, by urgency, no thinking). Each goal gets up
+ * to what it needs a month; amounts you set stay put; what's left goes to
+ * the last goal (lib/save-split.ts). A goal with nothing to put in, or no
+ * date, shows only if you set an amount on it. A loan with a Close it by
+ * date is a row too, right after the emergency fund. Each row's status is
+ * for the amount it gets.
  */
 export function budgetNeeds({
   goals,
@@ -80,7 +83,7 @@ export function budgetNeeds({
   loans,
   lines,
   today,
-  reviewMonth,
+  save,
   sipStart,
 }: {
   goals: TrackedGoal[];
@@ -88,16 +91,12 @@ export function budgetNeeds({
   loans: Loan[];
   lines: SaveLine[];
   today: string;
-  /** The yearly SIP review month, 1 to 12: every suggestion shows then. */
-  reviewMonth?: number;
-  /** When your SIPs start, yyyy-mm-dd. */
+  /** Save and invest a month, to work out each row's status. */
+  save?: number;
+  /** When your SIPs start, yyyy-mm-dd: what goals need counts from then. */
   sipStart?: string;
 }): SplitGoalInput[] {
-  const review = reviewMonth !== undefined && inReview(today, reviewMonth);
-  const lockedOn = (id: string) =>
-    lines
-      .filter((l) => l.goalId === id && (l.holdingId || l.wholeGoal))
-      .reduce((s, l) => s + l.amount, 0);
+  const byId = new Map(goals.map((g) => [g.id, g] as const));
   const rank = new Map(
     orderGoals(goals, today).map((x, i) => [x.id, i] as const),
   );
@@ -109,20 +108,13 @@ export function budgetNeeds({
       const pinned = lines.some(
         (l) => l.goalId === group.goal.id && (l.holdingId || l.wholeGoal),
       );
-      if ((group.required === null || group.required <= 0) && !pinned)
-        return [];
-      return [
-        {
-          ...budgetGoalInput(group),
-          status: lockedStatus(
-            group.goal,
-            lockedOn(group.goal.id),
-            today,
-            review,
-            sipStart,
-          ),
-        },
-      ];
+      // SIPs that start later need a little more a month.
+      const needed = sipStart
+        ? lockedStatus(group.goal, 0, today, false, sipStart).needed
+        : group.required;
+      const required = needed ?? group.required;
+      if ((required === null || required <= 0) && !pinned) return [];
+      return [budgetGoalInput({ ...group, required })];
     });
   const loanNeeds = loans.flatMap((loan): SplitGoalInput[] => {
     if (loan.cardId) return [];
@@ -137,16 +129,34 @@ export function budgetNeeds({
         type: "loan",
         required: plan.monthly,
         holdings: [],
-        status: loanStatus(lockedOn(loan.id), plan.monthly),
       },
     ];
   });
   const efEnd = goalNeeds.findLastIndex((n) => n.type === "emergency_fund");
-  return [
+  const list = [
     ...goalNeeds.slice(0, efEnd + 1),
     ...loanNeeds,
     ...goalNeeds.slice(efEnd + 1),
   ];
+  // What each row gets: the split itself, or what you set when there's no
+  // Save and invest to share.
+  const pins = budgetPins(lines);
+  const amounts = new Map(
+    (save === undefined
+      ? lockedSplit(list, pins)
+      : splitSave(save, list, pins).goals
+    ).map((g) => [g.id, g.amount] as const),
+  );
+  return list.map((n) => {
+    const amount = amounts.get(n.id) ?? 0;
+    const goal = byId.get(n.id);
+    return {
+      ...n,
+      status: goal
+        ? lockedStatus(goal, amount, today, false, sipStart)
+        : loanStatus(amount, n.required),
+    };
+  });
 }
 
 /** What Budget puts on a goal a month, for the Goals page. */
@@ -174,13 +184,15 @@ export function goalBudgets(input: {
   lines: SaveLine[];
   save: number;
   today: string;
-  reviewMonth?: number;
   sipStart?: string;
 }): Map<string, GoalBudget> {
   const needs = budgetNeeds(input);
   const pins = budgetPins(input.lines);
   const split = new Map<string, SplitGoal>(
-    lockedSplit(needs, pins).map((g) => [g.id, g]),
+    splitSave(input.save, needs, pins).goals.map((g) => [
+      g.id,
+      { ...g, status: needs.find((n) => n.id === g.id)?.status },
+    ]),
   );
   const out = new Map<string, GoalBudget>();
   for (const group of goalHoldings(input.goals, input.investments, input.today)
@@ -216,14 +228,7 @@ export function goalBudgets(input: {
       pinnedElsewhere,
       status:
         s?.status ??
-        lockedStatus(
-          group.goal,
-          0,
-          input.today,
-          input.reviewMonth !== undefined &&
-            inReview(input.today, input.reviewMonth),
-          input.sipStart,
-        ),
+        lockedStatus(group.goal, 0, input.today, false, input.sipStart),
     });
   }
   return out;

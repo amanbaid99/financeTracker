@@ -30,16 +30,12 @@ import {
 import {
   ON_GOAL,
   pinKey,
-  lockedSplit,
   saveKinds,
+  splitSave,
   type SplitGoal,
   type SplitGoalInput,
 } from "@/lib/save-split";
-import {
-  DEFAULT_REVIEW_MONTH,
-  spreadSuggestion,
-  type LockStatus,
-} from "@/lib/locked-sip";
+import { type LockStatus } from "@/lib/locked-sip";
 import { cn, EDITABLE } from "@/lib/utils";
 
 /** One word or two for a goal row on Budget (owner, 29 Dec 2026). */
@@ -58,20 +54,6 @@ const TONE: Record<LockStatus["tone"], string> = {
   danger: "text-danger",
   muted: "text-muted-foreground",
 };
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
 
 const signed = (n: number) => `${n < 0 ? "−" : ""}${formatINR(Math.abs(n))}`;
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 10)}`;
@@ -129,18 +111,23 @@ export function SimpleBudgetBoard({
         : [],
     ),
   );
-  // Locked SIPs (owner, 29 Dec 2026): each goal gets what you set, no more.
-  const split = { goals: lockedSplit(goals, pins) };
+  // Automatic by urgency (owner, 29 Dec 2026: "no brainer"): each goal up
+  // to what it needs, amounts you set stay, the rest to the last goal.
+  const status = new Map(goals.map((g) => [g.id, g.status] as const));
+  const split = {
+    goals: splitSave(budget.save, goals, pins).goals.map((g) => ({
+      ...g,
+      status: status.get(g.id),
+    })),
+  };
   const kinds = saveKinds(split.goals, goals);
   const locked = split.goals.reduce((s, g) => s + g.amount, 0);
-  const unallocated = budget.save - locked;
   // Costs, EMIs, Personal and your SIPs against the salary (owner, 29 Dec
   // 2026): when they add up to more, say so in red at the top.
   const overAllocated = Math.max(
     0,
     v.fixedTotal + v.emiTotal + (budget.personal ?? 0) + locked - budget.salary,
   );
-  const reviewMonth = budget.reviewMonth ?? DEFAULT_REVIEW_MONTH;
   const over = v.personal < 0;
   const shares = budgetShares(budget);
 
@@ -286,27 +273,12 @@ export function SimpleBudgetBoard({
                 ))}
               </ul>
               <p className="tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold">
-                <span>Your SIPs</span>
+                <span>Total</span>
                 <span>{formatINR(locked)}</span>
               </p>
-              {/* Only when something's left, or over (owner, 28 Dec 2026). */}
-              {unallocated !== 0 && (
-                <p
-                  className={cn(
-                    "tabular flex items-baseline justify-between border-t py-3 text-sm font-semibold",
-                    unallocated < 0 && "text-danger",
-                  )}
-                >
-                  <span>
-                    {unallocated < 0 ? "Over Save and invest" : "Unallocated"}
-                  </span>
-                  <span>{formatINR(Math.abs(unallocated))}</span>
-                </p>
-              )}
             </div>
           )}
-          {/* One quiet line for both settings (owner, 29 Dec 2026: fewer
-              numbers on Budget). */}
+          {/* One quiet line (owner, 29 Dec 2026: fewer numbers on Budget). */}
           <button
             type="button"
             onClick={() => setSheet({ kind: "sip" })}
@@ -316,8 +288,7 @@ export function SimpleBudgetBoard({
               SIPs{" "}
               {budget.sipStart && budget.sipStart > todayIST()
                 ? `start ${monthYear(budget.sipStart)}`
-                : "running"}{" "}
-              · review every {MONTHS[reviewMonth - 1]}
+                : "running"}
             </span>
             <span className="shrink-0 font-medium text-primary">
               SIP settings
@@ -402,7 +373,7 @@ export function SimpleBudgetBoard({
         />
       )}
       {sheet?.kind === "sip" && (
-        <SipSettingsSheet budget={budget} month={reviewMonth} onClose={close} />
+        <SipSettingsSheet budget={budget} onClose={close} />
       )}
       {sheet?.kind === "goal" && (
         <GoalAmountsSheet budget={budget} goal={sheet.goal} onClose={close} />
@@ -865,13 +836,13 @@ function GoalSplitRow({
             <span className={cn("font-medium", TONE[g.status.tone])}>
               {shortStatus(g.status)}
             </span>
-            {/* Way ahead says so; the lower amount is in the sheet. */}
-            {g.status.suggest !== null && g.status.kind !== "way-ahead" && (
-              <span className="text-muted-foreground">
-                {" "}
-                · {formatINR(g.status.suggest)} suggested
-              </span>
-            )}
+            {(g.status.kind === "behind" || g.status.kind === "change") &&
+              g.status.needed !== null && (
+                <span className="text-muted-foreground">
+                  {" "}
+                  · needs {formatINR(g.status.needed)}
+                </span>
+              )}
           </span>
         ) : (
           <span className="tabular block text-xs text-muted-foreground">
@@ -1004,8 +975,8 @@ function GoalAmountsSheet({
         }}
       >
         <p className="text-sm text-muted-foreground">
-          Your SIP for this goal. It stays the same until you change it, even
-          when markets move or you import a statement.
+          The app sets this from what the goal needs and how soon. Type an
+          amount to keep it fixed; the app fills the other goals around it.
         </p>
         {g.status && (
           <p className="tabular text-sm">
@@ -1020,21 +991,6 @@ function GoalAmountsSheet({
             )}
           </p>
         )}
-        {g.status?.needed !== null &&
-          g.status?.needed !== undefined &&
-          g.status.needed !== total && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="min-h-11 w-full"
-              onClick={() =>
-                setValues(spreadSuggestion(g.status!.needed!, g.leaves.length))
-              }
-            >
-              Use {formatINR(g.status.needed)} a month
-            </Button>
-          )}
         {g.leaves.map((l, i) => (
           <Field
             key={l.holdingId ?? ON_GOAL}
@@ -1060,27 +1016,35 @@ function GoalAmountsSheet({
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
+        {g.pinned && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 w-full"
+            disabled={pending}
+            onClick={() => run(() => persist({ ...budget, lines: without }))}
+          >
+            Let the app set this
+          </Button>
+        )}
       </form>
     </Sheet>
   );
 }
 
 /**
- * When your SIPs start, and the yearly review month (owner, 29 Dec 2026).
- * Until the start date, suggestions count your SIPs from then. In the
- * review month every goal shows what it needs now.
+ * When your SIPs start (owner, 29 Dec 2026). Until then, what each goal
+ * needs a month counts your SIPs from that date.
  */
 function SipSettingsSheet({
   budget,
-  month: m0,
   onClose,
 }: {
   budget: SimpleBudget;
-  month: number;
   onClose: () => void;
 }) {
   const [date, setDate] = useState(budget.sipStart ?? "");
-  const [month, setMonth] = useState(m0);
   const persist = useContext(SaveTo);
   const { pending, run, errorText } = useRun(onClose);
   return (
@@ -1089,7 +1053,7 @@ function SipSettingsSheet({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          const rest = { ...budget, reviewMonth: month };
+          const rest = { ...budget };
           delete rest.sipStart;
           run(() => persist(date ? { ...rest, sipStart: date } : rest));
         }}
@@ -1103,26 +1067,8 @@ function SipSettingsSheet({
           />
         </Field>
         <p className="text-xs text-muted-foreground">
-          Leave it empty if your SIPs are already running. Until this date,
-          suggestions count your SIPs from then.
-        </p>
-        <Field label="Review month" htmlFor="review-month">
-          <select
-            id="review-month"
-            value={month}
-            onChange={(e) => setMonth(Number(e.target.value))}
-            className="min-h-11 w-full rounded-md border bg-background px-3 text-sm"
-          >
-            {MONTHS.map((name, i) => (
-              <option key={name} value={i + 1}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <p className="text-xs text-muted-foreground">
-          Once a year, every goal shows what it needs now, so you can top up
-          your SIPs. Pick the month your salary goes up.
+          Leave it empty if your SIPs are already running. Until this date, what
+          each goal needs counts your SIPs from then.
         </p>
         {errorText}
         <Button type="submit" className="min-h-11 w-full" disabled={pending}>

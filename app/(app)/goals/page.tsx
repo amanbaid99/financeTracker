@@ -6,7 +6,6 @@ import { GoalsHero } from "@/components/goals-hero";
 import { GoalsOverview } from "@/components/goals-overview";
 import { buttonVariants } from "@/components/ui/button";
 import { goalBudgets, itemsToPins } from "@/lib/budget-goals";
-import { DEFAULT_REVIEW_MONTH } from "@/lib/locked-sip";
 import { loadBudgetSheet } from "@/lib/budget-ratio-data";
 import { loadBudget, loadGoals, loadLoans } from "@/lib/data";
 import { emisAsLines, readSimpleBudget, settle } from "@/lib/simple-budget";
@@ -54,7 +53,6 @@ export default async function GoalsPage({
             lines: budget.lines,
             save: budget.save,
             today,
-            reviewMonth: budget.reviewMonth ?? DEFAULT_REVIEW_MONTH,
             sipStart: budget.sipStart,
           }),
         )
