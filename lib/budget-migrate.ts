@@ -173,16 +173,19 @@ export interface BudgetHolding {
 /**
  * Items made before holdings showed on Budget carry the holding only in
  * their id (`item-<holding id>`): give them the holding back, so its amount
- * sits on its row.
+ * sits on its row. Amounts on a holding take its current type.
  */
 export function linkItems(b: SimpleBudget, holdings: BudgetHolding[]) {
-  const ids = new Set(holdings.map((h) => h.id));
+  const byId = new Map(holdings.map((h) => [h.id, h]));
   return {
     ...b,
     lines: b.lines.map((l) => {
-      if (!l.item || l.holdingId) return l;
-      const id = l.id.startsWith("item-") ? l.id.slice(5) : "";
-      return ids.has(id) ? { ...l, holdingId: id } : l;
+      if (!l.item) return l;
+      const id = l.holdingId ?? (l.id.startsWith("item-") ? l.id.slice(5) : "");
+      const h = byId.get(id);
+      // A holding's amount counts as savings or investment by the holding
+      // as it is now, so a rule change reaches amounts already set.
+      return h ? { ...l, holdingId: h.id, saveKind: h.saveKind } : l;
     }),
   };
 }

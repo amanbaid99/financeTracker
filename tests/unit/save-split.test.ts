@@ -180,6 +180,9 @@ describe("savings or investments", () => {
     expect(saveKindOf("loan", null)).toBe("savings");
     expect(saveKindOf("house_down_payment", "fd_rd")).toBe("savings");
     expect(saveKindOf("retirement", "savings_account")).toBe("savings");
+    // Liquid and overnight funds are savings (owner, 29 Dec 2026).
+    expect(saveKindOf("", "liquid_fund")).toBe("savings");
+    expect(saveKindOf("wedding", "overnight_fund")).toBe("savings");
   });
 
   it("puts funds, ETFs, PF and NPS in investments", () => {

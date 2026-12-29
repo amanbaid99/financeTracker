@@ -1270,6 +1270,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(saveRegion).toContainText(/Unallocated\s*₹20,000/);
   // Every holding shows, at ₹0 when it gets nothing this month (owner,
   // 28 Dec 2026). Set one, then put it back to ₹0; no Delete on a holding.
+  // A liquid fund counts as savings (owner, 29 Dec 2026).
+  await expect(
+    items.getByRole("button", { name: "Edit Bills liquid fund" }),
+  ).toContainText("Savings · 0%");
   const indexSip = items.getByRole("button", { name: "Edit Index SIP" });
   await expect(indexSip).toContainText(/Investment · 0%\s*₹0/);
   await indexSip.click();

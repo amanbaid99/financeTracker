@@ -118,4 +118,10 @@ it("gives items made from a holding their holding back", () => {
     { id: h, name: "Index SIP", saveKind: "investments" },
   ]);
   expect(linked.lines.map((l) => l.holdingId ?? null)).toEqual([h, null]);
+  // An amount on a holding takes the holding's type as it is now.
+  const relinked = linkItems(
+    { ...b, lines: [{ ...b.lines[0], holdingId: h, saveKind: "investments" }] },
+    [{ id: h, name: "Liquid", saveKind: "savings" }],
+  );
+  expect(relinked.lines[0].saveKind).toBe("savings");
 });

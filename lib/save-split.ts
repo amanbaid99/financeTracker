@@ -203,7 +203,8 @@ export function splitSave(
 /**
  * Savings or investments (owner, 28 Dec 2026). Savings: money for travel,
  * the emergency fund, bills, a set-aside fund or closing a loan, and money
- * in the bank (savings account, sweep FD, FD or RD). Everything else (funds,
+ * in the bank (savings account, sweep FD, FD or RD) or a liquid or overnight
+ * fund (owner, 29 Dec 2026). Everything else (other funds,
  * ETFs, shares, PF, NPS, gold) is investments. Money on a goal with no
  * holding goes by the goal.
  */
@@ -216,7 +217,13 @@ const SAVING_GOALS = new Set([
   "savings_fund",
   "loan",
 ]);
-const BANK = new Set(["savings_account", "sweep_fd", "fd_rd"]);
+const BANK = new Set([
+  "savings_account",
+  "sweep_fd",
+  "fd_rd",
+  "liquid_fund",
+  "overnight_fund",
+]);
 
 export function saveKindOf(
   goalType: string,

@@ -65,6 +65,12 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Liquid funds count as savings, 29 Dec 2026
+
+- On Budget, liquid and overnight funds now count as **Savings**, like bank money (savings
+  account, sweep FD, FD or RD). Amounts already set on a holding follow its type as it is now.
+- Unit, Python and e2e tests pass.
+
 ## Remove from Budget, and Unallocated, 28 Dec 2026
 
 - A holding on Save and invest can be **removed from Budget** (tap it, Remove from Budget, tap
