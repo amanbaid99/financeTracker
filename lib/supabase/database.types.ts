@@ -1685,6 +1685,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      spend_splits: {
+        Row: {
+          id: string;
+          user_id: string;
+          spend_source: string;
+          spend_id: string;
+          your_share: number;
+          who: string | null;
+          loan_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          spend_source: string;
+          spend_id: string;
+          your_share: number;
+          who?: string | null;
+          loan_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          spend_source?: string;
+          spend_id?: string;
+          your_share?: number;
+          who?: string | null;
+          loan_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       spend_paybacks: {
         Row: {
           id: string;
@@ -1720,6 +1753,15 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      split_parts_are_mine: {
+        Args: {
+          p_source: string;
+          p_spend: string;
+          p_share: number;
+          p_loan: string;
+        };
+        Returns: boolean;
+      };
       payback_parts_are_mine: {
         Args: { p_credit: string; p_source: string; p_spend: string };
         Returns: boolean;

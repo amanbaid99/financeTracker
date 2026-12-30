@@ -106,19 +106,42 @@ export async function answerPayback(input: unknown) {
             .eq("kind", "debit")
             .maybeSingle();
     if (row.error || !row.data) return fail;
-    const before = await supabase
-      .from("spend_paybacks")
-      .select("amount")
-      .eq("user_id", user.id)
-      .eq("spend_source", spend.source)
-      .eq("spend_id", spend.id);
-    if (before.error) return fail;
-    const left =
-      row.data.amount -
-      (before.data ?? []).reduce((t, p) => t + (p.amount ?? 0), 0);
+    const [before, used, split] = await Promise.all([
+      supabase
+        .from("spend_paybacks")
+        .select("amount")
+        .eq("user_id", user.id)
+        .eq("spend_source", spend.source)
+        .eq("spend_id", spend.id),
+      supabase
+        .from("spend_paybacks")
+        .select("amount")
+        .eq("user_id", user.id)
+        .eq("credit_id", creditId),
+      supabase
+        .from("spend_splits")
+        .select("your_share,loan_id")
+        .eq("user_id", user.id)
+        .eq("spend_source", spend.source)
+        .eq("spend_id", spend.id)
+        .maybeSingle(),
+    ]);
+    if (before.error || used.error || split.error) return fail;
+    const sum = (rows: { amount: number | null }[] | null) =>
+      (rows ?? []).reduce((t, p) => t + (p.amount ?? 0), 0);
+    // A split is owed only the rest; one toward a loan isn't owed at all.
+    const owed = split.data
+      ? split.data.loan_id
+        ? 0
+        : row.data.amount - split.data.your_share
+      : row.data.amount;
+    const left = owed - sum(before.data);
     if (left <= 0)
       return { ok: false as const, error: "That spend is already paid back." };
-    amount = Math.min(credit.data.amount, left);
+    const creditLeft = credit.data.amount - sum(used.data);
+    if (creditLeft <= 0)
+      return { ok: false as const, error: "That money is already used." };
+    amount = Math.min(creditLeft, left);
   }
   const { error } = await supabase.from("spend_paybacks").insert({
     user_id: user.id,
@@ -132,17 +155,27 @@ export async function answerPayback(input: unknown) {
   return { ok: true as const };
 }
 
-/** Undo your answer for a credit: it can be suggested again. */
+/**
+ * Undo your answer for a credit: for one spend it paid back, or all of it.
+ * It can be suggested again.
+ */
 export async function undoPayback(input: unknown) {
-  const parsed = z.object({ creditId: z.string().uuid() }).safeParse(input);
+  const parsed = z
+    .object({
+      creditId: z.string().uuid(),
+      spendId: z.string().uuid().optional(),
+    })
+    .safeParse(input);
   if (!parsed.success)
     return { ok: false as const, error: "Something was missing. Try again." };
   const { supabase, user } = await requireUser();
-  const { error } = await supabase
+  let q = supabase
     .from("spend_paybacks")
     .delete()
     .eq("user_id", user.id)
     .eq("credit_id", parsed.data.creditId);
+  if (parsed.data.spendId) q = q.eq("spend_id", parsed.data.spendId);
+  const { error } = await q;
   if (error) return { ok: false as const, error: "Could not undo. Try again." };
   revalidatePath("/cards/spends");
   return { ok: true as const };
@@ -179,6 +212,73 @@ export async function setSpendsCategory(input: unknown) {
       .eq("user_id", user.id);
     if (error)
       return { ok: false as const, error: "Could not save. Try again." };
+  }
+  revalidatePath("/cards/spends");
+  return { ok: true as const };
+}
+
+const splitSchema = z.object({
+  source: z.enum(["card", "bank"]),
+  id: z.string().uuid(),
+  /** Your share; null removes the split. */
+  share: z.number().int().min(0).nullable(),
+  who: z.string().trim().max(60).nullable().optional(),
+  loanId: z.string().uuid().nullable().optional(),
+});
+
+/**
+ * Split a spend (owner, 31 Dec 2026): only your share counts. The rest is
+ * owed by someone (who, optional) or went toward a loan from a person.
+ * A null share removes the split.
+ */
+export async function saveSplit(input: unknown) {
+  const parsed = splitSchema.safeParse(input);
+  if (!parsed.success)
+    return { ok: false as const, error: "Check your share and try again." };
+  const { source, id, share, who, loanId } = parsed.data;
+  const { supabase, user } = await requireUser();
+  const fail = { ok: false as const, error: "Could not save. Try again." };
+  if (share === null) {
+    const { error } = await supabase
+      .from("spend_splits")
+      .delete()
+      .eq("user_id", user.id)
+      .eq("spend_source", source)
+      .eq("spend_id", id);
+    if (error) return fail;
+  } else {
+    const row =
+      source === "card"
+        ? await supabase
+            .from("card_transactions")
+            .select("amount")
+            .eq("id", id)
+            .eq("user_id", user.id)
+            .maybeSingle()
+        : await supabase
+            .from("bank_transactions")
+            .select("amount")
+            .eq("id", id)
+            .eq("user_id", user.id)
+            .maybeSingle();
+    if (row.error || !row.data) return fail;
+    if (share >= row.data.amount)
+      return {
+        ok: false as const,
+        error: "Your share has to be less than the spend.",
+      };
+    const { error } = await supabase.from("spend_splits").upsert(
+      {
+        user_id: user.id,
+        spend_source: source,
+        spend_id: id,
+        your_share: share,
+        who: loanId ? null : who || null,
+        loan_id: loanId ?? null,
+      },
+      { onConflict: "user_id,spend_source,spend_id" },
+    );
+    if (error) return fail;
   }
   revalidatePath("/cards/spends");
   return { ok: true as const };

@@ -753,6 +753,51 @@ describe("loan three-way sync", () => {
   });
 });
 
+describe("spend splits", () => {
+  it("splits only your own spends, with a share under the amount", async () => {
+    const mine = (
+      await admin
+        .from("bank_transactions")
+        .insert({
+          user_id: idA,
+          amount: 1000,
+          kind: "debit",
+          party: "A SHOP",
+          happened_at: new Date().toISOString(),
+          source_id: `rls-split-${Date.now()}`,
+        })
+        .select("id")
+        .single()
+    ).data!.id;
+    // B can't split A's spend; A can't claim more than it cost.
+    expect(
+      (
+        await b
+          .from("spend_splits")
+          .insert({ spend_source: "bank", spend_id: mine, your_share: 500 })
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (
+        await a
+          .from("spend_splits")
+          .insert({ spend_source: "bank", spend_id: mine, your_share: 5000 })
+      ).error,
+    ).toBeTruthy();
+    const ok = await a
+      .from("spend_splits")
+      .insert({ spend_source: "bank", spend_id: mine, your_share: 500 })
+      .select("id")
+      .single();
+    expect(ok.error).toBeNull();
+    expect(
+      (await b.from("spend_splits").select("id").eq("id", ok.data!.id)).data,
+    ).toEqual([]);
+    await a.from("spend_splits").delete().eq("id", ok.data!.id);
+    await admin.from("bank_transactions").delete().eq("id", mine);
+  });
+});
+
 describe("spend paybacks", () => {
   it("links only your own money in to your own spends", async () => {
     const add = (user_id: string, kind: string, n: number) =>
@@ -819,9 +864,17 @@ describe("spend paybacks", () => {
       .select("id")
       .single();
     expect(ok.error).toBeNull();
-    // One answer per credit; B can't see or delete it.
+    // One payment can pay back several spends (31 Dec 2026), but not the
+    // same spend twice. B can't see or delete it.
     expect(
-      (await a.from("spend_paybacks").insert({ credit_id: credit })).error,
+      (
+        await a.from("spend_paybacks").insert({
+          credit_id: credit,
+          spend_source: "bank",
+          spend_id: spend,
+          amount: 500,
+        })
+      ).error,
     ).toBeTruthy();
     expect(
       (await b.from("spend_paybacks").select("id").eq("id", ok.data!.id)).data,

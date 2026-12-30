@@ -5,12 +5,9 @@ import {
   looksLikePerson,
   monthSpending,
   paysACard,
-  personalCheck,
-  personalFor,
   rangeNote,
   rangeSpending,
   readRange,
-  weekRange,
   wordCategory,
   type BankSpend,
   type CardSpend,
@@ -217,56 +214,5 @@ describe("months and ranges", () => {
     expect(rangeNote(r, "2026-12-01", "2026-12-10")).toMatch(
       /^10 days, about ₹338 a day\. Most went to Paid to people \(\d+%\)\.$/,
     );
-  });
-});
-
-describe("weeks", () => {
-  it("runs Monday to Sunday, this week up to today", () => {
-    // 30 Dec 2026 is a Wednesday.
-    expect(weekRange("2026-12-30", 0)).toEqual({
-      from: "2026-12-28",
-      to: "2026-12-30",
-    });
-    expect(weekRange("2026-12-30", 1)).toEqual({
-      from: "2026-12-21",
-      to: "2026-12-27",
-    });
-    expect(weekRange("2026-12-28", 0).from).toBe("2026-12-28");
-    expect(personalFor(31000, "2026-12-21", "2026-12-27")).toBe(7000);
-  });
-});
-
-describe("personalCheck", () => {
-  const month = (want: number, need: number, unsure: number) => ({
-    ...monthSpending("2026-12", [], [], cards),
-    total: want + need + unsure,
-    kinds: { want, need, unsure },
-  });
-
-  it("shows what's left, and warns when ahead of the month", () => {
-    const ok = personalCheck(month(1000, 1000, 0), 30000, "2026-12-15");
-    expect(ok).toMatchObject({ over: -28000, tone: "success", raise: false });
-    expect(ok.headline).toBe("₹28,000 left");
-    const fast = personalCheck(month(10000, 10000, 0), 30000, "2026-12-15");
-    expect(fast.tone).toBe("warning");
-    expect(fast.advice).toMatch(/about ₹14,516/);
-  });
-
-  it("keeps Personal when wants can cover the overspend", () => {
-    const c = personalCheck(month(12000, 20000, 1000), 30000, "2026-12-31");
-    expect(c).toMatchObject({ over: 3000, tone: "danger", raise: false });
-    expect(c.advice).toMatch(/Cutting ₹3,000 from them covers it/);
-  });
-
-  it("says to raise Personal when it's mostly needs", () => {
-    const c = personalCheck(month(1000, 35000, 0), 30000, "2026-12-31");
-    expect(c).toMatchObject({ over: 6000, raise: true });
-    expect(c.advice).toMatch(/raise Personal by about ₹5,000/);
-  });
-
-  it("asks to sort first when most of it isn't sorted", () => {
-    const c = personalCheck(month(1000, 1000, 31000), 30000, "2026-12-31");
-    expect(c.raise).toBe(false);
-    expect(c.advice).toMatch(/isn't sorted yet/);
   });
 });

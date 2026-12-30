@@ -10,21 +10,19 @@ import {
   suggestPaybacks,
   type PaybackSpend,
 } from "@/lib/paybacks";
-import { loadPersonal, loadSpending } from "@/lib/spending-data";
+import { loadSpending } from "@/lib/spending-data";
 import {
-  bigLimit,
   categoryAmounts,
   countedItems,
   daysInMonth,
   monthKey,
   monthLabel,
-  oneOffs,
+  moneyFlow,
+  net,
   prevMonth,
   toSort,
   topPlaces,
   monthSpending,
-  personalCheck,
-  personalFor,
   rangeNote,
   rangeSpending,
   readRange,
@@ -45,10 +43,9 @@ export default async function SpendsPage({
 }: {
   searchParams: Promise<{ month?: string; from?: string; to?: string }>;
 }) {
-  const [{ month: asked, from, to }, data, personal] = await Promise.all([
+  const [{ month: asked, from, to }, data] = await Promise.all([
     searchParams,
     loadSpending(),
-    loadPersonal(),
   ]);
   const current = monthKey(data.today);
   const withData = spendingMonths(data.cardSpends, data.bankSpends);
@@ -80,6 +77,7 @@ export default async function SpendsPage({
     paybacks: data.paybacks,
     self: data.self,
     today: data.today,
+    splits: data.splits,
   });
   const inView = (d: string) =>
     range ? d >= range.from && d <= range.to : monthKey(d) === month;
@@ -92,6 +90,7 @@ export default async function SpendsPage({
     return [
       {
         creditId: p.creditId,
+        spendId: p.spend.id,
         from: credit.party?.trim() || "Someone",
         date: credit.date,
         amount: p.spend.amount,
@@ -110,6 +109,7 @@ export default async function SpendsPage({
         data.tags,
         data.self,
         paid,
+        data.splits,
       )
     : monthSpending(
         month,
@@ -119,38 +119,74 @@ export default async function SpendsPage({
         data.tags,
         data.self,
         paid,
+        data.splits,
       );
-  // Big one-offs, last month's categories, places, what to sort and spends
+  // Last month's categories, places, what to sort and spends
   // that went toward a loan from a person (owner, 31 Dec 2026).
-  const limit = bigLimit(personal);
   const prev = prevMonth(month);
   const day = Number(data.today.slice(8, 10));
-  const before =
+  const beforeMonth =
     !range && withData.includes(prev)
-      ? categoryAmounts(
-          month === current
-            ? // The same days of last month while this one runs.
-              rangeSpending(
-                `${prev}-01`,
-                `${prev}-${String(Math.min(day, daysInMonth(prev))).padStart(2, "0")}`,
-                data.cardSpends,
-                data.bankSpends,
-                data.cards,
-                data.tags,
-                data.self,
-                paid,
-              )
-            : monthSpending(
-                prev,
-                data.cardSpends,
-                data.bankSpends,
-                data.cards,
-                data.tags,
-                data.self,
-                paid,
-              ),
-        )
+      ? month === current
+        ? // The same days of last month while this one runs.
+          rangeSpending(
+            `${prev}-01`,
+            `${prev}-${String(Math.min(day, daysInMonth(prev))).padStart(2, "0")}`,
+            data.cardSpends,
+            data.bankSpends,
+            data.cards,
+            data.tags,
+            data.self,
+            paid,
+            data.splits,
+          )
+        : monthSpending(
+            prev,
+            data.cardSpends,
+            data.bankSpends,
+            data.cards,
+            data.tags,
+            data.self,
+            paid,
+            data.splits,
+          )
       : null;
+  const before = beforeMonth ? categoryAmounts(beforeMonth) : null;
+  // Six months of spending, oldest first, for the chart (owner, 31 Dec 2026).
+  const trendMonths: string[] = [];
+  for (let m = range ? monthKey(range.to) : month, k = 0; k < 6; k++) {
+    trendMonths.unshift(m);
+    m = prevMonth(m);
+  }
+  const trend = trendMonths.map((m) => ({
+    month: m,
+    total: monthSpending(
+      m,
+      data.cardSpends,
+      data.bankSpends,
+      data.cards,
+      data.tags,
+      data.self,
+      paid,
+      data.splits,
+    ).total,
+  }));
+  // Splits still owed to you, from every month loaded (owner, 31 Dec 2026).
+  const everything = rangeSpending(
+    "2000-01-01",
+    data.today,
+    data.cardSpends,
+    data.bankSpends,
+    data.cards,
+    data.tags,
+    data.self,
+    paid,
+    data.splits,
+  );
+  const stillOwed = Object.values(everything.items)
+    .flat()
+    .filter((i) => i.owed > 0)
+    .toSorted((a, b) => (a.date < b.date ? 1 : -1));
   // Each card's slice in its own face colour. Ink is too dark for the
   // chart; it and cards without a colour use the chart colours.
   const cardColors = Object.fromEntries(
@@ -173,31 +209,24 @@ export default async function SpendsPage({
         range={range}
         today={data.today}
         note={range ? rangeNote(now, range.from, range.to) : null}
-        check={
-          personal === null
-            ? null
-            : range
-              ? personalCheck(
-                  now,
-                  personalFor(personal, range.from, range.to),
-                  data.today,
-                  false,
-                  limit,
-                )
-              : personalCheck(now, personal, data.today, true, limit)
-        }
+        flow={moneyFlow(now)}
         running={!range && month === current}
         suggestions={suggestions}
         paidRows={paidRows}
         credits={openCredits(data.credits, data.paybacks, data.self)}
         cardColors={cardColors}
         before={before}
+        beforeTotal={beforeMonth?.total ?? null}
+        trend={trend}
         beforeLabel={monthLabel(prev).split(" ")[0].slice(0, 3)}
-        bigLimit={limit}
-        oneOffs={oneOffs(now, limit).list}
+        biggest={countedItems(now)
+          .toSorted((a, b) => net(b) - net(a))
+          .slice(0, 5)}
         toSort={toSort(now)}
         places={topPlaces(now)}
         loanSpends={loanMatches(data.repayments, countedItems(now))}
+        stillOwed={stillOwed}
+        personLoans={data.personLoans}
       />
     </main>
   );

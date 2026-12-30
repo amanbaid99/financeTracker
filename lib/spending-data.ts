@@ -1,17 +1,18 @@
 import "server-only";
 
 import { cache } from "react";
-import { loadSimpleBudget } from "./budget-ratio-data";
+
 import { requireUser } from "./data";
 import { todayIST } from "./dates";
 import type { Credit, LoanRepayment, Payback } from "./paybacks";
-import { budgetView } from "./simple-budget";
+
 import {
   CATEGORIES,
   type BankSpend,
   type CardSpend,
   type Category,
   type PayeeTags,
+  type Split,
 } from "./spending";
 
 const PAGE = 1000;
@@ -44,89 +45,110 @@ async function all<T>(
   }
 }
 
-/**
- * Personal a month from Budget, the same number Budget shows: what's left
- * of the salary after fixed costs, EMIs and Save and invest. Null with no
- * salary yet.
- */
-export const loadPersonal = cache(async (): Promise<number | null> => {
-  const { budget, error } = await loadSimpleBudget();
-  if (error) return null;
-  return budget.salary > 0 ? budgetView(budget).personal : null;
-});
-
 /** Card spends and bank money out from alert emails, and your cards. */
 export const loadSpending = cache(async () => {
   const { supabase, user } = await requireUser();
   const since = new Date(Date.now() - SINCE_DAYS * 864e5).toISOString();
-  const [cards, card, bank, credit, tagRows, profile, paybackRows, loanRows] =
-    await Promise.all([
+  const [
+    cards,
+    card,
+    bank,
+    credit,
+    tagRows,
+    profile,
+    paybackRows,
+    loanRows,
+    splitRows,
+    personLoans,
+  ] = await Promise.all([
+    supabase
+      .from("credit_cards")
+      .select("id,label,color")
+      .eq("user_id", user.id)
+      .order("created_at"),
+    all((from, to) =>
       supabase
-        .from("credit_cards")
-        .select("id,label,color")
+        .from("card_transactions")
+        .select("id,card_id,amount,merchant,happened_at,category")
         .eq("user_id", user.id)
-        .order("created_at"),
-      all((from, to) =>
-        supabase
-          .from("card_transactions")
-          .select("id,card_id,amount,merchant,happened_at,category")
-          .eq("user_id", user.id)
-          .eq("kind", "spend")
-          .gte("happened_at", since)
-          .order("happened_at")
-          .order("id")
-          .range(from, to),
-      ),
-      all((from, to) =>
-        supabase
-          .from("bank_transactions")
-          .select("id,amount,party,happened_at,category")
-          .eq("user_id", user.id)
-          .eq("kind", "debit")
-          .gte("happened_at", since)
-          .order("happened_at")
-          .order("id")
-          .range(from, to),
-      ),
-      // Money in: what a friend paid back (lib/paybacks.ts).
-      all((from, to) =>
-        supabase
-          .from("bank_transactions")
-          .select("id,amount,party,happened_at")
-          .eq("user_id", user.id)
-          .eq("kind", "credit")
-          .gte("happened_at", since)
-          .order("happened_at")
-          .order("id")
-          .range(from, to),
-      ),
+        .eq("kind", "spend")
+        .gte("happened_at", since)
+        .order("happened_at")
+        .order("id")
+        .range(from, to),
+    ),
+    all((from, to) =>
       supabase
-        .from("merchant_categories")
-        .select("merchant,category")
-        .eq("user_id", user.id),
-      // Your name: UPI to it is money to your own account.
-      supabase
-        .from("profiles")
-        .select("name")
+        .from("bank_transactions")
+        .select("id,amount,party,happened_at,category")
         .eq("user_id", user.id)
-        .maybeSingle(),
+        .eq("kind", "debit")
+        .gte("happened_at", since)
+        .order("happened_at")
+        .order("id")
+        .range(from, to),
+    ),
+    // Money in: what a friend paid back (lib/paybacks.ts).
+    all((from, to) =>
       supabase
-        .from("spend_paybacks")
-        .select("credit_id,spend_source,spend_id,amount")
-        .eq("user_id", user.id),
-      // Payments on loans from a person, to leave out spends that went to
-      // them (lib/paybacks.ts, loanMatches).
-      supabase
-        .from("loan_payments")
-        .select("id,amount,paid_on,note,loans(name,emi)")
+        .from("bank_transactions")
+        .select("id,amount,party,happened_at")
         .eq("user_id", user.id)
-        .eq("kind", "repayment")
-        .gte("paid_on", since.slice(0, 10)),
-    ]);
+        .eq("kind", "credit")
+        .gte("happened_at", since)
+        .order("happened_at")
+        .order("id")
+        .range(from, to),
+    ),
+    supabase
+      .from("merchant_categories")
+      .select("merchant,category")
+      .eq("user_id", user.id),
+    // Your name: UPI to it is money to your own account.
+    supabase
+      .from("profiles")
+      .select("name")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("spend_paybacks")
+      .select("credit_id,spend_source,spend_id,amount")
+      .eq("user_id", user.id),
+    // Payments on loans from a person, to leave out spends that went to
+    // them (lib/paybacks.ts, loanMatches).
+    supabase
+      .from("loan_payments")
+      .select("id,amount,paid_on,note,loans(name,emi)")
+      .eq("user_id", user.id)
+      .eq("kind", "repayment")
+      .gte("paid_on", since.slice(0, 10)),
+    // Spends you split (owner, 31 Dec 2026).
+    supabase
+      .from("spend_splits")
+      .select("spend_source,spend_id,your_share,who,loans(name)")
+      .eq("user_id", user.id),
+    // Loans from a person, for "the rest went toward a loan".
+    supabase
+      .from("loans")
+      .select("id,name,emi,outstanding")
+      .eq("user_id", user.id)
+      .order("created_at"),
+  ]);
   if (cards.error) throw new Error(cards.error.message);
   if (tagRows.error) throw new Error(tagRows.error.message);
   if (paybackRows.error) throw new Error(paybackRows.error.message);
   if (loanRows.error) throw new Error(loanRows.error.message);
+  if (splitRows.error) throw new Error(splitRows.error.message);
+  if (personLoans.error) throw new Error(personLoans.error.message);
+  const splits = new Map<string, Split>();
+  for (const r of splitRows.data ?? []) {
+    const loan = Array.isArray(r.loans) ? r.loans[0] : r.loans;
+    splits.set(`${r.spend_source}:${r.spend_id}`, {
+      share: r.your_share,
+      who: r.who,
+      loan: loan?.name ?? null,
+    });
+  }
   const tags: PayeeTags = {};
   for (const t of tagRows.data ?? []) {
     const c = asCategory(t.category);
@@ -159,6 +181,10 @@ export const loadSpending = cache(async () => {
       party: c.party,
       date: ist(c.happened_at),
     })),
+    splits,
+    personLoans: (personLoans.data ?? [])
+      .filter((l) => !(l.emi && l.emi > 0) && l.outstanding > 0)
+      .map((l) => ({ id: l.id, name: l.name })),
     repayments: (loanRows.data ?? []).flatMap((r): LoanRepayment[] => {
       const loan = Array.isArray(r.loans) ? r.loans[0] : r.loans;
       if (!loan || (loan.emi ?? 0) > 0) return [];

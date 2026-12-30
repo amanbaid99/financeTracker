@@ -18,6 +18,8 @@ export interface Credit {
   party: string | null;
   /** yyyy-mm-dd in IST. */
   date: string;
+  /** What's not linked to a spend yet (set by `openCredits`). */
+  left?: number;
 }
 
 /** Your answer for a credit: the spend it paid back, or null for no. */
@@ -75,14 +77,23 @@ export function openCredits(
   paybacks: Payback[],
   self: string | null,
 ): Credit[] {
-  const answered = new Set(paybacks.map((p) => p.creditId));
+  // One payment can pay back several spends (owner, 31 Dec 2026): what's
+  // left of it stays open. A "no" closes it.
+  const no = new Set(paybacks.filter((p) => !p.spend).map((p) => p.creditId));
+  const used = new Map<string, number>();
+  for (const p of paybacks)
+    if (p.spend)
+      used.set(p.creditId, (used.get(p.creditId) ?? 0) + p.spend.amount);
   const me = self ? payeeKey(self) : null;
-  return credits.filter(
-    (c) =>
-      !answered.has(c.id) &&
+  return credits.flatMap((c) => {
+    const left = c.amount - (used.get(c.id) ?? 0);
+    return !no.has(c.id) &&
+      left > 0 &&
       looksLikePerson(c.party) &&
-      (me === null || payeeKey(c.party) !== me),
-  );
+      (me === null || payeeKey(c.party) !== me)
+      ? [{ ...c, left }]
+      : [];
+  });
 }
 
 /** Close enough: within ₹10 or 1%, whichever is more. */
@@ -102,20 +113,25 @@ export function suggestPaybacks({
   paybacks,
   self,
   today,
+  splits = new Map(),
 }: {
   credits: Credit[];
   spends: PaybackSpend[];
   paybacks: Payback[];
   self: string | null;
   today: string;
+  /** Your share of split spends: only the rest can be paid back. */
+  splits?: Map<string, { share: number; loan: string | null }>;
 }): Suggestion[] {
   const left = new Map<string, number>();
   const paid = paidBackBySpend(paybacks);
-  for (const s of spends)
-    left.set(
-      spendKey(s.source, s.id),
-      s.amount - (paid.get(spendKey(s.source, s.id)) ?? 0),
-    );
+  for (const s of spends) {
+    const k = spendKey(s.source, s.id);
+    const split = splits.get(k);
+    // A split toward a loan isn't owed back; any other split is the rest.
+    const owed = split ? (split.loan ? 0 : s.amount - split.share) : s.amount;
+    left.set(k, owed - (paid.get(k) ?? 0));
+  }
   const me = self ? payeeKey(self) : null;
   const candidates = spends.filter(
     (s) =>
@@ -138,10 +154,13 @@ export function suggestPaybacks({
       if (gap < 0 || gap > PAYBACK_DAYS) continue;
       const rest = left.get(spendKey(s.source, s.id)) ?? 0;
       if (rest <= 0) continue;
-      const whole = near(credit.amount, rest);
-      const half = !whole && rest >= 500 && near(credit.amount, rest / 2);
+      const has = credit.left ?? credit.amount;
+      const split = splits.has(spendKey(s.source, s.id));
+      const whole = near(has, rest);
+      // A split already says what's owed: only that matches.
+      const half = !whole && !split && rest >= 500 && near(has, rest / 2);
       if (!whole && !half) continue;
-      const diff = Math.abs(credit.amount - (whole ? rest : rest / 2));
+      const diff = Math.abs(has - (whole ? rest : rest / 2));
       pairs.push({ credit, spend: s, half, diff, gap });
     }
   pairs.sort(
@@ -156,9 +175,10 @@ export function suggestPaybacks({
     const rest = left.get(k) ?? 0;
     if (rest <= 0) continue;
     // A half match needs half to be left; a whole match all of it.
+    const has = p.credit.left ?? p.credit.amount;
     const want = p.half ? rest / 2 : rest;
-    if (!near(p.credit.amount, want) && !p.half) continue;
-    const amount = Math.min(p.credit.amount, rest);
+    if (!near(has, want) && !p.half) continue;
+    const amount = Math.min(has, rest);
     used.add(p.credit.id);
     left.set(k, rest - amount);
     out.push({ credit: p.credit, spend: p.spend, amount, half: p.half });

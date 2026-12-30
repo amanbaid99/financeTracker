@@ -30,14 +30,15 @@
   --signature-text: #d45a22;
   --on-signature: #141414;
   /* Category colours (the strong pastels), fixed per category. */
-  --series-1: #3d8bf2;
-  --series-2: #f0703a;
-  --series-3: #2f9e62;
-  --series-4: #d6a514;
-  --series-5: #c25bb8;
-  --series-6: #1f7f4b;
-  --series-7: #7a66f2;
-  --series-8: #e5605a;
+  /* Chart colours: the dataviz skill's validated set (31 Dec 2026). */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
   --nav: #141414;
   --nav-foreground: #f4f2ee;
   --nav-muted: #b9b5ad;
@@ -84,14 +85,14 @@
   --signature-soft: #3a2218;
   --signature-text: #f5824f;
   --on-signature: #141414;
-  --series-1: #5b9ef5;
-  --series-2: #f5824f;
-  --series-3: #3fb575;
-  --series-4: #e0b52e;
-  --series-5: #d272c8;
-  --series-6: #4cc38a;
-  --series-7: #9486f5;
-  --series-8: #ee7570;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
   --nav: #26262b;
   --nav-foreground: #f4f2ee;
   --nav-muted: #b9b5ad;

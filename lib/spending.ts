@@ -479,6 +479,21 @@ export interface SpendItem {
   /** The category it's in, and the one the app gives it without yours. */
   category: Category;
   auto: Category;
+  /** What counts as your spend: after paybacks, and your share if split. */
+  counted: number;
+  split: Split | null;
+  /** Still owed to you on a split, after what's been paid back. */
+  owed: number;
+}
+
+/**
+ * A spend you split (owner, 31 Dec 2026): your share counts, the rest is
+ * owed by `who`, or went toward a loan from a person (`loan`, its name).
+ */
+export interface Split {
+  share: number;
+  who: string | null;
+  loan: string | null;
 }
 
 export interface MonthSpending {
@@ -511,6 +526,7 @@ export function monthSpending(
   tags: PayeeTags = {},
   self: string | null = null,
   paid: Map<string, number> = new Map(),
+  splits: Map<string, Split> = new Map(),
 ): MonthSpending {
   return spendingWhere(
     month,
@@ -521,6 +537,7 @@ export function monthSpending(
     tags,
     self,
     paid,
+    splits,
   );
 }
 
@@ -537,6 +554,7 @@ export function rangeSpending(
   tags: PayeeTags = {},
   self: string | null = null,
   paid: Map<string, number> = new Map(),
+  splits: Map<string, Split> = new Map(),
 ): MonthSpending {
   return spendingWhere(
     monthKey(from),
@@ -547,6 +565,7 @@ export function rangeSpending(
     tags,
     self,
     paid,
+    splits,
   );
 }
 
@@ -582,6 +601,8 @@ function spendingWhere(
   self: string | null,
   /** Paid back by friends, by `source:id` (lib/paybacks.ts). */
   paid: Map<string, number>,
+  /** Your share of split spends, by `source:id`. */
+  splits: Map<string, Split>,
 ): MonthSpending {
   const cardLabel = (id: string) =>
     cards.find((c) => c.id === id)?.label ?? "A removed card";
@@ -625,7 +646,14 @@ function spendingWhere(
     const auto = autoCategory(s.name, s.amount, bank, self).category;
     // What a friend paid back doesn't count as spent.
     const back = Math.min(s.amount, paid.get(`${s.source}:${s.id}`) ?? 0);
-    const net = s.amount - back;
+    // Split: only your share counts (owner, 31 Dec 2026). The rest is owed
+    // to you until it's paid back, or went toward a loan from a person.
+    const split = splits.get(`${s.source}:${s.id}`) ?? null;
+    const net = split
+      ? Math.min(split.share, s.amount - back)
+      : s.amount - back;
+    const owed =
+      split && !split.loan ? Math.max(0, s.amount - split.share - back) : 0;
     if (category !== "not_personal") paidBack += back;
     byCat.set(category, (byCat.get(category) ?? 0) + net);
     (items[category] ??= []).push({
@@ -640,6 +668,9 @@ function spendingWhere(
       paidBack: back,
       category,
       auto,
+      counted: net,
+      split,
+      owed,
     });
     if (category === "not_personal") continue;
     if (s.cardId) {
@@ -720,13 +751,6 @@ export const rangeDays = (from: string, to: string) =>
     (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 864e5,
   ) + 1;
 
-/**
- * Personal for some days: the month's Personal spread evenly over the
- * month the days end in.
- */
-export const personalFor = (personal: number, from: string, to: string) =>
-  Math.round((personal * rangeDays(from, to)) / daysInMonth(monthKey(to)));
-
 /** A short note on a date range: how many days and where most went. */
 export function rangeNote(now: MonthSpending, from: string, to: string) {
   const days =
@@ -743,7 +767,7 @@ export function rangeNote(now: MonthSpending, from: string, to: string) {
 }
 
 /** What a spend counts as: what's left after friends paid it back. */
-export const net = (i: SpendItem) => i.amount - i.paidBack;
+export const net = (i: SpendItem) => i.counted;
 
 /** Every spend that counts, Not personal left out. */
 export function countedItems(now: MonthSpending): SpendItem[] {
@@ -751,21 +775,6 @@ export function countedItems(now: MonthSpending): SpendItem[] {
     .filter(([c]) => c !== "not_personal")
     .flatMap(([, list]) => list)
     .filter((i) => net(i) > 0);
-}
-
-/**
- * A big one-off: a single spend of a tenth of Personal or more (owner, 31
- * Dec 2026), at least ₹2,000. Without a Personal, ₹5,000.
- */
-export const bigLimit = (personal: number | null) =>
-  personal && personal > 0 ? Math.max(2000, Math.round(personal * 0.1)) : 5000;
-
-/** The big one-offs in these spends, biggest first. */
-export function oneOffs(now: MonthSpending, limit: number) {
-  const list = countedItems(now)
-    .filter((i) => net(i) >= limit)
-    .toSorted((a, b) => net(b) - net(a));
-  return { list, total: list.reduce((t, i) => t + net(i), 0) };
 }
 
 /**
@@ -832,122 +841,69 @@ export function topPlaces(now: MonthSpending, n = 8) {
 }
 
 /**
- * The month against the Personal you gave yourself on Budget (owner, 30
- * Dec 2026). Over it, the question is whether to raise Personal next month:
- * only if everyday spending went over and it was mostly needs. Big
- * one-offs don't count toward that (31 Dec 2026), wants can be cut, and
- * spends not sorted yet should be sorted first.
+ * Where all the money that left went (owner, 31 Dec 2026: "where is my
+ * money actually flowing"). Your spending; other people's share of what
+ * you paid (paid back, or still owed on a split); and money out that isn't
+ * spending: investments, your own accounts, and the rest (rent, loans,
+ * anything you marked Not personal).
  */
-export interface PersonalCheck {
-  personal: number;
-  spent: number;
-  /** Spent minus Personal: above 0 is over. */
-  over: number;
-  /** Spent without the big one-offs. */
-  everyday: number;
-  oneOffTotal: number;
-  oneOffCount: number;
-  /** While the month runs: where it ends at this pace. */
-  forecast: number | null;
-  tone: "success" | "warning" | "danger";
-  headline: string;
-  /** What to do about it, or null when there's nothing to do. */
-  advice: string | null;
-  /** Raise Personal next month: the cut alone can't cover it. */
-  raise: boolean;
-  /** The want that took the most, to name in the advice. */
-  topWant: Slice<Category> | null;
+export interface MoneyFlow {
+  out: number;
+  spending: number;
+  forOthers: number;
+  investments: { amount: number; items: SpendItem[] };
+  ownAccounts: { amount: number; items: SpendItem[] };
+  other: { amount: number; items: SpendItem[] };
 }
 
-export function personalCheck(
-  now: MonthSpending,
-  personal: number,
-  today: string,
-  /** Off for picked dates: Personal is already for just those days. */
-  pace = true,
-  limit = bigLimit(personal),
-): PersonalCheck {
-  const spent = now.total;
-  const over = spent - personal;
-  const running = pace && monthKey(today) === now.month;
-  const big = oneOffs(now, limit);
-  const everyday = spent - big.total;
-  // Wants, needs and not sorted, without the one-offs.
-  const kinds = { ...now.kinds };
-  for (const i of big.list) {
-    const k = CATEGORY_KIND[i.category];
-    if (k !== "skip") kinds[k] -= net(i);
-  }
-  const { want, need, unsure } = kinds;
-  const topWant =
-    now.byCategory.find((s) => CATEGORY_KIND[s.key] === "want") ?? null;
-  const day = Number(today.slice(8, 10));
-  const days = daysInMonth(now.month);
-  const forecast =
-    running && day >= 5 && day < days
-      ? Math.round((everyday * days) / day) + big.total
-      : null;
-  const base = {
-    personal,
-    spent,
-    over,
-    everyday,
-    oneOffTotal: big.total,
-    oneOffCount: big.list.length,
-    forecast,
-    topWant,
+const INVESTING =
+  /\b(indmoney|indstocks|mutual ?funds?|mf|sip|nach|stocks?|demat|nps)\b/i;
+
+export function moneyFlow(now: MonthSpending): MoneyFlow {
+  const left = now.items.not_personal ?? [];
+  const pick = (f: (i: SpendItem) => boolean) => {
+    const items = left.filter(f);
+    return { amount: items.reduce((t, i) => t + i.amount, 0), items };
   };
-  const bigNote = big.list.length
-    ? ` Big one-offs (${formatINR(big.total)}) aren't counted in this.`
-    : "";
-  if (over <= 0) {
-    // While the month runs: on pace for the days gone, or ahead of it.
-    const pacePoint = Math.round((personal * day) / days);
-    const ahead = running && personal > 0 && everyday > pacePoint;
-    return {
-      ...base,
-      tone:
-        ahead || (forecast !== null && forecast > personal)
-          ? "warning"
-          : "success",
-      headline: `${formatINR(-over)} left`,
-      advice: ahead
-        ? `Everyday spending is faster than the month. By today you'd be at about ${formatINR(pacePoint)}.`
-        : null,
-      raise: false,
-    };
-  }
-  const headline = `Over by ${formatINR(over)}`;
-  const dayOver = everyday - personal;
-  if (dayOver <= 0)
-    return {
-      ...base,
-      tone: "danger",
-      headline,
-      advice: `Everyday spending was ${formatINR(everyday)}, inside Personal. The rest came from ${big.list.length} big one-off${big.list.length === 1 ? "" : "s"} (${formatINR(big.total)}), so Personal can stay. Plan the next big one as a goal.`,
-      raise: false,
-    };
-  if (unsure >= dayOver && unsure > want && unsure > need)
-    return {
-      ...base,
-      tone: "danger",
-      headline,
-      advice: `${formatINR(unsure)} isn't sorted yet. Sort it to see if you can cut it.${bigNote}`,
-      raise: false,
-    };
-  if (want >= dayOver)
-    return {
-      ...base,
-      tone: "danger",
-      headline,
-      advice: `Everyday wants were ${formatINR(want)}${topWant ? `, most on ${topWant.label}` : ""}. Cutting ${formatINR(dayOver)} from them covers it, so Personal can stay.${bigNote}`,
-      raise: false,
-    };
+  const ownAccounts = pick((i) => i.how === "self");
+  const investments = pick((i) => i.how !== "self" && INVESTING.test(i.name));
+  const other = pick((i) => i.how !== "self" && !INVESTING.test(i.name));
+  // What others owe on splits, or what went toward a loan, plus paybacks.
+  const splitShare = countedItems(now).reduce(
+    (t, i) => t + (i.amount - i.paidBack - i.counted),
+    0,
+  );
+  const forOthers = now.paidBack + splitShare;
+  const spending = now.total;
   return {
-    ...base,
-    tone: "danger",
-    headline,
-    advice: `Most of the everyday spending was needs (${formatINR(need)}). Wants were only ${formatINR(want)}. If these don't come down, raise Personal by about ${formatINR(dayOver - want)}.${bigNote}`,
-    raise: true,
+    out:
+      spending +
+      forOthers +
+      investments.amount +
+      ownAccounts.amount +
+      other.amount,
+    spending,
+    forOthers,
+    investments,
+    ownAccounts,
+    other,
   };
+}
+
+/** The places inside one category, biggest first, each with its spends. */
+export function placesIn(items: SpendItem[]) {
+  const by = new Map<
+    string,
+    { name: string; amount: number; items: SpendItem[] }
+  >();
+  for (const i of items) {
+    if (net(i) <= 0) continue;
+    const name = placeName(i.name);
+    const key = name.toLowerCase();
+    const p = by.get(key) ?? { name, amount: 0, items: [] };
+    p.amount += net(i);
+    p.items.push(i);
+    by.set(key, p);
+  }
+  return [...by.values()].sort((a, b) => b.amount - a.amount);
 }

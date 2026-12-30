@@ -1051,8 +1051,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await expect(
       page.getByRole("heading", { name: "Spending", exact: true }),
     ).toBeVisible();
-    const spent = page.getByRole("region", { name: "Spent" });
-    await expect(spent).toContainText("Spent so far");
+    // Where the money went (owner, 31 Dec 2026): all money out, then your
+    // spending and what wasn't spending.
+    const spent = page.getByRole("region", { name: "Money out" });
+    await expect(spent).toContainText("Money out so far");
+    await expect(
+      spent.getByRole("list", { name: "Where the money went" }),
+    ).toContainText(/Your spending\s*₹2,596/);
     await expect(spent).toContainText("₹2,596");
     const byCategory = page.getByRole("list", { name: "By category" });
     await expect(byCategory).toContainText("Shopping");
@@ -1070,8 +1075,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await page.getByRole("tab", { name: "By category" }).click();
     // Sort the UPI spend: a shop, so every spend from it moves.
     await page.getByRole("button", { name: /^Others, ₹102, 1 spend$/ }).click();
+    // A category opens to its places, each place to its spends (31 Dec 2026).
     await page
-      .getByRole("list", { name: "Others spends" })
+      .getByRole("list", { name: "Others places" })
+      .getByRole("button", { name: /corner shop/i })
+      .click();
+    await page
+      .getByRole("list", { name: "CORNER SHOP spends" })
       .getByRole("button", { name: /Pick a category for CORNER SHOP/ })
       .click();
     await page.getByRole("radio", { name: "Groceries" }).click();
@@ -1087,7 +1097,11 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
       .getByRole("button", { name: /^Food and eating out, ₹494, 1 spend$/ })
       .click();
     await page
-      .getByRole("list", { name: "Food and eating out spends" })
+      .getByRole("list", { name: "Food and eating out places" })
+      .getByRole("button", { name: /Swiggy/i })
+      .click();
+    await page
+      .getByRole("list", { name: "Swiggy spends" })
       .getByRole("button", { name: /Pick a category for Swiggy/i })
       .click();
     await page.getByRole("radio", { name: "Not personal" }).click();
@@ -1095,21 +1109,21 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
       .getByRole("checkbox", { name: /Every spend from Swiggy/i })
       .uncheck();
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(spent).toContainText("₹2,102");
-    const leftOut = page.getByRole("list", { name: "Left out" });
+    await expect(spent).toContainText(/Your spending\s*₹2,102/);
+    const leftOut = spent.getByRole("button", { name: /^Other money out/ });
     await expect(leftOut).toContainText("₹494");
     await page.screenshot({
       path: "test-results/spending-375.png",
       fullPage: true,
     });
     // Back to the app's pick for that one spend.
-    await leftOut.getByRole("button", { name: /^Not personal/ }).click();
+    await leftOut.click();
     await page
-      .getByRole("list", { name: "Not personal spends" })
+      .getByRole("list", { name: "Other money out spends" })
       .getByRole("button", { name: /Pick a category for Swiggy/i })
       .click();
     await page.getByRole("button", { name: "Let the app pick" }).click();
-    await expect(spent).toContainText("₹2,596");
+    await expect(spent).toContainText(/Your spending\s*₹2,596/);
     await expect(leftOut).toHaveCount(0);
     // A friend sends back the Swiggy money: the app asks, and Yes takes it
     // off what you spent (owner, 30 Dec 2026). Undo puts it back.
@@ -1133,7 +1147,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
       .getByRole("button", { name: /Yes, ₹494 paid back Swiggy/i })
       .click();
     await expect(paidBackAsk).toHaveCount(0);
-    await expect(spent).toContainText("₹2,102");
+    await expect(spent).toContainText(/Your spending\s*₹2,102/);
     const paidBack = page.getByRole("region", { name: "Paid back by friends" });
     await expect(paidBack).toContainText("₹494");
     await paidBack
@@ -1147,7 +1161,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
       .getByRole("button", { name: "Undo ₹494 paid back by RAVI MEHTA" })
       .click();
     await expect(paidBack).toHaveCount(0);
-    await expect(spent).toContainText("₹2,596");
+    await expect(spent).toContainText(/Your spending\s*₹2,596/);
     // No: that money isn't asked about again.
     const ask = page.getByRole("region", { name: "Paid back?" });
     await ask
@@ -1162,7 +1176,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await page.getByRole("button", { name: "This week" }).click();
     await expect(page).toHaveURL(/from=\d{4}-\d{2}-\d{2}&to=/);
     await page.getByRole("button", { name: "By month" }).click();
-    await expect(spent).toContainText("Spent so far");
+    await expect(spent).toContainText("Money out so far");
     await go(back);
     for (const amount of ["₹2,000", "₹494"])
       await page
@@ -1554,18 +1568,15 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Edit Save and invest" }),
   ).toContainText("₹80,000");
-  // From Personal, see where it went: the month against Personal (owner,
-  // 30 Dec 2026).
+  // From Personal, see where it went (owner, 31 Dec 2026: no over or under,
+  // just where the money goes).
   await page.getByRole("link", { name: "See where it went" }).click();
-  const personalMonth = page.getByRole("region", {
-    name: "Personal this month",
-  });
-  await expect(personalMonth).toContainText(/₹[\d,]+ left|Over by ₹/);
-  await expect(
-    personalMonth.getByRole("group", { name: "Wants and needs" }),
-  ).toContainText("Can cut");
-  await personalMonth.screenshot({
-    path: "test-results/spending-personal.png",
+  const flow = page.getByRole("region", { name: "Money out" });
+  await expect(flow).toContainText("Your spending");
+  await expect(page.getByText(/Over by|left of/)).toHaveCount(0);
+  await page.screenshot({
+    path: "test-results/spending-flow-375.png",
+    fullPage: true,
   });
   await page.goto("/goals/budget");
   // A loan added straight from What you owe, no goal (owner, 24 Dec 2026).

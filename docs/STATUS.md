@@ -65,6 +65,29 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Spending is a spend analyser now; Split a spend, 31 Dec 2026
+
+Owner: "I don't want overspent or underspent, just where my money is actually flowing", with
+reference designs (hero number, spending trend, category list, transactions with icons).
+
+- Removed: the Personal card (left or over, advice, wants and needs, forecast), Can cut and Need
+  labels, Big one-offs. `personalCheck`, `personalFor`, `bigLimit`, `oneOffs` and `loadPersonal`
+  are gone with their tests.
+- Now: a hero card (spent, against last month by this date, cards and UPI), a six-month spending
+  trend (tap a month to open it), categories with one bar, each category opening to its places
+  and each place to its spends, a Money out card (your spending, others' share, investments,
+  your own accounts, other money out; `moneyFlow`), Biggest spends, and a category icon on every
+  spend. On a phone, categories come right after the trend.
+- Chart colours are the dataviz skill's validated set (light and dark, checked on the app's three
+  surfaces).
+- Split a spend (`spend_splits`, migration applied to hosted): your share only counts; the rest
+  is owed by someone (Still owed to you, matched when their money comes) or went toward a person
+  loan. One friend's payment can now pay back several spends (`spend_paybacks` keeps one row per
+  credit and spend). Saved for the owner: CAS Thumpn ₹13,675 (your share ₹6,838, the rest owed by
+  their girlfriend) and the ₹1,000 electrician (₹500 yours, ₹500 toward Mom's loan).
+- The 14 unsorted December payments were sorted with the owner (fuel, bars, autos, lunches,
+  doctor).
+
 ## Spending: one-offs, loan spends, last month, To sort, places, forecast, 31 Dec 2026
 
 Owner asked for all six, keeping the job (cut wants or raise Personal):

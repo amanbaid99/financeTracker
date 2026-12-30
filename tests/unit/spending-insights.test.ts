@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { loanMatches } from "@/lib/paybacks";
+import { loanMatches, openCredits, suggestPaybacks } from "@/lib/paybacks";
 import {
-  bigLimit,
   categoryAmounts,
   countedItems,
+  moneyFlow,
   monthSpending,
-  oneOffs,
-  personalCheck,
+  placesIn,
   placeName,
   prevMonth,
   toSort,
   topPlaces,
+  weekRange,
   type BankSpend,
   type CardSpend,
 } from "@/lib/spending";
@@ -44,34 +44,6 @@ const month = monthSpending(
   ],
   cards,
 );
-
-describe("big one-offs", () => {
-  it("are single spends of a tenth of Personal or more, at least ₹2,000", () => {
-    expect(bigLimit(35000)).toBe(3500);
-    expect(bigLimit(10000)).toBe(2000);
-    expect(bigLimit(null)).toBe(5000);
-    const big = oneOffs(month, 3500);
-    expect(big.list.map((i) => i.id)).toEqual(["trip", "friend"]);
-    expect(big.total).toBe(28000);
-  });
-
-  it("don't push Personal up when everyday spending fits", () => {
-    const c = personalCheck(month, 20000, "2026-12-31");
-    expect(c.over).toBeGreaterThan(0);
-    expect(c.everyday).toBe(month.total - 28000);
-    expect(c).toMatchObject({ raise: false, oneOffCount: 2 });
-    expect(c.advice).toMatch(
-      /inside Personal\. The rest came from 2 big one-offs/,
-    );
-  });
-
-  it("forecast the month from everyday spending, plus the one-offs", () => {
-    const c = personalCheck(month, 40000, "2026-12-10");
-    // Everyday ₹2,999 over 10 days, over 31 days, plus ₹28,000.
-    expect(c.forecast).toBe(Math.round((2999 * 31) / 10) + 28000);
-    expect(personalCheck(month, 40000, "2026-12-03").forecast).toBeNull();
-  });
-});
 
 describe("to sort", () => {
   it("lists people, Others and guesses, biggest first", () => {
@@ -131,5 +103,152 @@ describe("loan matches", () => {
       cards,
     );
     expect(loanMatches(repayments, countedItems(own))).toEqual([]);
+  });
+});
+
+describe("weeks", () => {
+  it("run Monday to Sunday, this week up to today", () => {
+    // 30 Dec 2026 is a Wednesday.
+    expect(weekRange("2026-12-30", 0)).toEqual({
+      from: "2026-12-28",
+      to: "2026-12-30",
+    });
+    expect(weekRange("2026-12-30", 1)).toEqual({
+      from: "2026-12-21",
+      to: "2026-12-27",
+    });
+  });
+});
+
+describe("splits", () => {
+  const spends = [card("tix", 13676, "CAS THUMPN", "2026-12-09")];
+  const split = (share: number, loan: string | null = null) =>
+    new Map([["card:tix", { share, who: "Priya", loan }]]);
+
+  it("count only your share, and the rest is owed until paid back", () => {
+    const m = monthSpending(
+      "2026-12",
+      spends,
+      [],
+      cards,
+      {},
+      null,
+      new Map(),
+      split(6838),
+    );
+    const item = countedItems(m)[0];
+    expect(item).toMatchObject({ counted: 6838, owed: 6838 });
+    expect(m.total).toBe(6838);
+    const back = monthSpending(
+      "2026-12",
+      spends,
+      [],
+      cards,
+      {},
+      null,
+      new Map([["card:tix", 6838]]),
+      split(6838),
+    );
+    expect(countedItems(back)[0]).toMatchObject({ counted: 6838, owed: 0 });
+  });
+
+  it("toward a loan is not owed back", () => {
+    const m = monthSpending(
+      "2026-12",
+      spends,
+      [],
+      cards,
+      {},
+      null,
+      new Map(),
+      split(6838, "Mom"),
+    );
+    expect(countedItems(m)[0]).toMatchObject({ counted: 6838, owed: 0 });
+  });
+
+  it("are matched by what's owed when the friend pays", () => {
+    const got = suggestPaybacks({
+      credits: [
+        { id: "c", amount: 6838, party: "PRIYA SHAH", date: "2026-12-12" },
+      ],
+      spends: [
+        {
+          source: "card",
+          id: "tix",
+          name: "CAS THUMPN",
+          amount: 13676,
+          date: "2026-12-09",
+        },
+      ],
+      paybacks: [],
+      self: null,
+      today: "2026-12-30",
+      splits: split(6838),
+    });
+    expect(got.map((s) => [s.amount, s.half])).toEqual([[6838, false]]);
+  });
+});
+
+describe("one payment for several spends", () => {
+  it("keeps what's left of a payment open", () => {
+    const open = openCredits(
+      [{ id: "c", amount: 1617, party: "RAVI MEHTA", date: "2026-12-10" }],
+      [{ creditId: "c", spend: { source: "card", id: "a", amount: 880 } }],
+      null,
+    );
+    expect(open.map((c) => c.left)).toEqual([737]);
+    expect(
+      openCredits(
+        [{ id: "c", amount: 1617, party: "RAVI MEHTA", date: "2026-12-10" }],
+        [{ creditId: "c", spend: null }],
+        null,
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("money flow", () => {
+  it("splits money out into spending, others' share and the rest", () => {
+    const m = monthSpending(
+      "2026-12",
+      [card("tix", 10000, "CAS THUMPN", "2026-12-09")],
+      [
+        bank("sip", 5000, "INDSTOCKS MF", "2026-12-10"),
+        bank("me", 2000, "PRIYA SHAH", "2026-12-11"),
+        bank("rent", 23000, "SURESH PATIL", "2026-12-01"),
+      ].map((b) =>
+        b.id === "rent" ? { ...b, category: "not_personal" as const } : b,
+      ),
+      cards,
+      {},
+      "Priya Shah",
+      new Map(),
+      new Map([["card:tix", { share: 4000, who: null, loan: null }]]),
+    );
+    const f = moneyFlow(m);
+    expect(f).toMatchObject({ spending: 4000, forOthers: 6000 });
+    expect(f.investments.amount).toBe(5000);
+    expect(f.ownAccounts.amount).toBe(2000);
+    expect(f.other.amount).toBe(23000);
+    expect(f.out).toBe(40000);
+  });
+
+  it("groups a category's spends by place", () => {
+    const m = monthSpending(
+      "2026-12",
+      [
+        card("a", 400, "SwiggyLimited", "2026-12-02"),
+        card("b", 300, "CAS SWIGGY", "2026-12-04"),
+        card("c", 600, "ZOMATO", "2026-12-05"),
+      ],
+      [],
+      cards,
+    );
+    expect(placesIn(m.items.food ?? []).map((p) => [p.name, p.amount])).toEqual(
+      [
+        ["Swiggy", 700],
+        ["Zomato", 600],
+      ],
+    );
   });
 });
