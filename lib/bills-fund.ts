@@ -147,21 +147,6 @@ export function monthlyToCover(
   return Math.ceil(Math.max(lo, steady));
 }
 
-/** What to put in each month for these bills, starting from `balance`. */
-export function billsMonthlyNeed(
-  input: Bill[],
-  balance: number,
-  todayISO: string,
-): number {
-  const bills = input
-    .map((b) => ({
-      ...b,
-      due: rollForward(b.nextDue, b.everyMonths, todayISO),
-    }))
-    .filter((b) => b.due >= todayISO);
-  return monthlyToCover(bills, events(bills, todayISO, 12), balance, todayISO);
-}
-
 export function billsFundState(
   input: Bill[],
   balance: number,

@@ -129,18 +129,6 @@ export function rewardForSpend(
   const n = Number(value / BigInt(100));
   return Number.isSafeInteger(n) ? n : null;
 }
-export function rewardLabel(rule: RewardRule): string {
-  return rule.points
-    ? `${rule.points.perSpend} points per ₹${rule.points.spend}`
-    : `${rule.cashbackBps / 100}% cashback`;
-}
-export function rewardValueLabel(rule: RewardRule): string {
-  return rule.points
-    ? rule.points.valuePaise === null
-      ? "Point value not set"
-      : `1 point = ₹${(rule.points.valuePaise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}${rule.points.redemption ? ` for ${rule.points.redemption}` : ""}`
-    : "Cashback";
-}
 /** These payment types need explicit eligibility; a retail base rate is insufficient. */
 export const EXPLICIT_REWARD_CATEGORIES: SpendCategory[] = [
   "fuel",
@@ -244,16 +232,4 @@ export function compareCardRewards(
         a.cardId.localeCompare(b.cardId) ||
         a.rule.id.localeCompare(b.rule.id),
     );
-}
-export function bestCardPerCategory(
-  cards: Card[],
-  amount: number,
-  today: string,
-  context: SpendContext = {},
-) {
-  return SPEND_CATEGORY_KEYS.map((category) => ({
-    category,
-    best:
-      compareCardRewards(cards, category, amount, today, context)[0] ?? null,
-  }));
 }

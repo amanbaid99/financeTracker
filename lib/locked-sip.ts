@@ -27,8 +27,6 @@ export const ON_TRACK = 0.9;
 export const NEEDS_CHANGE = 0.75;
 /** At or above this, way ahead: it suggests a lower SIP. */
 export const WAY_AHEAD = 1.25;
-/** The yearly review, when every suggestion shows (April, appraisal time). */
-export const DEFAULT_REVIEW_MONTH = 4;
 
 export type LockKind =
   | "reached"

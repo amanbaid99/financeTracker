@@ -64,9 +64,7 @@ export function goalHoldings(
       .sort((a, b) => b.value - a.value);
     for (const r of rows)
       used.set(r.investment.id, (used.get(r.investment.id) ?? 0) + r.percent);
-    const idle =
-      isReached(goal) ||
-      goal.status === "reached";
+    const idle = isReached(goal) || goal.status === "reached";
     if (!rows.length && idle) continue;
     const aim = goalAim(goal);
     const value = rows.reduce((s, r) => s + r.value, 0);

@@ -9,9 +9,7 @@ import { projectedValue, type TrackedGoal } from "./tracker";
 
 // A fund takes its set amount on Budget; extra money never goes to it.
 const done = (g: TrackedGoal) =>
-  g.type === "savings_fund" ||
-  g.status === "reached" ||
-  !!g.completed;
+  g.type === "savings_fund" || g.status === "reached" || !!g.completed;
 
 /** How much a goal will be short on its date at today's pace, in rupees. */
 export function goalShort(g: TrackedGoal): number {

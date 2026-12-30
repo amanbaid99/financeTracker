@@ -74,9 +74,6 @@ export function goalTypeInfo(v: string) {
   return byValue.get(v) ?? byValue.get("custom")!;
 }
 
-/** A fund: a set amount each month, no target or date. */
-export const isFund = (g: { type: string }) => g.type === "savings_fund";
-
 export function asGoalType(v: string): GoalType {
   return (byValue.has(v) ? v : "custom") as GoalType;
 }

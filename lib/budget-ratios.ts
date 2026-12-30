@@ -2,14 +2,6 @@ import { employerMonthly, roundUpToStep } from "./goal-required-sip";
 import { z } from "zod";
 import type { TrackedGoal } from "./tracker";
 import { orderGoals } from "./goal-order";
-
-export const BUCKET_KINDS = {
-  fixed: "Fixed costs",
-  investing: "Investing",
-  debt: "Debt repayment",
-  savings: "Savings",
-  custom: "Custom",
-} as const;
 const percent = z
   .number()
   .min(0)

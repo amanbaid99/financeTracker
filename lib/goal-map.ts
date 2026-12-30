@@ -51,9 +51,7 @@ export function mapGoals(
     }),
   );
   const auto = goals
-    .filter(
-      (g) => !mine.has(g.id) && !g.completed && needOf(g) > 0,
-    )
+    .filter((g) => !mine.has(g.id) && !g.completed && needOf(g) > 0)
     .sort((a, b) =>
       (a.targetDate ?? "9999").localeCompare(b.targetDate ?? "9999"),
     );

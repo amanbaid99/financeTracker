@@ -2,7 +2,6 @@
 // it's paid, and totals across loans. Pure functions; "today" is passed in.
 
 import {
-  addMonths,
   emisBetween,
   lastEmiOnOrBefore,
   nextEmiAfter,
@@ -25,9 +24,6 @@ export const LOAN_TYPES = [
   { value: "other", label: "Other loan" },
 ] as const;
 export type LoanType = (typeof LOAN_TYPES)[number]["value"];
-
-export const loanTypeLabel = (t: string) =>
-  LOAN_TYPES.find((x) => x.value === t)?.label ?? "Loan";
 
 export interface LoanPayment {
   dueDate: string;
@@ -204,19 +200,6 @@ export function afterPayment(
     ),
     asOf: dueDate,
   };
-}
-
-/** What the loan would owe today if it started from the amount withdrawn. */
-export function owedFromStart(
-  principal: number,
-  ratePct: number,
-  emi: number,
-  firstEmi: string,
-  today: string,
-): number {
-  const day = parseISODate(firstEmi).d;
-  const k = emisBetween(addMonths(firstEmi, -1), today, day);
-  return Math.round(balanceAfter(principal, ratePct, emi, k));
 }
 
 export interface LoanTotals {

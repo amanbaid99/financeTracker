@@ -50,37 +50,3 @@ export const loadHybridContext = cache(async () => {
     riskTolerance: risk.data?.risk_profile ?? null,
   };
 });
-
-/** History is needed only on Your plan, not on every portfolio/home request. */
-export const loadHybridHistory = cache(async () => {
-  const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from("allocation_plans")
-    .select("id,created_at,inputs,result")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(10);
-  if (error) throw Error("Could not load your previous plans. Try again.");
-  return (data ?? []).filter(
-    (p) => !(p.inputs as { sipReset?: boolean })?.sipReset,
-  );
-});
-
-/** Budget displays the confirmed SIP snapshot, never a fresh recommendation. */
-export const loadSavedSipPlan = cache(async () => {
-  const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from("allocation_plans")
-    .select("id,created_at,inputs,result")
-    .eq("user_id", user.id)
-    .eq("inputs->>allocationMode", "safety_deadline")
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw Error("Could not load your saved SIP plan.");
-  return (data?.inputs as { sipReset?: boolean } | undefined)?.sipReset
-    ? null
-    : data;
-});

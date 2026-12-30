@@ -40,21 +40,6 @@ export function todayIST(now: Date = new Date()): string {
   return ist.toISOString().slice(0, 10);
 }
 
-/** Next occurrence (today included) among yearly month/day dates. */
-export function nextYearlyDate(
-  todayISO: string,
-  dates: { month: number; day: number }[],
-): string | null {
-  if (dates.length === 0) return null;
-  const t = parseISODate(todayISO);
-  const candidates = dates.flatMap(({ month, day }) => [
-    toISODate({ y: t.y, m: month, d: day }),
-    toISODate({ y: t.y + 1, m: month, d: day }),
-  ]);
-  const future = candidates.filter((c) => c >= todayISO).sort();
-  return future[0] ?? null;
-}
-
 /** The EMI date in a given month: `day`, or the month's last day if shorter. */
 export function emiDateIn(y: number, m: number, day: number): string {
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();

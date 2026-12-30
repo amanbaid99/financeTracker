@@ -1,24 +1,6 @@
 import { z } from "zod";
 import { sipRowSchema } from "./budget-sips";
 import { ratioPlanSchema, splitRupees } from "./budget-ratios";
-
-export const BUDGET_CATEGORIES = {
-  fixed: "Fixed expense",
-  variable: "Variable expense",
-  investing: "Investing",
-  savings: "Savings",
-  debt: "Debt repayment",
-  personal: "Personal spending",
-} as const;
-export const EXPENSE_PRESETS = [
-  { value: "rent", name: "Rent", category: "fixed" },
-  { value: "utilities", name: "Utilities", category: "fixed" },
-  { value: "emi", name: "EMI", category: "fixed" },
-  { value: "insurance", name: "Insurance", category: "fixed" },
-  { value: "subscriptions", name: "Subscriptions", category: "fixed" },
-  { value: "groceries", name: "Groceries", category: "variable" },
-  { value: "personal", name: "Personal spending", category: "personal" },
-] as const;
 export type SheetLoan = { id?: string; name: string; emi: number };
 export const budgetRowSchema = z
   .object({
@@ -118,7 +100,10 @@ export const budgetSheetSchema = z
      */
     emisByHand: z.boolean().optional(),
     reviewMonth: z.number().int().min(1).max(12).optional(),
-    sipStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    sipStart: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
   })
   .superRefine((plan, ctx) => {
     if (plan.salary <= 0 && !plan.noSalary)

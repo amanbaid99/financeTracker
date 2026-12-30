@@ -147,15 +147,3 @@ export function defaultCategoryForKind(kind: string): string {
       return "other";
   }
 }
-
-export function isLiquid(kind: string, category: string | null): boolean {
-  if (kind === "savings" || kind === "fd") return true;
-  const c = byValue.get(category ?? "");
-  return c?.liquid ?? false;
-}
-
-export function isEquity(kind: string, category: string | null): boolean {
-  if (kind === "stock") return true;
-  const c = byValue.get(category ?? "");
-  return c?.equity ?? false;
-}

@@ -40,11 +40,6 @@ const MONTHS = [
   "Dec",
 ];
 
-export function monthName(m: number | null | undefined): string {
-  if (!m || m < 1 || m > 12) return "";
-  return MONTHS[m - 1];
-}
-
 /** 2027-03-15 -> 15 Mar 2027 */
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -85,30 +80,4 @@ export function formatMonths(months: number | null): string {
 
 export function pct(n: number, digits = 0): string {
   return `${(n * 100).toFixed(digits)}%`;
-}
-
-/** Parses "1,20,000" or "120000" into integer rupees. */
-export function parseRupees(
-  input: string | number | null | undefined,
-): number | null {
-  if (input === null || input === undefined) return null;
-  if (typeof input === "number")
-    return Number.isFinite(input) ? Math.round(input) : null;
-  const cleaned = input.replace(/[₹,\s]/g, "");
-  if (cleaned === "") return null;
-  const n = Number(cleaned);
-  return Number.isFinite(n) ? Math.round(n) : null;
-}
-
-/** "by 15 Mar 2030", "around Mar 2031 (no deadline)" or "no deadline, not reached yet". */
-export function goalWhen(g: {
-  openEnded: boolean;
-  targetDate: string | null;
-  estimatedMonths: number | null;
-}): string {
-  if (!g.openEnded) return `by ${formatDate(g.targetDate)}`;
-  if (g.estimatedMonths === null)
-    return "no deadline · not reached at current pace";
-  if (g.estimatedMonths === 0) return "no deadline · already there";
-  return `no deadline · around ${formatDate(g.targetDate).slice(-8)}`;
 }

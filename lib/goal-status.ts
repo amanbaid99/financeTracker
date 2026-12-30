@@ -1,7 +1,6 @@
 // How the Goals list labels and groups each goal. Presentation only: the
 // plan and its calculations never read these.
 
-import { formatMonths } from "./format";
 import { monthYear, type Tone } from "./goal-summary";
 import type { TrackedGoal } from "./tracker";
 
@@ -75,23 +74,6 @@ export function horizonGroup(g: TrackedGoal, today: string): Horizon {
 /** Sort rank: nearer groups first. */
 export const horizonRank = (h: Horizon) =>
   HORIZONS.findIndex((x) => x.key === h);
-
-/** The line under a goal's name: its date and time left, or what it's for. */
-export function goalSubline(g: TrackedGoal): string {
-  if (g.billsFund) {
-    const next = g.billsFund.upcoming[0];
-    return next ? `Next: ${next.name}, ${formatDayMonth(next.date)}` : "";
-  }
-  if (!g.targetDate) return "";
-  return g.months && g.months > 0
-    ? `${monthYear(g.targetDate)} · ${formatMonths(g.months)}`
-    : monthYear(g.targetDate);
-}
-
-function formatDayMonth(iso: string): string {
-  const [, m, d] = iso.split("-").map(Number);
-  return `${d} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m - 1]}`;
-}
 
 export interface GapOptions {
   /** Extra a month, beyond what's going in and the plan, to keep the date and target. */

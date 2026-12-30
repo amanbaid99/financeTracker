@@ -8,7 +8,6 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
   afterPayment,
-  LOAN_TYPES,
   loanView,
   type Loan,
   type LoanType,
@@ -47,72 +46,6 @@ function done(id?: string): Result {
 const money = z.number().int().min(0).max(1e11);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "pick a date");
 const uuid = z.string().uuid();
-const types = LOAN_TYPES.map((t) => t.value) as [LoanType, ...LoanType[]];
-
-const loanSchema = z
-  .object({
-    id: uuid.optional(),
-    name: z.string().trim().min(1, "add a name").max(60),
-    type: z.enum(types),
-    cardId: uuid.nullable(),
-    principal: money.nullable(),
-    takenOn: isoDate.nullable(),
-    ratePct: z.number().min(0).max(60),
-    emi: money.nullable(),
-    totalEmis: z.number().int().min(1).max(600).nullable(),
-    emiDay: z.number().int().min(1).max(31),
-    billDay: z.number().int().min(1).max(31).nullable(),
-    outstanding: money,
-    asOf: isoDate,
-    foreclosurePct: z.number().min(0).max(20).nullable(),
-    foreclosureGst: z.boolean(),
-  })
-  .superRefine((v, ctx) => {
-    if (!v.emi)
-      ctx.addIssue({ code: "custom", path: ["EMI"], message: "add the EMI" });
-  });
-
-export async function saveLoan(
-  input: z.input<typeof loanSchema>,
-): Promise<Result> {
-  try {
-    const v = loanSchema.parse(input);
-    const { supabase, userId } = await session();
-    const row = {
-      name: v.name,
-      type: v.type,
-      card_id: v.type === "card" ? v.cardId : null,
-      principal: v.principal,
-      taken_on: v.takenOn,
-      rate: v.ratePct,
-      emi: v.emi,
-      total_emis: v.totalEmis,
-      emi_day: v.emiDay,
-      bill_day: v.type === "card" ? v.billDay : null,
-      outstanding: v.outstanding,
-      outstanding_as_of: v.asOf,
-      foreclosure_pct: v.foreclosurePct,
-      foreclosure_gst: v.foreclosureGst,
-    };
-    const res = v.id
-      ? await supabase
-          .from("loans")
-          .update(row)
-          .eq("id", v.id)
-          .eq("user_id", userId)
-          .select("id")
-          .single()
-      : await supabase
-          .from("loans")
-          .insert({ ...row, user_id: userId })
-          .select("id")
-          .single();
-    if (res.error) throw new Error(res.error.message);
-    return done(res.data.id);
-  } catch (e) {
-    return fail(e);
-  }
-}
 
 export async function deleteLoan(id: string): Promise<Result> {
   try {

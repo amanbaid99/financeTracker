@@ -33,24 +33,6 @@ export interface Budget {
   rateWithPlan: number;
 }
 
-export const INCOME_TYPES = [
-  { value: "stable_salary", label: "Salary" },
-  { value: "variable_salary", label: "Variable pay" },
-  { value: "freelance", label: "Freelance" },
-  { value: "business", label: "Business" },
-  { value: "rental", label: "Rent received" },
-  { value: "other", label: "Other" },
-] as const;
-
-/** Common monthly costs to add with a tap. */
-export const COST_SUGGESTIONS = [
-  "Rent",
-  "Groceries",
-  "Utilities and phone",
-  "Family support",
-  "Subscriptions",
-];
-
 export function budget(opts: {
   incomes: Income[];
   costs: Cost[];

@@ -79,23 +79,6 @@ export function goalHeadline(g: TrackedGoal): { text: string; tone: Tone } {
   }
 }
 
-export const TONE_TEXT: Record<Tone, string> = {
-  success: "text-success",
-  warning: "text-warning",
-  danger: "text-danger",
-  muted: "text-muted-foreground",
-};
-
-export const TONE_BAR: Record<
-  Tone,
-  "success" | "warning" | "danger" | "primary"
-> = {
-  success: "success",
-  warning: "warning",
-  danger: "danger",
-  muted: "primary",
-};
-
 /**
  * Goals with a date first, soonest first; then goals with no date. Within
  * each, the smaller amount comes first.
