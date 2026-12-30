@@ -65,6 +65,18 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Reset Save and invest to automatic, 30 Dec 2026
+
+Budget's Save and invest has a quiet "Reset to automatic" line when you've set an amount on any
+goal or holding (it says how many goals). It opens a sheet: Reset clears every amount you set,
+so the app splits Save and invest by urgency again; "Keep my amounts" closes it. Save and invest
+itself, Personal and SIP settings stay. Works inside a budget idea too. The per-goal "Let the
+app set this" stays. e2e covers it.
+
+Data (owner asked, 30 Dec 2026): hosted holdings updated from INDmoney. Nine values, units and
+invested amounts updated, Zerodha CASE Gold ETF added, and four stale CAS rows deleted (a
+duplicate Mirae ELSS, plus three funds the owner redeemed). None of the deleted rows were on a goal.
+
 ## Back to 29 Dec, 6:15 PM, 29 Dec 2026
 
 - Owner asked to go back to commit 87a3bec ("Save and invest automatic again"). Undone: the
@@ -197,6 +209,7 @@ moving. Now:
 ## Loans made simple (owner's design review), 28 Dec 2026
 
 From a walk through every loan screen (add, sheet, payments, edit, self loan):
+
 - **Add a loan:** Name, **Who lent it?** (Bank or card / A person / My savings), Left to pay. A
   bank asks "Do you pay an EMI?" and then the EMI amount and date. EMIs left, interest and
   Close it by sit under **More details (optional)**. My savings also adds the money coming back
@@ -360,8 +373,7 @@ copying the script after every change.
   month from the subject ("Monthly Statement -Dec 2026"), Total amount due, Minimum amount due
   and Payment due date. Built from the owner's real email of 26 Dec 2026 (₹57,354 due 14 Jan
   2027, minimum ₹9,244). `ingest_card_statements` (migration
-  `20261226150000_card_statements.sql`, keyed like spends; applied to the hosted project 26 Dec
-  2026) adds one unpaid bill for the card
+  `20261226150000_card_statements.sql`, keyed like spends; applied to the hosted project 26 Dec 2026) adds one unpaid bill for the card
   whose number ends with those digits, once per card and month (a typed bill for that month
   stays as it is), with "Minimum due Rs 9244" in its note, and a phone notification "PhonePe
   SBI bill: ₹57,354, Due 14 Jan". A total of ₹0 or less adds nothing. No match, or more than

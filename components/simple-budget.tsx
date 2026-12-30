@@ -74,6 +74,7 @@ type SheetState =
   | { kind: "goal"; goal: SplitGoal }
   | { kind: "personal" }
   | { kind: "sip" }
+  | { kind: "reset" }
   | null;
 
 /**
@@ -121,6 +122,7 @@ export function SimpleBudgetBoard({
     })),
   };
   const kinds = saveKinds(split.goals, goals);
+  const pinnedCount = split.goals.filter((g) => g.pinned).length;
   const locked = split.goals.reduce((s, g) => s + g.amount, 0);
   // Costs, EMIs, Personal and your SIPs against the salary (owner, 29 Dec
   // 2026): when they add up to more, say so in red at the top.
@@ -278,6 +280,23 @@ export function SimpleBudgetBoard({
               </p>
             </div>
           )}
+          {/* Back to automatic (owner, 30 Dec 2026): try amounts, then undo
+              them all at once. Only shows when you've set one. */}
+          {pinnedCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setSheet({ kind: "reset" })}
+              className="press flex min-h-11 w-full items-center justify-between gap-3 px-1 text-left text-xs text-muted-foreground"
+            >
+              <span>
+                You set amounts on {pinnedCount}{" "}
+                {pinnedCount === 1 ? "goal" : "goals"}
+              </span>
+              <span className="shrink-0 font-medium text-primary">
+                Reset to automatic
+              </span>
+            </button>
+          )}
           {/* One quiet line (owner, 29 Dec 2026: fewer numbers on Budget). */}
           <button
             type="button"
@@ -374,6 +393,9 @@ export function SimpleBudgetBoard({
       )}
       {sheet?.kind === "sip" && (
         <SipSettingsSheet budget={budget} onClose={close} />
+      )}
+      {sheet?.kind === "reset" && (
+        <ResetSplitSheet budget={budget} onClose={close} />
       )}
       {sheet?.kind === "goal" && (
         <GoalAmountsSheet budget={budget} goal={sheet.goal} onClose={close} />
@@ -1029,6 +1051,61 @@ function GoalAmountsSheet({
           </Button>
         )}
       </form>
+    </Sheet>
+  );
+}
+
+/**
+ * Clear every amount you set under Save and invest (owner, 30 Dec 2026), so
+ * the app splits it by urgency again. Save and invest itself, Personal and
+ * SIP settings stay as they are.
+ */
+function ResetSplitSheet({
+  budget,
+  onClose,
+}: {
+  budget: SimpleBudget;
+  onClose: () => void;
+}) {
+  const persist = useContext(SaveTo);
+  const { pending, run, errorText } = useRun(onClose);
+  return (
+    <Sheet title="Reset to automatic" onClose={onClose}>
+      <div className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          This clears every amount you set on a goal or a holding. The app then
+          splits Save and invest by what each goal needs and how soon.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Save and invest stays at {formatINR(budget.save)} a month.
+        </p>
+        {errorText}
+        <Button
+          type="button"
+          className="min-h-11 w-full"
+          disabled={pending}
+          onClick={() =>
+            run(() =>
+              persist({
+                ...budget,
+                lines: budget.lines.filter((l) => !l.holdingId && !l.wholeGoal),
+              }),
+            )
+          }
+        >
+          {pending ? "Resetting…" : "Reset"}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-h-11 w-full"
+          disabled={pending}
+          onClick={onClose}
+        >
+          Keep my amounts
+        </Button>
+      </div>
     </Sheet>
   );
 }

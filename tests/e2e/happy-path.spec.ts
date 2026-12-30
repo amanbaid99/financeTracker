@@ -1397,6 +1397,20 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .getByRole("button", { name: "Tap again to delete this idea" })
     .click();
   await expect(ideas.getByRole("link", { name: "New job" })).toHaveCount(0);
+  // Reset to automatic (owner, 30 Dec 2026): clears every amount you set,
+  // Save and invest itself stays.
+  const resetLine = page.getByRole("button", { name: /Reset to automatic$/ });
+  await expect(resetLine).toContainText("You set amounts on 1 goal");
+  await resetLine.click();
+  const resetSheet = page.getByRole("dialog", { name: "Reset to automatic" });
+  await expect(resetSheet).toContainText("Save and invest stays at ₹80,000");
+  await resetSheet.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(resetSheet).toHaveCount(0);
+  await expect(resetLine).toHaveCount(0);
+  await expect(saveRegion).toContainText(/Total\s*₹80,000/);
+  await expect(
+    page.getByRole("button", { name: "Edit Save and invest" }),
+  ).toContainText("₹80,000");
   // A loan added straight from What you owe, no goal (owner, 24 Dec 2026).
   await go("/net-worth");
   await page.getByRole("button", { name: "Add a loan" }).click();
