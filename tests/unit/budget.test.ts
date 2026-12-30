@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { budget, rateNote } from "@/lib/budget";
+import { budget } from "@/lib/budget";
 
 const inc = (amount: number, active = true) => ({
   id: "i",
@@ -34,11 +34,5 @@ describe("budget", () => {
     });
     expect(b.free).toBe(-10000);
     expect(b.planMonthly).toBe(0);
-  });
-
-  it("explains the savings rate against the 20% guide", () => {
-    expect(rateNote(0.25).tone).toBe("good");
-    expect(rateNote(0.12).tone).toBe("ok");
-    expect(rateNote(0.05).tone).toBe("low");
   });
 });

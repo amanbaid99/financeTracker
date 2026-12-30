@@ -207,51 +207,10 @@ export function applyBudgetRules(plan: BudgetSheet): BudgetSheet {
     });
   return { ...plan, rows };
 }
-
-export function budgetRuleGaps(plan: BudgetSheet) {
-  if (!plan.rules) return [];
-  if (plan.rules.future) {
-    const amount = plan.rows
-      .filter(
-        (r) =>
-          !isRuleRow(r) &&
-          (r.category === "savings" || r.category === "investing"),
-      )
-      .reduce((sum, r) => sum + rowAmount(r, plan.salary), 0);
-    const excess = amount - targetAmount(plan.rules.future, plan.salary);
-    return excess > 0 ? [{ category: "savings" as const, excess }] : [];
-  }
-  return (["savings", "investing"] as const).flatMap((category) => {
-    const amount = plan.rows
-      .filter((r) => r.category === category && !isRuleRow(r))
-      .reduce((s, r) => s + rowAmount(r, plan.salary), 0);
-    const excess = amount - targetAmount(plan.rules![category], plan.salary);
-    return excess > 0 ? [{ category, excess }] : [];
-  });
-}
 export function rowAmount(row: BudgetSheetRow, salary: number): number {
   return row.mode === "amount"
     ? Math.round(row.value)
     : Math.round((salary * row.value) / 100);
-}
-export function rowPercent(row: BudgetSheetRow, salary: number): number {
-  return row.mode === "percent"
-    ? row.value
-    : salary > 0
-      ? Math.round((row.value / salary) * 10000) / 100
-      : 0;
-}
-export function sheetTotals(plan: BudgetSheet) {
-  const allocated = plan.rows.reduce(
-    (s, r) => s + rowAmount(r, plan.salary),
-    0,
-  );
-  return {
-    allocated,
-    remaining: plan.salary - allocated,
-    percent:
-      plan.salary > 0 ? Math.round((allocated / plan.salary) * 10000) / 100 : 0,
-  };
 }
 export function emptyBudgetSheet(salary: number): BudgetSheet {
   return { version: 2, salary, rows: [], excludedLoanIds: [] };

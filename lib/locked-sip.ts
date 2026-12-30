@@ -5,7 +5,7 @@
 // Pure: callers pass today.
 
 import { addMonths } from "./dates";
-import { formatINR } from "./format";
+
 import { isReached } from "./goal-aim";
 import {
   employerMonthly,
@@ -48,10 +48,6 @@ export interface LockStatus {
   /** Shown as "Suggested ₹X" only when it's worth acting on. */
   suggest: number | null;
 }
-
-/** Whether today is in the yearly review month (1 to 12). */
-export const inReview = (today: string, month: number) =>
-  Number(today.slice(5, 7)) === month;
 
 /**
  * How a goal does on its locked SIP. Dated goals compare where the locked
@@ -159,26 +155,6 @@ function reachMonth(g: TrackedGoal, own: number, wait: number): number | null {
   for (let m = 1; m <= 600; m++)
     if (valueAt(g, own, m, wait) >= g.futureTarget) return m;
   return null;
-}
-
-/** "Suggested ₹12,500 a month", or "Way ahead: ₹8,000 a month is enough". */
-export function suggestText(s: LockStatus): string | null {
-  if (s.suggest === null) return null;
-  return s.kind === "way-ahead"
-    ? `${formatINR(s.suggest)} a month is enough`
-    : `Suggested ${formatINR(s.suggest)} a month`;
-}
-
-/**
- * A suggested amount spread over a goal's holdings: equal parts in ₹500
- * steps, the last one takes the rest, so they add up to it exactly.
- */
-export function spreadSuggestion(total: number, n: number): number[] {
-  if (n <= 0) return [];
-  const each = Math.floor(total / n / 500) * 500;
-  return Array.from({ length: n }, (_, i) =>
-    i === n - 1 ? total - each * (n - 1) : each,
-  );
 }
 
 /** For a loan row: what closing it by its date needs a month. */

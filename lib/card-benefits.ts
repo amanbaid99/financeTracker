@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { cardStrategySchema } from "./card-strategy";
 import { SPEND_CATEGORY_KEYS, type SpendCategory } from "./card-advisor";
-import type { Card } from "./cards";
 
 export const PAYMENT_CHANNELS = {
   online: "Online",
@@ -78,12 +77,6 @@ export const benefitDraftSchema = z
 export type BenefitDraft = z.infer<typeof benefitDraftSchema>;
 export type RewardRule = z.infer<typeof rewardRuleSchema>;
 export type CardBenefits = BenefitDraft & { reviewedAt: string; version: 1 };
-export const emptyBenefits = (): BenefitDraft => ({
-  source: "Card brochure",
-  validThrough: null,
-  details: "",
-  rewardRules: [],
-});
 export function readCardBenefits(raw: unknown): CardBenefits | null {
   const parsed = benefitDraftSchema.safeParse(raw);
   const r = raw as Partial<CardBenefits> | null;
@@ -193,43 +186,10 @@ export function applicableRewardRules(
   const highest = Math.max(-1, ...candidates.map(score));
   return candidates.filter((r) => score(r) === highest);
 }
-export function compareCardRewards(
-  cards: Card[],
-  category: SpendCategory,
-  amount: number,
-  today: string,
-  context: SpendContext = {},
-) {
-  return cards
-    .flatMap((card) => {
-      const b = card.featureDetails;
-      if (!b || !benefitsCurrent(b, today)) return [];
-      return applicableRewardRules(b.rewardRules, category, context).flatMap(
-        (rule) => {
-          const upperReward = rewardForSpend(rule, amount);
-          return upperReward === null
-            ? []
-            : [
-                {
-                  cardId: card.id,
-                  label: card.label,
-                  rule,
-                  upperReward,
-                  rewardPaise: rewardPaiseForSpend(rule, amount)!,
-                },
-              ];
-        },
-      );
-    })
-    .sort(
-      (a, b) =>
-        (a.rewardPaise > b.rewardPaise
-          ? -1
-          : a.rewardPaise < b.rewardPaise
-            ? 1
-            : 0) ||
-        b.rule.cashbackBps - a.rule.cashbackBps ||
-        a.cardId.localeCompare(b.cardId) ||
-        a.rule.id.localeCompare(b.rule.id),
-    );
-}
+
+export const emptyBenefits = (): BenefitDraft => ({
+  source: "Card brochure",
+  validThrough: null,
+  details: "",
+  rewardRules: [],
+});

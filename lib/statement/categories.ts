@@ -42,15 +42,27 @@ const RULES: [RegExp, string][] = [
   [/balanced advantage|dynamic asset allocation/, "balanced_advantage"],
   [/multi[ -]?asset/, "multi_asset"],
   [/aggressive hybrid|equity hybrid|hybrid equity/, "aggressive_hybrid"],
-  [/conservative hybrid|regular savings|monthly income|equity savings/, "conservative_hybrid"],
+  [
+    /conservative hybrid|regular savings|monthly income|equity savings/,
+    "conservative_hybrid",
+  ],
   [/ultra short|low duration/, "ultra_short_debt"],
   [/corporate bond|banking (?:and|&) psu/, "corporate_bond"],
   [/\bgilt\b|constant maturity/, "gilt"],
   [/short duration|short term (?:debt|bond|fund|plan)/, "short_debt_fund"],
-  [/credit risk|medium duration|medium to long|long duration|dynamic bond|floater|floating rate|\bincome\b|\bbond\b|\bdebt\b/, "debt_fund"],
-  [/nasdaq|s&p 500|\bus\b|u\.s\.|global|international|overseas|\bworld\b|emerging market|greater china|\bjapan\b|\beurope\b/, "international"],
+  [
+    /credit risk|medium duration|medium to long|long duration|dynamic bond|floater|floating rate|\bincome\b|\bbond\b|\bdebt\b/,
+    "debt_fund",
+  ],
+  [
+    /nasdaq|s&p 500|\bus\b|u\.s\.|global|international|overseas|\bworld\b|emerging market|greater china|\bjapan\b|\beurope\b/,
+    "international",
+  ],
   [/\bindex\b|\bnifty\b|\bsensex\b|\betf\b/, "equity_index"],
-  [/flexi ?cap|multi ?cap|\bfocused\b|large (?:&|and) mid|\bvalue\b|\bcontra\b|dividend yield/, "flexi_cap"],
+  [
+    /flexi ?cap|multi ?cap|\bfocused\b|large (?:&|and) mid|\bvalue\b|\bcontra\b|dividend yield/,
+    "flexi_cap",
+  ],
   [/mid ?cap|small ?cap/, "mid_small_cap"],
   [/large ?cap|blue ?chip|top 100/, "large_cap"],
   [
@@ -60,7 +72,10 @@ const RULES: [RegExp, string][] = [
 ];
 
 /** Kind and category from a scheme name; null when the rules can't tell. */
-export function placeFromName(name: string, fundType: string | null = null): Placement | null {
+export function placeFromName(
+  name: string,
+  fundType: string | null = null,
+): Placement | null {
   const n = ` ${name.toLowerCase().replace(/\s+/g, " ")} `;
   for (const [re, category] of RULES) {
     if (!re.test(n)) continue;
@@ -76,7 +91,8 @@ export function placeFromName(name: string, fundType: string | null = null): Pla
 
 /** Fixed placements for the rows the reader groups itself. */
 export function placeFromKey(key: string): Placement | null {
-  if (key === "DEMAT-STOCKS") return { kind: "stock", category: "direct_equity" };
+  if (key === "DEMAT-STOCKS")
+    return { kind: "stock", category: "direct_equity" };
   if (key === "DEMAT-BONDS") return { kind: "other", category: "other" };
   if (key === "NPS") return { kind: "nps", category: "nps" };
   return null;

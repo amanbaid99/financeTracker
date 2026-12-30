@@ -6,12 +6,7 @@ import { formatINR } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import {
-  afterPayment,
-  loanView,
-  type Loan,
-  type LoanType,
-} from "@/lib/loans";
+import { afterPayment, loanView, type Loan, type LoanType } from "@/lib/loans";
 import { createClient } from "@/lib/supabase/server";
 
 type Result = { ok: true; id?: string } | { ok: false; error: string };

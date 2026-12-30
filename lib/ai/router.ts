@@ -18,11 +18,7 @@ import "server-only";
 import type { AiSettings, ChatMessage } from "@/lib/ai/openrouter";
 
 export type Task =
-  | "categorize"
-  | "card_features"
-  | "ask"
-  | "portfolio_review"
-  | "estimate";
+  "categorize" | "card_features" | "ask" | "portfolio_review" | "estimate";
 
 interface Policy {
   json: boolean;
@@ -92,11 +88,7 @@ export interface Answer {
 
 type Fetch = typeof fetch;
 type Failure =
-  | "rate_limited"
-  | "daily_quota"
-  | "unavailable"
-  | "no_credit"
-  | "error";
+  "rate_limited" | "daily_quota" | "unavailable" | "no_credit" | "error";
 
 const SKIP =
   /(embed|guard|moderation|rerank|tts|whisper|audio|image|vision|-vl\b|ocr|safety)/i;
@@ -236,8 +228,7 @@ export class AiRouter {
         const d =
           ((await res.json()) as { data?: Record<string, unknown> }).data ?? {};
         const free = d.free_model_daily_requests as
-          | { remaining?: number }
-          | undefined;
+          { remaining?: number } | undefined;
         info = {
           freeRemaining:
             typeof free?.remaining === "number" ? free.remaining : null,

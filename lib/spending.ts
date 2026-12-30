@@ -404,12 +404,6 @@ export function monthLabel(month: string): string {
   });
 }
 
-/** The month before `yyyy-mm`. */
-export function prevMonth(month: string): string {
-  const [y, m] = month.split("-").map(Number);
-  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
-}
-
 /** Days in `yyyy-mm`. */
 export function daysInMonth(month: string): number {
   const [y, m] = month.split("-").map(Number);

@@ -4,25 +4,6 @@
 import { horizonDate, horizonGroup, horizonRank } from "./goal-status";
 import type { TrackedGoal } from "./tracker";
 
-/** The plan's order: bills funds, then your order or the app's. */
-export function planOrder<T extends TrackedGoal>(
-  goals: T[],
-  today: string,
-): T[] {
-  const custom = goals.some((g) => !g.billsFund && g.planRank != null);
-  return [...goals].sort(
-    (a, b) =>
-      Number(!!b.billsFund) - Number(!!a.billsFund) ||
-      (custom
-        ? (a.planRank ?? 999) - (b.planRank ?? 999)
-        : Number(b.type === "emergency_fund") -
-            Number(a.type === "emergency_fund") ||
-          horizonRank(horizonGroup(a, today)) -
-            horizonRank(horizonGroup(b, today)) ||
-          (a.months ?? 999) - (b.months ?? 999)),
-  );
-}
-
 /** Display order is independent of the saved plan: only essentials use custom ranks. */
 export function orderGoals<T extends TrackedGoal>(
   goals: T[],

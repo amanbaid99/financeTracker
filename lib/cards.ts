@@ -331,66 +331,6 @@ export function headlineMilestone(
   );
 }
 
-/** Average of the most recent `n` bills, or null with none logged. */
-export function averageBill(bills: Bill[], n = 6): number | null {
-  const recent = bills.slice(0, n);
-  if (recent.length === 0) return null;
-  return Math.round(recent.reduce((a, b) => a + b.amount, 0) / recent.length);
-}
-
-/** The unpaid bill due soonest. */
-export function nextUnpaid(bills: Bill[]): Bill | null {
-  return (
-    bills
-      .filter((b) => !b.paid && b.amount > 0)
-      .sort((a, b) =>
-        (a.dueDate ?? a.month).localeCompare(b.dueDate ?? b.month),
-      )[0] ?? null
-  );
-}
-
-/** Display order only: unknown due dates are unpaid, never assumed overdue. */
-function billPriority(bill: Bill, today: string): number {
-  if (bill.paid || bill.amount <= 0) return 3;
-  if (!bill.dueDate) return 2;
-  return bill.dueDate < today ? 0 : 1;
-}
-
-/** Unpaid bills stay visible even when newer paid statements have been logged. */
-export function billsForReview(bills: Bill[], today: string): Bill[] {
-  return [...bills].sort((a, b) => {
-    const priority = billPriority(a, today) - billPriority(b, today);
-    if (priority) return priority;
-    if (billPriority(a, today) === 3) return b.month.localeCompare(a.month);
-    return (a.dueDate ?? a.month).localeCompare(b.dueDate ?? b.month);
-  });
-}
-
-/** Cards with overdue bills first, followed by dated, undated and settled bills. */
-export function cardsForReview(cards: Card[], today: string): Card[] {
-  const rows = cards.map((card, index) => ({
-    card,
-    index,
-    bill: billsForReview(card.bills, today).find(
-      (b) => !b.paid && b.amount > 0,
-    ),
-  }));
-  rows.sort((a, b) => {
-    const priority =
-      (a.bill ? billPriority(a.bill, today) : 3) -
-      (b.bill ? billPriority(b.bill, today) : 3);
-    if (priority) return priority;
-    if (a.bill && b.bill) {
-      const due = (a.bill.dueDate ?? a.bill.month).localeCompare(
-        b.bill.dueDate ?? b.bill.month,
-      );
-      if (due) return due;
-    }
-    return a.index - b.index;
-  });
-  return rows.map((row) => row.card);
-}
-
 /** Unfinished milestone cards first, reached cards next, no-milestone cards last.
  * States are recomputed for today's period, so reset milestones move back up.
  * Statement payment metadata does not affect this milestone-only view.
@@ -412,34 +352,6 @@ export function cardsForMilestones(cards: Card[], today: string): Card[] {
       return rank(a) - rank(b) || a.index - b.index;
     })
     .map((row) => row.card);
-}
-
-/** "due in 2 days", "overdue by 3 days"... for an unpaid bill, with how urgent it is. */
-export function dueLabel(
-  dueDate: string | null,
-  today: string,
-): { text: string; tone: "danger" | "warning" | "normal" } {
-  if (!dueDate) return { text: "unpaid, due date not set", tone: "normal" };
-  const days = Math.round(
-    (Date.parse(dueDate) - Date.parse(today)) / (24 * 3600 * 1000),
-  );
-  if (days < 0)
-    return {
-      text: `overdue by ${-days} day${days === -1 ? "" : "s"}`,
-      tone: "danger",
-    };
-  if (days === 0) return { text: "due today", tone: "danger" };
-  if (days === 1) return { text: "due tomorrow", tone: "warning" };
-  if (days <= 7)
-    return {
-      text: `due in ${days} days`,
-      tone: days <= 3 ? "warning" : "normal",
-    };
-  const [, m, d] = dueDate.split("-").map(Number);
-  return {
-    text: `due ${d} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m - 1]}`,
-    tone: "normal",
-  };
 }
 
 /**

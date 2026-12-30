@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   applyBudgetRules,
-  budgetRuleGaps,
   budgetSheetSchema,
   emptyBudgetSheet,
   readBudgetSheet,
   rowAmount,
-  sheetTotals,
   type BudgetSheet,
   type BudgetSheetRow,
 } from "@/lib/budget-sheet";
@@ -40,19 +38,6 @@ const amount = (p: BudgetSheet, category: BudgetSheetRow["category"]) =>
     .filter((r) => r.category === category)
     .reduce((s, r) => s + rowAmount(r, p.salary), 0);
 describe("persistent budget targets", () => {
-  it("counts existing savings and SIPs inside targets and puts only the remainder into personal spending", () => {
-    const original = plan(),
-      result = applyBudgetRules(original);
-    expect(amount(result, "savings")).toBe(20000);
-    expect(amount(result, "investing")).toBe(20000);
-    expect(amount(result, "personal")).toBe(20000);
-    expect(result.rows.find((r) => r.id === "rule-personal")?.value).toBe(
-      15000,
-    );
-    expect(sheetTotals(result).remaining).toBe(0);
-    expect(original.rows).toHaveLength(4);
-    expect(applyBudgetRules(result)).toEqual(result);
-  });
   it("sends all of a removed cost to personal spending without increasing targets", () => {
     const result = applyBudgetRules(plan());
     const changed = applyBudgetRules({
@@ -82,24 +67,6 @@ describe("persistent budget targets", () => {
     const result = applyBudgetRules(p);
     expect(amount(result, "savings")).toBe(20000);
     expect(amount(result, "investing")).toBe(30000);
-  });
-  it("shows shortfalls without shrinking commitments or targets", () => {
-    const p = plan();
-    p.rows.push(row("bill", "fixed", 50000));
-    const result = applyBudgetRules(p);
-    expect(sheetTotals(result).remaining).toBe(-35000);
-    expect(result.rows.find((r) => r.id === "rule-personal")).toBeUndefined();
-    expect(amount(result, "investing")).toBe(20000);
-    expect(amount(result, "savings")).toBe(20000);
-  });
-  it("preserves named allocations above target and exposes the discrepancy", () => {
-    const p = plan();
-    p.rules!.savings.value = 5;
-    const result = applyBudgetRules(p);
-    expect(amount(result, "savings")).toBe(10000);
-    expect(budgetRuleGaps(result)).toEqual([
-      { category: "savings", excess: 5000 },
-    ]);
   });
   it("persists rules across reads and keeps old manual budgets unchanged", () => {
     const result = applyBudgetRules(plan());

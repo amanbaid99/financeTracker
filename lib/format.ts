@@ -70,14 +70,6 @@ export function updatedWhen(
   return short ? date.replace(/ \d{4}$/, "") : date;
 }
 
-export function formatMonths(months: number | null): string {
-  if (months === null) return "";
-  if (months < 12) return `${months} month${months === 1 ? "" : "s"}`;
-  const y = Math.floor(months / 12);
-  const m = months % 12;
-  return `${y} yr${y === 1 ? "" : "s"}${m ? ` ${m} mo` : ""}`;
-}
-
 export function pct(n: number, digits = 0): string {
   return `${(n * 100).toFixed(digits)}%`;
 }

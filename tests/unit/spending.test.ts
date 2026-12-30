@@ -7,11 +7,9 @@ import {
   paysACard,
   personalCheck,
   personalFor,
-  prevMonth,
   rangeNote,
   rangeSpending,
   readRange,
-  spendingMonths,
   weekRange,
   wordCategory,
   type BankSpend,
@@ -199,11 +197,6 @@ describe("monthSpending", () => {
 });
 
 describe("months and ranges", () => {
-  it("lists months with spends, newest first", () => {
-    expect(spendingMonths(card, bank)).toEqual(["2026-12", "2026-11"]);
-    expect(prevMonth("2026-01")).toBe("2025-12");
-  });
-
   it("reads a date range, swapped and capped at today", () => {
     expect(readRange("2026-12-20", "2026-12-01", "2026-12-15")).toEqual({
       from: "2026-12-01",

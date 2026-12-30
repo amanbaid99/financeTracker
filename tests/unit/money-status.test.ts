@@ -315,4 +315,3 @@ describe("paying back", () => {
     expect(out.afterAll).toBe(without.afterAll);
   });
 });
-

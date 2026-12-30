@@ -99,5 +99,10 @@ export function describeChanges(
       unchanged,
     };
   });
-  return includeInvested ? changes : changes.map((c) => ({ ...c, lines: c.lines.filter((line) => !line.startsWith("Invested amount")) }));
+  return includeInvested
+    ? changes
+    : changes.map((c) => ({
+        ...c,
+        lines: c.lines.filter((line) => !line.startsWith("Invested amount")),
+      }));
 }

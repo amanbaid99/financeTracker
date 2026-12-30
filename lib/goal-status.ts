@@ -1,39 +1,12 @@
 // How the Goals list labels and groups each goal. Presentation only: the
 // plan and its calculations never read these.
 
-import { monthYear, type Tone } from "./goal-summary";
+import { type Tone } from "./goal-summary";
 import type { TrackedGoal } from "./tracker";
 
 export interface GoalStatus {
   label: string;
   tone: Tone;
-}
-
-/** A bills fund running short this soon needs action, not just a nudge. */
-const URGENT_DAYS = 92;
-
-/** A short label for a goal's state: "On track", "Behind", "Short in Feb"... */
-export function goalStatus(g: TrackedGoal, today: string): GoalStatus {
-  if (g.type === "savings_fund") return { label: "Fund", tone: "muted" };
-  if (g.status === "reached") return { label: "Reached", tone: "success" };
-  if (g.status === "overdue") return { label: "Date passed", tone: "danger" };
-  const bf = g.billsFund;
-  if (bf) {
-    if (!bf.bills.length) return { label: "Add bills", tone: "muted" };
-    if (!bf.short) return { label: "Covered", tone: "success" };
-    const days =
-      (Date.parse(bf.short.by) - Date.parse(today)) / (24 * 3600 * 1000);
-    return {
-      label: `Short in ${monthYear(bf.short.by).split(" ")[0]}`,
-      tone: days <= URGENT_DAYS ? "danger" : "warning",
-    };
-  }
-  if (g.status === "no_investments")
-    return { label: "Not started", tone: "muted" };
-  if (g.status === "behind") return { label: "Behind", tone: "warning" };
-  if (!g.targetDate && g.monthsToReach === null)
-    return { label: "Behind", tone: "warning" };
-  return { label: "On track", tone: "success" };
 }
 
 export type Horizon =
@@ -80,20 +53,4 @@ export interface GapOptions {
   moreMonthly: number;
   /** Nothing going in yet, so it's "start" rather than "more". */
   fromZero: boolean;
-}
-
-/**
- * For a dated savings goal still behind after the plan: how much more a
- * month keeps it on track. Kept to one simple step on purpose.
- */
-export function gapOptions(
-  g: TrackedGoal,
-  _today: string,
-  planMonthly = 0,
-): GapOptions | null {
-  if (g.billsFund || !g.targetDate || !g.months) return null;
-  if (g.status !== "behind") return null;
-  const moreMonthly = Math.max(0, g.extraSipNeeded - planMonthly);
-  if (moreMonthly <= 0) return null;
-  return { moreMonthly, fromZero: g.monthlySip + planMonthly === 0 };
 }

@@ -1,10 +1,5 @@
 import { expect, it } from "vitest";
-import {
-  inReview,
-  lockedStatus,
-  spreadSuggestion,
-  suggestText,
-} from "@/lib/locked-sip";
+import { lockedStatus } from "@/lib/locked-sip";
 import { trackGoal, type GoalInput } from "@/lib/tracker";
 
 const today = "2026-12-29";
@@ -46,24 +41,6 @@ it("keeps the SIP and only says how the goal is doing", () => {
   });
 });
 
-it("says when you put in more than a goal needs", () => {
-  const g = tracked();
-  const ahead = lockedStatus(g, 11000, today);
-  expect(ahead.kind).toBe("ahead");
-  expect(ahead.text).toMatch(/^Ahead, reaches it by /);
-  expect(ahead.suggest).toBeNull();
-  const way = lockedStatus(g, 13000, today);
-  expect(way).toMatchObject({ kind: "way-ahead", suggest: 10000 });
-  expect(suggestText(way)).toBe("₹10,000 a month is enough");
-});
-
-it("shows every suggestion in the review month", () => {
-  const g = tracked();
-  expect(lockedStatus(g, 9000, today, true).suggest).toBe(10000);
-  expect(inReview("2027-04-02", 4)).toBe(true);
-  expect(inReview("2027-05-02", 4)).toBe(false);
-});
-
 it("asks for an SIP on a goal with none; no date, no check", () => {
   expect(lockedStatus(tracked(), 0, today)).toMatchObject({
     kind: "unset",
@@ -72,11 +49,6 @@ it("asks for an SIP on a goal with none; no date, no check", () => {
   expect(lockedStatus(tracked({ targetDate: null }), 5000, today).kind).toBe(
     "no-date",
   );
-});
-
-it("spreads a suggestion over holdings in ₹500 steps", () => {
-  expect(spreadSuggestion(10000, 3)).toEqual([3000, 3000, 4000]);
-  expect(spreadSuggestion(10000, 1)).toEqual([10000]);
 });
 
 it("counts SIPs from their start date: a later start needs a little more", () => {
