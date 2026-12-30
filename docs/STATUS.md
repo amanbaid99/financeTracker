@@ -65,12 +65,13 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
-## Status leads with money a day until salary, 30 Dec 2026
+## Status shows money a day until salary, 30 Dec 2026
 
 Owner: the Overall number gave a false good or false bad feeling, because it doesn't know how
-many days it has to last. Now the Status card leads with "Free a day until 29 Jan": Overall (or
-Cashflow) divided by the days left to salary, with "Good to go" under it, or a red warning when
-it drops below the least you need a day, or when you're short.
+many days it has to last. Overall stays the big number (5px smaller, owner's change the same
+day) and under it one line: "₹1,200 a day until 29 Jan · Good to go", Overall (or Cashflow)
+divided by the days left to salary. The line turns red when it drops below the least you need a
+day, or when you're short.
 
 - Salary is the last working day of the month, Monday to Friday (`lib/payday.ts`,
   `lastWorkingDay`, `nextPayday`). A salary that lands early (money in of at least half the
@@ -79,8 +80,8 @@ it drops below the least you need a day, or when you're short.
 - The floor is a Budget setting, "Least you need a day" (`dailyFloor` in the saved plan, no
   migration). Set to ₹800 for the owner (meals ₹300 twice, breakfast ₹100, travel), saved to
   hosted on the owner's say-so.
-- Overall, In your bank and Outstanding stay in the row under it. Without a bank balance the
-  card is as before.
+- The bottom row (In your bank, Cashflow, Outstanding) is as before. Without a bank balance
+  there's no day line.
 - Unit tests in `tests/unit/payday.test.ts`; e2e checks the card shows the day amount.
 
 Next (agreed, not built): the Splitter, so money your girlfriend owes counts without a second

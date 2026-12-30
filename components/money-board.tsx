@@ -294,57 +294,39 @@ export function MoneyBoard({
               aria-label="Status"
               className="hero-card rounded-[28px] p-6 max-lg:order-1 lg:p-8"
             >
-              {room ? (
-                // A day until salary leads (owner, 30 Dec 2026): one number,
-                // and a warning only below the floor set on Budget.
-                <>
-                  <p className="text-sm text-hero-muted">
-                    Free a day until {shortDate(room.payday)}
-                  </p>
-                  <p
-                    data-testid="day-amount"
-                    data-low={room.low ? "true" : undefined}
-                    className={cn(
-                      "tabular mt-1 break-words text-[2.25rem] font-semibold leading-tight tracking-tight lg:text-5xl",
-                      room.low ? "text-hero-negative" : "text-hero-positive",
-                    )}
-                  >
-                    <span className="whitespace-nowrap">
-                      {room.perDay < 0 ? "−" : ""}
-                      {formatINR(Math.abs(room.perDay))}
-                    </span>
-                    <span className="text-lg font-medium text-hero-muted lg:text-2xl">
-                      {" "}
-                      a day
-                    </span>
-                  </p>
-                  <p
-                    role="status"
-                    className={cn(
-                      "mt-1 text-sm",
-                      room.low ? "text-hero-negative" : "text-hero-muted",
-                    )}
-                  >
-                    {room.low
-                      ? room.perDay < 0 || !room.floor
-                        ? "Short before salary"
-                        : `Below the ${formatINR(room.floor)} you need a day`
-                      : `Good to go · ${room.days} ${room.days === 1 ? "day" : "days"} to salary`}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="text-sm text-hero-muted">
-                    {status.afterAll === null ? "Cashflow" : "Overall"}
-                  </p>
-                  <StatusAmount
-                    value={big}
-                    signed={status.afterAll === null}
-                    className="text-[2.25rem] lg:text-5xl"
-                  />
-                </>
+              <p className="text-sm text-hero-muted">
+                {status.afterAll === null ? "Cashflow" : "Overall"}
+              </p>
+              {/* Overall stays the big number, 5px smaller (owner, 30 Dec
+                  2026), with what's free a day until salary under it. */}
+              <StatusAmount
+                value={big}
+                signed={status.afterAll === null}
+                className="text-[31px] lg:text-[43px]"
+              />
+              {room && (
+                <p
+                  role="status"
+                  data-testid="day-amount"
+                  data-low={room.low ? "true" : undefined}
+                  className={cn(
+                    "tabular mt-1 text-sm lg:text-base",
+                    room.low ? "text-hero-negative" : "text-hero-muted",
+                  )}
+                >
+                  <span className="font-semibold">
+                    {room.perDay < 0 ? "−" : ""}
+                    {formatINR(Math.abs(room.perDay))} a day
+                  </span>{" "}
+                  until {shortDate(room.payday)} ·{" "}
+                  {room.low
+                    ? room.perDay < 0 || !room.floor
+                      ? "Short before salary"
+                      : `Below the ${formatINR(room.floor)} you need`
+                    : "Good to go"}
+                </p>
               )}
-              <dl className="tabular mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-t border-white/10 pt-4 text-sm lg:justify-start lg:gap-x-14 lg:text-base">
+              <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm lg:justify-start lg:gap-14 lg:text-base">
                 <div>
                   <dt className="text-xs">
                     <button
@@ -364,20 +346,6 @@ export function MoneyBoard({
                     )}
                   </dd>
                 </div>
-                {room && (
-                  <div>
-                    <dt className="text-xs text-hero-muted">
-                      {status.afterAll === null ? "Cashflow" : "Overall"}
-                    </dt>
-                    <dd>
-                      <StatusAmount
-                        value={big}
-                        signed={status.afterAll === null}
-                        className="mt-0 text-sm font-medium lg:text-base"
-                      />
-                    </dd>
-                  </div>
-                )}
                 {status.afterAll !== null &&
                   status.afterAll !== status.status && (
                     <div className="text-center lg:text-left">

@@ -3,8 +3,8 @@
 ## Money a day until salary, with one floor, 30 Dec 2026
 
 The owner opened Status for comfort, and Overall swung between "I have plenty" and "it won't
-last". A balance has no time in it, so the card now shows what's free a day until the last
-working day of the month, and one firm rule: below the least you need a day (₹800, meals and
+last". A balance has no time in it, so under Overall the card shows what's free a day until
+the last working day of the month, and one firm rule: below the least you need a day (₹800, meals and
 travel), it warns; otherwise it says Good to go. No pots, alerts, streaks or tips: one number
 that barely moves between looks, set once. The worry is only "until salary", so long-term
 runway stays off this card.

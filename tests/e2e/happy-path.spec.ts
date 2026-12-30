@@ -801,10 +801,11 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByLabel("Amount in the bank").fill("72810");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(statusCard).toContainText("₹72,810");
-  // With a bank balance, the card leads with what's free a day until
-  // salary (owner, 30 Dec 2026).
-  await expect(statusCard).toContainText("Free a day until");
-  await expect(statusCard.getByTestId("day-amount")).toContainText("a day");
+  // With a bank balance, what's free a day until salary sits under the big
+  // number (owner, 30 Dec 2026).
+  await expect(statusCard.getByTestId("day-amount")).toContainText(
+    /a day until \d{1,2} [A-Z][a-z]{2}/,
+  );
   // A new bill is unpaid: it shows under Debit with its due date
   // worked out from the card's days, and the big number is the bank minus
   // what's on the cards minus other bills this month.
