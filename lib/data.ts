@@ -700,6 +700,8 @@ export const loadBank = cache(
     fromEmail: boolean;
     /** The balance came from the bank's daily balance email. */
     emailed: boolean;
+    /** Money in over the last 62 days, newest first (IST dates). */
+    credits: { amount: number; party: string | null; date: string }[];
   }> => {
     const { supabase, user } = await requireUser();
     const pick = (cols: string) =>
@@ -733,6 +735,7 @@ export const loadBank = cache(
       in: 0,
       fromEmail: false,
       emailed: false,
+      credits: [],
     };
     // Until the bank migrations reach the hosted database, show the page
     // with what's there rather than failing.
@@ -780,6 +783,13 @@ export const loadBank = cache(
       in: now.in,
       fromEmail: rows.some((m) => m.at >= fortnight),
       emailed: settings.data?.bank_balance_emailed === true,
+      credits: rows
+        .filter((m) => m.kind === "credit")
+        .map((m) => ({
+          amount: m.amount,
+          party: m.party,
+          date: todayIST(new Date(m.at)),
+        })),
     };
   },
 );

@@ -67,6 +67,11 @@ export interface SimpleBudget {
   reviewMonth?: number;
   /** When your SIPs start, yyyy-mm-dd (owner, 29 Dec 2026). */
   sipStart?: string;
+  /**
+   * The least you need a day for meals and travel (owner, 30 Dec 2026).
+   * Status flags it when what's free a day until salary drops below this.
+   */
+  dailyFloor?: number;
 }
 export interface Emi {
   id: string;
@@ -112,6 +117,7 @@ export function readSimpleBudget(sheet: BudgetSheet | null): SimpleBudget {
     ...(sheet.emisByHand ? { emisByHand: true } : {}),
     ...(sheet.reviewMonth ? { reviewMonth: sheet.reviewMonth } : {}),
     ...(sheet.sipStart ? { sipStart: sheet.sipStart } : {}),
+    ...(sheet.dailyFloor ? { dailyFloor: sheet.dailyFloor } : {}),
   };
 }
 
@@ -166,6 +172,7 @@ export function toSheet(b: SimpleBudget): BudgetSheet {
     ...(b.emisByHand ? { emisByHand: true } : {}),
     ...(b.reviewMonth ? { reviewMonth: b.reviewMonth } : {}),
     ...(b.sipStart ? { sipStart: b.sipStart } : {}),
+    ...(b.dailyFloor ? { dailyFloor: b.dailyFloor } : {}),
   };
 }
 

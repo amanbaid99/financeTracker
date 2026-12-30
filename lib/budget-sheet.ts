@@ -100,6 +100,8 @@ export const budgetSheetSchema = z
      */
     emisByHand: z.boolean().optional(),
     reviewMonth: z.number().int().min(1).max(12).optional(),
+    /** The least you need a day; Status flags below it (30 Dec 2026). */
+    dailyFloor: z.number().int().min(1).max(1e6).optional(),
     sipStart: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)

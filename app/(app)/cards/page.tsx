@@ -21,6 +21,8 @@ import {
 } from "@/lib/data";
 import { moneyStatus, type MoneyItem } from "@/lib/money-status";
 import { moneyLine } from "@/lib/money-lines";
+import { loadSimpleBudget } from "@/lib/budget-ratio-data";
+import { dailyRoom, salaryCameEarly } from "@/lib/payday";
 
 export const metadata: Metadata = { title: "Status" };
 
@@ -41,6 +43,7 @@ export default async function CardsPage({
     { goals },
     fundStatement,
     repayments,
+    { budget },
   ] = await Promise.all([
     loadCards(),
     loadLoans(),
@@ -52,6 +55,7 @@ export default async function CardsPage({
     loadGoals(),
     loadPendingStatement(),
     loadRepayments(),
+    loadSimpleBudget(),
   ]);
   const cashback = await loadCashbackCaps(monthOf(today));
   // Money owed to you and other things to pay, typed on this page.
@@ -73,6 +77,17 @@ export default async function CardsPage({
   });
   // What Status is short: the big number (Overall, or This month).
   const short = Math.max(0, -(status.afterAll ?? status.status));
+  // What's free a day until salary, flagged below the floor set on Budget
+  // (owner, 30 Dec 2026).
+  const room =
+    bank.balance === null
+      ? null
+      : dailyRoom(
+          status.afterAll ?? status.status,
+          today,
+          budget.dailyFloor,
+          salaryCameEarly(bank.credits, today, budget.salary),
+        );
   return (
     <main className="page-wide">
       {/* I have extra money: the short first, then goals (Extra button). */}
@@ -103,6 +118,7 @@ export default async function CardsPage({
         line={moneyLine(today)}
         payingBack={loans.filter((l) => l.onStatus && l.outstanding > 0)}
         repayments={repayments}
+        room={room}
       />
     </main>
   );

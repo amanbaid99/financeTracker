@@ -77,6 +77,7 @@ type SheetState =
   | { kind: "save"; value?: number }
   | { kind: "goal"; goal: SplitGoal }
   | { kind: "personal" }
+  | { kind: "floor" }
   | { kind: "sip" }
   | { kind: "reset" }
   | null;
@@ -257,6 +258,15 @@ export function SimpleBudgetBoard({
                 danger={over}
                 onEdit={() => setSheet({ kind: "personal" })}
               />
+              {/* Not a monthly line: the least you need a day for meals and
+                  travel. Status flags it (owner, 30 Dec 2026). */}
+              <Row
+                label="Least you need a day"
+                detail="Not part of the total. Status warns you below this."
+                icon="personal"
+                amount={budget.dailyFloor ?? 0}
+                onEdit={() => setSheet({ kind: "floor" })}
+              />
             </ul>
             <AddRow
               text="Add a fixed cost"
@@ -366,6 +376,16 @@ export function SimpleBudgetBoard({
               : null
           }
           hint="Personal stays at this. Save and invest gets the rest, so a raise goes to it."
+          onClose={close}
+        />
+      )}
+      {sheet?.kind === "floor" && (
+        <AmountSheet
+          title="Least you need a day"
+          label="Least you need a day"
+          value={budget.dailyFloor ?? 0}
+          apply={(n) => ({ ...budget, dailyFloor: n || undefined })}
+          hint="Meals and travel, a day. Status shows what's free a day until salary and warns you when it's below this."
           onClose={close}
         />
       )}

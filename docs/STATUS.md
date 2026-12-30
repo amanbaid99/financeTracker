@@ -65,6 +65,27 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Status leads with money a day until salary, 30 Dec 2026
+
+Owner: the Overall number gave a false good or false bad feeling, because it doesn't know how
+many days it has to last. Now the Status card leads with "Free a day until 29 Jan": Overall (or
+Cashflow) divided by the days left to salary, with "Good to go" under it, or a red warning when
+it drops below the least you need a day, or when you're short.
+
+- Salary is the last working day of the month, Monday to Friday (`lib/payday.ts`,
+  `lastWorkingDay`, `nextPayday`). A salary that lands early (money in of at least half the
+  Budget salary in the 10 days before, not from a fund, a card or you) starts the count on next
+  month's salary day (`salaryCameEarly`). December's came on 24 Dec.
+- The floor is a Budget setting, "Least you need a day" (`dailyFloor` in the saved plan, no
+  migration). Set to ₹800 for the owner (meals ₹300 twice, breakfast ₹100, travel), saved to
+  hosted on the owner's say-so.
+- Overall, In your bank and Outstanding stay in the row under it. Without a bank balance the
+  card is as before.
+- Unit tests in `tests/unit/payday.test.ts`; e2e checks the card shows the day amount.
+
+Next (agreed, not built): the Splitter, so money your girlfriend owes counts without a second
+app, and Mom becomes a ledger.
+
 ## Spending is a spend analyser now; Split a spend, 31 Dec 2026
 
 Owner: "I don't want overspent or underspent, just where my money is actually flowing", with
