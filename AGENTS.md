@@ -112,7 +112,7 @@ and its dependencies are available there (it brings `pypdfium2`; `pypdf` is **no
   them. `/portfolio`, `/assets` and `/assets/net-worth` go to `/net-worth` (its own tab again, 28 Dec 2026), `/liabilities` to `/net-worth`, `/liabilities/cards` to
   `/cards`, `/goals/plan` and `/goals/roadmap` to `/goals`, `/liabilities/salary`, `/goals/runway`
   and `/goals/salary` to `/goals/budget`, `/updates` to `/goals` (the balance page joined Edit loan),
-  `/wishlist`, `/cards/spends`, `/cards/household` and `/ask` to `/cards` (removed 28 Dec 2026), and
+  `/wishlist`, `/cards/household` and `/ask` to `/cards` (removed 28 Dec 2026; `/cards/spends` is Spending again since 30 Dec 2026), and
   `/help` and `/whats-new` to `/today`.
 - There's no + button (removed 14 Dec 2026): each page has its own quick buttons. Links with
   `?do=...` open a page's sheet, and buttons on the same page fire a `tracker:quick-action` event

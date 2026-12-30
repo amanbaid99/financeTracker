@@ -6,6 +6,7 @@ import {
   CreditCard,
   HandCoins,
   Landmark,
+  PieChart,
   Plus,
   Receipt,
   type LucideIcon,
@@ -199,7 +200,7 @@ export function MoneyBoard({
     if (card && bill) setSheet({ kind: "bill", card, bill });
   };
 
-  // The same three actions (Credit and To pay are the + Add on each list): round buttons under the summary on a phone, small
+  // The quick actions (Credit and To pay are the + Add on each list): round buttons under the summary on a phone, small
   // buttons beside the title on a laptop.
   const quickActions = (compact: boolean) => (
     <>
@@ -217,6 +218,16 @@ export function MoneyBoard({
         label="Update bank balance"
         onClick={() => setSheet({ kind: "bank" })}
       />
+      {/* From 1280px the sidebar lists Spending under Status. */}
+      <span className="contents xl:hidden">
+        <QuickButton
+          compact={compact}
+          icon={PieChart}
+          text="Spending"
+          label="Spending this month"
+          href="/cards/spends"
+        />
+      </span>
       <QuickButton
         compact={compact}
         icon={Coins}

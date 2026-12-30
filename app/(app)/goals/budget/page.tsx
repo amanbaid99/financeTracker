@@ -115,6 +115,8 @@ export default async function BudgetPage({
             budget={shown}
             ideaId={idea?.id}
             goals={needs}
+            // From Spending: over Personal on needs (owner, 30 Dec 2026).
+            openPersonal={action === "personal"}
           />
         </>
       )}

@@ -65,6 +65,19 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Spending is back, smarter, 30 Dec 2026
+
+`/cards/spends` again, from Status (Spending button, sidebar from 1280px) and from Personal on
+Budget (See where it went). New: a Personal card for the month (left or over, a bar, Can cut,
+Needs and Not sorted, and advice: cut wants or raise Personal, with Change Personal on Budget
+opening its sheet via `?do=personal`); categories on UPI spends; Daily travel and Travel and
+trips; Not personal left out; per-spend changes or every spend from a payee; Let the app pick;
+This week and Last week. Migration `20261230100000_spend_categories.sql` adds `category` to
+`card_transactions` and `bank_transactions` (owner can update only that column) and widens
+`merchant_categories`. Needs applying to the hosted database. Unit, RLS and e2e cover it.
+
+Open: money paid back by friends still counts as spent (see the discussion with the owner).
+
 ## Reset Save and invest to automatic, 30 Dec 2026
 
 Budget's Save and invest has a quiet "Reset to automatic" line when you've set an amount on any

@@ -111,6 +111,7 @@ export type Database = {
         Row: {
           account_last4: string | null;
           amount: number;
+          category: string | null;
           created_at: string;
           happened_at: string;
           id: string;
@@ -123,6 +124,7 @@ export type Database = {
         Insert: {
           account_last4?: string | null;
           amount: number;
+          category?: string | null;
           created_at?: string;
           happened_at: string;
           id?: string;
@@ -135,6 +137,7 @@ export type Database = {
         Update: {
           account_last4?: string | null;
           amount?: number;
+          category?: string | null;
           created_at?: string;
           happened_at?: string;
           id?: string;
@@ -223,6 +226,7 @@ export type Database = {
           id: string;
           user_id: string;
           card_id: string;
+          category: string | null;
           amount: number;
           kind: string;
           merchant: string | null;
@@ -237,6 +241,7 @@ export type Database = {
           id?: string;
           user_id: string;
           card_id: string;
+          category?: string | null;
           amount: number;
           kind?: string;
           merchant?: string | null;
@@ -251,6 +256,7 @@ export type Database = {
           id?: string;
           user_id?: string;
           card_id?: string;
+          category?: string | null;
           amount?: number;
           kind?: string;
           merchant?: string | null;

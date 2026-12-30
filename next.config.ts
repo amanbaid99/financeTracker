@@ -51,15 +51,13 @@ const nextConfig: NextConfig = {
         destination: "/cards",
         permanent: false,
       },
-      // 28 Dec 2026: Household became the Mom loan; Spending and Wishlist
-      // were removed (owner: simpler).
-      ...["/cards/household", "/cards/spends", "/wishlist", "/ask"].map(
-        (source) => ({
-          source,
-          destination: "/cards",
-          permanent: false,
-        }),
-      ),
+      // 28 Dec 2026: Household became the Mom loan; Wishlist was removed
+      // (owner: simpler). Spending came back on 30 Dec 2026.
+      ...["/cards/household", "/wishlist", "/ask"].map((source) => ({
+        source,
+        destination: "/cards",
+        permanent: false,
+      })),
       // 1 Dec 2026: Covered till salary, Help and What's new were removed.
       ...["/liabilities/salary", "/goals/runway", "/goals/salary"].map(
         (source) => ({

@@ -599,6 +599,14 @@ describe("merchant categories", () => {
           .insert({ merchant: "y", category: "upi" })
       ).error,
     ).toBeTruthy();
+    // The new categories (30 Dec 2026) are allowed.
+    const daily = await a
+      .from("merchant_categories")
+      .insert({ merchant: "z", category: "daily_travel" })
+      .select("id")
+      .single();
+    expect(daily.error).toBeNull();
+    await a.from("merchant_categories").delete().eq("id", daily.data!.id);
     const deletion = await b
       .from("merchant_categories")
       .delete()
@@ -608,6 +616,52 @@ describe("merchant categories", () => {
     expect(
       (await a.from("merchant_categories").delete().eq("id", id)).error,
     ).toBeNull();
+  });
+});
+
+describe("spend categories", () => {
+  it("lets you change only the category of your own bank spends", async () => {
+    const row = await admin
+      .from("bank_transactions")
+      .insert({
+        user_id: idA,
+        amount: 120,
+        kind: "debit",
+        party: "A SHOP",
+        happened_at: new Date().toISOString(),
+        source_id: `rls-${Date.now()}`,
+      })
+      .select("id")
+      .single();
+    expect(row.error).toBeNull();
+    const id = row.data!.id;
+    const mine = await a
+      .from("bank_transactions")
+      .update({ category: "groceries" })
+      .eq("id", id)
+      .select("category");
+    expect(mine.error).toBeNull();
+    expect(mine.data).toEqual([{ category: "groceries" }]);
+    // Not the amount, and not someone else's.
+    expect(
+      (await a.from("bank_transactions").update({ amount: 1 }).eq("id", id))
+        .error,
+    ).toBeTruthy();
+    const theirs = await b
+      .from("bank_transactions")
+      .update({ category: "fun" })
+      .eq("id", id)
+      .select("id");
+    expect(theirs.data ?? []).toEqual([]);
+    expect(
+      (
+        await a
+          .from("bank_transactions")
+          .update({ category: "upi" })
+          .eq("id", id)
+      ).error,
+    ).toBeTruthy();
+    await admin.from("bank_transactions").delete().eq("id", id);
   });
 });
 
@@ -1240,6 +1294,7 @@ describe("row level security", () => {
           .select("id")
       ).data,
     ).toEqual([]);
+    // Only the category can change (30 Dec 2026), so the amount is refused.
     expect(
       (
         await a
@@ -1247,8 +1302,8 @@ describe("row level security", () => {
           .update({ amount: 1 })
           .eq("id", own.data!.id)
           .select("id")
-      ).data,
-    ).toEqual([]);
+      ).error,
+    ).toBeTruthy();
     expect(
       (
         await a
