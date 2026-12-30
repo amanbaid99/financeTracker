@@ -1058,7 +1058,16 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await expect(byCategory).toContainText("Shopping");
     await expect(byCategory).toContainText("Food and eating out");
     await expect(byCategory).toContainText("Others");
-    await expect(page.getByText(/1 spend not sorted yet/)).toBeVisible();
+    // To sort, biggest first (owner, 31 Dec 2026).
+    const sortBox = page.getByRole("region", { name: "To sort" });
+    await expect(sortBox).toContainText("1 spend");
+    await expect(sortBox).toContainText("CORNER SHOP");
+    // Top places, one row per place.
+    await page.getByRole("tab", { name: "By place" }).click();
+    await expect(page.getByRole("list", { name: "Top places" })).toContainText(
+      "Amazon",
+    );
+    await page.getByRole("tab", { name: "By category" }).click();
     // Sort the UPI spend: a shop, so every spend from it moves.
     await page.getByRole("button", { name: /^Others, ₹102, 1 spend$/ }).click();
     await page
@@ -1072,7 +1081,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(byCategory).not.toContainText("Others");
     await expect(byCategory).toContainText("Groceries");
-    await expect(page.getByText(/not sorted yet/)).toHaveCount(0);
+    await expect(sortBox).toHaveCount(0);
     // Not personal is left out of what you spent.
     await page
       .getByRole("button", { name: /^Food and eating out, ₹494, 1 spend$/ })

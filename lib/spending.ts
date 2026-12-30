@@ -317,8 +317,11 @@ export function looksLikePerson(name: string | null): boolean {
   return words.length >= 2 && words.length <= 5;
 }
 
-/** UPI to a person up to this much is guessed to be Daily travel (autos). */
-export const SMALL_UPI = 200;
+/**
+ * UPI to a person up to this much is guessed to be Daily travel (autos).
+ * Owner, 31 Dec 2026: ₹100, not ₹200; above it goes to To sort.
+ */
+export const SMALL_UPI = 100;
 
 /** How a spend got its category. */
 export type How = "spend" | "payee" | "words" | "self" | "guess" | "none";
@@ -404,6 +407,12 @@ export function monthLabel(month: string): string {
   });
 }
 
+/** The month before `yyyy-mm`. */
+export function prevMonth(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+}
+
 /** Days in `yyyy-mm`. */
 export function daysInMonth(month: string): number {
   const [y, m] = month.split("-").map(Number);
@@ -467,6 +476,9 @@ export interface SpendItem {
   person: boolean;
   /** Paid back by friends: it counts as `amount - paidBack`. */
   paidBack: number;
+  /** The category it's in, and the one the app gives it without yours. */
+  category: Category;
+  auto: Category;
 }
 
 export interface MonthSpending {
@@ -610,6 +622,7 @@ function spendingWhere(
       tags,
       self,
     );
+    const auto = autoCategory(s.name, s.amount, bank, self).category;
     // What a friend paid back doesn't count as spent.
     const back = Math.min(s.amount, paid.get(`${s.source}:${s.id}`) ?? 0);
     const net = s.amount - back;
@@ -625,6 +638,8 @@ function spendingWhere(
       how,
       person: looksLikePerson(s.name),
       paidBack: back,
+      category,
+      auto,
     });
     if (category === "not_personal") continue;
     if (s.cardId) {
@@ -727,10 +742,100 @@ export function rangeNote(now: MonthSpending, from: string, to: string) {
   return parts.join(" ");
 }
 
+/** What a spend counts as: what's left after friends paid it back. */
+export const net = (i: SpendItem) => i.amount - i.paidBack;
+
+/** Every spend that counts, Not personal left out. */
+export function countedItems(now: MonthSpending): SpendItem[] {
+  return (Object.entries(now.items) as [Category, SpendItem[]][])
+    .filter(([c]) => c !== "not_personal")
+    .flatMap(([, list]) => list)
+    .filter((i) => net(i) > 0);
+}
+
+/**
+ * A big one-off: a single spend of a tenth of Personal or more (owner, 31
+ * Dec 2026), at least ₹2,000. Without a Personal, ₹5,000.
+ */
+export const bigLimit = (personal: number | null) =>
+  personal && personal > 0 ? Math.max(2000, Math.round(personal * 0.1)) : 5000;
+
+/** The big one-offs in these spends, biggest first. */
+export function oneOffs(now: MonthSpending, limit: number) {
+  const list = countedItems(now)
+    .filter((i) => net(i) >= limit)
+    .toSorted((a, b) => net(b) - net(a));
+  return { list, total: list.reduce((t, i) => t + net(i), 0) };
+}
+
+/**
+ * Spends to sort, biggest first: in Paid to people or Others, or put in a
+ * category by a guess.
+ */
+export function toSort(now: MonthSpending): SpendItem[] {
+  return countedItems(now)
+    .filter(
+      (i) =>
+        i.category === "people" || i.category === "others" || i.how === "guess",
+    )
+    .toSorted((a, b) => net(b) - net(a));
+}
+
+/** Each category's amount, for comparing with another month. */
+export function categoryAmounts(
+  m: MonthSpending,
+): Partial<Record<Category, number>> {
+  return Object.fromEntries(m.byCategory.map((s) => [s.key, s.amount]));
+}
+
+// One name for a place that alerts spell many ways ("SwiggyLimited",
+// "SWIGGYINSTAMARTGROCE", "CAS SWIGGY"). First match wins.
+const PLACES: [RegExp, string][] = [
+  [/instamart/i, "Swiggy Instamart"],
+  [/swiggy/i, "Swiggy"],
+  [/zomato/i, "Zomato"],
+  [/amazon/i, "Amazon"],
+  [/blink/i, "Blinkit"],
+  [/zepto/i, "Zepto"],
+  [/flipkart/i, "Flipkart"],
+  [/myntra/i, "Myntra"],
+  [/uber/i, "Uber"],
+  [/\bola\b/i, "Ola"],
+  [/rapido/i, "Rapido"],
+  [/mmrda|metro/i, "Metro"],
+  [/starbucks/i, "Starbucks"],
+  [/tokai/i, "Blue Tokai"],
+  [/district/i, "District"],
+  [/mc ?donald/i, "McDonald's"],
+  [/make ?my ?trip|ibibo|goibibo/i, "MakeMyTrip"],
+  [/country ?delight/i, "Country Delight"],
+  [/mr diy/i, "Mr DIY"],
+];
+
+/** A place's name for grouping, or the name as the alert gave it. */
+export function placeName(name: string): string {
+  return PLACES.find(([re]) => re.test(name))?.[1] ?? name.trim();
+}
+
+/** Where most money went, by place, biggest first. */
+export function topPlaces(now: MonthSpending, n = 8) {
+  const by = new Map<string, { name: string; amount: number; count: number }>();
+  for (const i of countedItems(now)) {
+    const name = placeName(i.name);
+    const key = name.toLowerCase();
+    const p = by.get(key) ?? { name, amount: 0, count: 0 };
+    p.amount += net(i);
+    p.count += 1;
+    by.set(key, p);
+  }
+  return [...by.values()].sort((a, b) => b.amount - a.amount).slice(0, n);
+}
+
 /**
  * The month against the Personal you gave yourself on Budget (owner, 30
  * Dec 2026). Over it, the question is whether to raise Personal next month:
- * only if most of what went over is needs. Wants can be cut instead, and
+ * only if everyday spending went over and it was mostly needs. Big
+ * one-offs don't count toward that (31 Dec 2026), wants can be cut, and
  * spends not sorted yet should be sorted first.
  */
 export interface PersonalCheck {
@@ -738,6 +843,12 @@ export interface PersonalCheck {
   spent: number;
   /** Spent minus Personal: above 0 is over. */
   over: number;
+  /** Spent without the big one-offs. */
+  everyday: number;
+  oneOffTotal: number;
+  oneOffCount: number;
+  /** While the month runs: where it ends at this pace. */
+  forecast: number | null;
   tone: "success" | "warning" | "danger";
   headline: string;
   /** What to do about it, or null when there's nothing to do. */
@@ -754,62 +865,89 @@ export function personalCheck(
   today: string,
   /** Off for picked dates: Personal is already for just those days. */
   pace = true,
+  limit = bigLimit(personal),
 ): PersonalCheck {
   const spent = now.total;
   const over = spent - personal;
   const running = pace && monthKey(today) === now.month;
+  const big = oneOffs(now, limit);
+  const everyday = spent - big.total;
+  // Wants, needs and not sorted, without the one-offs.
+  const kinds = { ...now.kinds };
+  for (const i of big.list) {
+    const k = CATEGORY_KIND[i.category];
+    if (k !== "skip") kinds[k] -= net(i);
+  }
+  const { want, need, unsure } = kinds;
   const topWant =
     now.byCategory.find((s) => CATEGORY_KIND[s.key] === "want") ?? null;
-  const { want, need, unsure } = now.kinds;
-  if (over <= 0) {
-    // While the month runs: on pace for the days gone, or ahead of it.
-    const day = Number(today.slice(8, 10));
-    const pace = Math.round((personal * day) / daysInMonth(now.month));
-    const ahead = running && personal > 0 && spent > pace;
-    return {
-      personal,
-      spent,
-      over,
-      tone: ahead ? "warning" : "success",
-      headline: `${formatINR(-over)} left`,
-      advice: ahead
-        ? `Spending faster than the month. By today you'd be at about ${formatINR(pace)}.`
-        : null,
-      raise: false,
-      topWant,
-    };
-  }
-  const headline = `Over by ${formatINR(over)}`;
-  if (unsure >= over && unsure > want && unsure > need)
-    return {
-      personal,
-      spent,
-      over,
-      tone: "danger",
-      headline,
-      advice: `${formatINR(unsure)} isn't sorted yet. Sort it below to see if you can cut it.`,
-      raise: false,
-      topWant,
-    };
-  if (want >= over)
-    return {
-      personal,
-      spent,
-      over,
-      tone: "danger",
-      headline,
-      advice: `Wants were ${formatINR(want)}${topWant ? `, most on ${topWant.label}` : ""}. Cutting ${formatINR(over)} from them covers it, so Personal can stay.`,
-      raise: false,
-      topWant,
-    };
-  return {
+  const day = Number(today.slice(8, 10));
+  const days = daysInMonth(now.month);
+  const forecast =
+    running && day >= 5 && day < days
+      ? Math.round((everyday * days) / day) + big.total
+      : null;
+  const base = {
     personal,
     spent,
     over,
+    everyday,
+    oneOffTotal: big.total,
+    oneOffCount: big.list.length,
+    forecast,
+    topWant,
+  };
+  const bigNote = big.list.length
+    ? ` Big one-offs (${formatINR(big.total)}) aren't counted in this.`
+    : "";
+  if (over <= 0) {
+    // While the month runs: on pace for the days gone, or ahead of it.
+    const pacePoint = Math.round((personal * day) / days);
+    const ahead = running && personal > 0 && everyday > pacePoint;
+    return {
+      ...base,
+      tone:
+        ahead || (forecast !== null && forecast > personal)
+          ? "warning"
+          : "success",
+      headline: `${formatINR(-over)} left`,
+      advice: ahead
+        ? `Everyday spending is faster than the month. By today you'd be at about ${formatINR(pacePoint)}.`
+        : null,
+      raise: false,
+    };
+  }
+  const headline = `Over by ${formatINR(over)}`;
+  const dayOver = everyday - personal;
+  if (dayOver <= 0)
+    return {
+      ...base,
+      tone: "danger",
+      headline,
+      advice: `Everyday spending was ${formatINR(everyday)}, inside Personal. The rest came from ${big.list.length} big one-off${big.list.length === 1 ? "" : "s"} (${formatINR(big.total)}), so Personal can stay. Plan the next big one as a goal.`,
+      raise: false,
+    };
+  if (unsure >= dayOver && unsure > want && unsure > need)
+    return {
+      ...base,
+      tone: "danger",
+      headline,
+      advice: `${formatINR(unsure)} isn't sorted yet. Sort it to see if you can cut it.${bigNote}`,
+      raise: false,
+    };
+  if (want >= dayOver)
+    return {
+      ...base,
+      tone: "danger",
+      headline,
+      advice: `Everyday wants were ${formatINR(want)}${topWant ? `, most on ${topWant.label}` : ""}. Cutting ${formatINR(dayOver)} from them covers it, so Personal can stay.${bigNote}`,
+      raise: false,
+    };
+  return {
+    ...base,
     tone: "danger",
     headline,
-    advice: `Most of it was needs (${formatINR(need)}). Wants were only ${formatINR(want)}. If these don't come down, raise Personal by about ${formatINR(over - want)}.`,
+    advice: `Most of the everyday spending was needs (${formatINR(need)}). Wants were only ${formatINR(want)}. If these don't come down, raise Personal by about ${formatINR(dayOver - want)}.${bigNote}`,
     raise: true,
-    topWant,
   };
 }

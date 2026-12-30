@@ -65,6 +65,25 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Spending: one-offs, loan spends, last month, To sort, places, forecast, 31 Dec 2026
+
+Owner asked for all six, keeping the job (cut wants or raise Personal):
+
+1. Big one-offs: single spends of a tenth of Personal or more (at least ₹2,000) are listed on
+   their own and left out of the raise decision (`bigLimit`, `oneOffs`, `personalCheck`). The
+   Personal card shows everyday against one-offs.
+2. Paid toward a loan?: spends that match a payment logged on a loan from a person (same amount,
+   within a day) are suggested; Yes puts them all in Not personal (`loanMatches`,
+   `setSpendsCategory`). No keeps one where it is.
+3. Each category says how it compares with last month (the same days while a month runs).
+4. To sort: Paid to people, Others and guesses, biggest first, at the top.
+5. By place: one row per place, however the alerts spell it (`placeName`, `topPlaces`).
+6. While the month runs (from the 5th): "At this pace, about ₹X by the end of the month".
+
+Mapping with the owner the same day: Allan's ₹6,700 (office party split) is Food and eating out;
+12 small UPI payments of ₹27 to ₹100 confirmed as Daily travel; the auto guess now stops at ₹100
+(`SMALL_UPI`), so ₹101 to ₹200 to people goes to To sort.
+
 ## Whole-app cleanup, 31 Dec 2026
 
 Owner asked for a full cleanup (four groups). Done:

@@ -3,6 +3,7 @@ import { BackLink } from "@/components/back-link";
 import { SpendingView } from "@/components/spending-view";
 import { CARD_COLORS, type CardColor } from "@/lib/card-colors";
 import {
+  loanMatches,
   openCredits,
   paidBackBySpend,
   spendKey,
@@ -11,7 +12,16 @@ import {
 } from "@/lib/paybacks";
 import { loadPersonal, loadSpending } from "@/lib/spending-data";
 import {
+  bigLimit,
+  categoryAmounts,
+  countedItems,
+  daysInMonth,
   monthKey,
+  monthLabel,
+  oneOffs,
+  prevMonth,
+  toSort,
+  topPlaces,
   monthSpending,
   personalCheck,
   personalFor,
@@ -110,6 +120,37 @@ export default async function SpendsPage({
         data.self,
         paid,
       );
+  // Big one-offs, last month's categories, places, what to sort and spends
+  // that went toward a loan from a person (owner, 31 Dec 2026).
+  const limit = bigLimit(personal);
+  const prev = prevMonth(month);
+  const day = Number(data.today.slice(8, 10));
+  const before =
+    !range && withData.includes(prev)
+      ? categoryAmounts(
+          month === current
+            ? // The same days of last month while this one runs.
+              rangeSpending(
+                `${prev}-01`,
+                `${prev}-${String(Math.min(day, daysInMonth(prev))).padStart(2, "0")}`,
+                data.cardSpends,
+                data.bankSpends,
+                data.cards,
+                data.tags,
+                data.self,
+                paid,
+              )
+            : monthSpending(
+                prev,
+                data.cardSpends,
+                data.bankSpends,
+                data.cards,
+                data.tags,
+                data.self,
+                paid,
+              ),
+        )
+      : null;
   // Each card's slice in its own face colour. Ink is too dark for the
   // chart; it and cards without a colour use the chart colours.
   const cardColors = Object.fromEntries(
@@ -141,14 +182,22 @@ export default async function SpendsPage({
                   personalFor(personal, range.from, range.to),
                   data.today,
                   false,
+                  limit,
                 )
-              : personalCheck(now, personal, data.today)
+              : personalCheck(now, personal, data.today, true, limit)
         }
         running={!range && month === current}
         suggestions={suggestions}
         paidRows={paidRows}
         credits={openCredits(data.credits, data.paybacks, data.self)}
         cardColors={cardColors}
+        before={before}
+        beforeLabel={monthLabel(prev).split(" ")[0].slice(0, 3)}
+        bigLimit={limit}
+        oneOffs={oneOffs(now, limit).list}
+        toSort={toSort(now)}
+        places={topPlaces(now)}
+        loanSpends={loanMatches(data.repayments, countedItems(now))}
       />
     </main>
   );

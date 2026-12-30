@@ -15,10 +15,16 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { merchantLabel } from "@/lib/card-alerts";
 import { formatDate, formatINR } from "@/lib/format";
-import { PAYBACK_DAYS, type Credit, type Suggestion } from "@/lib/paybacks";
+import {
+  PAYBACK_DAYS,
+  type Credit,
+  type LoanRepayment,
+  type Suggestion,
+} from "@/lib/paybacks";
 import {
   answerPayback,
   setSpendCategory,
+  setSpendsCategory,
   undoPayback,
 } from "@/lib/spending-actions";
 import {
@@ -26,6 +32,7 @@ import {
   CATEGORY_KIND,
   CATEGORY_LABEL,
   monthLabel,
+  net,
   type Category,
   type MonthSpending,
   type PersonalCheck,
@@ -109,6 +116,13 @@ export function SpendingView({
   suggestions = [],
   paidRows = [],
   credits = [],
+  before = null,
+  beforeLabel = "",
+  bigLimit = 0,
+  oneOffs = [],
+  toSort = [],
+  places = [],
+  loanSpends = [],
 }: {
   /** This month, then months with spends, newest first. */
   months: string[];
@@ -131,10 +145,20 @@ export function SpendingView({
   paidRows?: PaidRow[];
   /** Money from people you haven't answered for, to pick by hand. */
   credits?: Credit[];
+  /** Last month's categories (the same days while this one runs). */
+  before?: Partial<Record<Category, number>> | null;
+  beforeLabel?: string;
+  /** A single spend this big or more is a one-off. */
+  bigLimit?: number;
+  oneOffs?: SpendItem[];
+  toSort?: SpendItem[];
+  places?: { name: string; amount: number; count: number }[];
+  /** Spends that look like they went toward a loan from a person. */
+  loanSpends?: { repayment: LoanRepayment; item: SpendItem }[];
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [view, setView] = useState<"category" | "card">("category");
+  const [view, setView] = useState<"category" | "card" | "place">("category");
   const at = Math.max(0, months.indexOf(month));
   const go = (query: string) =>
     start(() => router.replace(`/cards/spends?${query}`, { scroll: false }));
@@ -153,8 +177,16 @@ export function SpendingView({
     const shared = all.some((o, j) => j < i && cardColors[o.key] === own);
     return { ...s, color: own && !shared ? own : SERIES[i % SERIES.length] };
   });
-  const toSort =
-    (spending.items.people?.length ?? 0) + (spending.items.others?.length ?? 0);
+  const change = (key: string) => {
+    if (!before) return null;
+    const now = spending.byCategory.find((c) => c.key === key)?.amount ?? 0;
+    const was = before[key as Category] ?? 0;
+    const diff = now - was;
+    if (Math.abs(diff) < 100) return null;
+    return diff > 0
+      ? `${formatINR(diff)} more than ${beforeLabel}`
+      : `${formatINR(-diff)} less than ${beforeLabel}`;
+  };
   const leftOut = spending.items.not_personal ?? [];
   const categoryList = (
     <>
@@ -162,14 +194,9 @@ export function SpendingView({
         label="By category"
         rows={byCategory}
         items={spending.items}
+        change={change}
         empty={nothing ?? "No spends this month."}
       />
-      {toSort > 0 && (
-        <p className="text-xs text-muted-foreground">
-          {toSort} spend{toSort === 1 ? "" : "s"} not sorted yet. Open Paid to
-          people or Others and tap one to give it a category.
-        </p>
-      )}
       {leftOut.length > 0 && (
         <ul className="mt-2 border-t text-sm" aria-label="Left out">
           <FoldRow
@@ -181,7 +208,7 @@ export function SpendingView({
               color: CATEGORY_COLOR.not_personal,
             }}
             items={leftOut}
-            note="To your own account, investments and rent. Not counted as spending."
+            note="To your own account, investments, rent and loans you're paying back. Not counted as spending."
           />
         </ul>
       )}
@@ -369,9 +396,24 @@ export function SpendingView({
             </section>
           )}
 
+          {toSort.length > 0 && <ToSort items={toSort} />}
+          {loanSpends.length > 0 && <LoanSpends list={loanSpends} />}
           {suggestions.length > 0 && <PaybackSuggestions list={suggestions} />}
           {paidRows.length > 0 && (
             <PaidBack rows={paidRows} total={spending.paidBack} />
+          )}
+          {oneOffs.length > 0 && <BigSpends items={oneOffs} limit={bigLimit} />}
+
+          {places.length > 0 && (
+            <section
+              aria-labelledby="places-h"
+              className="surface-card hidden rounded-3xl border border-border/60 bg-card p-4 lg:block"
+            >
+              <h2 id="places-h" className="font-semibold">
+                Top places
+              </h2>
+              <PlaceList places={places} />
+            </section>
           )}
 
           <section
@@ -392,12 +434,13 @@ export function SpendingView({
           <div
             role="tablist"
             aria-label="Group by"
-            className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 lg:hidden"
+            className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 lg:hidden"
           >
             {(
               [
                 ["category", "By category"],
                 ["card", "By card"],
+                ["place", "By place"],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -423,6 +466,17 @@ export function SpendingView({
           </div>
           {view === "card" && (
             <div className="space-y-3 lg:hidden">{cardList}</div>
+          )}
+          {view === "place" && (
+            <div className="lg:hidden">
+              {places.length ? (
+                <PlaceList places={places} />
+              ) : (
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                  {nothing ?? "No spends this month."}
+                </p>
+              )}
+            </div>
           )}
         </section>
       </div>
@@ -474,6 +528,25 @@ function PersonalCard({
           {formatINR(check.spent)} spent{running ? " so far" : ""} of{" "}
           {formatINR(check.personal)}
         </p>
+        {check.oneOffCount > 0 && (
+          <p className="tabular text-sm text-muted-foreground">
+            Everyday {formatINR(check.everyday)} · big one-offs{" "}
+            {formatINR(check.oneOffTotal)}
+          </p>
+        )}
+        {check.forecast !== null && (
+          <p
+            className={cn(
+              "tabular text-sm",
+              check.forecast > check.personal
+                ? "text-warning"
+                : "text-muted-foreground",
+            )}
+          >
+            At this pace, about {formatINR(check.forecast)} by the end of the
+            month
+          </p>
+        )}
       </div>
       <span
         className="block h-2 overflow-hidden rounded-full bg-muted"
@@ -535,9 +608,12 @@ function SliceList({
   label,
   rows,
   items,
+  change,
   empty,
 }: {
   label: string;
+  /** How a row compares with last month, or null. */
+  change?: (key: string) => string | null;
   rows: Row[];
   /** Given for categories: each row folds open to its spends. */
   items?: MonthSpending["items"];
@@ -551,11 +627,12 @@ function SliceList({
     <ul className="divide-y text-sm" aria-label={label}>
       {rows.map((s) => {
         const list = items?.[s.key as Category];
+        const diff = change?.(s.key) ?? null;
         return list?.length ? (
-          <FoldRow key={s.key} slice={s} items={list} />
+          <FoldRow key={s.key} slice={s} items={list} change={diff} />
         ) : (
           <li key={s.key}>
-            <SliceLine slice={s} />
+            <SliceLine slice={s} change={diff} />
           </li>
         );
       })}
@@ -567,10 +644,13 @@ function SliceList({
 function SliceLine({
   slice: s,
   open,
+  change,
 }: {
   slice: Row;
   /** Set for a row that folds open. */
   open?: boolean;
+  /** How it compares with last month (owner, 31 Dec 2026). */
+  change?: string | null;
 }) {
   const kind =
     s.key in CATEGORY_KIND
@@ -600,6 +680,11 @@ function SliceLine({
           {formatINR(s.amount)}
         </span>
       </span>
+      {change && (
+        <span className="tabular block text-xs text-muted-foreground">
+          {change}
+        </span>
+      )}
       {s.pct > 0 && (
         <span className="flex items-center gap-2">
           <span
@@ -634,14 +719,15 @@ function FoldRow({
   slice,
   items,
   note,
+  change,
 }: {
   slice: Row;
   items: SpendItem[];
   /** A line at the top when open. */
   note?: string;
+  change?: string | null;
 }) {
   const [open, setOpen] = useState(false);
-  const [tagging, setTagging] = useState<string | null>(null);
   const id = `spends-${slice.key}`;
   return (
     <li>
@@ -653,56 +739,274 @@ function FoldRow({
         onClick={() => setOpen((o) => !o)}
         className="press block w-full text-left"
       >
-        <SliceLine slice={slice} open={open} />
+        <SliceLine slice={slice} open={open} change={change} />
       </button>
       {open && (
         <div id={id} className="expand-in pb-1 pl-3">
           {note && <p className="pb-1 text-xs text-muted-foreground">{note}</p>}
-          <ul aria-label={`${slice.label} spends`} className="divide-y text-sm">
-            {items.map((m) => {
-              const key = `${m.source}-${m.id}`;
-              const how = HOW[m.how];
-              return (
-                <li key={key}>
-                  <button
-                    type="button"
-                    aria-expanded={tagging === key}
-                    aria-label={`Pick a category for ${nameOf(m)}, ${formatINR(m.amount - m.paidBack)}`}
-                    className="press flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left"
-                    onClick={() => setTagging((t) => (t === key ? null : key))}
-                  >
-                    <span className="min-w-0">
-                      <span className="block break-words">{nameOf(m)}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {[
-                          formatDate(m.date),
-                          m.card ?? "UPI",
-                          how,
-                          m.paidBack > 0 &&
-                            `${formatINR(m.paidBack)} of ${formatINR(m.amount)} paid back`,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </span>
-                    <span className="tabular shrink-0">
-                      {formatINR(m.amount - m.paidBack)}
-                    </span>
-                  </button>
-                  {tagging === key && (
-                    <CategoryPicker
-                      item={m}
-                      current={slice.key as Category}
-                      onDone={() => setTagging(null)}
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <SpendList label={`${slice.label} spends`} items={items} />
         </div>
       )}
     </li>
+  );
+}
+
+/** Spends, each tappable to move it to another category. */
+function SpendList({
+  label,
+  items,
+  showCategory = false,
+}: {
+  label: string;
+  items: SpendItem[];
+  /** Say which category each is in (lists that mix categories). */
+  showCategory?: boolean;
+}) {
+  const [tagging, setTagging] = useState<string | null>(null);
+  return (
+    <ul aria-label={label} className="divide-y text-sm">
+      {items.map((m) => {
+        const key = `${m.source}-${m.id}`;
+        const how = HOW[m.how];
+        return (
+          <li key={key}>
+            <button
+              type="button"
+              aria-expanded={tagging === key}
+              aria-label={`Pick a category for ${nameOf(m)}, ${formatINR(m.amount - m.paidBack)}`}
+              className="press flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left"
+              onClick={() => setTagging((t) => (t === key ? null : key))}
+            >
+              <span className="min-w-0">
+                <span className="block break-words">{nameOf(m)}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {[
+                    formatDate(m.date),
+                    m.card ?? "UPI",
+                    showCategory && CATEGORY_LABEL[m.category],
+                    how,
+                    m.paidBack > 0 &&
+                      `${formatINR(m.paidBack)} of ${formatINR(m.amount)} paid back`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+              <span className="tabular shrink-0">
+                {formatINR(m.amount - m.paidBack)}
+              </span>
+            </button>
+            {tagging === key && (
+              <CategoryPicker
+                item={m}
+                current={m.category}
+                onDone={() => setTagging(null)}
+              />
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * Spends to sort, biggest first (owner, 31 Dec 2026): in Paid to people or
+ * Others, or guessed. A few at a time, the rest behind Show all.
+ */
+function ToSort({ items }: { items: SpendItem[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, 5);
+  return (
+    <section
+      aria-label="To sort"
+      className="surface-card space-y-2 rounded-3xl border border-border/60 bg-card p-4"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-semibold">To sort</h2>
+        <span className="text-xs text-muted-foreground">
+          {items.length} spend{items.length === 1 ? "" : "s"}
+        </span>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Biggest first. Tap one to give it a category, or to say the guess is
+        right.
+      </p>
+      <SpendList label="Spends to sort" items={shown} showCategory />
+      {items.length > shown.length && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-h-11 w-full text-primary"
+          onClick={() => setAll(true)}
+        >
+          Show all {items.length}
+        </Button>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Spends that look like they went toward a loan from a person (owner, 31
+ * Dec 2026): bought for Mom and logged on her loan. Yes leaves them all out
+ * of Personal; No on one keeps it where it is.
+ */
+function LoanSpends({
+  list,
+}: {
+  list: { repayment: LoanRepayment; item: SpendItem }[];
+}) {
+  const { pending, run, errorText } = useRun();
+  const total = list.reduce((t, m) => t + net(m.item), 0);
+  const loans = [...new Set(list.map((m) => m.repayment.loan))].join(", ");
+  return (
+    <section
+      aria-label="Paid toward a loan?"
+      className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
+    >
+      <h2 className="font-semibold">Paid toward a loan?</h2>
+      <p className="tabular text-sm">
+        {list.length} spend{list.length === 1 ? "" : "s"} ({formatINR(total)})
+        match payments you logged on {loans}. They aren&apos;t your Personal
+        spending.
+      </p>
+      <ul className="divide-y text-sm">
+        {list.map(({ repayment: r, item: m }) => (
+          <LoanSpendRow key={`${m.source}-${m.id}`} r={r} m={m} />
+        ))}
+      </ul>
+      {errorText}
+      <Button
+        type="button"
+        className="min-h-11 w-full"
+        disabled={pending}
+        onClick={() =>
+          run(() =>
+            setSpendsCategory({
+              spends: list.map(({ item: m }) => ({
+                source: m.source,
+                id: m.id,
+              })),
+              category: "not_personal",
+            }),
+          )
+        }
+      >
+        {pending
+          ? "Saving…"
+          : `Yes, leave ${list.length === 1 ? "it" : "them"} out`}
+      </Button>
+    </section>
+  );
+}
+
+function LoanSpendRow({ r, m }: { r: LoanRepayment; m: SpendItem }) {
+  const { pending, run, errorText } = useRun();
+  return (
+    <li className="py-2">
+      <div className="flex items-center justify-between gap-3">
+        <span className="min-w-0">
+          <span className="block break-words">{nameOf(m)}</span>
+          <span className="block text-xs text-muted-foreground">
+            {[formatDate(m.date), m.card ?? "UPI", r.note]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </span>
+        <span className="tabular shrink-0">{formatINR(m.amount)}</span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-h-11 shrink-0 text-primary"
+          disabled={pending}
+          aria-label={`Not for ${r.loan}: ${nameOf(m)}`}
+          onClick={() =>
+            run(() =>
+              setSpendsCategory({
+                spends: [{ source: m.source, id: m.id }],
+                category: m.category,
+              }),
+            )
+          }
+        >
+          No
+        </Button>
+      </div>
+      {errorText}
+    </li>
+  );
+}
+
+/** The month's big one-offs (owner, 31 Dec 2026), biggest first. */
+function BigSpends({ items, limit }: { items: SpendItem[]; limit: number }) {
+  const [open, setOpen] = useState(false);
+  const total = items.reduce((t, i) => t + net(i), 0);
+  return (
+    <section
+      aria-label="Big one-offs"
+      className="surface-card rounded-3xl border border-border/60 bg-card px-4"
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="press flex min-h-12 w-full items-center justify-between gap-3 text-left text-sm"
+      >
+        <span className="flex items-center gap-1 font-medium">
+          Big one-offs ({items.length})
+          <ChevronDown
+            className={cn(
+              "size-4 text-muted-foreground transition-transform",
+              open && "rotate-180",
+            )}
+            aria-hidden
+          />
+        </span>
+        <span className="tabular font-semibold">{formatINR(total)}</span>
+      </button>
+      {open && (
+        <div className="expand-in border-t pb-1">
+          <p className="py-2 text-xs text-muted-foreground">
+            Single spends of {formatINR(limit)} or more. They don&apos;t decide
+            whether Personal should go up.
+          </p>
+          <SpendList label="Big one-off spends" items={items} showCategory />
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Where most money went, by place (owner, 31 Dec 2026). */
+function PlaceList({
+  places,
+}: {
+  places: { name: string; amount: number; count: number }[];
+}) {
+  return (
+    <ul className="divide-y text-sm" aria-label="Top places">
+      {places.map((p) => (
+        <li
+          key={p.name}
+          className="flex items-baseline justify-between gap-3 py-3"
+        >
+          <span className="min-w-0">
+            <span className="block break-words font-medium">
+              {merchantLabel(p.name)}
+            </span>
+            <span className="block text-xs text-muted-foreground">
+              {p.count} spend{p.count === 1 ? "" : "s"}
+            </span>
+          </span>
+          <span className="tabular shrink-0 font-semibold">
+            {formatINR(p.amount)}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

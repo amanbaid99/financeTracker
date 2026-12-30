@@ -97,8 +97,12 @@ describe("autoCategory", () => {
       category: "daily_travel",
       how: "guess",
     });
-    expect(autoCategory("RAMESH KUMAR YADAV", 200, true).category).toBe(
+    expect(autoCategory("RAMESH KUMAR YADAV", 100, true).category).toBe(
       "daily_travel",
+    );
+    // Above ₹100 it's for you to sort (owner, 31 Dec 2026).
+    expect(autoCategory("RAMESH KUMAR YADAV", 150, true).category).toBe(
+      "people",
     );
     expect(autoCategory("SURESH PATIL", 1500, true)).toEqual({
       category: "people",

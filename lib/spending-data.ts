@@ -4,7 +4,7 @@ import { cache } from "react";
 import { loadSimpleBudget } from "./budget-ratio-data";
 import { requireUser } from "./data";
 import { todayIST } from "./dates";
-import type { Credit, Payback } from "./paybacks";
+import type { Credit, LoanRepayment, Payback } from "./paybacks";
 import { budgetView } from "./simple-budget";
 import {
   CATEGORIES,
@@ -59,7 +59,7 @@ export const loadPersonal = cache(async (): Promise<number | null> => {
 export const loadSpending = cache(async () => {
   const { supabase, user } = await requireUser();
   const since = new Date(Date.now() - SINCE_DAYS * 864e5).toISOString();
-  const [cards, card, bank, credit, tagRows, profile, paybackRows] =
+  const [cards, card, bank, credit, tagRows, profile, paybackRows, loanRows] =
     await Promise.all([
       supabase
         .from("credit_cards")
@@ -114,10 +114,19 @@ export const loadSpending = cache(async () => {
         .from("spend_paybacks")
         .select("credit_id,spend_source,spend_id,amount")
         .eq("user_id", user.id),
+      // Payments on loans from a person, to leave out spends that went to
+      // them (lib/paybacks.ts, loanMatches).
+      supabase
+        .from("loan_payments")
+        .select("id,amount,paid_on,note,loans(name,emi)")
+        .eq("user_id", user.id)
+        .eq("kind", "repayment")
+        .gte("paid_on", since.slice(0, 10)),
     ]);
   if (cards.error) throw new Error(cards.error.message);
   if (tagRows.error) throw new Error(tagRows.error.message);
   if (paybackRows.error) throw new Error(paybackRows.error.message);
+  if (loanRows.error) throw new Error(loanRows.error.message);
   const tags: PayeeTags = {};
   for (const t of tagRows.data ?? []) {
     const c = asCategory(t.category);
@@ -150,6 +159,19 @@ export const loadSpending = cache(async () => {
       party: c.party,
       date: ist(c.happened_at),
     })),
+    repayments: (loanRows.data ?? []).flatMap((r): LoanRepayment[] => {
+      const loan = Array.isArray(r.loans) ? r.loans[0] : r.loans;
+      if (!loan || (loan.emi ?? 0) > 0) return [];
+      return [
+        {
+          id: r.id,
+          loan: loan.name,
+          amount: r.amount,
+          date: r.paid_on,
+          note: r.note,
+        },
+      ];
+    }),
     paybacks: (paybackRows.data ?? []).map((p): Payback => ({
       creditId: p.credit_id,
       spend:

@@ -147,3 +147,39 @@ export async function undoPayback(input: unknown) {
   revalidatePath("/cards/spends");
   return { ok: true as const };
 }
+
+const manySchema = z.object({
+  spends: z
+    .array(
+      z.object({ source: z.enum(["card", "bank"]), id: z.string().uuid() }),
+    )
+    .min(1)
+    .max(100),
+  category: z.enum(CATEGORIES),
+});
+
+/**
+ * Put several spends in one category at once, each for itself only (owner,
+ * 31 Dec 2026: spends that went toward a loan from a person, left out of
+ * Personal in one tap).
+ */
+export async function setSpendsCategory(input: unknown) {
+  const parsed = manySchema.safeParse(input);
+  if (!parsed.success)
+    return { ok: false as const, error: "Something was missing. Try again." };
+  const { spends, category } = parsed.data;
+  const { supabase, user } = await requireUser();
+  for (const source of ["card", "bank"] as const) {
+    const ids = spends.filter((s) => s.source === source).map((s) => s.id);
+    if (!ids.length) continue;
+    const { error } = await supabase
+      .from(source === "card" ? "card_transactions" : "bank_transactions")
+      .update({ category })
+      .in("id", ids)
+      .eq("user_id", user.id);
+    if (error)
+      return { ok: false as const, error: "Could not save. Try again." };
+  }
+  revalidatePath("/cards/spends");
+  return { ok: true as const };
+}
