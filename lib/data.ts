@@ -149,7 +149,6 @@ export interface Snapshot {
     Row<"income_streams">,
     "id" | "label" | "type" | "amount_monthly" | "active"
   >[];
-  expenses: Pick<Row<"expenses">, "id" | "category" | "amount_monthly">[];
   cards: Pick<
     Row<"credit_cards">,
     | "id"
@@ -179,32 +178,15 @@ export interface Snapshot {
   >[];
   profile: Pick<
     Row<"profiles">,
-    | "theme"
-    | "accent"
-    | "plan_lump_sum"
-    | "plan_monthly"
-    | "ai_enabled"
-    | "age"
-    | "dob"
-    | "dependents"
-    | "sole_earner"
-    | "salary_best"
-    | "salary_worst"
-    | "runway_choices"
+    "theme" | "accent" | "plan_lump_sum" | "plan_monthly"
   > | null;
   runway_items: Pick<
     Row<"runway_items">,
     "id" | "kind" | "label" | "amount" | "due" | "done" | "created_at"
   >[];
-  settings: Pick<
-    Row<"settings">,
-    "seen_guides" | "whats_new_seen" | "last_cas_import_at" | "update_snoozes"
-  > | null;
-  review: Row<"portfolio_reviews"> | null;
+  settings: Pick<Row<"settings">, "last_cas_import_at"> | null;
   privacy_ok: boolean;
-  joined_at: string | null;
   is_admin: boolean;
-  ai_consent: { granted: boolean; version: string } | null;
 }
 
 export const loadSnapshot = cache(async (): Promise<Snapshot> => {

@@ -15,8 +15,9 @@ import {
 } from "./spending";
 
 const PAGE = 1000;
-// The last two years is plenty for the month picker.
-const SINCE_DAYS = 730;
+// The last 13 months: this month and a year back for the month picker
+// (31 Dec 2026: two years made every visit slower for nothing).
+const SINCE_DAYS = 400;
 
 const asCategory = (c: string | null): Category | null =>
   c && (CATEGORIES as readonly string[]).includes(c) ? (c as Category) : null;

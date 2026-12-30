@@ -146,6 +146,11 @@ describe("monthSpending", () => {
 
   it("adds card spends and UPI, leaving out card bills and Not personal", () => {
     expect(paysACard("CRED CLUB")).toBe(true);
+    expect(paysACard("HDFC CREDIT CARD")).toBe(true);
+    expect(paysACard("SBI CARDS AND PAYMENT SERVICES")).toBe(true);
+    // A shop that sells cards is spending (31 Dec 2026).
+    expect(paysACard("ARCHIES GREETING CARDS")).toBe(false);
+    expect(paysACard("MOONPIG CARDS")).toBe(false);
     expect(paysACard("SURESH PATIL")).toBe(false);
     expect(m.notPersonal).toBe(10000);
     expect(m.cards).toBe(1800);

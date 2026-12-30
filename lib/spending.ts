@@ -415,7 +415,17 @@ export function daysInMonth(month: string): number {
  * count, so it isn't spending again.
  */
 export function paysACard(party: string | null): boolean {
-  return !!party && /\b(cred|credit ?card|card ?payment|cards?)\b/i.test(party);
+  return (
+    !!party &&
+    (/\b(cred|credit ?cards?|cards? ?(payment|bill)s?|cards and payment)\b/i.test(
+      party,
+    ) ||
+      // A bank's own card, such as "SBI Card" or "HDFC Bank Cards". Not a
+      // shop that sells cards (31 Dec 2026).
+      /\b(sbi|hdfc|icici|axis|kotak|hsbc|amex|american express|idfc|rbl|yes|indusind|au|onecard|one card)( bank)? ?cards?\b/i.test(
+        party,
+      ))
+  );
 }
 
 /** Whole percents adding up to 100 (largest remainder), largest first. */
