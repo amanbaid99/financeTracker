@@ -1724,10 +1724,6 @@ export type Database = {
         Args: { p_credit: string; p_source: string; p_spend: string };
         Returns: boolean;
       };
-      reset_monthly_planning: {
-        Args: { p_reset_budget?: boolean };
-        Returns: undefined;
-      };
       save_goal_coverage: {
         Args: { p_goal: string; p_rows: Json };
         Returns: undefined;
@@ -1773,18 +1769,6 @@ export type Database = {
       };
       app_snapshot: { Args: { privacy_version: string }; Returns: Json };
       caller_email: { Args: never; Returns: string };
-      confirm_hybrid_plan: {
-        Args: {
-          p_inputs: Json;
-          p_links: Json;
-          p_lump: number;
-          p_minimums: Json;
-          p_monthly: number;
-          p_result: Json;
-          p_revision: string;
-        };
-        Returns: string;
-      };
       delete_my_account: { Args: never; Returns: undefined };
       hybrid_input_revision: { Args: never; Returns: string };
       hybrid_source_revision: { Args: never; Returns: string };
@@ -1821,10 +1805,6 @@ export type Database = {
       };
       record_net_worth: { Args: { uid: string }; Returns: undefined };
       remove_invite: { Args: { p_email: string }; Returns: undefined };
-      snooze_update: {
-        Args: { until_day: string; update_key: string };
-        Returns: undefined;
-      };
       wardrobe_bootstrap: { Args: never; Returns: Json };
       wardrobe_clear_data: { Args: never; Returns: undefined };
       wardrobe_delete_item: { Args: { target_id: string }; Returns: undefined };

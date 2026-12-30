@@ -101,7 +101,7 @@ and its dependencies are available there (it brings `pypdfium2`; `pypdf` is **no
 
 ## Status and changes
 
-- Update `docs/STATUS.md` at the end of each task. It is the changelog: there is no in-app Help,
+- Update `docs/STATUS.md` at the end of each task (older entries are in `docs/STATUS-archive.md`). It is the changelog: there is no in-app Help,
   What's new, tour or first-visit guide (removed 1 Dec 2026), so don't add them back.
 - Ask, Salary month, Add to Debit and "Always keep this much" were removed (28 Dec 2026). Don't
   add them back unless the owner asks.
