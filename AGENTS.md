@@ -44,6 +44,20 @@ These come from the owner. Breaking one is a bug even if the tests pass.
    `tests/integration/rls.test.ts` for any new table.
 8. Don't open pull requests unless asked. The owner deploys from the working branch.
 
+## Standing routines with the owner (31 Dec 2026)
+
+The owner asked for these two, every session, not only when building features:
+
+1. **Categorise payments together.** Help sort spends (card and UPI) so Spending gives a true
+   picture. Read the month's unsorted spends (Others, Paid to people, guessed) from the hosted
+   database, suggest a category for each with a short reason, and save only what the owner
+   confirms (rule 3). Prefer a payee rule for businesses and a one-spend change for people.
+2. **When money runs low or goes negative, analyse it together and plan next steps.** Look at
+   Status (bank, card dues, Overall), Spending (wants against needs for the month), Budget
+   (Personal, Save and invest) and loans, explain where it went, then propose a plan in this
+   order: card bills paid in full, emergency fund used then refilled, loan EMIs, dated goals,
+   long-term goals. The owner decides; nothing changes without their yes.
+
 ## Getting started
 
 Needs Node 22, Python 3.12+, and Docker.
