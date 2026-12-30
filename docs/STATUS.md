@@ -101,6 +101,11 @@ Credit item becomes borrowed plus the extra. Paying Mom doesn't change what's ow
 loan's close-by date was cleared so Budget doesn't count it twice. To undo: delete the goal and
 the Credit item, and drop the trigger and the two columns.
 
+Later the same day (owner asked): the 16 household items from `household_entries` were logged
+as repayments on the Mom loan (notes like "Starbazaar, House", each with the balance before it so
+Undo works), the loan now reads ₹67,000 borrowed and ₹52,326 left, and `receivable_extra` went to
+0, so the Credit item is still ₹67,000.
+
 Owner rule from today: apply additive migrations without asking; still ask before anything that
 loses data or writes to the owner's records (AGENTS.md, Database changes).
 
