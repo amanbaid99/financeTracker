@@ -2,6 +2,13 @@ import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
 import { SpendingView } from "@/components/spending-view";
 import { CARD_COLORS, type CardColor } from "@/lib/card-colors";
+import {
+  openCredits,
+  paidBackBySpend,
+  spendKey,
+  suggestPaybacks,
+  type PaybackSpend,
+} from "@/lib/paybacks";
 import { loadPersonal, loadSpending } from "@/lib/spending-data";
 import {
   monthKey,
@@ -39,6 +46,50 @@ export default async function SpendsPage({
   const months = [current, ...withData.filter((m) => m !== current)];
   const month = asked && months.includes(asked) ? asked : current;
   const range = readRange(from, to, data.today);
+  // Money friends paid back (owner, 30 Dec 2026).
+  const paid = paidBackBySpend(data.paybacks);
+  const spends: PaybackSpend[] = [
+    ...data.cardSpends.map((s) => ({
+      source: "card" as const,
+      id: s.id,
+      name: s.merchant,
+      amount: s.amount,
+      date: s.date,
+    })),
+    ...data.bankSpends.map((s) => ({
+      source: "bank" as const,
+      id: s.id,
+      name: s.party,
+      amount: s.amount,
+      date: s.date,
+    })),
+  ];
+  const suggestions = suggestPaybacks({
+    credits: data.credits,
+    spends,
+    paybacks: data.paybacks,
+    self: data.self,
+    today: data.today,
+  });
+  const inView = (d: string) =>
+    range ? d >= range.from && d <= range.to : monthKey(d) === month;
+  const byKey = new Map(spends.map((s) => [spendKey(s.source, s.id), s]));
+  const creditById = new Map(data.credits.map((c) => [c.id, c]));
+  const paidRows = data.paybacks.flatMap((p) => {
+    const spend = p.spend && byKey.get(spendKey(p.spend.source, p.spend.id));
+    const credit = creditById.get(p.creditId);
+    if (!p.spend || !spend || !credit || !inView(spend.date)) return [];
+    return [
+      {
+        creditId: p.creditId,
+        from: credit.party?.trim() || "Someone",
+        date: credit.date,
+        amount: p.spend.amount,
+        spendName: spend.name?.trim() || "No name",
+        card: spend.source === "card",
+      },
+    ];
+  });
   const now = range
     ? rangeSpending(
         range.from,
@@ -48,6 +99,7 @@ export default async function SpendsPage({
         data.cards,
         data.tags,
         data.self,
+        paid,
       )
     : monthSpending(
         month,
@@ -56,6 +108,7 @@ export default async function SpendsPage({
         data.cards,
         data.tags,
         data.self,
+        paid,
       );
   // Each card's slice in its own face colour. Ink is too dark for the
   // chart; it and cards without a colour use the chart colours.
@@ -92,6 +145,9 @@ export default async function SpendsPage({
               : personalCheck(now, personal, data.today)
         }
         running={!range && month === current}
+        suggestions={suggestions}
+        paidRows={paidRows}
+        credits={openCredits(data.credits, data.paybacks, data.self)}
         cardColors={cardColors}
       />
     </main>

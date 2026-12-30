@@ -665,6 +665,98 @@ describe("spend categories", () => {
   });
 });
 
+describe("spend paybacks", () => {
+  it("links only your own money in to your own spends", async () => {
+    const add = (user_id: string, kind: string, n: number) =>
+      admin
+        .from("bank_transactions")
+        .insert({
+          user_id,
+          amount: 500,
+          kind,
+          party: "A FRIEND",
+          happened_at: new Date().toISOString(),
+          source_id: `rls-payback-${kind}-${n}-${Date.now()}`,
+        })
+        .select("id")
+        .single();
+    const credit = (await add(idA, "credit", 1)).data!.id;
+    const spend = (await add(idA, "debit", 2)).data!.id;
+    const theirs = (await add(idB, "debit", 3)).data!.id;
+    // B can't answer for A's money.
+    expect(
+      (
+        await b
+          .from("spend_paybacks")
+          .insert({ credit_id: credit, spend_source: null, spend_id: null })
+      ).error,
+    ).toBeTruthy();
+    // A can't link it to B's spend, or a credit as the spend.
+    expect(
+      (
+        await a.from("spend_paybacks").insert({
+          credit_id: credit,
+          spend_source: "bank",
+          spend_id: theirs,
+          amount: 500,
+        })
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (
+        await a.from("spend_paybacks").insert({
+          credit_id: credit,
+          spend_source: "bank",
+          spend_id: credit,
+          amount: 500,
+        })
+      ).error,
+    ).toBeTruthy();
+    // A spend needs an amount, and no spend means no amount.
+    expect(
+      (
+        await a
+          .from("spend_paybacks")
+          .insert({ credit_id: credit, spend_source: "bank", spend_id: spend })
+      ).error,
+    ).toBeTruthy();
+    const ok = await a
+      .from("spend_paybacks")
+      .insert({
+        credit_id: credit,
+        spend_source: "bank",
+        spend_id: spend,
+        amount: 500,
+      })
+      .select("id")
+      .single();
+    expect(ok.error).toBeNull();
+    // One answer per credit; B can't see or delete it.
+    expect(
+      (await a.from("spend_paybacks").insert({ credit_id: credit })).error,
+    ).toBeTruthy();
+    expect(
+      (await b.from("spend_paybacks").select("id").eq("id", ok.data!.id)).data,
+    ).toEqual([]);
+    expect(
+      (
+        await b
+          .from("spend_paybacks")
+          .delete()
+          .eq("id", ok.data!.id)
+          .select("id")
+      ).data,
+    ).toEqual([]);
+    expect(
+      (await a.from("spend_paybacks").delete().eq("id", ok.data!.id)).error,
+    ).toBeNull();
+    await admin
+      .from("bank_transactions")
+      .delete()
+      .in("id", [credit, spend, theirs]);
+  });
+});
+
 describe("row level security", () => {
   let streamA = "";
   let goalA = "";

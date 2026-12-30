@@ -4,6 +4,7 @@ import { cache } from "react";
 import { loadBudgetSheet } from "./budget-ratio-data";
 import { loadBudget, requireUser } from "./data";
 import { todayIST } from "./dates";
+import type { Credit, Payback } from "./paybacks";
 import {
   budgetView,
   emisAsLines,
@@ -48,21 +49,6 @@ async function all<T>(
 }
 
 /**
- * Rows with their own category, or without it until the spend categories
- * migration reaches the hosted database (then every spend is automatic).
- */
-async function withCategory<T extends { category: string | null }, U>(
-  withIt: () => Promise<T[]>,
-  without: () => Promise<U[]>,
-): Promise<(T | (U & { category: null }))[]> {
-  try {
-    return await withIt();
-  } catch {
-    return (await without()).map((r) => ({ ...r, category: null }));
-  }
-}
-
-/**
  * Personal a month from Budget, the same number Budget shows: what's left
  * of the salary after fixed costs, EMIs and Save and invest. Null with no
  * salary yet.
@@ -79,77 +65,65 @@ export const loadPersonal = cache(async (): Promise<number | null> => {
 export const loadSpending = cache(async () => {
   const { supabase, user } = await requireUser();
   const since = new Date(Date.now() - SINCE_DAYS * 864e5).toISOString();
-  const [cards, card, bank, tagRows, profile] = await Promise.all([
-    supabase
-      .from("credit_cards")
-      .select("id,label,color")
-      .eq("user_id", user.id)
-      .order("created_at"),
-    withCategory(
-      () =>
-        all((from, to) =>
-          supabase
-            .from("card_transactions")
-            .select("id,card_id,amount,merchant,happened_at,category")
-            .eq("user_id", user.id)
-            .eq("kind", "spend")
-            .gte("happened_at", since)
-            .order("happened_at")
-            .order("id")
-            .range(from, to),
-        ),
-      () =>
-        all((from, to) =>
-          supabase
-            .from("card_transactions")
-            .select("id,card_id,amount,merchant,happened_at")
-            .eq("user_id", user.id)
-            .eq("kind", "spend")
-            .gte("happened_at", since)
-            .order("happened_at")
-            .order("id")
-            .range(from, to),
-        ),
-    ),
-    withCategory(
-      () =>
-        all((from, to) =>
-          supabase
-            .from("bank_transactions")
-            .select("id,amount,party,happened_at,category")
-            .eq("user_id", user.id)
-            .eq("kind", "debit")
-            .gte("happened_at", since)
-            .order("happened_at")
-            .order("id")
-            .range(from, to),
-        ),
-      () =>
-        all((from, to) =>
-          supabase
-            .from("bank_transactions")
-            .select("id,amount,party,happened_at")
-            .eq("user_id", user.id)
-            .eq("kind", "debit")
-            .gte("happened_at", since)
-            .order("happened_at")
-            .order("id")
-            .range(from, to),
-        ),
-    ),
-    supabase
-      .from("merchant_categories")
-      .select("merchant,category")
-      .eq("user_id", user.id),
-    // Your name: UPI to it is money to your own account.
-    supabase
-      .from("profiles")
-      .select("name")
-      .eq("user_id", user.id)
-      .maybeSingle(),
-  ]);
+  const [cards, card, bank, credit, tagRows, profile, paybackRows] =
+    await Promise.all([
+      supabase
+        .from("credit_cards")
+        .select("id,label,color")
+        .eq("user_id", user.id)
+        .order("created_at"),
+      all((from, to) =>
+        supabase
+          .from("card_transactions")
+          .select("id,card_id,amount,merchant,happened_at,category")
+          .eq("user_id", user.id)
+          .eq("kind", "spend")
+          .gte("happened_at", since)
+          .order("happened_at")
+          .order("id")
+          .range(from, to),
+      ),
+      all((from, to) =>
+        supabase
+          .from("bank_transactions")
+          .select("id,amount,party,happened_at,category")
+          .eq("user_id", user.id)
+          .eq("kind", "debit")
+          .gte("happened_at", since)
+          .order("happened_at")
+          .order("id")
+          .range(from, to),
+      ),
+      // Money in: what a friend paid back (lib/paybacks.ts).
+      all((from, to) =>
+        supabase
+          .from("bank_transactions")
+          .select("id,amount,party,happened_at")
+          .eq("user_id", user.id)
+          .eq("kind", "credit")
+          .gte("happened_at", since)
+          .order("happened_at")
+          .order("id")
+          .range(from, to),
+      ),
+      supabase
+        .from("merchant_categories")
+        .select("merchant,category")
+        .eq("user_id", user.id),
+      // Your name: UPI to it is money to your own account.
+      supabase
+        .from("profiles")
+        .select("name")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("spend_paybacks")
+        .select("credit_id,spend_source,spend_id,amount")
+        .eq("user_id", user.id),
+    ]);
   if (cards.error) throw new Error(cards.error.message);
   if (tagRows.error) throw new Error(tagRows.error.message);
+  if (paybackRows.error) throw new Error(paybackRows.error.message);
   const tags: PayeeTags = {};
   for (const t of tagRows.data ?? []) {
     const c = asCategory(t.category);
@@ -175,6 +149,21 @@ export const loadSpending = cache(async () => {
       party: s.party,
       date: ist(s.happened_at),
       category: asCategory(s.category),
+    })),
+    credits: credit.map((c): Credit => ({
+      id: c.id,
+      amount: c.amount,
+      party: c.party,
+      date: ist(c.happened_at),
+    })),
+    paybacks: (paybackRows.data ?? []).map((p): Payback => ({
+      creditId: p.credit_id,
+      spend:
+        p.spend_id &&
+        p.amount &&
+        (p.spend_source === "card" || p.spend_source === "bank")
+          ? { source: p.spend_source, id: p.spend_id, amount: p.amount }
+          : null,
     })),
   };
 });

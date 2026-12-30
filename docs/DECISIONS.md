@@ -17,6 +17,9 @@ page says to raise Personal, with a link that opens it on Budget. A fixed rule, 
 - Moving a spend: a business moves every spend from it by default, a person only that spend
   (the next payment to them may be for something else). Either can be switched.
 - Weekly check-ins: This week and Last week, with Personal spread over those days.
+- Money a friend pays back doesn't count as spent, but only after the owner says Yes to the
+  suggestion (rule 3; the owner chose suggestions over automatic). Only credits from people are
+  suggested, never from businesses or your own name.
 
 ## Save and invest automatic again, 29 Dec 2026
 

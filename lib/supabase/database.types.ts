@@ -1679,11 +1679,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      spend_paybacks: {
+        Row: {
+          id: string;
+          user_id: string;
+          credit_id: string;
+          spend_source: string | null;
+          spend_id: string | null;
+          amount: number | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          credit_id: string;
+          spend_source?: string | null;
+          spend_id?: string | null;
+          amount?: number | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          credit_id?: string;
+          spend_source?: string | null;
+          spend_id?: string | null;
+          amount?: number | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      payback_parts_are_mine: {
+        Args: { p_credit: string; p_source: string; p_spend: string };
+        Returns: boolean;
+      };
       reset_monthly_planning: {
         Args: { p_reset_budget?: boolean };
         Returns: undefined;

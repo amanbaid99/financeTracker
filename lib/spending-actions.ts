@@ -58,3 +58,92 @@ export async function setSpendCategory(input: unknown) {
   revalidatePath("/cards/spends");
   return { ok: true as const };
 }
+
+const paybackSchema = z.object({
+  creditId: z.string().uuid(),
+  /** The spend it paid back, or null for "no, it didn't". */
+  spend: z
+    .object({ source: z.enum(["card", "bank"]), id: z.string().uuid() })
+    .nullable(),
+});
+
+/**
+ * Your answer for money a friend sent (owner, 30 Dec 2026). Yes: the
+ * credit paid back that spend, up to what's left of it, so that much
+ * doesn't count as spent. No: it isn't suggested again. Checked against
+ * your own rows, not the amounts the page sent.
+ */
+export async function answerPayback(input: unknown) {
+  const parsed = paybackSchema.safeParse(input);
+  if (!parsed.success)
+    return { ok: false as const, error: "Something was missing. Try again." };
+  const { creditId, spend } = parsed.data;
+  const { supabase, user } = await requireUser();
+  const fail = { ok: false as const, error: "Could not save. Try again." };
+  const credit = await supabase
+    .from("bank_transactions")
+    .select("amount")
+    .eq("id", creditId)
+    .eq("user_id", user.id)
+    .eq("kind", "credit")
+    .maybeSingle();
+  if (credit.error || !credit.data) return fail;
+  let amount: number | null = null;
+  if (spend) {
+    const row =
+      spend.source === "card"
+        ? await supabase
+            .from("card_transactions")
+            .select("amount")
+            .eq("id", spend.id)
+            .eq("user_id", user.id)
+            .maybeSingle()
+        : await supabase
+            .from("bank_transactions")
+            .select("amount")
+            .eq("id", spend.id)
+            .eq("user_id", user.id)
+            .eq("kind", "debit")
+            .maybeSingle();
+    if (row.error || !row.data) return fail;
+    const before = await supabase
+      .from("spend_paybacks")
+      .select("amount")
+      .eq("user_id", user.id)
+      .eq("spend_source", spend.source)
+      .eq("spend_id", spend.id);
+    if (before.error) return fail;
+    const left =
+      row.data.amount -
+      (before.data ?? []).reduce((t, p) => t + (p.amount ?? 0), 0);
+    if (left <= 0)
+      return { ok: false as const, error: "That spend is already paid back." };
+    amount = Math.min(credit.data.amount, left);
+  }
+  const { error } = await supabase.from("spend_paybacks").insert({
+    user_id: user.id,
+    credit_id: creditId,
+    spend_source: spend?.source ?? null,
+    spend_id: spend?.id ?? null,
+    amount,
+  });
+  if (error) return fail;
+  revalidatePath("/cards/spends");
+  return { ok: true as const };
+}
+
+/** Undo your answer for a credit: it can be suggested again. */
+export async function undoPayback(input: unknown) {
+  const parsed = z.object({ creditId: z.string().uuid() }).safeParse(input);
+  if (!parsed.success)
+    return { ok: false as const, error: "Something was missing. Try again." };
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase
+    .from("spend_paybacks")
+    .delete()
+    .eq("user_id", user.id)
+    .eq("credit_id", parsed.data.creditId);
+  if (error) return { ok: false as const, error: "Could not undo. Try again." };
+  revalidatePath("/cards/spends");
+  return { ok: true as const };
+}

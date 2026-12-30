@@ -1102,6 +1102,53 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await page.getByRole("button", { name: "Let the app pick" }).click();
     await expect(spent).toContainText("₹2,596");
     await expect(leftOut).toHaveCount(0);
+    // A friend sends back the Swiggy money: the app asks, and Yes takes it
+    // off what you spent (owner, 30 Dec 2026). Undo puts it back.
+    {
+      const { error: creditError } = await db.from("bank_transactions").insert({
+        user_id: row!.user_id,
+        amount: 494,
+        kind: "credit",
+        party: "RAVI MEHTA",
+        happened_at: new Date(Date.now() + 2000).toISOString(),
+        source_id: `e2e-payback-${Date.now()}`,
+      });
+      if (creditError) throw creditError;
+    }
+    await page.reload();
+    const paidBackAsk = page.getByRole("region", { name: "Paid back?" });
+    await expect(paidBackAsk).toContainText(
+      /₹494 from RAVI MEHTA on .* looks like it paid back Swiggy/i,
+    );
+    await paidBackAsk
+      .getByRole("button", { name: /Yes, ₹494 paid back Swiggy/i })
+      .click();
+    await expect(paidBackAsk).toHaveCount(0);
+    await expect(spent).toContainText("₹2,102");
+    const paidBack = page.getByRole("region", { name: "Paid back by friends" });
+    await expect(paidBack).toContainText("₹494");
+    await paidBack
+      .getByRole("button", { name: /Paid back by friends/ })
+      .click();
+    await page.screenshot({
+      path: "test-results/spending-paid-back-375.png",
+      fullPage: true,
+    });
+    await paidBack
+      .getByRole("button", { name: "Undo ₹494 paid back by RAVI MEHTA" })
+      .click();
+    await expect(paidBack).toHaveCount(0);
+    await expect(spent).toContainText("₹2,596");
+    // No: that money isn't asked about again.
+    const ask = page.getByRole("region", { name: "Paid back?" });
+    await ask
+      .getByRole("listitem")
+      .filter({ hasText: "RAVI MEHTA" })
+      .getByRole("button", { name: "No", exact: true })
+      .click();
+    await expect(page.getByText(/from RAVI MEHTA/)).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByText(/from RAVI MEHTA/)).toHaveCount(0);
     // A week at a time (owner, 30 Dec 2026).
     await page.getByRole("button", { name: "This week" }).click();
     await expect(page).toHaveURL(/from=\d{4}-\d{2}-\d{2}&to=/);

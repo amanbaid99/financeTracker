@@ -275,7 +275,7 @@ The latest single-sheet budget supersedes the assisted wizard described below. B
 | `/goals/new`                                       | New goal                                                                                                                                                  |
 | `/assets`, `/assets/net-worth`, `/assets/withdraw` | Redirect to `/goals` (Net worth joined Goals; Plan a withdrawal removed, 14 Dec 2026)                                                                     |
 | `/cards`                                           | The first page: Status, Debit (unpaid bills, EMIs this month), Credit (bank), your cards                                                                  |
-| `/cards/spends`                                    | Spending: card spends and UPI by category, against Personal from Budget (`lib/spending.ts`)                                                               |
+| `/cards/spends`                                    | Spending: card spends and UPI by category, against Personal from Budget (`lib/spending.ts`); paybacks from friends (`lib/paybacks.ts`)                    |
 | `/wishlist`, `/cards/household`                    | Redirect to `/cards` (removed 28 Dec 2026 to keep the app simple)                                                                                         |
 | `/import`                                          | CAS statement import with a review step                                                                                                                   |
 | `/settings`                                        | Theme and accent, backup, invites (admins), delete account                                                                                                |

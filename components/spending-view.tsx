@@ -8,14 +8,19 @@ import {
 } from "lucide-react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { createContext, useContext, useState, useTransition } from "react";
 import { useRun } from "@/components/bill-sheet";
 import { Field } from "@/components/forms/field";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { merchantLabel } from "@/lib/card-alerts";
 import { formatDate, formatINR } from "@/lib/format";
-import { setSpendCategory } from "@/lib/spending-actions";
+import { PAYBACK_DAYS, type Credit, type Suggestion } from "@/lib/paybacks";
+import {
+  answerPayback,
+  setSpendCategory,
+  undoPayback,
+} from "@/lib/spending-actions";
 import {
   CATEGORIES,
   CATEGORY_KIND,
@@ -71,6 +76,20 @@ const HOW: Record<SpendItem["how"], string | null> = {
 
 type Row = Slice & { color: string };
 
+/** A payback you said yes to, for the Paid back list. */
+export interface PaidRow {
+  creditId: string;
+  /** Who sent the money. */
+  from: string;
+  date: string;
+  amount: number;
+  spendName: string;
+  card: boolean;
+}
+
+/** Money from people you can mark as paying back a spend. */
+const Credits = createContext<Credit[]>([]);
+
 /**
  * Spending (back 30 Dec 2026): the month with arrows, how it went against
  * Personal from Budget, then By category or By card as bars. Every spend
@@ -87,6 +106,9 @@ export function SpendingView({
   range = null,
   today,
   cardColors,
+  suggestions = [],
+  paidRows = [],
+  credits = [],
 }: {
   /** This month, then months with spends, newest first. */
   months: string[];
@@ -103,6 +125,12 @@ export function SpendingView({
   today: string;
   /** Each card's face colour, by card id. */
   cardColors: Record<string, string>;
+  /** Money from friends that looks like it paid back a spend. */
+  suggestions?: Suggestion[];
+  /** Paybacks you said yes to, for spends in these dates. */
+  paidRows?: PaidRow[];
+  /** Money from people you haven't answered for, to pick by hand. */
+  credits?: Credit[];
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -180,215 +208,225 @@ export function SpendingView({
   );
 
   return (
-    // Phone: one column with two tabs. Laptop: the month, how it went and
-    // By card on the left, By category on the right, both in view.
-    <div
-      className={cn(
-        "space-y-4 transition-opacity lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[23rem_minmax(0,1fr)]",
-        pending && "opacity-60",
-      )}
-    >
-      <div className="space-y-4">
-        {range ? (
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="tabular text-base font-semibold">
-              {formatDate(range.from)} to {formatDate(range.to)}
-            </h2>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="min-h-10 shrink-0 text-primary"
-              onClick={() => {
+    <Credits.Provider value={credits}>
+      {/* Phone: one column with two tabs. Laptop: the month, how it went and
+        By card on the left, By category on the right, both in view. */}
+      <div
+        className={cn(
+          "space-y-4 transition-opacity lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[23rem_minmax(0,1fr)]",
+          pending && "opacity-60",
+        )}
+      >
+        <div className="space-y-4">
+          {range ? (
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="tabular text-base font-semibold">
+                {formatDate(range.from)} to {formatDate(range.to)}
+              </h2>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-10 shrink-0 text-primary"
+                onClick={() => {
+                  setPicking(false);
+                  goMonth(range.to.slice(0, 7));
+                }}
+              >
+                By month
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Earlier month"
+                disabled={at >= months.length - 1}
+                onClick={() => goMonth(months[at + 1])}
+              >
+                <ChevronLeft className="size-5" aria-hidden />
+              </Button>
+              <h2 className="text-base font-semibold">{monthLabel(month)}</h2>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Later month"
+                disabled={at <= 0}
+                onClick={() => goMonth(months[at - 1])}
+              >
+                <ChevronRight className="size-5" aria-hidden />
+              </Button>
+            </div>
+          )}
+
+          {picking ? (
+            <form
+              aria-label="Pick dates"
+              className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!from || !to) return;
                 setPicking(false);
-                goMonth(range.to.slice(0, 7));
+                go(`from=${from}&to=${to}`);
               }}
             >
-              By month
-            </Button>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Earlier month"
-              disabled={at >= months.length - 1}
-              onClick={() => goMonth(months[at + 1])}
-            >
-              <ChevronLeft className="size-5" aria-hidden />
-            </Button>
-            <h2 className="text-base font-semibold">{monthLabel(month)}</h2>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Later month"
-              disabled={at <= 0}
-              onClick={() => goMonth(months[at - 1])}
-            >
-              <ChevronRight className="size-5" aria-hidden />
-            </Button>
-          </div>
-        )}
-
-        {picking ? (
-          <form
-            aria-label="Pick dates"
-            className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!from || !to) return;
-              setPicking(false);
-              go(`from=${from}&to=${to}`);
-            }}
-          >
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="From" htmlFor="spend-from">
-                <Input
-                  id="spend-from"
-                  type="date"
-                  value={from}
-                  max={to || today}
-                  onChange={(e) => setFrom(e.target.value)}
-                  required
-                />
-              </Field>
-              <Field label="To" htmlFor="spend-to">
-                <Input
-                  id="spend-to"
-                  type="date"
-                  value={to}
-                  min={from}
-                  max={today}
-                  onChange={(e) => setTo(e.target.value)}
-                  required
-                />
-              </Field>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="From" htmlFor="spend-from">
+                  <Input
+                    id="spend-from"
+                    type="date"
+                    value={from}
+                    max={to || today}
+                    onChange={(e) => setFrom(e.target.value)}
+                    required
+                  />
+                </Field>
+                <Field label="To" htmlFor="spend-to">
+                  <Input
+                    id="spend-to"
+                    type="date"
+                    value={to}
+                    min={from}
+                    max={today}
+                    onChange={(e) => setTo(e.target.value)}
+                    required
+                  />
+                </Field>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => setPicking(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" className="min-h-11">
+                  Show
+                </Button>
+              </div>
+            </form>
+          ) : (
+            // Weekly check-ins (owner, 30 Dec 2026), or any dates.
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ["This week", weekRange(today, 0)],
+                  ["Last week", weekRange(today, 1)],
+                ] as const
+              ).map(([label, w]) => (
+                <Button
+                  key={label}
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  aria-pressed={range?.from === w.from && range?.to === w.to}
+                  onClick={() => go(`from=${w.from}&to=${w.to}`)}
+                >
+                  {label}
+                </Button>
+              ))}
               <Button
                 type="button"
                 variant="outline"
                 className="min-h-11"
-                onClick={() => setPicking(false)}
+                onClick={() => setPicking(true)}
               >
-                Cancel
-              </Button>
-              <Button type="submit" className="min-h-11">
-                Show
+                <CalendarRange className="size-4" aria-hidden />
+                {range ? "Dates" : "Pick dates"}
               </Button>
             </div>
-          </form>
-        ) : (
-          // Weekly check-ins (owner, 30 Dec 2026), or any dates.
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                ["This week", weekRange(today, 0)],
-                ["Last week", weekRange(today, 1)],
-              ] as const
-            ).map(([label, w]) => (
-              <Button
-                key={label}
-                type="button"
-                variant="outline"
-                className="min-h-11"
-                aria-pressed={range?.from === w.from && range?.to === w.to}
-                onClick={() => go(`from=${w.from}&to=${w.to}`)}
-              >
-                {label}
-              </Button>
-            ))}
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={() => setPicking(true)}
-            >
-              <CalendarRange className="size-4" aria-hidden />
-              {range ? "Dates" : "Pick dates"}
-            </Button>
-          </div>
-        )}
+          )}
 
-        {check ? (
-          <PersonalCard
-            check={check}
-            spending={spending}
-            running={running}
-            label={range ? "Personal for these dates" : undefined}
-            note={note}
-          />
-        ) : (
-          <section
-            aria-label="Spent"
-            className="surface-card space-y-1 rounded-3xl border border-border/60 bg-card p-4"
-          >
-            <p className="text-sm text-muted-foreground">
-              {running ? "Spent so far" : "Spent"}
-            </p>
-            <p className="tabular text-3xl font-semibold tracking-tight">
-              {formatINR(spending.total)}
-            </p>
-            {note && (
-              <p role="status" className="text-sm text-muted-foreground">
-                {note}
+          {check ? (
+            <PersonalCard
+              check={check}
+              spending={spending}
+              running={running}
+              label={range ? "Personal for these dates" : undefined}
+              note={note}
+            />
+          ) : (
+            <section
+              aria-label="Spent"
+              className="surface-card space-y-1 rounded-3xl border border-border/60 bg-card p-4"
+            >
+              <p className="text-sm text-muted-foreground">
+                {running ? "Spent so far" : "Spent"}
               </p>
-            )}
+              <p className="tabular text-3xl font-semibold tracking-tight">
+                {formatINR(spending.total)}
+              </p>
+              {note && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  {note}
+                </p>
+              )}
+            </section>
+          )}
+
+          {suggestions.length > 0 && <PaybackSuggestions list={suggestions} />}
+          {paidRows.length > 0 && (
+            <PaidBack rows={paidRows} total={spending.paidBack} />
+          )}
+
+          <section
+            aria-labelledby="by-card-h"
+            className="surface-card hidden rounded-3xl border border-border/60 bg-card p-4 lg:block"
+          >
+            <h2 id="by-card-h" className="font-semibold">
+              By card
+            </h2>
+            {cardList}
           </section>
-        )}
+        </div>
 
         <section
-          aria-labelledby="by-card-h"
-          className="surface-card hidden rounded-3xl border border-border/60 bg-card p-4 lg:block"
+          aria-label="Where it went"
+          className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4 lg:space-y-1 lg:p-5"
         >
-          <h2 id="by-card-h" className="font-semibold">
-            By card
-          </h2>
-          {cardList}
+          <div
+            role="tablist"
+            aria-label="Group by"
+            className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 lg:hidden"
+          >
+            {(
+              [
+                ["category", "By category"],
+                ["card", "By card"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={view === k}
+                className="min-h-10 rounded-lg text-sm aria-selected:bg-card aria-selected:font-medium aria-selected:shadow-sm"
+                onClick={() => setView(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <h2 className="hidden font-semibold lg:block">By category</h2>
+          <div
+            className={cn(
+              "space-y-2",
+              view !== "category" && "hidden lg:block",
+            )}
+          >
+            {categoryList}
+          </div>
+          {view === "card" && (
+            <div className="space-y-3 lg:hidden">{cardList}</div>
+          )}
         </section>
       </div>
-
-      <section
-        aria-label="Where it went"
-        className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4 lg:space-y-1 lg:p-5"
-      >
-        <div
-          role="tablist"
-          aria-label="Group by"
-          className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 lg:hidden"
-        >
-          {(
-            [
-              ["category", "By category"],
-              ["card", "By card"],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={view === k}
-              className="min-h-10 rounded-lg text-sm aria-selected:bg-card aria-selected:font-medium aria-selected:shadow-sm"
-              onClick={() => setView(k)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <h2 className="hidden font-semibold lg:block">By category</h2>
-        <div
-          className={cn("space-y-2", view !== "category" && "hidden lg:block")}
-        >
-          {categoryList}
-        </div>
-        {view === "card" && (
-          <div className="space-y-3 lg:hidden">{cardList}</div>
-        )}
-      </section>
-    </div>
+    </Credits.Provider>
   );
 }
 
@@ -629,20 +667,26 @@ function FoldRow({
                   <button
                     type="button"
                     aria-expanded={tagging === key}
-                    aria-label={`Pick a category for ${nameOf(m)}, ${formatINR(m.amount)}`}
+                    aria-label={`Pick a category for ${nameOf(m)}, ${formatINR(m.amount - m.paidBack)}`}
                     className="press flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left"
                     onClick={() => setTagging((t) => (t === key ? null : key))}
                   >
                     <span className="min-w-0">
                       <span className="block break-words">{nameOf(m)}</span>
                       <span className="block text-xs text-muted-foreground">
-                        {[formatDate(m.date), m.card ?? "UPI", how]
+                        {[
+                          formatDate(m.date),
+                          m.card ?? "UPI",
+                          how,
+                          m.paidBack > 0 &&
+                            `${formatINR(m.paidBack)} of ${formatINR(m.amount)} paid back`,
+                        ]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>
                     </span>
                     <span className="tabular shrink-0">
-                      {formatINR(m.amount)}
+                      {formatINR(m.amount - m.paidBack)}
                     </span>
                   </button>
                   {tagging === key && (
@@ -732,6 +776,7 @@ function CategoryPicker({
         />
         <span>Every spend from {name}, now and later</span>
       </label>
+      <PaidBackByHand item={item} run={run} pending={pending} />
       {errorText}
       <div className="grid grid-cols-2 gap-2">
         <Button
@@ -764,5 +809,201 @@ function CategoryPicker({
         </Button>
       )}
     </form>
+  );
+}
+
+const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / 864e5;
+const spendName = (name: string | null, card: boolean) =>
+  card ? merchantLabel(name) : name?.trim() || "No name";
+
+/**
+ * Money from friends that looks like it paid back a spend (owner, 30 Dec
+ * 2026). Yes takes it off what you spent; No hides it for good. Nothing
+ * counts until you say.
+ */
+function PaybackSuggestions({ list }: { list: Suggestion[] }) {
+  return (
+    <section
+      aria-label="Paid back?"
+      className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
+    >
+      <h2 className="font-semibold">Paid back?</h2>
+      <ul className="space-y-3">
+        {list.map((s) => (
+          <SuggestionRow key={s.credit.id} s={s} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function SuggestionRow({ s }: { s: Suggestion }) {
+  const { pending, run, errorText } = useRun();
+  const spend = spendName(s.spend.name, s.spend.source === "card");
+  const from = s.credit.party?.trim() || "Someone";
+  return (
+    <li className="space-y-2 rounded-2xl bg-muted/60 p-3 text-sm">
+      <p>
+        <span className="tabular font-semibold">
+          {formatINR(s.credit.amount)}
+        </span>{" "}
+        from {from} on {formatDate(s.credit.date)} looks like it paid back{" "}
+        {s.half ? "half of " : ""}
+        <span className="font-medium">{spend}</span> (
+        <span className="tabular">{formatINR(s.spend.amount)}</span>,{" "}
+        {formatDate(s.spend.date)}).
+      </p>
+      {errorText}
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11"
+          disabled={pending}
+          onClick={() =>
+            run(() => answerPayback({ creditId: s.credit.id, spend: null }))
+          }
+        >
+          No
+        </Button>
+        <Button
+          type="button"
+          className="min-h-11"
+          disabled={pending}
+          aria-label={`Yes, ${formatINR(s.credit.amount)} paid back ${spend}`}
+          onClick={() =>
+            run(() =>
+              answerPayback({
+                creditId: s.credit.id,
+                spend: { source: s.spend.source, id: s.spend.id },
+              }),
+            )
+          }
+        >
+          Yes, paid back
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+/** What friends paid back in these dates, each with Undo. */
+function PaidBack({ rows, total }: { rows: PaidRow[]; total: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section
+      aria-label="Paid back by friends"
+      className="surface-card rounded-3xl border border-border/60 bg-card px-4"
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="press flex min-h-12 w-full items-center justify-between gap-3 text-left text-sm"
+      >
+        <span className="flex items-center gap-1 font-medium">
+          Paid back by friends
+          <ChevronDown
+            className={cn(
+              "size-4 text-muted-foreground transition-transform",
+              open && "rotate-180",
+            )}
+            aria-hidden
+          />
+        </span>
+        <span className="tabular font-semibold">{formatINR(total)}</span>
+      </button>
+      {open && (
+        <ul className="expand-in divide-y border-t pb-1 text-sm">
+          <li className="py-2 text-xs text-muted-foreground">
+            Not counted as spent.
+          </li>
+          {rows.map((r) => (
+            <PaidBackRow key={r.creditId} r={r} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function PaidBackRow({ r }: { r: PaidRow }) {
+  const { pending, run, errorText } = useRun();
+  return (
+    <li className="py-2">
+      <div className="flex items-center justify-between gap-3">
+        <span className="min-w-0">
+          <span className="block break-words">
+            {spendName(r.spendName, r.card)}
+          </span>
+          <span className="block text-xs text-muted-foreground">
+            {r.from}, {formatDate(r.date)}
+          </span>
+        </span>
+        <span className="tabular shrink-0">{formatINR(r.amount)}</span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-h-11 shrink-0 text-primary"
+          disabled={pending}
+          aria-label={`Undo ${formatINR(r.amount)} paid back by ${r.from}`}
+          onClick={() => run(() => undoPayback({ creditId: r.creditId }))}
+        >
+          Undo
+        </Button>
+      </div>
+      {errorText}
+    </li>
+  );
+}
+
+/**
+ * A friend paid this spend back, picked by hand: money from a person in
+ * the weeks after it that you haven't answered for yet.
+ */
+function PaidBackByHand({
+  item,
+  run,
+  pending,
+}: {
+  item: SpendItem;
+  run: (fn: () => Promise<{ ok: boolean; error?: string }>) => void;
+  pending: boolean;
+}) {
+  const all = useContext(Credits);
+  const left = item.amount - item.paidBack;
+  const list = all.filter((c) => {
+    const gap = dayNumber(c.date) - dayNumber(item.date);
+    return gap >= 0 && gap <= PAYBACK_DAYS;
+  });
+  if (left <= 0 || list.length === 0) return null;
+  return (
+    <div className="space-y-1.5">
+      <p className="text-xs text-muted-foreground">
+        A friend paid this back? Pick the money they sent.
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {list.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            disabled={pending}
+            onClick={() =>
+              run(() =>
+                answerPayback({
+                  creditId: c.id,
+                  spend: { source: item.source, id: item.id },
+                }),
+              )
+            }
+            className="tabular min-h-10 rounded-full border border-border/60 bg-card px-3 text-sm"
+          >
+            {formatINR(c.amount)} from {c.party?.trim() || "someone"},{" "}
+            {formatDate(c.date)}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

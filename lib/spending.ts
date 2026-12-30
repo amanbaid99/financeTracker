@@ -303,7 +303,7 @@ export function wordCategory(name: string | null): Category | null {
 
 // Words that mean a business, not a person.
 const BUSINESS =
-  /\b(ltd|limited|pvt|private|llp|inc|co|company|corp|foods?|wines|stores?|shop|shoppe|general|enterprises?|traders?|services?|mart|cafe|hotel|restaurant|medical|pharma|india|technologies|tech|solutions|agency|cent(er|re)|bank|payments?|retail|industries|sons|brothers)\b/i;
+  /\b(ltd|limited|pvt|private|llp|inc|co|company|corp|foods?|wines|stores?|shop|shoppe|general|enterprises?|traders?|services?|mart|cafe|hotel|restaurant|medical|pharma|india|technologies|tech|solutions|agency|cent(er|re)|bank|payments?|retail|industries|sons|brothers|fund|funds|redemption|ac|account|refund|salary|interest|dividend|cashback|reversal|withdrawal|card|credit|global|trust|society|govt|government|tax|insurance)\b/i;
 
 /**
  * Looks like a person's name: two to five words of letters only (a title
@@ -461,6 +461,8 @@ export interface SpendItem {
   how: How;
   /** It looks like a person's name: a change is for this spend only. */
   person: boolean;
+  /** Paid back by friends: it counts as `amount - paidBack`. */
+  paidBack: number;
 }
 
 export interface MonthSpending {
@@ -476,6 +478,8 @@ export interface MonthSpending {
   upi: number;
   /** Money out that isn't Personal spending. */
   notPersonal: number;
+  /** Paid back by friends, already taken off the total. */
+  paidBack: number;
   /** Wants, needs and not sorted yet, from `CATEGORY_KIND`. */
   kinds: { want: number; need: number; unsure: number };
   /** Every spend in each category, newest first. */
@@ -490,6 +494,7 @@ export function monthSpending(
   cards: { id: string; label: string }[],
   tags: PayeeTags = {},
   self: string | null = null,
+  paid: Map<string, number> = new Map(),
 ): MonthSpending {
   return spendingWhere(
     month,
@@ -499,6 +504,7 @@ export function monthSpending(
     cards,
     tags,
     self,
+    paid,
   );
 }
 
@@ -514,6 +520,7 @@ export function rangeSpending(
   cards: { id: string; label: string }[],
   tags: PayeeTags = {},
   self: string | null = null,
+  paid: Map<string, number> = new Map(),
 ): MonthSpending {
   return spendingWhere(
     monthKey(from),
@@ -523,6 +530,7 @@ export function rangeSpending(
     cards,
     tags,
     self,
+    paid,
   );
 }
 
@@ -556,6 +564,8 @@ function spendingWhere(
   cards: { id: string; label: string }[],
   tags: PayeeTags,
   self: string | null,
+  /** Paid back by friends, by `source:id` (lib/paybacks.ts). */
+  paid: Map<string, number>,
 ): MonthSpending {
   const cardLabel = (id: string) =>
     cards.find((c) => c.id === id)?.label ?? "A removed card";
@@ -588,6 +598,7 @@ function spendingWhere(
   const byCardId = new Map<string, number>();
   let cardsTotal = 0;
   let upi = 0;
+  let paidBack = 0;
   for (const s of all) {
     const bank = s.source === "bank";
     const { category, how } = categorize(
@@ -595,7 +606,11 @@ function spendingWhere(
       tags,
       self,
     );
-    byCat.set(category, (byCat.get(category) ?? 0) + s.amount);
+    // What a friend paid back doesn't count as spent.
+    const back = Math.min(s.amount, paid.get(`${s.source}:${s.id}`) ?? 0);
+    const net = s.amount - back;
+    if (category !== "not_personal") paidBack += back;
+    byCat.set(category, (byCat.get(category) ?? 0) + net);
     (items[category] ??= []).push({
       id: s.id,
       source: s.source,
@@ -605,12 +620,13 @@ function spendingWhere(
       card: s.cardId ? cardLabel(s.cardId) : null,
       how,
       person: looksLikePerson(s.name),
+      paidBack: back,
     });
     if (category === "not_personal") continue;
     if (s.cardId) {
-      cardsTotal += s.amount;
-      byCardId.set(s.cardId, (byCardId.get(s.cardId) ?? 0) + s.amount);
-    } else upi += s.amount;
+      cardsTotal += net;
+      byCardId.set(s.cardId, (byCardId.get(s.cardId) ?? 0) + net);
+    } else upi += net;
   }
   // Newest first; the same day, largest first.
   for (const list of Object.values(items))
@@ -644,6 +660,7 @@ function spendingWhere(
     cards: cardsTotal,
     upi,
     notPersonal: byCat.get("not_personal") ?? 0,
+    paidBack,
     kinds,
     items,
   };

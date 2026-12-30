@@ -76,7 +76,15 @@ This week and Last week. Migration `20261230100000_spend_categories.sql` adds `c
 `card_transactions` and `bank_transactions` (owner can update only that column) and widens
 `merchant_categories`. Needs applying to the hosted database. Unit, RLS and e2e cover it.
 
-Open: money paid back by friends still counts as spent (see the discussion with the owner).
+Both migrations (`spend_categories`, `spend_paybacks`) are applied to the hosted database.
+
+**Paid back by friends** (same day, owner chose suggestions): a bank credit from a person that
+matches a spend in the 45 days before it (the same amount within ₹10 or 1%, or half of a spend of
+₹500 or more) shows under "Paid back?" with Yes and No. Yes saves a row in `spend_paybacks` and
+that much comes off what you spent, in the spend's own month; No saves a row with no spend so it
+isn't asked again. "Paid back by friends" lists them with Undo. In a spend's category picker you
+can also pick a friend's credit by hand. Matching is `lib/paybacks.ts`; the best pairs win (exact
+before half, closer amount, closer date), and one spend is never suggested beyond what's left.
 
 ## Reset Save and invest to automatic, 30 Dec 2026
 
