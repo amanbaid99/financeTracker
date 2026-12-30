@@ -65,6 +65,13 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Use recommended on Budget's goal amounts, 31 Dec 2026
+
+Edit amounts on a goal under Save and invest has a "Use recommended: ₹X a month" button. It fills
+each amount with what the app's automatic split would give that goal if you hadn't set any (your
+amounts on other goals stay). It only fills the boxes; Save still saves. Greyed out when the
+amounts already match. e2e covers it.
+
 ## Spending is back, smarter, 30 Dec 2026
 
 `/cards/spends` again, from Status (Spending button, sidebar from 1280px) and from Personal on

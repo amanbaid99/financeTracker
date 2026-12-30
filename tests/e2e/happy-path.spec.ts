@@ -1392,6 +1392,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // One Edit for the whole goal; what you set stays, the rest fills around it.
   await page.getByRole("button", { name: "Edit House amounts" }).click();
   const editHouse = page.getByRole("dialog", { name: "House" });
+  // Nothing set yet: the amounts already are the recommended ones.
+  await expect(
+    editHouse.getByRole("button", {
+      name: /^Use recommended: ₹[\d,]+ a month$/,
+    }),
+  ).toBeDisabled();
   await editHouse.getByLabel("Index SIP").fill("7000");
   await editHouse.getByRole("button", { name: "Save", exact: true }).click();
   await expect(editHouse).toHaveCount(0);
@@ -1399,6 +1405,16 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(saveRegion).toContainText(/Total\s*₹50,000/);
   await page.reload();
   await houseRow.click();
+  await expect(houseSplit).toContainText(/Index SIP\s*₹7,000/);
+  // One tap fills in what the app recommends (owner, 31 Dec 2026); you
+  // still press Save, so closing keeps your ₹7,000.
+  await page.getByRole("button", { name: "Edit House amounts" }).click();
+  await editHouse
+    .getByRole("button", { name: /^Use recommended: ₹[\d,]+ a month$/ })
+    .click();
+  await expect(editHouse.getByLabel("Index SIP")).not.toHaveValue(/^7,?000$/);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(editHouse).toHaveCount(0);
   await expect(houseSplit).toContainText(/Index SIP\s*₹7,000/);
   // Savings against investments, each with its share (owner, 28 Dec 2026).
   const kinds = page.getByRole("group", { name: "Savings and investments" });

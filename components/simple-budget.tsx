@@ -129,6 +129,19 @@ export function SimpleBudgetBoard({
       status: status.get(g.id),
     })),
   };
+  // What the app would put under a goal if you hadn't set amounts on it
+  // (owner, 31 Dec 2026: one tap to use the recommended amount).
+  const suggestedFor = (g: SplitGoal) => {
+    const others = new Map(
+      [...pins].filter(([k]) => !k.startsWith(`${g.id}:`)),
+    );
+    const auto = splitSave(budget.save, goals, others).goals.find(
+      (x) => x.id === g.id,
+    );
+    return g.leaves.map(
+      (l) => auto?.leaves.find((a) => a.holdingId === l.holdingId)?.amount ?? 0,
+    );
+  };
   const kinds = saveKinds(split.goals, goals);
   const pinnedCount = split.goals.filter((g) => g.pinned).length;
   const locked = split.goals.reduce((s, g) => s + g.amount, 0);
@@ -414,7 +427,12 @@ export function SimpleBudgetBoard({
         <ResetSplitSheet budget={budget} onClose={close} />
       )}
       {sheet?.kind === "goal" && (
-        <GoalAmountsSheet budget={budget} goal={sheet.goal} onClose={close} />
+        <GoalAmountsSheet
+          budget={budget}
+          goal={sheet.goal}
+          suggested={suggestedFor(sheet.goal)}
+          onClose={close}
+        />
       )}
     </SaveTo.Provider>
   );
@@ -967,15 +985,18 @@ function GoalSplitRow({
 
 /**
  * Lock a goal's SIP: every amount under it at once. It stays the same until
- * you change it. "Use suggested" fills in what the goal needs now.
+ * you change it. "Use recommended" fills in what the app would give it.
  */
 function GoalAmountsSheet({
   budget,
   goal: g,
+  suggested,
   onClose,
 }: {
   budget: SimpleBudget;
   goal: SplitGoal;
+  /** What the app recommends for each amount, in the goal's order. */
+  suggested: number[];
   onClose: () => void;
 }) {
   const [values, setValues] = useState<(number | null)[]>(() =>
@@ -988,6 +1009,8 @@ function GoalAmountsSheet({
     (l) => l.goalId !== g.id || (!l.holdingId && !l.wholeGoal),
   );
   const single = g.leaves.length === 1;
+  const suggestedTotal = suggested.reduce((t, n) => t + n, 0);
+  const same = suggested.every((n, i) => n === (values[i] ?? 0));
   return (
     <Sheet title={g.name} onClose={onClose}>
       <form
@@ -1029,6 +1052,16 @@ function GoalAmountsSheet({
             )}
           </p>
         )}
+        {/* Fills the amounts in; you still press Save. */}
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 w-full"
+          disabled={pending || same}
+          onClick={() => setValues(suggested)}
+        >
+          Use recommended: {formatINR(suggestedTotal)} a month
+        </Button>
         {g.leaves.map((l, i) => (
           <Field
             key={l.holdingId ?? ON_GOAL}
