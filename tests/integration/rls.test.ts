@@ -665,6 +665,94 @@ describe("spend categories", () => {
   });
 });
 
+describe("loan three-way sync", () => {
+  it("keeps the goal and the money owed to you in step with the loan", async () => {
+    const loan = await a
+      .from("loans")
+      .insert({
+        name: "Mom",
+        type: "other",
+        outstanding: 52326,
+        principal: 52326,
+      })
+      .select("id")
+      .single();
+    expect(loan.error).toBeNull();
+    const goal = await a
+      .from("goals")
+      .insert({
+        name: "Pay back Mom",
+        type: "custom",
+        target_today: 52326,
+        loan_id: loan.data!.id,
+      })
+      .select("id")
+      .single();
+    expect(goal.error).toBeNull();
+    const item = await a
+      .from("runway_items")
+      .insert({ kind: "owed_to_me", label: "Mom", amount: 67000 })
+      .select("id")
+      .single();
+    expect(item.error).toBeNull();
+    // B's goal on A's loan id isn't touched by A's change.
+    const theirs = await b
+      .from("goals")
+      .insert({ name: "B", type: "custom", target_today: 1000 })
+      .select("id")
+      .single();
+    expect(theirs.error).toBeNull();
+    await a
+      .from("loans")
+      .update({ receivable_item_id: item.data!.id, receivable_extra: 14674 })
+      .eq("id", loan.data!.id);
+    // Paying ₹5,000: what's left goes down, the goal follows, owed stays.
+    await a
+      .from("loans")
+      .update({ outstanding: 47326 })
+      .eq("id", loan.data!.id);
+    const g = await a
+      .from("goals")
+      .select("target_today")
+      .eq("id", goal.data!.id)
+      .single();
+    expect(g.data?.target_today).toBe(47326);
+    const owed = await a
+      .from("runway_items")
+      .select("amount")
+      .eq("id", item.data!.id)
+      .single();
+    expect(owed.data?.amount).toBe(67000);
+    // Borrowing more: the amount owed to you grows with it.
+    await a
+      .from("loans")
+      .update({ principal: 60000, outstanding: 55000 })
+      .eq("id", loan.data!.id);
+    expect(
+      (
+        await a
+          .from("runway_items")
+          .select("amount")
+          .eq("id", item.data!.id)
+          .single()
+      ).data?.amount,
+    ).toBe(74674);
+    expect(
+      (
+        await b
+          .from("goals")
+          .select("target_today")
+          .eq("id", theirs.data!.id)
+          .single()
+      ).data?.target_today,
+    ).toBe(1000);
+    await a.from("goals").delete().eq("id", goal.data!.id);
+    await a.from("loans").delete().eq("id", loan.data!.id);
+    await a.from("runway_items").delete().eq("id", item.data!.id);
+    await b.from("goals").delete().eq("id", theirs.data!.id);
+  });
+});
+
 describe("spend paybacks", () => {
   it("links only your own money in to your own spends", async () => {
     const add = (user_id: string, kind: string, n: number) =>

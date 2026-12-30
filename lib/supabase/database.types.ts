@@ -972,6 +972,8 @@ export type Database = {
           outstanding: number;
           outstanding_as_of: string;
           principal: number | null;
+          receivable_item_id: string | null;
+          receivable_extra: number;
           rate: number;
           taken_on: string | null;
           total_emis: number | null;
@@ -997,6 +999,8 @@ export type Database = {
           outstanding: number;
           outstanding_as_of?: string;
           principal?: number | null;
+          receivable_item_id?: string | null;
+          receivable_extra?: number;
           rate?: number;
           taken_on?: string | null;
           total_emis?: number | null;
@@ -1022,6 +1026,8 @@ export type Database = {
           outstanding?: number;
           outstanding_as_of?: string;
           principal?: number | null;
+          receivable_item_id?: string | null;
+          receivable_extra?: number;
           rate?: number;
           taken_on?: string | null;
           total_emis?: number | null;

@@ -65,6 +65,20 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Mom loan, goal and money owed in step (temporary), 31 Dec 2026
+
+Owner asked for a temporary three-way link. The Mom loan (₹52,326 left) has a goal "Pay back Mom"
+(`goals.loan_id`, by 31 Mar 2027) and a Credit item "Mom loan and household" (₹67,000: borrowed
+plus the ₹14,674 of household spends from before, `loans.receivable_extra`). Trigger
+`loans_sync_links` (migration `loan_three_way`, applied to hosted): when what's left changes, the
+goal's target becomes what's left, so Budget plans for it; when the amount borrowed changes, the
+Credit item becomes borrowed plus the extra. Paying Mom doesn't change what's owed to you. The
+loan's close-by date was cleared so Budget doesn't count it twice. To undo: delete the goal and
+the Credit item, and drop the trigger and the two columns.
+
+Owner rule from today: apply additive migrations without asking; still ask before anything that
+loses data or writes to the owner's records (AGENTS.md, Database changes).
+
 ## Use recommended on Budget's goal amounts, 31 Dec 2026
 
 Edit amounts on a goal under Save and invest has a "Use recommended: ₹X a month" button. It fills

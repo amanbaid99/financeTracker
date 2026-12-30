@@ -87,8 +87,10 @@ SUPABASE_PUBLISHABLE_KEY=... SUPABASE_SECRET_KEY=... npm run test:rls   # keys: 
    `npx prettier --write lib/supabase/database.types.ts`.
 3. The hosted database does **not** update on deploy. After the code is pushed, the migration has
    to be applied to the hosted project (Supabase project ref `sbkpirchaaljlwzgntrf`, region
-   Mumbai): with the Supabase MCP `apply_migration` tool if you have it and the owner agrees, or
-   give the owner the SQL to run in the dashboard. Ship code that tolerates the column not existing
+   Mumbai) with the Supabase MCP `apply_migration` tool, or give the owner the SQL to run in the
+   dashboard. The owner approved applying additive migrations without asking (31 Dec 2026).
+   Still ask first for anything that loses data (dropping a table or column, deleting or
+   rewriting rows) and for any direct write to the owner's records (rule 3). Ship code that tolerates the column not existing
    yet only if you can't do this together.
 
 ## Deploying
