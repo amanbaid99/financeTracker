@@ -48,6 +48,21 @@ async function all<T>(
 }
 
 /**
+ * Rows with their own category, or without it until the spend categories
+ * migration reaches the hosted database (then every spend is automatic).
+ */
+async function withCategory<T extends { category: string | null }, U>(
+  withIt: () => Promise<T[]>,
+  without: () => Promise<U[]>,
+): Promise<(T | (U & { category: null }))[]> {
+  try {
+    return await withIt();
+  } catch {
+    return (await without()).map((r) => ({ ...r, category: null }));
+  }
+}
+
+/**
  * Personal a month from Budget, the same number Budget shows: what's left
  * of the salary after fixed costs, EMIs and Save and invest. Null with no
  * salary yet.
@@ -70,27 +85,57 @@ export const loadSpending = cache(async () => {
       .select("id,label,color")
       .eq("user_id", user.id)
       .order("created_at"),
-    all((from, to) =>
-      supabase
-        .from("card_transactions")
-        .select("id,card_id,amount,merchant,happened_at,category")
-        .eq("user_id", user.id)
-        .eq("kind", "spend")
-        .gte("happened_at", since)
-        .order("happened_at")
-        .order("id")
-        .range(from, to),
+    withCategory(
+      () =>
+        all((from, to) =>
+          supabase
+            .from("card_transactions")
+            .select("id,card_id,amount,merchant,happened_at,category")
+            .eq("user_id", user.id)
+            .eq("kind", "spend")
+            .gte("happened_at", since)
+            .order("happened_at")
+            .order("id")
+            .range(from, to),
+        ),
+      () =>
+        all((from, to) =>
+          supabase
+            .from("card_transactions")
+            .select("id,card_id,amount,merchant,happened_at")
+            .eq("user_id", user.id)
+            .eq("kind", "spend")
+            .gte("happened_at", since)
+            .order("happened_at")
+            .order("id")
+            .range(from, to),
+        ),
     ),
-    all((from, to) =>
-      supabase
-        .from("bank_transactions")
-        .select("id,amount,party,happened_at,category")
-        .eq("user_id", user.id)
-        .eq("kind", "debit")
-        .gte("happened_at", since)
-        .order("happened_at")
-        .order("id")
-        .range(from, to),
+    withCategory(
+      () =>
+        all((from, to) =>
+          supabase
+            .from("bank_transactions")
+            .select("id,amount,party,happened_at,category")
+            .eq("user_id", user.id)
+            .eq("kind", "debit")
+            .gte("happened_at", since)
+            .order("happened_at")
+            .order("id")
+            .range(from, to),
+        ),
+      () =>
+        all((from, to) =>
+          supabase
+            .from("bank_transactions")
+            .select("id,amount,party,happened_at")
+            .eq("user_id", user.id)
+            .eq("kind", "debit")
+            .gte("happened_at", since)
+            .order("happened_at")
+            .order("id")
+            .range(from, to),
+        ),
     ),
     supabase
       .from("merchant_categories")
