@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BudgetIdeas } from "@/components/budget-ideas";
 import { SimpleBudgetBoard } from "@/components/simple-budget";
-import { loadBudgetSheet } from "@/lib/budget-ratio-data";
+import { loadSimpleBudget } from "@/lib/budget-ratio-data";
 import { budgetNeeds, itemsToPins } from "@/lib/budget-goals";
-import { loadBudget, loadGoals, loadLoans, requireUser } from "@/lib/data";
+import { loadGoals, loadLoans, requireUser } from "@/lib/data";
 import {
   budgetView,
   emisAsLines,
-  readSimpleBudget,
   settle,
   type SimpleBudget,
 } from "@/lib/simple-budget";
@@ -44,28 +43,20 @@ export default async function BudgetPage({
 }: {
   searchParams: Promise<{ idea?: string; do?: string }>;
 }) {
-  const [
-    { idea: ideaId, do: action },
-    { loanEmis, recordIncome },
-    g,
-    loaded,
-    loans,
-  ] = await Promise.all([
-    searchParams,
-    loadBudget(),
-    loadGoals(),
-    loadIdeas(),
-    loadLoans(),
-  ]);
+  const [{ idea: ideaId, do: action }, saved, g, loaded, loans] =
+    await Promise.all([
+      searchParams,
+      loadSimpleBudget(),
+      loadGoals(),
+      loadIdeas(),
+      loadLoans(),
+    ]);
   // I have extra money lives on Status now.
   if (action === "extra") redirect("/cards?do=extra");
-  const sheet = await loadBudgetSheet(recordIncome, loanEmis);
   // Personal stays what you set; Save and invest takes the rest. EMIs are
   // lines you edit like any other: loans don't add theirs (owner, 16 Dec
   // 2026). An older budget gets today's loan EMIs as lines once.
-  const real = settle(
-    itemsToPins(emisAsLines(readSimpleBudget(sheet.plan), loanEmis), g.goals),
-  );
+  const { budget: real, loanEmis } = saved;
   const idea = loaded.ideas.find((i) => i.id === ideaId) ?? null;
   const shown = idea
     ? settle(itemsToPins(emisAsLines(idea.budget, loanEmis), g.goals))
@@ -84,12 +75,12 @@ export default async function BudgetPage({
       <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-tight">
         Budget
       </h1>
-      {sheet.error ? (
+      {saved.error ? (
         <p
           role="alert"
           className="rounded-lg bg-danger-soft p-3 text-sm text-danger"
         >
-          {sheet.error}
+          {saved.error}
         </p>
       ) : (
         <>

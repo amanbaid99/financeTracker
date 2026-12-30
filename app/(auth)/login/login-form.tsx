@@ -27,7 +27,9 @@ export function LoginForm({ initialError }: { initialError?: string }) {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState(initialError ? friendlyError(initialError) : "");
+  const [error, setError] = useState(
+    initialError ? friendlyError(initialError) : "",
+  );
   const [code, setCode] = useState("");
   const router = useRouter();
   const standalone = useIsStandalone();
@@ -39,7 +41,8 @@ export function LoginForm({ initialError }: { initialError?: string }) {
 
   async function sendLink(e?: React.FormEvent) {
     e?.preventDefault();
-    if (!agreed) return setError("Please accept the privacy policy to continue.");
+    if (!agreed)
+      return setError("Please accept the privacy policy to continue.");
     setBusy(true);
     setError("");
     const { error } = await createClient().auth.signInWithOtp({
@@ -53,7 +56,8 @@ export function LoginForm({ initialError }: { initialError?: string }) {
 
   async function verifyCode(e: React.FormEvent) {
     e.preventDefault();
-    if (code.replace(/\D/g, "").length < 6) return setError("Enter the code from the email.");
+    if (code.replace(/\D/g, "").length < 6)
+      return setError("Enter the code from the email.");
     setBusy(true);
     setError("");
     const res = await verifyEmailCode(email, code, PRIVACY_VERSION);
@@ -66,7 +70,8 @@ export function LoginForm({ initialError }: { initialError?: string }) {
   }
 
   async function google() {
-    if (!agreed) return setError("Please accept the privacy policy to continue.");
+    if (!agreed)
+      return setError("Please accept the privacy policy to continue.");
     setBusy(true);
     setError("");
     const { error } = await createClient().auth.signInWithOAuth({
@@ -85,7 +90,8 @@ export function LoginForm({ initialError }: { initialError?: string }) {
         <div className="space-y-1 text-center" role="status">
           <p className="font-medium">Check your inbox</p>
           <p className="text-sm text-muted-foreground">
-            We sent a code to <span className="font-medium text-foreground">{email}</span>.{" "}
+            We sent a code to{" "}
+            <span className="font-medium text-foreground">{email}</span>.{" "}
             {standalone
               ? "Type it below. Links in the email open in your browser, not this app, so use the code."
               : "Type it below, or open the link in the email on this device."}
@@ -103,7 +109,9 @@ export function LoginForm({ initialError }: { initialError?: string }) {
               placeholder="123456"
               className="tabular text-center text-lg tracking-[0.3em]"
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
+              onChange={(e) =>
+                setCode(e.target.value.replace(/\D/g, "").slice(0, 10))
+              }
             />
           </div>
           <Button type="submit" className="w-full" disabled={busy}>
@@ -111,7 +119,10 @@ export function LoginForm({ initialError }: { initialError?: string }) {
           </Button>
         </form>
         {error && (
-          <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm text-danger">
+          <p
+            role="alert"
+            className="rounded-lg bg-danger-soft p-3 text-sm text-danger"
+          >
             {error}
           </p>
         )}
@@ -158,7 +169,11 @@ export function LoginForm({ initialError }: { initialError?: string }) {
           />
           <span id="consent-text">
             I agree to the{" "}
-            <a href="/privacy" target="_blank" className="font-medium underline underline-offset-2">
+            <a
+              href="/privacy"
+              target="_blank"
+              className="font-medium underline underline-offset-2"
+            >
               privacy policy
             </a>{" "}
             and understand Tracker is a planning tool, not investment advice.
@@ -175,7 +190,13 @@ export function LoginForm({ initialError }: { initialError?: string }) {
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <Button type="button" variant="outline" className="w-full" onClick={google} disabled={busy}>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full"
+        onClick={google}
+        disabled={busy}
+      >
         <svg viewBox="0 0 24 24" aria-hidden>
           <path
             fill="currentColor"
@@ -186,7 +207,10 @@ export function LoginForm({ initialError }: { initialError?: string }) {
       </Button>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm text-danger">
+        <p
+          role="alert"
+          className="rounded-lg bg-danger-soft p-3 text-sm text-danger"
+        >
           {error}
         </p>
       )}

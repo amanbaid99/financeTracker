@@ -17,8 +17,8 @@ import "server-only";
 
 import type { AiSettings, ChatMessage } from "@/lib/ai/openrouter";
 
-export type Task =
-  "categorize" | "card_features" | "ask" | "portfolio_review" | "estimate";
+/** What the AI is asked to do. Only statement categories are left. */
+export type Task = "categorize";
 
 interface Policy {
   json: boolean;
@@ -30,41 +30,12 @@ interface Policy {
 }
 
 export const POLICIES: Record<Task, Policy> = {
-  // "What does this cost in India today?" for the goal calculator.
-  estimate: {
-    json: true,
-    maxTokens: 400,
-    timeoutMs: 20_000,
-    minContext: 4_000,
-    maxPaidInput: 1,
-  },
-  portfolio_review: {
-    json: true,
-    maxTokens: 1500,
-    timeoutMs: 20_000,
-    minContext: 8_000,
-    maxPaidInput: 1,
-  },
   categorize: {
     json: true,
     maxTokens: 1500,
     timeoutMs: 30_000,
     minContext: 8_000,
     maxPaidInput: 1,
-  },
-  card_features: {
-    json: true,
-    maxTokens: 2_000,
-    timeoutMs: 45_000,
-    minContext: 32_000,
-    maxPaidInput: 1,
-  },
-  ask: {
-    json: false,
-    maxTokens: 900,
-    timeoutMs: 40_000,
-    minContext: 16_000,
-    maxPaidInput: 2,
   },
 };
 

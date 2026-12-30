@@ -5,13 +5,17 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const fail = (msg: string) =>
-    NextResponse.redirect(new URL(`/login?error=${encodeURIComponent(msg)}`, origin));
+    NextResponse.redirect(
+      new URL(`/login?error=${encodeURIComponent(msg)}`, origin),
+    );
 
-  const providerError = searchParams.get("error_description") ?? searchParams.get("error");
+  const providerError =
+    searchParams.get("error_description") ?? searchParams.get("error");
   if (providerError) return fail(providerError);
 
   const code = searchParams.get("code");
-  if (!code) return fail("That sign-in link is missing its code. Request a new one.");
+  if (!code)
+    return fail("That sign-in link is missing its code. Request a new one.");
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
@@ -23,6 +27,10 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const to = await finishSignIn(supabase, data.user.id, searchParams.get("consent"));
+  const to = await finishSignIn(
+    supabase,
+    data.user.id,
+    searchParams.get("consent"),
+  );
   return NextResponse.redirect(new URL(to, origin));
 }

@@ -171,6 +171,31 @@ export interface GoalBudget {
   pinnedElsewhere: number;
   /** How it does on its locked SIP. */
   status: import("./locked-sip").LockStatus | null;
+  /** What the app would put on each leaf if you hadn't set amounts here. */
+  suggested: number[];
+}
+
+/**
+ * What the app recommends for each of a goal's leaves: the automatic split
+ * with your amounts on this goal left out, so the rest stays put (owner, 31
+ * Dec 2026: Use recommended on Budget and Goals).
+ */
+export function recommendedFor(
+  save: number,
+  goals: SplitGoalInput[],
+  pins: Map<string, number>,
+  goalId: string,
+  leaves: { holdingId: string | null }[],
+): number[] {
+  const others = new Map(
+    [...pins].filter(([k]) => !k.startsWith(`${goalId}:`)),
+  );
+  const auto = splitSave(save, goals, others).goals.find(
+    (x) => x.id === goalId,
+  );
+  return leaves.map(
+    (l) => auto?.leaves.find((a) => a.holdingId === l.holdingId)?.amount ?? 0,
+  );
 }
 
 /**
@@ -229,6 +254,7 @@ export function goalBudgets(input: {
       status:
         s?.status ??
         lockedStatus(group.goal, 0, input.today, false, input.sipStart),
+      suggested: recommendedFor(input.save, needs, pins, id, leaves),
     });
   }
   return out;

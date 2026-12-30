@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { loadBudgetSheet } from "./budget-ratio-data";
-import { itemsToPins } from "./budget-goals";
-import { loadBudget, loadGoals, requireUser } from "./data";
+import { loadSimpleBudget } from "./budget-ratio-data";
+
+import { requireUser } from "./data";
 import { ON_GOAL } from "./save-split";
-import { emisAsLines, readSimpleBudget, settle } from "./simple-budget";
+import { settle } from "./simple-budget";
 import { checkSimpleBudget } from "./simple-budget-check";
 
 /** Saves the whole budget. Called from a sheet's Save button. */
@@ -50,19 +50,13 @@ export async function saveGoalBudget(input: unknown) {
   if (!parsed.success)
     return { ok: false as const, error: "Check the amounts." };
   const { goalId, leaves } = parsed.data;
-  const { recordIncome, loanEmis } = await loadBudget();
-  const sheet = await loadBudgetSheet(recordIncome, loanEmis);
-  if (sheet.error || !sheet.plan)
+  const saved = await loadSimpleBudget();
+  if (saved.error || !saved.saved)
     return {
       ok: false as const,
-      error: sheet.error ?? "Add your salary on Budget first.",
+      error: saved.error ?? "Add your salary on Budget first.",
     };
-  const budget = settle(
-    itemsToPins(
-      emisAsLines(readSimpleBudget(sheet.plan), loanEmis),
-      (await loadGoals()).goals,
-    ),
-  );
+  const { budget } = saved;
   if (budget.salary <= 0)
     return { ok: false as const, error: "Add your salary on Budget first." };
   const kept = budget.lines.filter(

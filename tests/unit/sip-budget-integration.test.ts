@@ -90,15 +90,9 @@ beforeEach(() => {
     riskTolerance: null,
   } as never);
 });
-it("actual budget loading uses the guided budget when old income records are empty", async () => {
+it("a new budget starts from income records, which are empty here", async () => {
   const b = await loadBudget();
   expect(b.recordIncome).toBe(0);
-  expect(b.budget).toMatchObject({
-    income: 170000,
-    costs: 98015,
-    emis: 10000,
-    planMonthly: 61985,
-  });
 });
 
 it("derives a linked emergency target from changed fixed expenses", async () => {

@@ -1430,6 +1430,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(houseSip).toContainText(/₹[\d,]+/);
   await houseSip.click();
   const fromGoals = page.getByRole("dialog", { name: "House" });
+  // The same sheet as Budget's, Use recommended included (31 Dec 2026).
+  await expect(
+    fromGoals.getByRole("button", {
+      name: /^Use recommended: ₹[\d,]+ a month$/,
+    }),
+  ).toBeEnabled();
   await expect(fromGoals.getByLabel("Index SIP")).toHaveValue(/7,?000/);
   await fromGoals.getByLabel("Index SIP").fill("8000");
   await fromGoals.getByRole("button", { name: "Save", exact: true }).click();

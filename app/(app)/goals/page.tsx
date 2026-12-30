@@ -5,10 +5,9 @@ import Link from "next/link";
 import { GoalsHero } from "@/components/goals-hero";
 import { GoalsOverview } from "@/components/goals-overview";
 import { buttonVariants } from "@/components/ui/button";
-import { goalBudgets, itemsToPins } from "@/lib/budget-goals";
-import { loadBudgetSheet } from "@/lib/budget-ratio-data";
-import { loadBudget, loadGoals, loadLoans } from "@/lib/data";
-import { emisAsLines, readSimpleBudget, settle } from "@/lib/simple-budget";
+import { goalBudgets } from "@/lib/budget-goals";
+import { loadSimpleBudget } from "@/lib/budget-ratio-data";
+import { loadGoals, loadLoans } from "@/lib/data";
 import { sortGoals } from "@/lib/goal-summary";
 
 export const metadata: Metadata = { title: "Goals" };
@@ -30,21 +29,13 @@ export default async function GoalsPage({
     );
   if (action === "plan") redirect("/goals/budget");
   if (action === "extra") redirect("/cards?do=extra");
-  const [
-    { goals, investments, links, today },
-    { recordIncome, loanEmis },
-    loans,
-  ] = await Promise.all([loadGoals(), loadBudget(), loadLoans()]);
+  const [{ goals, investments, links, today }, saved, loans] =
+    await Promise.all([loadGoals(), loadSimpleBudget(), loadLoans()]);
   // What Budget puts on each goal a month, set from here too (owner, 28 Dec
   // 2026). Left out when there's no budget yet or it can't be read.
-  const sheet = await loadBudgetSheet(recordIncome, loanEmis);
-  const budget = sheet.plan
-    ? settle(
-        itemsToPins(emisAsLines(readSimpleBudget(sheet.plan), loanEmis), goals),
-      )
-    : null;
+  const budget = saved.saved && !saved.error ? saved.budget : null;
   const budgets =
-    budget && budget.salary > 0 && !sheet.error
+    budget && budget.salary > 0
       ? Object.fromEntries(
           goalBudgets({
             goals,

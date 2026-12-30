@@ -11,9 +11,9 @@ import {
   investmentSub,
   investmentTitle,
 } from "@/components/investment-sheet";
-import { useRun } from "@/components/bill-sheet";
-import { Field } from "@/components/forms/field";
-import { MoneyInput } from "@/components/money-input";
+
+import { GoalAmountsSheet } from "@/components/goal-amounts-sheet";
+
 import { Sheet } from "@/components/sheet";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -325,6 +325,7 @@ function BudgetRow({
   );
 }
 
+/** Goals' amount sheet: the shared one, saving into the budget. */
 function GoalBudgetSheet({
   goal: g,
   budget,
@@ -336,88 +337,27 @@ function GoalBudgetSheet({
   required: number | null;
   onClose: () => void;
 }) {
-  const [values, setValues] = useState<(number | null)[]>(() =>
-    budget.leaves.map((l) => l.amount),
-  );
-  const { pending, run, errorText } = useRun(onClose);
-  const total = values.reduce<number>((s, n) => s + (n ?? 0), 0);
-  const single = budget.leaves.length === 1;
   return (
-    <Sheet title={g.name} onClose={onClose}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(() =>
-            saveGoalBudget({
-              goalId: g.id,
-              leaves: budget.leaves.map((l, i) => ({
-                holdingId: l.holdingId,
-                name: l.name,
-                amount: values[i] ?? 0,
-              })),
-            }),
-          );
-        }}
-      >
-        <p className="text-sm text-muted-foreground">
-          The app sets this from what the goal needs and how soon, the same on
-          Budget. Type an amount to keep it fixed.
-        </p>
-        {budget.status && (
-          <p className="tabular text-sm">
-            <span className={cn("font-medium", REACH[budget.status.tone])}>
-              {budget.status.text}
-            </span>
-            {required !== null && required > 0 && (
-              <span className="text-muted-foreground">
-                {" "}
-                · needs {formatINR(required)} a month now
-              </span>
-            )}
-          </p>
-        )}
-        {budget.leaves.map((l, i) => (
-          <Field
-            key={l.holdingId ?? "goal"}
-            label={single ? "Amount a month" : l.name}
-            htmlFor={`gb-${i}`}
-          >
-            <MoneyInput
-              id={`gb-${i}`}
-              value={values[i]}
-              onChange={(n) =>
-                setValues((v) => v.map((x, j) => (j === i ? n : x)))
-              }
-            />
-          </Field>
-        ))}
-        {!single && (
-          <p className="tabular flex justify-between text-sm font-semibold">
-            <span>Total</span>
-            <span>{formatINR(total)}</span>
-          </p>
-        )}
-        {errorText}
-        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
-          {pending ? "Saving…" : "Save"}
-        </Button>
-        {budget.pinned && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="min-h-11 w-full"
-            disabled={pending}
-            onClick={() =>
-              run(() => saveGoalBudget({ goalId: g.id, leaves: null }))
-            }
-          >
-            Let the app set this
-          </Button>
-        )}
-      </form>
-    </Sheet>
+    <GoalAmountsSheet
+      title={g.name}
+      leaves={budget.leaves}
+      suggested={budget.suggested}
+      status={budget.status}
+      needed={required}
+      pinned={budget.pinned}
+      onSave={(amounts) =>
+        saveGoalBudget({
+          goalId: g.id,
+          leaves: budget.leaves.map((l, i) => ({
+            holdingId: l.holdingId,
+            name: l.name,
+            amount: amounts[i] ?? 0,
+          })),
+        })
+      }
+      onRelease={() => saveGoalBudget({ goalId: g.id, leaves: null })}
+      onClose={onClose}
+    />
   );
 }
 

@@ -1,6 +1,8 @@
 import "server-only";
 import { cache } from "react";
-import { requireUser } from "./data";
+import { itemsToPins } from "./budget-goals";
+import { loadBudget, loadGoals, requireUser } from "./data";
+import { emisAsLines, readSimpleBudget, settle } from "./simple-budget";
 import { readBudgetSheet, type SheetLoan } from "./budget-sheet";
 
 export const loadBudgetSheet = cache(
@@ -30,3 +32,25 @@ export const loadBudgetSheet = cache(
         };
   },
 );
+
+/**
+ * The saved budget as Budget, Goals and Spending use it, read one way
+ * everywhere: EMIs as lines, amounts set on holdings moved to their goal,
+ * Save and invest as the rest. `saved` is false before the first save (the
+ * budget is then the empty one), `error` when it can't be read.
+ */
+export const loadSimpleBudget = cache(async () => {
+  const { recordIncome, loanEmis } = await loadBudget();
+  const [sheet, { goals }] = await Promise.all([
+    loadBudgetSheet(recordIncome, loanEmis),
+    loadGoals(),
+  ]);
+  return {
+    budget: settle(
+      itemsToPins(emisAsLines(readSimpleBudget(sheet.plan), loanEmis), goals),
+    ),
+    loanEmis,
+    saved: !!sheet.plan,
+    error: sheet.error,
+  };
+});

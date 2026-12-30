@@ -86,7 +86,7 @@ describe("catalogue", () => {
 describe("AiRouter", () => {
   it("ranks big, recent free models first", async () => {
     const r = new AiRouter(S, fake(() => ok("{}")).f, () => NOW);
-    const free = await r.freeModels("card_features");
+    const free = await r.freeModels("categorize");
     expect(free.slice(0, 2).sort()).toEqual([
       "nvidia/nemotron-super-120b:free",
       "qwen/qwen3-235b-a22b:free",
@@ -100,7 +100,9 @@ describe("AiRouter", () => {
       fake(() => ok("{}")).f,
       () => NOW,
     );
-    expect((await r.freeModels("ask"))[0]).toBe("meta/llama-3.2-3b:free");
+    expect((await r.freeModels("categorize"))[0]).toBe(
+      "meta/llama-3.2-3b:free",
+    );
   });
 
   it("reads with two different makers, for free", async () => {
@@ -137,9 +139,9 @@ describe("AiRouter", () => {
 
   it("goes to the cheap paid twin of a free model when free ones fail", async () => {
     const { f, calls } = fake((m) =>
-      m.endsWith(":free") ? fail(503) : ok("Here you go"),
+      m.endsWith(":free") ? fail(503) : ok(`{"a":1}`),
     );
-    const a = await new AiRouter(S, f, () => NOW).answer("ask", msgs);
+    const a = await new AiRouter(S, f, () => NOW).answer("categorize", msgs);
     expect(a).toMatchObject({
       tier: "paid",
       model: "nvidia/nemotron-super-120b",
@@ -148,10 +150,10 @@ describe("AiRouter", () => {
   });
 
   it("skips free models when today's free quota is nearly used", async () => {
-    const { f, calls } = fake(() => ok("Answer"), {
+    const { f, calls } = fake(() => ok(`{"a":1}`), {
       free_model_daily_requests: { remaining: 1 },
     });
-    const a = await new AiRouter(S, f, () => NOW).answer("ask", msgs);
+    const a = await new AiRouter(S, f, () => NOW).answer("categorize", msgs);
     expect(a?.tier).toBe("paid");
     expect(calls.every((c) => !c.endsWith(":free"))).toBe(true);
   });
@@ -161,41 +163,45 @@ describe("AiRouter", () => {
     const { f } = fake((m) =>
       m.endsWith(":free")
         ? fail(429, { "X-RateLimit-Reset": reset })
-        : ok("ok!"),
+        : ok(`{"a":1}`),
     );
     const r = new AiRouter(S, f, () => NOW);
-    await r.answer("ask", msgs);
-    expect(await r.freeModels("ask")).toEqual([]);
+    await r.answer("categorize", msgs);
+    expect(await r.freeModels("categorize")).toEqual([]);
   });
 
   it("never pays past the daily spend cap, when paid is off, or past the person's cap", async () => {
     const failFree = (m: string) =>
-      m.endsWith(":free") ? fail(503) : ok("paid answer");
+      m.endsWith(":free") ? fail(503) : ok(`{"a":1}`);
     expect(
       await new AiRouter(
         S,
         fake(failFree, { usage_daily: 0.6 }).f,
         () => NOW,
-      ).answer("ask", msgs),
+      ).answer("categorize", msgs),
     ).toBeNull();
     expect(
       await new AiRouter(
         { ...S, allowPaid: false },
         fake(failFree).f,
         () => NOW,
-      ).answer("ask", msgs),
+      ).answer("categorize", msgs),
     ).toBeNull();
     expect(
-      await new AiRouter(S, fake(failFree).f, () => NOW).answer("ask", msgs, {
-        userMayPay: false,
-      }),
+      await new AiRouter(S, fake(failFree).f, () => NOW).answer(
+        "categorize",
+        msgs,
+        {
+          userMayPay: false,
+        },
+      ),
     ).toBeNull();
     expect(
       await new AiRouter(
         S,
         fake(failFree, { limit_remaining: 0.01 }).f,
         () => NOW,
-      ).answer("ask", msgs),
+      ).answer("categorize", msgs),
     ).toBeNull();
   });
 
@@ -213,7 +219,7 @@ describe("AiRouter", () => {
       { ...S, allowDataCollection: true },
       f,
       () => NOW,
-    ).answer("ask", msgs);
+    ).answer("categorize", msgs);
     expect(
       bodies.find((b) => !String(b.model).endsWith(":free"))?.provider,
     ).toEqual({ data_collection: "deny" });

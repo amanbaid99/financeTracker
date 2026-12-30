@@ -10,12 +10,14 @@ import { MoneyInput } from "@/components/money-input";
 import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { GoalAmountsSheet } from "@/components/goal-amounts-sheet";
 import { LineIcon } from "@/components/line-icon";
 import { clearParam } from "@/lib/clear-param";
 import { todayIST } from "@/lib/dates";
 import { formatINR } from "@/lib/format";
 import { monthYear } from "@/lib/goal-summary";
 import { saveBudgetIdea } from "@/lib/budget-idea-actions";
+import { recommendedFor } from "@/lib/budget-goals";
 import { saveSimpleBudget } from "@/lib/simple-budget-actions";
 import {
   budgetShares,
@@ -128,19 +130,6 @@ export function SimpleBudgetBoard({
       ...g,
       status: status.get(g.id),
     })),
-  };
-  // What the app would put under a goal if you hadn't set amounts on it
-  // (owner, 31 Dec 2026: one tap to use the recommended amount).
-  const suggestedFor = (g: SplitGoal) => {
-    const others = new Map(
-      [...pins].filter(([k]) => !k.startsWith(`${g.id}:`)),
-    );
-    const auto = splitSave(budget.save, goals, others).goals.find(
-      (x) => x.id === g.id,
-    );
-    return g.leaves.map(
-      (l) => auto?.leaves.find((a) => a.holdingId === l.holdingId)?.amount ?? 0,
-    );
   };
   const kinds = saveKinds(split.goals, goals);
   const pinnedCount = split.goals.filter((g) => g.pinned).length;
@@ -427,10 +416,16 @@ export function SimpleBudgetBoard({
         <ResetSplitSheet budget={budget} onClose={close} />
       )}
       {sheet?.kind === "goal" && (
-        <GoalAmountsSheet
+        <BudgetGoalSheet
           budget={budget}
           goal={sheet.goal}
-          suggested={suggestedFor(sheet.goal)}
+          suggested={recommendedFor(
+            budget.save,
+            goals,
+            pins,
+            sheet.goal.id,
+            sheet.goal.leaves,
+          )}
           onClose={close}
         />
       )}
@@ -983,11 +978,8 @@ function GoalSplitRow({
   );
 }
 
-/**
- * Lock a goal's SIP: every amount under it at once. It stays the same until
- * you change it. "Use recommended" fills in what the app would give it.
- */
-function GoalAmountsSheet({
+/** Budget's goal sheet: the shared one, saving into this budget or idea. */
+function BudgetGoalSheet({
   budget,
   goal: g,
   suggested,
@@ -995,112 +987,40 @@ function GoalAmountsSheet({
 }: {
   budget: SimpleBudget;
   goal: SplitGoal;
-  /** What the app recommends for each amount, in the goal's order. */
   suggested: number[];
   onClose: () => void;
 }) {
-  const [values, setValues] = useState<(number | null)[]>(() =>
-    g.leaves.map((l) => l.amount),
-  );
   const persist = useContext(SaveTo);
-  const { pending, run, errorText } = useRun(onClose);
-  const total = values.reduce<number>((s, n) => s + (n ?? 0), 0);
   const without = budget.lines.filter(
     (l) => l.goalId !== g.id || (!l.holdingId && !l.wholeGoal),
   );
-  const single = g.leaves.length === 1;
-  const suggestedTotal = suggested.reduce((t, n) => t + n, 0);
-  const same = suggested.every((n, i) => n === (values[i] ?? 0));
   return (
-    <Sheet title={g.name} onClose={onClose}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(() =>
-            persist({
-              ...budget,
-              lines: [
-                ...without,
-                ...g.leaves.map((l, i) => ({
-                  id: `pin-${g.id}-${l.holdingId ?? ON_GOAL}`,
-                  name: l.name.slice(0, 60),
-                  amount: values[i] ?? 0,
-                  goalId: g.id,
-                  holdingId: l.holdingId,
-                  ...(l.holdingId ? {} : { wholeGoal: true }),
-                })),
-              ],
-            }),
-          );
-        }}
-      >
-        <p className="text-sm text-muted-foreground">
-          The app sets this from what the goal needs and how soon. Type an
-          amount to keep it fixed; the app fills the other goals around it.
-        </p>
-        {g.status && (
-          <p className="tabular text-sm">
-            <span className={cn("font-medium", TONE[g.status.tone])}>
-              {g.status.text}
-            </span>
-            {g.status.needed !== null && g.status.needed > 0 && (
-              <span className="text-muted-foreground">
-                {" "}
-                · needs {formatINR(g.status.needed)} a month now
-              </span>
-            )}
-          </p>
-        )}
-        {/* Fills the amounts in; you still press Save. */}
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11 w-full"
-          disabled={pending || same}
-          onClick={() => setValues(suggested)}
-        >
-          Use recommended: {formatINR(suggestedTotal)} a month
-        </Button>
-        {g.leaves.map((l, i) => (
-          <Field
-            key={l.holdingId ?? ON_GOAL}
-            label={single && !l.holdingId ? "Amount a month" : l.name}
-            htmlFor={`amt-${i}`}
-          >
-            <MoneyInput
-              id={`amt-${i}`}
-              value={values[i]}
-              onChange={(n) =>
-                setValues((v) => v.map((x, j) => (j === i ? n : x)))
-              }
-            />
-          </Field>
-        ))}
-        {!single && (
-          <p className="tabular flex justify-between text-sm font-semibold">
-            <span>Total</span>
-            <span>{formatINR(total)}</span>
-          </p>
-        )}
-        {errorText}
-        <Button type="submit" className="min-h-11 w-full" disabled={pending}>
-          {pending ? "Saving…" : "Save"}
-        </Button>
-        {g.pinned && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="min-h-11 w-full"
-            disabled={pending}
-            onClick={() => run(() => persist({ ...budget, lines: without }))}
-          >
-            Let the app set this
-          </Button>
-        )}
-      </form>
-    </Sheet>
+    <GoalAmountsSheet
+      title={g.name}
+      leaves={g.leaves}
+      suggested={suggested}
+      status={g.status}
+      needed={g.status?.needed ?? null}
+      pinned={g.pinned}
+      onSave={(amounts) =>
+        persist({
+          ...budget,
+          lines: [
+            ...without,
+            ...g.leaves.map((l, i) => ({
+              id: `pin-${g.id}-${l.holdingId ?? ON_GOAL}`,
+              name: l.name.slice(0, 60),
+              amount: amounts[i] ?? 0,
+              goalId: g.id,
+              holdingId: l.holdingId,
+              ...(l.holdingId ? {} : { wholeGoal: true }),
+            })),
+          ],
+        })
+      }
+      onRelease={() => persist({ ...budget, lines: without })}
+      onClose={onClose}
+    />
   );
 }
 

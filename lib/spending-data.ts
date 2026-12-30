@@ -1,16 +1,11 @@
 import "server-only";
 
 import { cache } from "react";
-import { loadBudgetSheet } from "./budget-ratio-data";
-import { loadBudget, requireUser } from "./data";
+import { loadSimpleBudget } from "./budget-ratio-data";
+import { requireUser } from "./data";
 import { todayIST } from "./dates";
 import type { Credit, Payback } from "./paybacks";
-import {
-  budgetView,
-  emisAsLines,
-  readSimpleBudget,
-  settle,
-} from "./simple-budget";
+import { budgetView } from "./simple-budget";
 import {
   CATEGORIES,
   type BankSpend,
@@ -54,11 +49,9 @@ async function all<T>(
  * salary yet.
  */
 export const loadPersonal = cache(async (): Promise<number | null> => {
-  const { loanEmis, recordIncome } = await loadBudget();
-  const sheet = await loadBudgetSheet(recordIncome, loanEmis);
-  if (sheet.error) return null;
-  const b = settle(emisAsLines(readSimpleBudget(sheet.plan), loanEmis));
-  return b.salary > 0 ? budgetView(b).personal : null;
+  const { budget, error } = await loadSimpleBudget();
+  if (error) return null;
+  return budget.salary > 0 ? budgetView(budget).personal : null;
 });
 
 /** Card spends and bank money out from alert emails, and your cards. */

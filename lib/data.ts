@@ -22,13 +22,13 @@ import { budgetSheetSchema } from "./budget-sheet";
 import { loadHybridContext } from "./hybrid-data";
 import { readGoalPlanning, readHoldingPlanning } from "./hybrid-settings";
 import { goalShort } from "./goal-split";
-import { savedBudgetInputs } from "./planner-budget";
+
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { recentUse, type Card, type Period } from "@/lib/cards";
 import { cardColor } from "@/lib/card-colors";
-import { budget, type Cost, type Income } from "@/lib/budget";
+
 import { emisAhead } from "@/lib/card-emis";
 import { loanView, type Loan, type LoanType } from "@/lib/loans";
 import { todayIST } from "@/lib/dates";
@@ -665,55 +665,26 @@ const loadSavedSheet = cache(async () => {
   return data?.plan ?? null;
 });
 
+/**
+ * What a new budget starts from: your salary from your income records, and
+ * the EMIs of open loans. Budget itself lives in the saved sheet
+ * (lib/budget-ratio-data.ts).
+ */
 export const loadBudget = cache(async () => {
   const [snap, loans, goals] = await Promise.all([
     loadSnapshot(),
     loadLoans(),
     loadGoals(),
   ]);
-  const incomes = { data: snap.incomes, error: null };
-  const costs = { data: snap.expenses, error: null };
   const today = goals.today;
   const loanEmis = loans
     .map((l) => ({ id: l.id, name: l.name, view: loanView(l, today) }))
     .filter((x) => !x.view.closed && x.view.state.emi > 0)
     .map((x) => ({ id: x.id, name: x.name, emi: x.view.state.emi }));
-  const incomeRows: Income[] = check(incomes).map((i) => ({
-    id: i.id,
-    label: i.label,
-    type: i.type,
-    amount: i.amount_monthly,
-    active: i.active,
-  }));
-  const costRows: Cost[] = check(costs).map((c) => ({
-    id: c.id,
-    name: c.category,
-    amount: c.amount_monthly,
-  }));
-  const sips = goals.investments.reduce((s, i) => s + i.monthlySip, 0);
-  // One source of truth: once a budget sheet is saved, its income and
-  // expenses are what Your plan and Covered till salary use. Loan rows count
-  // once, with the budget's confirmed inclusions. Older records are a fallback only before setup.
-  const fromSheet = savedBudgetInputs(await loadSavedSheet(), loanEmis);
-  return {
-    /** The income and cost records, for filling a new budget sheet. */
-    recordCosts: costRows,
-    recordIncome: incomeRows
-      .filter((i) => i.active)
-      .reduce((s, i) => s + i.amount, 0),
-    budgetConfigured: !!fromSheet,
-    incomes: fromSheet?.incomes ?? incomeRows,
-    costs: fromSheet?.costs ?? costRows,
-    loanEmis,
-    sips,
-    plan: goals.plan,
-    budget: budget({
-      incomes: fromSheet?.incomes ?? incomeRows,
-      costs: fromSheet?.costs ?? costRows,
-      emis: fromSheet?.emis ?? loanEmis.reduce((s, l) => s + l.emi, 0),
-      sips,
-    }),
-  };
+  const recordIncome = check({ data: snap.incomes, error: null })
+    .filter((i) => i.active)
+    .reduce((s, i) => s + i.amount_monthly, 0);
+  return { recordIncome, loanEmis };
 });
 
 /** Current balances only. No performance history or market-price fetch. */
