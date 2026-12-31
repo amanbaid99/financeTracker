@@ -633,6 +633,7 @@ export type Database = {
           planning_settings: Json;
           priority: number;
           saved_amount: number;
+          self_loan: boolean;
           status: string | null;
           target_date: string | null;
           target_today: number;
@@ -658,6 +659,7 @@ export type Database = {
           planning_settings?: Json;
           priority?: number;
           saved_amount?: number;
+          self_loan?: boolean;
           status?: string | null;
           target_date?: string | null;
           target_today: number;
@@ -683,6 +685,7 @@ export type Database = {
           planning_settings?: Json;
           priority?: number;
           saved_amount?: number;
+          self_loan?: boolean;
           status?: string | null;
           target_date?: string | null;
           target_today?: number;
@@ -1621,6 +1624,36 @@ export type Database = {
           id?: string;
           kind?: string;
           label?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      self_loan_entries: {
+        Row: {
+          amount: number;
+          created_at: string;
+          id: string;
+          kind: string;
+          note: string | null;
+          on_date: string;
+          user_id: string;
+        };
+        Insert: {
+          amount: number;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          note?: string | null;
+          on_date: string;
+          user_id?: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          on_date?: string;
           user_id?: string;
         };
         Relationships: [];

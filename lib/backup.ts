@@ -17,6 +17,7 @@ export const BACKUP_TABLES = [
   "card_transactions",
   "merchant_categories",
   "runway_items",
+  "self_loan_entries",
   "budget_ratio_plans",
   "budget_ideas",
   "mind_items",

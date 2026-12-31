@@ -49,6 +49,8 @@ import {
 import { Field } from "@/components/forms/field";
 import { Input } from "@/components/ui/input";
 import { cn, EDITABLE } from "@/lib/utils";
+import { SelfLoanSheet } from "@/components/self-loan-sheet";
+import type { SelfLoan } from "@/lib/self-loan";
 
 const shortDate = (iso: string) => formatDate(iso).replace(/ \d{4}$/, "");
 function dueText(
@@ -67,6 +69,7 @@ type SheetState =
   | { kind: "bill"; card: Card; bill: Bill | null }
   | { kind: "pick" }
   | { kind: "bank" }
+  | { kind: "self" }
   | { kind: "item"; itemKind: MoneyItem["kind"]; item: MoneyItem | null }
   | null;
 
@@ -91,6 +94,7 @@ export function MoneyBoard({
   fundUpdate = null,
   line,
   payingBack = [],
+  selfLoan = null,
   repayments = [],
   room = null,
 }: {
@@ -98,6 +102,8 @@ export function MoneyBoard({
   room?: DailyRoom | null;
   /** Loans switched to Show on Status: their progress, under the card. */
   payingBack?: Loan[];
+  /** The self loan's log, for its sheet. */
+  selfLoan?: SelfLoan | null;
   /** Payments logged on loans with no EMI, for their sheets. */
   repayments?: Repayment[];
   cards: Card[];
@@ -576,11 +582,15 @@ export function MoneyBoard({
                         key={i.id}
                         item={i}
                         onEdit={() =>
-                          setSheet({
-                            kind: "item",
-                            itemKind: "owed_to_me",
-                            item: i,
-                          })
+                          setSheet(
+                            i.self
+                              ? { kind: "self" }
+                              : {
+                                  kind: "item",
+                                  itemKind: "owed_to_me",
+                                  item: i,
+                                },
+                          )
                         }
                       />
                     ))}
@@ -679,6 +689,9 @@ export function MoneyBoard({
           item={sheet.item}
           onClose={close}
         />
+      )}
+      {sheet?.kind === "self" && selfLoan && (
+        <SelfLoanSheet loan={selfLoan} today={today} onClose={close} />
       )}
       {sheet?.kind === "bank" && (
         <BankSheet
@@ -949,7 +962,7 @@ function OwedRow({ item, onEdit }: { item: MoneyItem; onEdit: () => void }) {
       <button
         type="button"
         className="press flex w-full items-center gap-3 py-3 text-left"
-        aria-label={`Update ${item.label}`}
+        aria-label={item.self ? "Open the self loan" : `Update ${item.label}`}
         onClick={onEdit}
       >
         <RowIcon icon={HandCoins} />
@@ -964,10 +977,17 @@ function OwedRow({ item, onEdit }: { item: MoneyItem; onEdit: () => void }) {
               {formatINR(item.amount)}
             </span>
           </span>
-          {item.due && (
+          {item.self ? (
             <span className="block text-xs text-muted-foreground">
-              Expected {shortDate(item.due)}
+              Your Budget pays it back
+              {item.due ? ` by ${shortDate(item.due)}` : ""}
             </span>
+          ) : (
+            item.due && (
+              <span className="block text-xs text-muted-foreground">
+                Expected {shortDate(item.due)}
+              </span>
+            )
           )}
         </span>
       </button>

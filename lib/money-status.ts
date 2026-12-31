@@ -13,6 +13,9 @@ export interface MoneyItem {
   label: string;
   amount: number;
   due: string | null;
+  /** The self loan: money the Budget owes you. Counted in Overall, not in
+   * what's free a day. Its row opens the self loan's log. */
+  self?: boolean;
 }
 
 export interface Payable {

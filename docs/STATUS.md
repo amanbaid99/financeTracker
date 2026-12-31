@@ -65,6 +65,22 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Self loan, 31 Dec 2026
+
+Big payments the bank could cover but the Budget hadn't planned (₹67,000 for Mom, ₹34,000 ICICI
+EMI, ₹5,000 card fees). The owner lends the Budget the money so Overall isn't knocked down, then
+pays it back over a few months.
+
+- `self_loan_entries` (migration `self_loan`, applied to hosted): a log of Took out (adds) and
+  Paid back (takes off). `goals.self_loan` marks the one goal that plans the payback; a trigger
+  sets its target to what's left, so Credit, the goal and Budget all move with one entry.
+- Status: the Self loan is a Credit row (counted in Overall) that opens its sheet: what's left,
+  the month's payback to clear it by the goal's date (`selfLoanPerMonth`), Took out, Paid back and
+  the log with Remove. It's left out of "₹ a day until salary": it isn't money coming back.
+- Mom is only a loan again (owner): a Debit in Overall with its progress on Status, and a payment
+  only lowers what's left. Its goal "Pay back Mom" and the ₹1,06,000 Credit item were retired.
+- In the backup; RLS case added.
+
 ## HSBC and HDFC statements from their locked PDF, 31 Dec 2026
 
 HSBC's statement email has no amounts: the bill is only in a PDF locked with your date of birth

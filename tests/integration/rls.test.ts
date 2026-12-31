@@ -796,6 +796,32 @@ describe("spend splits", () => {
     await a.from("spend_splits").delete().eq("id", ok.data!.id);
     await admin.from("bank_transactions").delete().eq("id", mine);
   });
+
+  it("keeps the self loan log to its owner", async () => {
+    const ok = await a
+      .from("self_loan_entries")
+      .insert({ kind: "took", amount: 1000, on_date: "2026-12-10" })
+      .select("id")
+      .single();
+    expect(ok.error).toBeNull();
+    expect(
+      (await b.from("self_loan_entries").select("id").eq("id", ok.data!.id))
+        .data,
+    ).toEqual([]);
+    expect(
+      (
+        await b
+          .from("self_loan_entries")
+          .insert({
+            user_id: idA,
+            kind: "took",
+            amount: 1,
+            on_date: "2026-12-10",
+          })
+      ).error,
+    ).toBeTruthy();
+    await a.from("self_loan_entries").delete().eq("id", ok.data!.id);
+  });
 });
 
 describe("spend paybacks", () => {

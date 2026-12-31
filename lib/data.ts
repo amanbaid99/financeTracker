@@ -1,4 +1,5 @@
 import { withEmergencyTarget } from "./emergency-progress";
+import { selfLoanLeft, type SelfLoan, type SelfLoanEntry } from "./self-loan";
 import { budgetEssentials } from "./budget-sip-amount";
 import { readCardBenefits } from "./card-benefits";
 import {
@@ -1051,3 +1052,40 @@ export async function loadCashbackCaps(
     };
   });
 }
+
+/** The self loan's log, oldest first, and the goal that plans its payback. */
+export const loadSelfLoan = cache(async (): Promise<SelfLoan> => {
+  const { supabase, user } = await requireUser();
+  const [log, goal] = await Promise.all([
+    supabase
+      .from("self_loan_entries")
+      .select("id,kind,amount,on_date,note")
+      .eq("user_id", user.id)
+      .order("on_date")
+      .order("created_at"),
+    supabase
+      .from("goals")
+      .select("id,target_date")
+      .eq("user_id", user.id)
+      .eq("self_loan", true)
+      .maybeSingle(),
+  ]);
+  // Until the self loan migration reaches the hosted database.
+  if (log.error?.code === "42P01" || log.error?.code === "PGRST205")
+    return { entries: [], left: 0, goal: null };
+  if (log.error) throw new Error(log.error.message);
+  const entries: SelfLoanEntry[] = (log.data ?? []).map((e) => ({
+    id: e.id,
+    kind: e.kind as SelfLoanEntry["kind"],
+    amount: e.amount,
+    date: e.on_date,
+    note: e.note,
+  }));
+  return {
+    entries,
+    left: selfLoanLeft(entries),
+    goal: goal.data
+      ? { id: goal.data.id, clearBy: goal.data.target_date }
+      : null,
+  };
+});

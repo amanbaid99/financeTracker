@@ -16,6 +16,7 @@ import {
   loadLoans,
   loadPendingStatement,
   loadRepayments,
+  loadSelfLoan,
   loadSnapshot,
   loadSyncHealth,
 } from "@/lib/data";
@@ -44,6 +45,7 @@ export default async function CardsPage({
     fundStatement,
     repayments,
     { budget },
+    selfLoan,
   ] = await Promise.all([
     loadCards(),
     loadLoans(),
@@ -56,6 +58,7 @@ export default async function CardsPage({
     loadPendingStatement(),
     loadRepayments(),
     loadSimpleBudget(),
+    loadSelfLoan(),
   ]);
   const cashback = await loadCashbackCaps(monthOf(today));
   // Money owed to you and other things to pay, typed on this page.
@@ -68,6 +71,17 @@ export default async function CardsPage({
       amount: i.amount,
       due: i.due,
     }));
+  // The self loan is Credit too (owner, 31 Dec 2026): what the Budget owes
+  // you, so big unplanned payments don't knock Overall down.
+  if (selfLoan.left > 0)
+    items.push({
+      id: "self-loan",
+      kind: "owed_to_me",
+      label: "Self loan",
+      amount: selfLoan.left,
+      due: selfLoan.goal?.clearBy ?? null,
+      self: true,
+    });
   const status = moneyStatus({
     cards,
     loans,
@@ -83,7 +97,10 @@ export default async function CardsPage({
     bank.balance === null
       ? null
       : dailyRoom(
-          status.afterAll ?? status.status,
+          // The self loan isn't money coming back before salary.
+          status.afterAll === null
+            ? status.status
+            : status.afterAll - Math.max(0, selfLoan.left),
           today,
           budget.dailyFloor,
           salaryCameEarly(bank.credits, today, budget.salary),
@@ -119,6 +136,7 @@ export default async function CardsPage({
         payingBack={loans.filter((l) => l.onStatus && l.outstanding > 0)}
         repayments={repayments}
         room={room}
+        selfLoan={selfLoan}
       />
     </main>
   );
