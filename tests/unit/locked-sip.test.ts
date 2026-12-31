@@ -61,3 +61,27 @@ it("counts SIPs from their start date: a later start needs a little more", () =>
   // Once the date has passed, it makes no difference.
   expect(lockedStatus(g, 10000, today, false, "2026-12-01").needed).toBe(10000);
 });
+
+it("counts every SIP payment up to the goal's date when SIPs start later", () => {
+  // Travel: ₹30,000 by 30 Mar, seen on 31 Dec, SIPs from 2 Feb. Two
+  // payments (2 Feb and 2 Mar): ₹15,000 each, not all of it in one month.
+  const day = "2026-12-31";
+  const travel = trackGoal(
+    goal({ target: 30000, targetDate: "2027-03-30" }),
+    [],
+    [],
+    day,
+  );
+  expect(lockedStatus(travel, 0, day, false, "2027-02-02").needed).toBe(15000);
+  expect(lockedStatus(travel, 15000, day, false, "2027-02-02").kind).toBe(
+    "on-track",
+  );
+  // A goal due before the SIPs start has nothing they can pay into.
+  const soon = trackGoal(
+    goal({ target: 30000, targetDate: "2027-01-31" }),
+    [],
+    [],
+    day,
+  );
+  expect(lockedStatus(soon, 0, day, false, "2027-02-02").needed).toBeNull();
+});

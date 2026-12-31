@@ -65,6 +65,14 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Budget counts every SIP payment before a goal's date, 31 Dec 2026
+
+The owner saw Travel (₹30,000 by 30 Mar) asking about ₹18,000 a month. With SIPs starting 2 Feb,
+Budget waited a month and then counted the months to the goal's date by calendar day: from 31 Dec
+the 30 Mar date counts as 2 months, less 1 of waiting, so one payment had to cover the whole gap.
+`goalWait` (`lib/locked-sip.ts`) now counts the payments from the SIP start day to the goal's date
+(2 Feb and 2 Mar: two), so Travel needs half as much. Test in `tests/unit/locked-sip.test.ts`.
+
 ## Money a day comes from Cashflow, 31 Dec 2026
 
 The owner saw "−₹2,650 a day until 29 Jan · Short before salary" under a green Overall. The day

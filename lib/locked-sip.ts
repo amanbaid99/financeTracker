@@ -64,6 +64,26 @@ export function waitMonths(today: string, startsOn?: string | null): number {
 }
 
 /**
+ * Months before your SIP pays into a dated goal, counted so the SIP pays
+ * once a month from its start day up to the goal's date (owner, 31 Dec
+ * 2026: Travel, ₹30,000 by 30 Mar with SIPs from 2 Feb, needs two payments,
+ * not one). Plain month counting dropped a payment when today's day of the
+ * month is later than the goal's.
+ */
+export function goalWait(
+  g: Pick<TrackedGoal, "months" | "targetDate">,
+  today: string,
+  startsOn?: string | null,
+): number {
+  const wait = waitMonths(today, startsOn);
+  if (wait === 0 || !startsOn || !g.targetDate || g.months === null)
+    return wait;
+  const paying =
+    g.targetDate < startsOn ? 0 : monthsBetween(startsOn, g.targetDate) + 1;
+  return Math.max(0, g.months - paying);
+}
+
+/**
  * A dated goal's value after `m` months: what's saved and your employer's
  * part grow from now, your own SIP only from the month it starts.
  */
@@ -92,7 +112,7 @@ export function lockedStatus(
   /** When your SIPs start, yyyy-mm-dd. Until then they don't count. */
   startsOn?: string | null,
 ): LockStatus {
-  const wait = waitMonths(today, startsOn);
+  const wait = goalWait(g, today, startsOn);
   const dated = g.type !== "savings_fund" && !g.billsFund;
   const needed =
     wait > 0 && dated ? neededAfterWait(g, wait) : goalRequiredSip(g);
