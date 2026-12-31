@@ -23,7 +23,8 @@ import {
 import { moneyStatus, type MoneyItem } from "@/lib/money-status";
 import { moneyLine } from "@/lib/money-lines";
 import { loadSimpleBudget } from "@/lib/budget-ratio-data";
-import { dailyRoom, salaryCameEarly } from "@/lib/payday";
+import { guiltFree, lastSalaryDay } from "@/lib/guilt-free";
+import { salaryCameEarly } from "@/lib/payday";
 
 export const metadata: Metadata = { title: "Status" };
 
@@ -91,20 +92,22 @@ export default async function CardsPage({
   });
   // What Status is short: the big number (Overall, or This month).
   const short = Math.max(0, -(status.afterAll ?? status.status));
-  // What's free a day until salary, flagged below the floor set on Budget
-  // (owner, 30 Dec 2026). From Cashflow: the bank less bills, EMIs and other
-  // things due now. Not Overall (owner, 31 Dec 2026): Overall takes off card
-  // spends the next salary pays, and counts money owed to you (the self
-  // loan included) that won't land before salary.
+  // Guilt-free until salary (owner, 31 Dec 2026): Cashflow (the bank less
+  // bills, EMIs and other things due now), less card spends since salary,
+  // less the least you need a day for every day to salary. Not Overall: it
+  // takes off card spends the next salary pays and counts money owed to you
+  // (the self loan included) that won't land before salary.
   const room =
     bank.balance === null
       ? null
-      : dailyRoom(
-          status.status,
+      : guiltFree({
+          cashflow: status.status,
+          cards,
           today,
-          budget.dailyFloor,
-          salaryCameEarly(bank.credits, today, budget.salary),
-        );
+          floor: budget.dailyFloor,
+          salaryOn: lastSalaryDay(bank.credits, today, budget.salary),
+          cameEarly: salaryCameEarly(bank.credits, today, budget.salary),
+        });
   return (
     <main className="page-wide">
       {/* I have extra money: the short first, then goals (Extra button). */}

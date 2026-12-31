@@ -801,10 +801,10 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await page.getByLabel("Amount in the bank").fill("72810");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(statusCard).toContainText("₹72,810");
-  // With a bank balance, what's free a day until salary sits under the big
-  // number (owner, 30 Dec 2026).
+  // With a bank balance, the big number is guilt-free until salary, with
+  // the daily amount kept under it (owner, 31 Dec 2026).
   await expect(statusCard.getByTestId("day-amount")).toContainText(
-    /a day until \d{1,2} [A-Z][a-z]{2}/,
+    /kept for meals and travel|Set the least you need a day on Budget|Short/,
   );
   // A new bill is unpaid: it shows under Debit with its due date
   // worked out from the card's days, and the big number is the bank minus
@@ -825,12 +825,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     `₹${new Intl.NumberFormat("en-IN").format(n)}`;
   const signedINR = (n: number) =>
     `${n < 0 ? "−" : ""}₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))}`;
-  // "₹30,281 left" or "₹61,009 short".
-  const leftOrShort = (n: number) =>
-    `${n > 0 ? "+" : n < 0 ? "−" : ""}₹${new Intl.NumberFormat("en-IN").format(Math.abs(n))}`;
-  // No outstanding typed yet, so the big number is This month: the bank
-  // minus what's due now (the bill and any EMIs this month).
-  await expect(statusCard).toContainText("Cashflow");
+  // Guilt-free: "₹30,281", or "−₹61,009" when short.
+  const leftOrShort = signedINR;
+  // The big number is guilt-free until salary: the bank minus what's due
+  // now (the bill and any EMIs this month), card spends since salary and
+  // the daily amount (none set here).
+  await expect(statusCard).toContainText("Guilt-free until");
   await expect(statusCard).not.toContainText("Outstanding");
   const big = statusCard.getByTestId("status-amount");
   // Short shows as a minus, no word (owner, 25 Dec 2026).

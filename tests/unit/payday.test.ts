@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  dailyRoom,
-  lastWorkingDay,
-  nextPayday,
-  salaryCameEarly,
-} from "@/lib/payday";
+import { lastWorkingDay, nextPayday, salaryCameEarly } from "@/lib/payday";
 
 describe("payday", () => {
   it("is the last Monday to Friday of the month", () => {
@@ -48,28 +43,5 @@ describe("payday", () => {
     ).toBe(false);
     // Without a salary on Budget it never guesses.
     expect(salaryCameEarly(paid, "2026-12-30", 0)).toBe(false);
-  });
-
-  it("divides what's free by the days left and flags below the floor", () => {
-    // 30 Dec to 29 Jan: 30 days.
-    const ok = dailyRoom(36000, "2026-12-30", 800, true);
-    expect(ok).toMatchObject({
-      payday: "2027-01-29",
-      days: 30,
-      perDay: 1200,
-      low: false,
-    });
-    expect(dailyRoom(20000, "2026-12-30", 800, true)).toMatchObject({
-      perDay: 666,
-      low: true,
-    });
-    // Short: the amount short is kept for "₹3,000 short before salary".
-    expect(dailyRoom(-3000, "2026-12-30", 800, true)).toMatchObject({
-      free: -3000,
-      low: true,
-    });
-    // Short is always flagged, floor or not.
-    expect(dailyRoom(-3000, "2026-12-30", null, true).low).toBe(true);
-    expect(dailyRoom(20000, "2026-12-30", null, true).low).toBe(false);
   });
 });

@@ -65,6 +65,23 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Status leads with guilt-free money until salary, 31 Dec 2026
+
+Owner's idea, to make Status one calm number. The big number is now **Guilt-free until 29 Jan**
+(`lib/guilt-free.ts`): Cashflow (the bank less bills, EMIs and other things due now), less card
+spends since the last salary that aren't on a saved bill yet, less the least you need a day
+(Budget, Every day) times the days to salary. Spending only the daily amount leaves it where it
+is; extras bring it down.
+
+- Under it: "₹800 a day kept for meals and travel". Short: the number goes red with a minus and
+  says "Short, even with only ₹800 a day for meals and travel".
+- The bottom row is In your bank, Overall and Outstanding. Without a bank balance the card shows
+  Overall or Cashflow as before.
+- Salary day: the newest money in of half the salary or more in the last 45 days
+  (`lastSalaryDay`), else the last working day. A card whose latest statement has no saved bill
+  counts all its spends since salary.
+- `dailyRoom` (money a day) was removed. e2e updated for the new big number.
+
 ## Least you need a day has its own section, 31 Dec 2026
 
 Owner: not part of the budget. It moved out of Each month into an "Every day" section between

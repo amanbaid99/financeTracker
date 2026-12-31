@@ -1,11 +1,10 @@
-// Money a day until salary (owner, 30 Dec 2026). Salary lands on the last
-// working day of each month (Monday to Friday). Status divides what's free
-// to spend by the days left and flags it below the daily floor you set on
-// Budget. Pure: callers pass today (IST).
+// Salary days (owner, 30 Dec 2026). Salary lands on the last
+// working day of each month (Monday to Friday). Status uses them for
+// guilt-free money until salary (lib/guilt-free.ts).
+// Pure: callers pass today (IST).
 
 import { parseISODate } from "./dates";
 
-const dayNumber = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 864e5;
 
 /** The last Monday to Friday of a month (`m` is 1 to 12). */
 export function lastWorkingDay(y: number, m: number): string {
@@ -28,7 +27,7 @@ export function nextPayday(today: string, cameEarly = false): string {
 }
 
 /** Money in that is never salary, by who sent it. */
-const NOT_SALARY =
+export const NOT_SALARY =
   /fund|redemption|card|withdrawal|refund|reversal|interest|dividend|cashback|self/i;
 
 /**
@@ -57,39 +56,4 @@ export function salaryCameEarly(
       !NOT_SALARY.test(c.party ?? "") &&
       (!me || (c.party ?? "").trim().toLowerCase() !== me),
   );
-}
-
-export interface DailyRoom {
-  /** yyyy-mm-dd of the next salary. */
-  payday: string;
-  /** Days the money has to last: today up to the day before salary. */
-  days: number;
-  /** What's free until salary: negative when you're short. */
-  free: number;
-  /** Free to spend a day, rounded down. Negative when you're short. */
-  perDay: number;
-  /** The least you need a day, from Budget; null when not set. */
-  floor: number | null;
-  /** Short, or below the floor. */
-  low: boolean;
-}
-
-/** What's free to spend, a day, until the next salary. */
-export function dailyRoom(
-  free: number,
-  today: string,
-  floor: number | null | undefined,
-  cameEarly = false,
-): DailyRoom {
-  const payday = nextPayday(today, cameEarly);
-  const days = Math.max(1, dayNumber(payday) - dayNumber(today));
-  const perDay = Math.floor(free / days);
-  return {
-    payday,
-    days,
-    free,
-    perDay,
-    floor: floor || null,
-    low: perDay < 0 || (!!floor && perDay < floor),
-  };
 }
