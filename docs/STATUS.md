@@ -65,6 +65,11 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Least you need a day has its own section, 31 Dec 2026
+
+Owner: not part of the budget. It moved out of Each month into an "Every day" section between
+Each month and Save and invest. Same sheet, same value (`dailyFloor`).
+
 ## Budget counts every SIP payment before a goal's date, 31 Dec 2026
 
 The owner saw Travel (₹30,000 by 30 Mar) asking about ₹18,000 a month. With SIPs starting 2 Feb,

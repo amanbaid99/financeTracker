@@ -258,20 +258,31 @@ export function SimpleBudgetBoard({
                 danger={over}
                 onEdit={() => setSheet({ kind: "personal" })}
               />
-              {/* Not a monthly line: the least you need a day for meals and
-                  travel. Status flags it (owner, 30 Dec 2026). */}
-              <Row
-                label="Least you need a day"
-                detail="Not part of the total. Status warns you below this."
-                icon="personal"
-                amount={budget.dailyFloor ?? 0}
-                onEdit={() => setSheet({ kind: "floor" })}
-              />
             </ul>
             <AddRow
               text="Add a fixed cost"
               onClick={() => setSheet({ kind: "fixed", line: null })}
             />
+          </div>
+        </section>
+
+        {/* Its own section, not a line of the monthly budget (owner, 31
+            Dec 2026): the least you need a day for meals and travel.
+            Status warns you when what's free a day is below it. */}
+        <section aria-labelledby="day-title" className="space-y-2">
+          <h2 id="day-title" className="text-lg font-bold tracking-tight">
+            Every day
+          </h2>
+          <div className="rounded-2xl border bg-card px-4 lg:rounded-3xl">
+            <ul aria-label="Every day">
+              <Row
+                label="Least you need a day"
+                detail="Meals and travel. Status warns you below this."
+                icon="personal"
+                amount={budget.dailyFloor ?? 0}
+                onEdit={() => setSheet({ kind: "floor" })}
+              />
+            </ul>
           </div>
         </section>
 
