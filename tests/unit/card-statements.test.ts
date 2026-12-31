@@ -94,3 +94,52 @@ describe("parseCardStatement", () => {
     ).toBeNull();
   });
 });
+
+describe("HSBC statement from its PDF text", () => {
+  // The shape of the text /api/card_pdf returns (names and numbers made up).
+  const body = [
+    "XXXXXXXXXXX",
+    "MR A CARDHOLDER",
+    "14 JAN 2027 7,160.20",
+    "01 DEC 2026 To 30 DEC 2026 132,036.34",
+    "290,000.00 58,000.00",
+    "51xx xxxx xxxx 6468 51xx xxxx xxxx 9058",
+    "68,186.62 135,052.19 71,202.47 132,036.34",
+    "1 of 6",
+    "HSBC TRAVELONE CREDIT CARD",
+    "30DEC NET OUTSTANDING BALANCE 132,036.34",
+  ].join("\n");
+  const email = (
+    b: string,
+    from = "HSBC India <creditcardstatement@mail.hsbc.bank.in>",
+  ) => ({
+    id: "h1",
+    from,
+    subject: "Your HSBC Credit Card statement (HSBC TRAVELONE CREDIT CARD)",
+    date: "2026-12-30T22:11:48Z",
+    body: b,
+  });
+
+  it("reads the total, minimum, due date, month and card ending", () => {
+    expect(parseCardStatement(email(body))).toEqual({
+      source_id: "h1",
+      ending: "6468",
+      month: "2026-12",
+      amount: 132036,
+      min_due: 7160,
+      due_date: "2027-01-14",
+    });
+  });
+
+  it("skips the email itself, which has no amounts", () => {
+    expect(
+      parseCardStatement(
+        email("Dear Cardholder, your monthly statement is attached."),
+      ),
+    ).toBeNull();
+  });
+
+  it("only trusts HSBC's statement address", () => {
+    expect(parseCardStatement(email(body, "someone@example.com"))).toBeNull();
+  });
+});

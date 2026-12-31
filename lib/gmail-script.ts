@@ -1,6 +1,6 @@
 import { BANK_ALERT_SENDERS } from "./bank-alerts";
 import { ALERT_SENDERS } from "./card-alerts";
-import { STATEMENT_SENDERS } from "./card-statements";
+import { PDF_STATEMENT_SENDERS, STATEMENT_SENDERS } from "./card-statements";
 
 /** Where CAS statements come from: the fund registrars and the depositories. */
 export const CAS_SENDERS = [
@@ -27,10 +27,12 @@ export function gmailScript(url: string, key: string): string {
 // press Sync now in Tracker.
 const TRACKER_URL = ${JSON.stringify(url)};
 const CAS_URL = ${JSON.stringify(new URL("/api/cas_email", url).toString())};
+const PDF_URL = ${JSON.stringify(new URL("/api/card_pdf", url).toString())};
 const TRACKER_KEY = ${JSON.stringify(key)};
 // Used only if Tracker can't be asked (see senders_).
 const DEFAULT_SENDERS = ${JSON.stringify([...ALERT_SENDERS, ...BANK_ALERT_SENDERS, ...STATEMENT_SENDERS])};
 const DEFAULT_CAS_SENDERS = ${JSON.stringify(CAS_SENDERS)};
+const DEFAULT_PDF_SENDERS = ${JSON.stringify(PDF_STATEMENT_SENDERS)};
 const LABEL = "Tracker/Card alerts";
 const CAS_LABEL = "Tracker/CAS";
 
@@ -47,7 +49,33 @@ function senders_() {
   } catch (err) {
     console.log("Couldn't ask Tracker for senders: " + err);
   }
-  return { senders: DEFAULT_SENDERS, casSenders: DEFAULT_CAS_SENDERS };
+  return { senders: DEFAULT_SENDERS, casSenders: DEFAULT_CAS_SENDERS, pdfSenders: DEFAULT_PDF_SENDERS };
+}
+
+// A statement that comes only as a locked PDF (HSBC): Tracker opens it and
+// sends back its text. Null means try again next run; "" means it will
+// never read, so it's sent as it is.
+function statementText_(m) {
+  let text = null;
+  let tried = false;
+  m.getAttachments().forEach(function (a) {
+    const name = a.getName() || "";
+    if (text !== null || !/\\.pdf$/i.test(name) || /terms|mitc|condition/i.test(name)) return;
+    tried = true;
+    const res = UrlFetchApp.fetch(PDF_URL, {
+      method: "post",
+      contentType: "application/json",
+      headers: { Authorization: "Bearer " + TRACKER_KEY },
+      payload: JSON.stringify({ pdf: Utilities.base64Encode(a.getBytes()) }),
+      muteHttpExceptions: true,
+    });
+    let out = {};
+    try { out = JSON.parse(res.getContentText()); } catch (err) {}
+    if (res.getResponseCode() === 200 && out.text) text = out.text;
+    else if (out.final) text = "";
+    else console.log("Statement PDF not read yet: " + (out.code || res.getResponseCode()));
+  });
+  return tried ? text : "";
 }
 
 // CAS PDFs from the last 10 days that Tracker hasn't read yet. A statement
@@ -96,6 +124,7 @@ function syncCasStatements(CAS_SENDERS) {
 function syncCardAlerts() {
   const lists = senders_();
   const SENDERS = lists.senders;
+  const PDF_SENDERS = lists.pdfSenders || DEFAULT_PDF_SENDERS;
   let statements = 0;
   try { statements = syncCasStatements(lists.casSenders || DEFAULT_CAS_SENDERS); } catch (err) { console.log("CAS: " + err); }
   const label = GmailApp.getUserLabelByName(LABEL) || GmailApp.createLabel(LABEL);
@@ -107,14 +136,21 @@ function syncCardAlerts() {
     t.getMessages().forEach(function (m) {
       const from = m.getFrom().toLowerCase();
       if (!SENDERS.some(function (s) { return from.indexOf(s) >= 0; })) return;
+      let body = m.getPlainBody() || m.getBody();
+      if (PDF_SENDERS.some(function (s) { return from.indexOf(s) >= 0; })) {
+        const text = statementText_(m);
+        if (text === null) return; // try again next run
+        if (text) body = text;
+      }
       emails.push({
         id: m.getId(),
         from: m.getFrom(),
         subject: m.getSubject(),
         date: m.getDate().toISOString(),
         // Some statement emails are HTML only: send the HTML when there's
-        // no plain text, and Tracker reads it.
-        body: m.getPlainBody() || m.getBody(),
+        // no plain text, and Tracker reads it. A locked PDF statement sends
+        // the PDF's text instead.
+        body: body,
       });
       threadOf[m.getId()] = t;
     });

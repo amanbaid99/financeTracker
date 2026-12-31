@@ -80,6 +80,34 @@ const PATTERNS: Pattern[] = [
       };
     },
   },
+  {
+    // HSBC sends the statement only as a locked PDF (owner, 31 Dec 2026).
+    // The Gmail script has it opened (/api/card_pdf) and sends its text as
+    // the body. The summary reads "14 JAN 2027 7,160.20 01 DEC 2026 To 30
+    // DEC 2026 132,036.34": due date, minimum due, the statement period and
+    // the total due. The card shows as "51xx xxxx xxxx 6468".
+    bank: "HSBC",
+    senders: ["creditcardstatement@mail.hsbc.bank.in"],
+    parse(text) {
+      if (!/HSBC/i.test(text)) return null;
+      const DATE = "(\\d{1,2} [A-Za-z]{3} \\d{4})";
+      const m = text.match(
+        new RegExp(`${DATE} ${AMOUNT} ${DATE} To ${DATE} ${AMOUNT}`, "i"),
+      );
+      const ending = text.match(/\b\d{2}xx x{4} x{4} (\d{4})\b/i)?.[1];
+      if (!m || !ending) return null;
+      const due = dayMonYear(m[1]);
+      const end = dayMonYear(m[4]);
+      if (!due || !end) return null;
+      return {
+        ending,
+        month: end.slice(0, 7),
+        amount: rupees(m[5]),
+        min_due: rupees(m[2]),
+        due_date: due,
+      };
+    },
+  },
 ];
 
 /**
@@ -124,6 +152,12 @@ export function parseCardStatement(email: AlertEmail): CardStatement | null {
   }
   return null;
 }
+
+/**
+ * Banks whose statement is only in a locked PDF: the Gmail script has the
+ * PDF opened (/api/card_pdf) and sends its text as the email body.
+ */
+export const PDF_STATEMENT_SENDERS = ["creditcardstatement@mail.hsbc.bank.in"];
 
 /** Statement senders the Gmail script searches for. Keep in step with PATTERNS. */
 export const STATEMENT_SENDERS = PATTERNS.flatMap((p) => p.senders);

@@ -15,6 +15,7 @@ import {
   parseCardStatement,
   STATEMENT_SENDERS,
   type CardStatement,
+  PDF_STATEMENT_SENDERS,
 } from "@/lib/card-statements";
 import { BANK_ALERT_SENDERS } from "@/lib/bank-alerts";
 import { CAS_SENDERS } from "@/lib/gmail-script";
@@ -202,5 +203,6 @@ export async function GET() {
   return Response.json({
     senders: [...ALERT_SENDERS, ...BANK_ALERT_SENDERS, ...STATEMENT_SENDERS],
     casSenders: CAS_SENDERS,
+    pdfSenders: PDF_STATEMENT_SENDERS,
   });
 }

@@ -139,7 +139,12 @@ const nextConfig: NextConfig = {
   async rewrites() {
     const dev = process.env.CAS_PARSER_DEV_URL;
     return dev
-      ? ["/api/cas_parse", "/api/cas_email", "/api/pdf_text"].map((p) => ({
+      ? [
+          "/api/cas_parse",
+          "/api/cas_email",
+          "/api/pdf_text",
+          "/api/card_pdf",
+        ].map((p) => ({
           source: p,
           destination: `${dev}${p}`,
         }))

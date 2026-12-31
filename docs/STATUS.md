@@ -65,6 +65,26 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## HSBC statements from their locked PDF, 31 Dec 2026
+
+HSBC's statement email has no amounts: the bill is only in a PDF locked with your date of birth
+(DDMMYY) and the card number's last 6 digits. The December bill (₹1,32,036, minimum ₹7,160, due
+14 Jan) was saved by hand from the PDF the same day, and the card's outstanding set to it.
+
+- The Gmail script sends a PDF from a locked-statement sender (`PDF_STATEMENT_SENDERS`, asked of
+  Tracker on each run as `pdfSenders`) to `/api/card_pdf` (`api/_cardpdf.py`). It checks the
+  email key, gets the passwords from `card_statement_passwords` (migration
+  `card_statement_passwords`, applied to hosted), opens the PDF with `_pdftext.pdf_text` (masked)
+  and returns the text. The script sends that text as the email body, and the HSBC pattern in
+  `lib/card-statements.ts` saves the bill like any statement. A PDF that can't be opened yet is
+  tried again next run.
+- Owner's choice: the date of birth (`profiles.dob`) and the card's last 6 digits
+  (`credit_cards.last6`, new) are kept in the database. Both are saved for the owner.
+- **The owner has to paste the new Gmail script once** (Settings, copy the script, replace it in
+  script.google.com, save). Until then HSBC bills still need saving by hand.
+- Tested: Python tests for the key and password handling, unit tests for the pattern, and the real
+  December statement read end to end locally (then deleted).
+
 ## Status shows money a day until salary, 30 Dec 2026
 
 Owner: the Overall number gave a false good or false bad feeling, because it doesn't know how

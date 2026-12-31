@@ -444,6 +444,7 @@ export type Database = {
           outstanding_on: string | null;
           outstanding_at: string | null;
           last4: string | null;
+          last6: string | null;
           rewards: string | null;
           sort_order: number | null;
           statement_day: number | null;
@@ -470,6 +471,7 @@ export type Database = {
           outstanding_on?: string | null;
           outstanding_at?: string | null;
           last4?: string | null;
+          last6?: string | null;
           rewards?: string | null;
           sort_order?: number | null;
           statement_day?: number | null;
@@ -496,6 +498,7 @@ export type Database = {
           outstanding_on?: string | null;
           outstanding_at?: string | null;
           last4?: string | null;
+          last6?: string | null;
           rewards?: string | null;
           sort_order?: number | null;
           statement_day?: number | null;
@@ -1787,6 +1790,7 @@ export type Database = {
         Args: { p_balance: Json; p_key: string };
         Returns: Json;
       };
+      card_statement_passwords: { Args: { p_key: string }; Returns: string[] };
       check_alert_key: { Args: { p_key: string }; Returns: boolean };
       ingest_cas_statement: {
         Args: {

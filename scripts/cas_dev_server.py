@@ -23,6 +23,7 @@ if os.path.exists(_env_file):
             os.environ[k] = v.strip().strip('"')
 
 import _casreader  # noqa: E402
+import card_pdf  # noqa: E402
 import cas_email  # noqa: E402
 import cas_parse  # noqa: E402
 import pdf_text  # noqa: E402
@@ -45,6 +46,8 @@ class Handler(cas_parse.handler):
         path = self.path.split("?")[0]
         if path == "/api/cas_email":
             return cas_email.handler.do_POST(self)
+        if path == "/api/card_pdf":
+            return card_pdf.handler.do_POST(self)
         if path == "/api/pdf_text":
             return pdf_text.handler.do_POST(self)
         if path != "/api/cas_parse":
