@@ -63,7 +63,11 @@ describe("payday", () => {
       perDay: 666,
       low: true,
     });
-    expect(dailyRoom(-3000, "2026-12-30", 800, true).perDay).toBe(-100);
+    // Short: the amount short is kept for "₹3,000 short before salary".
+    expect(dailyRoom(-3000, "2026-12-30", 800, true)).toMatchObject({
+      free: -3000,
+      low: true,
+    });
     // Short is always flagged, floor or not.
     expect(dailyRoom(-3000, "2026-12-30", null, true).low).toBe(true);
     expect(dailyRoom(20000, "2026-12-30", null, true).low).toBe(false);

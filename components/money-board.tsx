@@ -320,16 +320,28 @@ export function MoneyBoard({
                     room.low ? "text-hero-negative" : "text-hero-muted",
                   )}
                 >
-                  <span className="font-semibold">
-                    {room.perDay < 0 ? "−" : ""}
-                    {formatINR(Math.abs(room.perDay))} a day
-                  </span>{" "}
-                  until {shortDate(room.payday)} ·{" "}
-                  {room.low
-                    ? room.perDay < 0 || !room.floor
-                      ? "Short before salary"
-                      : `Below the ${formatINR(room.floor)} you need`
-                    : "Good to go"}
+                  {/* Short: say by how much, not a minus a day (owner,
+                      31 Dec 2026). */}
+                  {room.free < 0 ? (
+                    <>
+                      <span className="font-semibold">
+                        {formatINR(-room.free)} short
+                      </span>{" "}
+                      before salary on {shortDate(room.payday)}
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-semibold">
+                        {formatINR(room.perDay)} a day
+                      </span>{" "}
+                      until {shortDate(room.payday)} ·{" "}
+                      {room.low && room.floor
+                        ? `Below the ${formatINR(room.floor)} you need`
+                        : room.low
+                          ? "Short before salary"
+                          : "Good to go"}
+                    </>
+                  )}
                 </p>
               )}
               <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm lg:justify-start lg:gap-14 lg:text-base">

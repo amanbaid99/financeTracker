@@ -64,6 +64,8 @@ export interface DailyRoom {
   payday: string;
   /** Days the money has to last: today up to the day before salary. */
   days: number;
+  /** What's free until salary: negative when you're short. */
+  free: number;
   /** Free to spend a day, rounded down. Negative when you're short. */
   perDay: number;
   /** The least you need a day, from Budget; null when not set. */
@@ -85,6 +87,7 @@ export function dailyRoom(
   return {
     payday,
     days,
+    free,
     perDay,
     floor: floor || null,
     low: perDay < 0 || (!!floor && perDay < floor),

@@ -65,6 +65,19 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Money a day comes from Cashflow, 31 Dec 2026
+
+The owner saw "−₹2,650 a day until 29 Jan · Short before salary" under a green Overall. The day
+amount was Overall divided by the days left, and Overall takes off every card's full outstanding
+(spends the January salary pays, due in February) and counts money owed to you that won't land
+before salary.
+
+- `room` on Status now divides Cashflow (`status.status`: the bank less unpaid card bills, EMIs due
+  this month and other things to pay). With the owner's numbers: ₹43,819 over 29 days, about
+  ₹1,511 a day, Good to go.
+- When Cashflow is short, it says "₹X short before salary on 29 Jan" instead of a minus a day
+  (`DailyRoom.free`).
+
 ## Self loan, 31 Dec 2026
 
 Big payments the bank could cover but the Budget hadn't planned (₹67,000 for Mom, ₹34,000 ICICI
