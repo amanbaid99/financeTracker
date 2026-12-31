@@ -143,3 +143,56 @@ describe("HSBC statement from its PDF text", () => {
     expect(parseCardStatement(email(body, "someone@example.com"))).toBeNull();
   });
 });
+
+describe("HDFC statement from its PDF text", () => {
+  // The shape of the text /api/card_pdf returns (numbers made up).
+  const body = [
+    "TOTAL AMOUNT DUE",
+    "C7,032.00",
+    "MINIMUM DUE",
+    "C360.00",
+    "DUE DATE",
+    "19 Jan, 2027",
+    "Millennia Credit Card Statement",
+    "Credit Card No.",
+    "Statement Date",
+    "Billing Period",
+    "652895XXXXXX2763",
+    "30 Dec, 2026",
+    "01 Dec, 2026 - 30 Dec, 2026",
+  ].join("\n");
+  const email = (subject: string) => ({
+    id: "d1",
+    from: "HDFC Bank Cards <Emailstatements.cards@hdfcbank.bank.in>",
+    subject,
+    date: "2026-12-31T04:52:14Z",
+    body,
+  });
+
+  it("reads the total, minimum, due date, month and card ending", () => {
+    expect(
+      parseCardStatement(
+        email(
+          "Your HDFC Bank - Millennia Credit Card Statement - December-2026",
+        ),
+      ),
+    ).toEqual({
+      source_id: "d1",
+      ending: "2763",
+      month: "2026-12",
+      amount: 7032,
+      min_due: 360,
+      due_date: "2027-01-19",
+    });
+  });
+
+  it("skips loan statements from the same address", () => {
+    expect(
+      parseCardStatement(
+        email(
+          "Your HDFC Bank - JUMBO LOAN Loan statement for the month of December-2026 is here!",
+        ),
+      ),
+    ).toBeNull();
+  });
+});

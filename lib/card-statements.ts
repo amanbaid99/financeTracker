@@ -108,6 +108,35 @@ const PATTERNS: Pattern[] = [
       };
     },
   },
+  {
+    // HDFC sends a locked PDF too (owner, 31 Dec 2026), opened the same way.
+    // Its text starts "TOTAL AMOUNT DUE C7,032.00 MINIMUM DUE C360.00 DUE
+    // DATE 19 Jan, 2027" (C is the rupee sign), the card shows as
+    // "652895XXXXXX2763" and the period as "01 Dec, 2026 - 30 Dec, 2026".
+    // The same address sends loan statements: those are skipped.
+    bank: "HDFC",
+    senders: ["emailstatements.cards@hdfcbank.bank.in"],
+    parse(text, subject) {
+      if (!/credit card/i.test(subject) || /loan/i.test(subject)) return null;
+      const DATE = "(\\d{1,2} [A-Za-z]{3},? \\d{4})";
+      const total = text.match(LABELLED("TOTAL AMOUNT DUE"))?.[1];
+      const min = text.match(LABELLED("MINIMUM DUE"))?.[1];
+      const dueText = text.match(new RegExp(`DUE DATE\\s*${DATE}`, "i"))?.[1];
+      const period = text.match(new RegExp(`${DATE}\\s*-\\s*${DATE}`));
+      const ending = text.match(/\b\d{4,6}X{4,8}(\d{4})\b/i)?.[1];
+      if (!total || !dueText || !period || !ending) return null;
+      const due = dayMonYear(dueText.replace(",", ""));
+      const end = dayMonYear(period[2].replace(",", ""));
+      if (!due || !end) return null;
+      return {
+        ending,
+        month: end.slice(0, 7),
+        amount: rupees(total),
+        min_due: min ? rupees(min) : null,
+        due_date: due,
+      };
+    },
+  },
 ];
 
 /**
@@ -157,7 +186,10 @@ export function parseCardStatement(email: AlertEmail): CardStatement | null {
  * Banks whose statement is only in a locked PDF: the Gmail script has the
  * PDF opened (/api/card_pdf) and sends its text as the email body.
  */
-export const PDF_STATEMENT_SENDERS = ["creditcardstatement@mail.hsbc.bank.in"];
+export const PDF_STATEMENT_SENDERS = [
+  "creditcardstatement@mail.hsbc.bank.in",
+  "emailstatements.cards@hdfcbank.bank.in",
+];
 
 /** Statement senders the Gmail script searches for. Keep in step with PATTERNS. */
 export const STATEMENT_SENDERS = PATTERNS.flatMap((p) => p.senders);

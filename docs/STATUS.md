@@ -65,7 +65,7 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
-## HSBC statements from their locked PDF, 31 Dec 2026
+## HSBC and HDFC statements from their locked PDF, 31 Dec 2026
 
 HSBC's statement email has no amounts: the bill is only in a PDF locked with your date of birth
 (DDMMYY) and the card number's last 6 digits. The December bill (₹1,32,036, minimum ₹7,160, due
@@ -80,6 +80,11 @@ HSBC's statement email has no amounts: the bill is only in a PDF locked with you
   tried again next run.
 - Owner's choice: the date of birth (`profiles.dob`) and the card's last 6 digits
   (`credit_cards.last6`, new) are kept in the database. Both are saved for the owner.
+- HDFC card statements read the same way (owner, 31 Dec 2026). Their password is the first 4
+  letters of the name and the birth day and month (DDMM), built from the profile, so nothing new
+  is stored (migration `hdfc_statement_password`, applied to hosted). Loan statements from the
+  same address are skipped. The December Millennia bill (₹7,032, minimum ₹360, due 19 Jan) was
+  saved by hand the same day, and tested end to end on the real PDF.
 - **The owner has to paste the new Gmail script once** (Settings, copy the script, replace it in
   script.google.com, save). Until then HSBC bills still need saving by hand.
 - Tested: Python tests for the key and password handling, unit tests for the pattern, and the real
