@@ -323,8 +323,9 @@ export function MoneyBoard({
                       room.left < 0 ? "text-hero-negative" : "text-hero-muted",
                     )}
                   >
-                    {/* The whole amount left until salary, daily basics
-                        included (owner, 1 Jan 2027: not the ₹800). */}
+                    {/* Set aside for food and travel: the least you need a
+                        day times the days to salary. With guilt-free above,
+                        it makes up everything left (owner, 1 Jan 2027). */}
                     {room.left + room.kept < 0 ? (
                       <>
                         <span className="font-semibold">
@@ -332,13 +333,16 @@ export function MoneyBoard({
                         </span>{" "}
                         before salary
                       </>
-                    ) : (
+                    ) : room.floor ? (
                       <>
                         <span className="font-semibold">
-                          {formatINR(room.left + room.kept)}
+                          {formatINR(room.kept)}
                         </span>{" "}
-                        left until salary
+                        saved for food and travel ({formatINR(room.floor)} ×{" "}
+                        {room.days} days)
                       </>
+                    ) : (
+                      "Set the least you need a day on Budget"
                     )}
                   </p>
                 </>

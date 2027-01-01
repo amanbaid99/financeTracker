@@ -73,8 +73,9 @@ spends since the last salary that aren't on a saved bill yet, less the least you
 (Budget, Every day) times the days to salary. Spending only the daily amount leaves it where it
 is; extras bring it down.
 
-- Under it: the whole amount left until salary, daily basics included ("₹33,758 left until
-  salary"), owner 1 Jan 2027: the ₹800 is a minimum, not worth showing. Short: "₹X short before
+- Under it: what's saved for food and travel, the least you need a day times the days to
+  salary ("₹23,200 saved for food and travel (₹800 × 29 days)"). With guilt-free it makes up
+  everything left until salary (owner, 1 Jan 2027). Short: "₹X short before
   salary". The big number goes red with a minus when guilt-free money runs out.
 - The bottom row is In your bank, Overall and Outstanding. Without a bank balance the card shows
   Overall or Cashflow as before.
