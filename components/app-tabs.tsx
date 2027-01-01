@@ -1,6 +1,6 @@
 "use client";
 
-import { Gauge, Landmark, Target, Wallet } from "lucide-react";
+import { Gauge, Landmark, Target, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useSyncExternalStore } from "react";
@@ -15,7 +15,7 @@ const serverSnapshot = () => false;
 
 /** The main sections, shared by the phone tab bar and the laptop sidebar. */
 export const TABS = [
-  { href: "/cards", label: "Status", icon: Gauge, match: ["/cards", "/split"] },
+  { href: "/cards", label: "Status", icon: Gauge, match: ["/cards"] },
   // Second, right after Status (owner, 28 Dec 2026).
   { href: "/goals/budget", label: "Budget", icon: Wallet, match: BUDGET },
   {
@@ -32,6 +32,8 @@ export const TABS = [
     icon: Landmark,
     match: ["/net-worth", "/import"],
   },
+  // Its own tab (owner, 1 Jan 2027).
+  { href: "/split", label: "Splitter", icon: Users, match: ["/split"] },
 ];
 
 /** Whether a tab is the current section. */
@@ -141,7 +143,7 @@ export function AppTabs() {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 translate-y-(--tabs-drop,0px) border-t border-white/5 bg-nav px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 lg:hidden"
       >
-        <ul className="mx-auto grid max-w-sm grid-cols-4 gap-1">
+        <ul className="mx-auto grid max-w-md grid-cols-5 gap-0.5">
           {TABS.map((t) => {
             const active = isActiveTab(t, path);
             return (

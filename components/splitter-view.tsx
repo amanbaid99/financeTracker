@@ -237,8 +237,6 @@ function LedgerView({
         </div>
       </section>
 
-      {viewer === "owner" && <ShareLink ledger={ledger} />}
-
       <TextBox personId={ledger.person.id} viewer={viewer} them={them} />
 
       <section
@@ -266,6 +264,8 @@ function LedgerView({
           </ul>
         )}
       </section>
+
+      {viewer === "owner" && <ShareLink ledger={ledger} />}
 
       {form && (
         <EntrySheet
@@ -343,17 +343,12 @@ function EntryRow({
   );
 }
 
-/** The usual ways to split, as one choice (owner: "too complicated"). */
-type Option = "me_half" | "me_theirs" | "them_half" | "them_mine" | "custom";
-
-function optionOf(paidBy: "me" | "them", mode: SplitMode): Option {
-  if (mode === "half") return paidBy === "me" ? "me_half" : "them_half";
-  if (paidBy === "me" && mode === "all_theirs") return "me_theirs";
-  if (paidBy === "them" && mode === "all_mine") return "them_mine";
-  return "custom";
-}
-
-/** Add or change an entry. */
+/**
+ * Add or change an entry, laid out like a split app (owner, 1 Jan 2027):
+ * title, amount, paid by and when side by side, then each person ticked in
+ * the split with their amount. Untick someone and the other pays it all;
+ * Unequally lets you type your share.
+ */
 function EntrySheet({
   personId,
   viewer,
@@ -374,27 +369,22 @@ function EntrySheet({
   const [note, setNote] = useState(entry?.note ?? "");
   const [amount, setAmount] = useState<number | null>(entry?.amount ?? null);
   const [date, setDate] = useState(entry?.date ?? data.today);
-  const [pickDate, setPickDate] = useState(false);
-  const startPaid: "me" | "them" = entry
-    ? entry.paidBy === viewer
-      ? "me"
-      : "them"
-    : "me";
+  const [paidBy, setPaidBy] = useState<"me" | "them">(
+    entry ? (entry.paidBy === viewer ? "me" : "them") : "me",
+  );
   const startShare =
     entry && entry.kind === "expense" ? myShare(entry, viewer) : null;
-  const startMode: SplitMode =
-    !entry || entry.kind === "settle" || startShare === null
-      ? "half"
-      : startShare === entry.amount
-        ? "all_mine"
-        : startShare === 0
-          ? "all_theirs"
-          : startShare === Math.ceil(entry.amount / 2)
-            ? "half"
-            : "custom";
-  const [option, setOption] = useState<Option>(optionOf(startPaid, startMode));
-  // Settle up, and "Something else": who paid and your share.
-  const [paidBy, setPaidBy] = useState<"me" | "them">(startPaid);
+  const startEqual =
+    !entry ||
+    startShare === null ||
+    startShare === 0 ||
+    startShare === entry.amount ||
+    startShare === Math.ceil(entry.amount / 2);
+  const [equal, setEqual] = useState(startEqual);
+  const [inMe, setInMe] = useState(!entry || startShare !== 0);
+  const [inThem, setInThem] = useState(
+    !entry || startShare === null || startShare !== entry.amount,
+  );
   const [share, setShare] = useState<number | null>(startShare);
   const [spend, setSpend] = useState(entry?.spend ?? null);
   const [confirm, setConfirm] = useState(false);
@@ -402,28 +392,30 @@ function EntrySheet({
   const act = useLedgerActions();
   const owner = viewer === "owner";
   const settle = kind === "settle";
-  const payer: "me" | "them" = settle
-    ? paidBy
-    : option === "custom"
-      ? paidBy
-      : option.startsWith("me")
-        ? "me"
-        : "them";
-  const mode: SplitMode = settle
-    ? "half"
-    : option === "me_half" || option === "them_half"
+  const mode: SplitMode = !equal
+    ? "custom"
+    : inMe && inThem
       ? "half"
-      : option === "me_theirs"
-        ? "all_theirs"
-        : option === "them_mine"
-          ? "all_mine"
-          : "custom";
+      : inMe
+        ? "all_mine"
+        : "all_theirs";
+  const total = amount ?? 0;
+  const mine =
+    mode === "half"
+      ? Math.ceil(total / 2)
+      : mode === "all_mine"
+        ? total
+        : mode === "all_theirs"
+          ? 0
+          : Math.min(share ?? 0, total);
+  const nobody = equal && !inMe && !inThem;
+  const tooMuch = !equal && (share ?? 0) > total;
   const tagged = new Set(
     data.tagged.filter(
       (k) => !entry?.spend || k !== `${entry.spend.source}:${entry.spend.id}`,
     ),
   );
-  const canTag = owner && !settle && payer === "me";
+  const canTag = owner && !settle && paidBy === "me";
   const matches =
     canTag && amount
       ? matchingSpends({ amount, date }, data.spends, tagged)
@@ -437,13 +429,6 @@ function EntrySheet({
         ...matches,
       ]
     : [];
-  const options: [Option, string][] = [
-    ["me_half", "You paid, split equally"],
-    ["me_theirs", `You paid, ${them} owes it all`],
-    ["them_half", `${them} paid, split equally`],
-    ["them_mine", `${them} paid, you owe it all`],
-    ["custom", "Something else"],
-  ];
   const title = settle
     ? entry
       ? "Change settle-up"
@@ -451,20 +436,23 @@ function EntrySheet({
     : entry
       ? "Change expense"
       : "Add expense";
+  const pill =
+    "h-12 w-full rounded-full border-0 bg-muted px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <Sheet title={title} onClose={onClose}>
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={(e) => {
           e.preventDefault();
+          if (nobody || tooMuch) return;
           run(() =>
             act.save({
               id: entry?.id ?? null,
               personId,
               kind,
               note: note.trim(),
-              amount: amount ?? 0,
-              paidBy: payer,
+              amount: total,
+              paidBy,
               mode,
               myShare: mode === "custom" ? share : null,
               date,
@@ -473,6 +461,17 @@ function EntrySheet({
           );
         }}
       >
+        {!settle && (
+          <Field label="Title" htmlFor="split-note">
+            <Input
+              id="split-note"
+              value={note}
+              maxLength={80}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="E.g. Dinner"
+            />
+          </Field>
+        )}
         <Field label="Amount" htmlFor="split-amount">
           <MoneyInput
             id="split-amount"
@@ -481,17 +480,6 @@ function EntrySheet({
             required
           />
         </Field>
-        {!settle && (
-          <Field label="What was it" htmlFor="split-note">
-            <Input
-              id="split-note"
-              value={note}
-              maxLength={80}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g. Dinner"
-            />
-          </Field>
-        )}
 
         {settle ? (
           <div
@@ -506,74 +494,109 @@ function EntrySheet({
               {them} paid you
             </Chip>
           </div>
-        ) : (
-          <div role="radiogroup" aria-label="Split" className="space-y-1.5">
-            {options.map(([o, label]) => (
-              <button
-                key={o}
-                type="button"
-                role="radio"
-                aria-checked={option === o}
-                onClick={() => setOption(o)}
-                className={cn(
-                  "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm",
-                  option === o ? "bg-primary/15 font-medium" : "",
-                )}
+        ) : null}
+
+        <div className="grid grid-cols-2 gap-3">
+          {!settle ? (
+            <Field label="Paid by" htmlFor="split-paid">
+              <select
+                id="split-paid"
+                value={paidBy}
+                onChange={(e) => setPaidBy(e.target.value as "me" | "them")}
+                className={pill}
               >
-                <span
-                  aria-hidden
-                  className={cn(
-                    "size-4 shrink-0 rounded-full border-2",
-                    option === o
-                      ? "border-primary bg-primary"
-                      : "border-muted-foreground/50",
-                  )}
-                />
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {!settle && option === "custom" && (
-          <div className="space-y-3 rounded-2xl bg-muted/50 p-3">
-            <div
-              role="radiogroup"
-              aria-label="Who paid"
-              className="grid grid-cols-2 gap-2"
-            >
-              <Chip on={paidBy === "me"} onClick={() => setPaidBy("me")}>
-                You paid
-              </Chip>
-              <Chip on={paidBy === "them"} onClick={() => setPaidBy("them")}>
-                {them} paid
-              </Chip>
-            </div>
-            <Field label="Your share" htmlFor="split-share">
-              <MoneyInput id="split-share" value={share} onChange={setShare} />
+                <option value="me">You</option>
+                <option value="them">{them}</option>
+              </select>
             </Field>
-          </div>
-        )}
+          ) : (
+            <span />
+          )}
+          <Field label="When" htmlFor="split-date">
+            <Input
+              id="split-date"
+              type="date"
+              value={date}
+              max={data.today}
+              onChange={(e) => setDate(e.target.value)}
+              required
+            />
+          </Field>
+        </div>
 
-        {!settle && amount != null && (
-          <p
-            className="tabular text-xs text-muted-foreground"
-            data-testid="split-shares"
-          >
-            {(() => {
-              const mine =
-                mode === "half"
-                  ? Math.ceil(amount / 2)
-                  : mode === "all_mine"
-                    ? amount
-                    : mode === "all_theirs"
-                      ? 0
-                      : share;
-              return mine != null && mine <= amount
-                ? `You ${formatINR(mine)} · ${them} ${formatINR(amount - mine)}`
-                : "Your share can't be more than the amount.";
-            })()}
-          </p>
+        {!settle && (
+          <section aria-label="Split" className="space-y-2">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-sm font-medium">Split</span>
+              <button
+                type="button"
+                className="min-h-10 text-sm text-muted-foreground underline underline-offset-4"
+                onClick={() => {
+                  if (equal) setShare(mine);
+                  setEqual(!equal);
+                  setInMe(true);
+                  setInThem(true);
+                }}
+              >
+                {equal ? "Equally" : "Unequally"}
+              </button>
+            </div>
+            <ul className="divide-y rounded-2xl bg-muted px-4">
+              {(
+                [
+                  ["You", inMe, setInMe, mine],
+                  [them, inThem, setInThem, total - mine],
+                ] as const
+              ).map(([name, on, set, value], i) => (
+                <li key={name} className="flex min-h-14 items-center gap-3">
+                  {equal ? (
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={on}
+                      aria-label={`${name} in the split`}
+                      onClick={() => set(!on)}
+                      className={cn(
+                        "grid size-6 shrink-0 place-items-center rounded-full border-2 text-xs",
+                        on
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-muted-foreground/50",
+                      )}
+                    >
+                      {on ? "✓" : ""}
+                    </button>
+                  ) : null}
+                  <span className="min-w-0 flex-1 text-base">{name}</span>
+                  {!equal && i === 0 ? (
+                    <div className="w-32">
+                      <MoneyInput
+                        id="split-share"
+                        aria-label="Your share"
+                        value={share}
+                        onChange={setShare}
+                      />
+                    </div>
+                  ) : (
+                    <span className="tabular text-base font-medium">
+                      {formatINR(Math.max(0, value))}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p
+              className="tabular sr-only"
+              data-testid="split-shares"
+            >{`You ${formatINR(mine)} · ${them} ${formatINR(total - mine)}`}</p>
+            {nobody && (
+              <p className="text-xs text-danger">Tick at least one person.</p>
+            )}
+            {tooMuch && (
+              <p className="text-xs text-danger">
+                Your share can&apos;t be more than the amount.
+              </p>
+            )}
+          </section>
         )}
 
         {spendRows.map((s) => {
@@ -609,47 +632,14 @@ function EntrySheet({
           );
         })}
 
-        <div className="text-sm text-muted-foreground">
-          {pickDate ? (
-            <Field label="Date" htmlFor="split-date">
-              <Input
-                id="split-date"
-                type="date"
-                value={date}
-                max={data.today}
-                onChange={(e) => setDate(e.target.value)}
-                required
-              />
-            </Field>
-          ) : (
-            <>
-              {date === data.today ? "Today" : formatDate(date)} ·{" "}
-              <button
-                type="button"
-                className="text-primary underline"
-                onClick={() => setPickDate(true)}
-              >
-                Change date
-              </button>
-            </>
-          )}
-        </div>
-
         {errorText}
-        <div className="grid grid-cols-2 gap-3">
-          <Button
-            type="button"
-            variant="ghost"
-            className="min-h-11"
-            onClick={onClose}
-            disabled={pending}
-          >
-            Cancel
-          </Button>
-          <Button type="submit" className="min-h-11" disabled={pending}>
-            {pending ? "Saving…" : "Save"}
-          </Button>
-        </div>
+        <Button
+          type="submit"
+          className="min-h-12 w-full rounded-full text-base"
+          disabled={pending || nobody || tooMuch}
+        >
+          {pending ? "Saving…" : entry ? "Save" : "Add"}
+        </Button>
         {entry &&
           (confirm ? (
             <div className="grid grid-cols-2 gap-3">
@@ -721,61 +711,52 @@ function ShareLink({ ledger }: { ledger: Ledger }) {
   return (
     <section
       aria-label="Share link"
-      className="surface-card space-y-2 rounded-3xl border border-border/60 bg-card p-4"
+      className="flex min-h-14 items-center gap-3 rounded-3xl border border-border/60 px-4 py-2"
     >
-      <div className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"
-        >
-          <Link2 className="size-4" />
+      <Link2 className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 flex-1 text-sm text-muted-foreground">
+        {token ? `${ledger.person.name}'s link, no login` : "Share with a link"}
+        {errorText}
+      </span>
+      {url && (
+        <span data-testid="share-url" className="sr-only">
+          {url}
         </span>
-        <p className="min-w-0 flex-1 text-sm">
-          {token
-            ? `${ledger.person.name} can open this with the link, no login.`
-            : `Send ${ledger.person.name} a link to see and add to this, no login.`}
-        </p>
-      </div>
+      )}
       {token ? (
         <>
-          <p
-            data-testid="share-url"
-            className="truncate rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground"
+          <Button
+            type="button"
+            size="sm"
+            className="min-h-10"
+            onClick={share}
+            disabled={pending}
           >
-            {url}
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              className="min-h-11"
-              onClick={share}
-              disabled={pending}
-            >
-              {copied ? "Copied" : "Share link"}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11"
-              disabled={pending}
-              onClick={() => run(() => stopShareLink(ledger.person.id))}
-            >
-              Turn off
-            </Button>
-          </div>
+            {copied ? "Copied" : "Share"}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="min-h-10 text-muted-foreground"
+            disabled={pending}
+            onClick={() => run(() => stopShareLink(ledger.person.id))}
+          >
+            Turn off
+          </Button>
         </>
       ) : (
         <Button
           type="button"
+          size="sm"
           variant="outline"
-          className="min-h-11 w-full"
+          className="min-h-10"
           disabled={pending}
           onClick={() => run(() => makeShareLink(ledger.person.id))}
         >
           Make a link
         </Button>
       )}
-      {errorText}
     </section>
   );
 }

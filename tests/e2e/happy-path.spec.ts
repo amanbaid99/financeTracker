@@ -114,8 +114,8 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .click();
   await expect(
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveCount(4);
-  // Status, Goals, Net worth and Budget (28 Dec 2026).
+  ).toHaveCount(5);
+  // Status, Budget, Goals, Net worth and Splitter (1 Jan 2027).
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Guide:/ })).toHaveCount(0);
   // Ask is hidden from the header; it lives in Settings.
@@ -1850,7 +1850,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const sidebar = page.locator("aside");
   await expect(sidebar).toBeVisible();
   await expect(
-    // The four sections, plus Spending and Splitter under Status.
+    // The five sections, plus Spending under Status.
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
   ).toHaveCount(6);
   await expect(sidebar.getByRole("link", { name: "Status" })).toHaveAttribute(

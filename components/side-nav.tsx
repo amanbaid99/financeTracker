@@ -12,10 +12,7 @@ import { cn } from "@/lib/utils";
  * On a phone they're opened from Status.
  */
 const INSIDE: Record<string, { href: string; label: string }[]> = {
-  "/cards": [
-    { href: "/cards/spends", label: "Spending" },
-    { href: "/split", label: "Splitter" },
-  ],
+  "/cards": [{ href: "/cards/spends", label: "Spending" }],
 };
 
 /**

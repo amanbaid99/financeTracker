@@ -79,6 +79,14 @@ A shared ledger per person, like a split app (DECISIONS, 1 Jan 2027).
 - Tests: `tests/unit/splitter.test.ts`, a Splitter case in the RLS tests, and
   `tests/e2e/splitter.spec.ts` (owner and member in two browsers, the fake AI reading text).
 
+## Splitter tab, split-app form, share link row, 1 Jan 2027
+
+Owner: Splitter is a fifth tab in the bottom bar and sidebar (no longer under Status). The
+expense form follows the owner's split-app reference: Title, Amount, Paid by and When side by
+side, then Split with each person ticked and their amount (untick one and the other pays it
+all; tap Equally to switch to Unequally and type your share), and one Add button. The share
+link is a single small row under History.
+
 ## Splitter share links, no login, 1 Jan 2027
 
 Owner: a link Riya can open and add to her home screen without logging in. On `/split`, each

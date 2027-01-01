@@ -78,8 +78,11 @@ test("the Splitter, shared with a Splitter-only login", async ({ browser }) => {
     .update({ name: "Aman Test" })
     .eq("user_id", ownerId);
 
-  // Status links to the Splitter.
-  await page.getByRole("link", { name: "Splitter" }).click();
+  // The Splitter has its own tab.
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Splitter" })
+    .click();
   await expect(page).toHaveURL(/\/split$/);
   await expect(page.getByText("Split money with someone")).toBeVisible();
 
@@ -98,12 +101,12 @@ test("the Splitter, shared with a Splitter-only login", async ({ browser }) => {
 
   // An expense by form: ₹1,801, I paid, half each. The odd rupee is mine.
   await page.getByRole("button", { name: "Add expense" }).click();
-  await sheet.getByLabel("What was it").fill("Dinner");
+  await sheet.getByLabel("Title").fill("Dinner");
   await sheet.getByLabel("Amount").fill("1801");
   await expect(sheet.getByTestId("split-shares")).toHaveText(
     "You ₹901 · Riya ₹900",
   );
-  await sheet.getByRole("button", { name: "Save" }).click();
+  await sheet.getByRole("button", { name: "Add" }).click();
   await settle(page);
   await expect(page.getByTestId("split-balance")).toHaveText("₹900");
   await expect(page.getByTestId("split-who")).toHaveText("Riya owes you");
@@ -170,11 +173,11 @@ test("the Splitter, shared with a Splitter-only login", async ({ browser }) => {
   expect(spend.error).toBeNull();
   await page.reload();
   await page.getByRole("button", { name: "Add expense" }).click();
-  await sheet.getByLabel("What was it").fill("Lunch");
+  await sheet.getByLabel("Title").fill("Lunch");
   await sheet.getByLabel("Amount").fill("2000");
   await sheet.getByRole("checkbox", { name: /THE GOOD RESTAURANT/ }).click();
   await page.screenshot({ path: "test-results/split-sheet.png" });
-  await sheet.getByRole("button", { name: "Save" }).click();
+  await sheet.getByRole("button", { name: "Add" }).click();
   await settle(page);
   await expect(page.getByTestId("split-balance")).toHaveText("₹1,550");
   // On Spending only my ₹1,000 counts, and it isn't "still owed" too.
@@ -224,7 +227,7 @@ test("the Splitter, shared with a Splitter-only login", async ({ browser }) => {
   await expect(
     hers.getByRole("radio", { name: "You paid Aman" }),
   ).toHaveAttribute("aria-checked", "true");
-  await hers.getByRole("button", { name: "Save" }).click();
+  await hers.getByRole("button", { name: "Add" }).click();
   await settle(her);
   await expect(her.getByTestId("split-balance")).toHaveText("₹550");
 
@@ -265,8 +268,8 @@ test("the Splitter, shared with a Splitter-only login", async ({ browser }) => {
   await anon.getByRole("button", { name: "Add expense" }).click();
   const anonSheet = anon.getByRole("dialog");
   await anonSheet.getByLabel("Amount").fill("400");
-  await anonSheet.getByLabel("What was it").fill("Coffee");
-  await anonSheet.getByRole("button", { name: "Save" }).click();
+  await anonSheet.getByLabel("Title").fill("Coffee");
+  await anonSheet.getByRole("button", { name: "Add" }).click();
   await settle(anon);
   await expect(anon.getByTestId("split-balance")).toHaveText("₹350");
   await anon.screenshot({
