@@ -65,6 +65,12 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Paid back? stops asking about rupees left over, 1 Jan 2027
+
+A yes records the spend's amount, which can be ₹1 less than the payment (₹22,959 of ₹22,960).
+The ₹1 left stayed open and matched ₹3 and ₹1 spends, so the owner was asked again.
+`openCredits` now closes an answered payment when what's left is within ₹10 or 1%.
+
 ## Guilt-free comes from Overall and stops at ₹0, 1 Jan 2027
 
 Owner: Status should count Credit (the self loan and money owed to you), like Overall. Guilt-free

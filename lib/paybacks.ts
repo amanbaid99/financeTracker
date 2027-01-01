@@ -86,9 +86,15 @@ export function openCredits(
       used.set(p.creditId, (used.get(p.creditId) ?? 0) + p.spend.amount);
   const me = self ? payeeKey(self) : null;
   return credits.flatMap((c) => {
-    const left = c.amount - (used.get(c.id) ?? 0);
+    const spent = used.get(c.id) ?? 0;
+    const left = c.amount - spent;
+    // Once answered, a few rupees left over (rounding) don't reopen it
+    // (owner, 1 Jan 2027: ₹1 left of ₹22,960 matched a ₹3 spend).
+    const crumbs =
+      spent > 0 && left <= Math.max(10, Math.round(c.amount * 0.01));
     return !no.has(c.id) &&
       left > 0 &&
+      !crumbs &&
       looksLikePerson(c.party) &&
       (me === null || payeeKey(c.party) !== me)
       ? [{ ...c, left }]

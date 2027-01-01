@@ -178,4 +178,29 @@ describe("paid back spends", () => {
     );
     expect(list.map((c) => c.id)).toEqual(["a"]);
   });
+
+  it("doesn't reopen a payment with only a few rupees left after a yes", () => {
+    const got = suggestPaybacks({
+      credits: [credit("c1", 22960, "PRIYA SHAH", "2026-12-28")],
+      spends: [
+        ...spends,
+        {
+          source: "bank",
+          id: "tiny",
+          name: "RAVI MEHTA",
+          amount: 3,
+          date: "2026-12-28",
+        },
+      ],
+      paybacks: [
+        {
+          creditId: "c1",
+          spend: { source: "card", id: "trip", amount: 22959 },
+        },
+      ],
+      self: null,
+      today,
+    });
+    expect(got).toEqual([]);
+  });
 });
