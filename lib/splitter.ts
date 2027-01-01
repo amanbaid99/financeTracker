@@ -13,6 +13,8 @@ export interface SplitPerson {
   memberEmail: string | null;
   /** The owner's first name, as the member sees it. */
   ownerName: string;
+  /** The share link's token (owner only), or null when there's none. */
+  shareToken?: string | null;
 }
 
 export interface SplitEntry {

@@ -2,19 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { openRouterSettings } from "@/lib/ai/openrouter";
-import { sharedRouter } from "@/lib/ai/router";
+import { randomBytes } from "node:crypto";
 import { requireUser } from "@/lib/data";
 import { todayIST } from "@/lib/dates";
-import {
-  checkDrafts,
-  draftPrompt,
-  other,
-  ownerShareFrom,
-  scrubForAi,
-  type Draft,
-  type Side,
-} from "@/lib/splitter";
+import { other, ownerShareFrom, type Draft, type Side } from "@/lib/splitter";
+import { readDrafts } from "@/lib/splitter-ai";
 
 // The Splitter (owner, 1 Jan 2027). Owner and member both use these; row
 // level security and the database triggers decide what each may do.
@@ -24,6 +16,7 @@ type Result = { ok: true; id?: string } | { ok: false; error: string };
 function done(id?: string): Result {
   revalidatePath("/split");
   revalidatePath("/shared");
+  revalidatePath("/s/[token]", "page");
   revalidatePath("/cards");
   revalidatePath("/cards/spends");
   return { ok: true, id };
@@ -309,8 +302,7 @@ export async function removeSpendFromSplitter(
 
 /**
  * Read typed text into entries for review. Nothing is saved: the person
- * checks the drafts and presses Save. Only the scrubbed text goes to AI
- * (owner-approved exception, 1 Jan 2027); no names or data from the app.
+ * checks the drafts and presses Save.
  */
 export async function readSplitText(
   personId: string,
@@ -324,41 +316,47 @@ export async function readSplitText(
       })
       .parse({ personId, text });
     await sideFor(v.personId);
-    const settings = openRouterSettings();
-    if (!settings)
-      return { ok: false, error: "Reading text isn't set up. Use the form." };
-    const today = todayIST();
-    const clean = scrubForAi(v.text);
-    const answer = await sharedRouter(settings).answer("split", [
-      { role: "user", content: draftPrompt(clean, today) },
-    ]);
-    if (!answer)
-      return {
-        ok: false,
-        error: "Couldn't read that right now. Try again, or use the form.",
-      };
-    let json: unknown = null;
-    try {
-      json = JSON.parse(
-        answer.text.slice(
-          answer.text.indexOf("{"),
-          answer.text.lastIndexOf("}") + 1,
-        ),
-      );
-    } catch {
-      json = null;
-    }
-    // Amounts are checked against what was typed, not what was sent.
-    const drafts = checkDrafts(json, v.text, today);
-    if (!drafts.length)
-      return {
-        ok: false,
-        error:
-          "Couldn't find an amount I'm sure of. Try \"dinner 1800, I paid, half each\", or use the form.",
-      };
-    return { ok: true, drafts };
+    return await readDrafts(v.text);
   } catch (e) {
     const r = fail(e, "Couldn't read that. Try again, or use the form.");
     return r.ok ? { ok: false, error: "Couldn't read that." } : r;
+  }
+}
+
+/**
+ * Make (or make a new) share link for a person (owner, 1 Jan 2027): it
+ * opens their ledger without a login. A new link ends the old one.
+ */
+export async function makeShareLink(personId: string): Promise<Result> {
+  try {
+    const v = z.string().uuid().parse(personId);
+    const { supabase, user } = await requireUser();
+    const token = randomBytes(24).toString("base64url");
+    const { error } = await supabase
+      .from("split_people")
+      .update({ share_token: token })
+      .eq("id", v)
+      .eq("user_id", user.id);
+    if (error) throw new Error(error.message);
+    return done();
+  } catch (e) {
+    return fail(e, "Could not make a link. Try again.");
+  }
+}
+
+/** Turn a person's share link off: it stops working straight away. */
+export async function stopShareLink(personId: string): Promise<Result> {
+  try {
+    const v = z.string().uuid().parse(personId);
+    const { supabase, user } = await requireUser();
+    const { error } = await supabase
+      .from("split_people")
+      .update({ share_token: null })
+      .eq("id", v)
+      .eq("user_id", user.id);
+    if (error) throw new Error(error.message);
+    return done();
+  } catch (e) {
+    return fail(e, "Could not turn the link off. Try again.");
   }
 }

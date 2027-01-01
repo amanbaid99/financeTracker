@@ -1820,6 +1820,7 @@ export type Database = {
           member_email: string | null;
           name: string;
           owner_name: string;
+          share_token: string | null;
           user_id: string;
         };
         Insert: {
@@ -1828,6 +1829,7 @@ export type Database = {
           member_email?: string | null;
           name: string;
           owner_name?: string;
+          share_token?: string | null;
           user_id?: string;
         };
         Update: {
@@ -1836,6 +1838,7 @@ export type Database = {
           member_email?: string | null;
           name?: string;
           owner_name?: string;
+          share_token?: string | null;
           user_id?: string;
         };
         Relationships: [];
@@ -1910,6 +1913,24 @@ export type Database = {
         Returns: Json;
       };
       card_statement_passwords: { Args: { p_key: string }; Returns: string[] };
+      split_link_delete: {
+        Args: { t: string; p_id: string };
+        Returns: boolean;
+      };
+      split_link_read: { Args: { t: string }; Returns: Json };
+      split_link_save: {
+        Args: {
+          t: string;
+          p_id: string | null;
+          p_kind: string;
+          p_note: string;
+          p_amount: number;
+          p_paid_by: string;
+          p_owner_share: number | null;
+          p_on_date: string;
+        };
+        Returns: string;
+      };
       split_is_member: { Args: never; Returns: boolean };
       check_alert_key: { Args: { p_key: string }; Returns: boolean };
       ingest_cas_statement: {

@@ -8,7 +8,9 @@ rupees, IST dates.
 **Build for the owner, not for "anyone".** Prefer one firm rule that fits the owner over options
 and settings for hypothetical users. Remove generality that only exists for other people. The
 owner's numbers still live in the database (never hard-coded), and the privacy, confirmation and
-RLS rules below still apply. Sign-in stays invite-only.
+RLS rules below still apply. Sign-in stays invite-only; the one exception is a Splitter share
+link (`/s/<token>`, owner, 1 Jan 2027), which opens only that ledger through token-checked
+database functions.
 
 Read this file first, then [docs/STATUS.md](docs/STATUS.md) for what's live and open,
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code fits together,

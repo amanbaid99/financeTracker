@@ -241,7 +241,57 @@ test("the Splitter, shared with a Splitter-only login", async ({ browser }) => {
   await her.goto("/shared");
   await expect(her).not.toHaveURL(/\/shared$/);
 
+  // A share link opens the ledger with no login at all.
+  const shareBox = page.getByRole("region", { name: "Share link" });
+  await shareBox.getByRole("button", { name: "Make a link" }).click();
+  const url = shareBox.getByTestId("share-url");
+  await expect(url).toContainText("/s/");
+  const link = new URL((await url.textContent())!).pathname;
+  const anonCtx = await browser.newContext({
+    viewport: { width: 375, height: 800 },
+  });
+  const anon = await anonCtx.newPage();
+  await anon.goto(link);
+  await expect(anon).toHaveURL(new RegExp(`${link}$`));
+  await expect(anon.getByTestId("split-balance")).toHaveText("₹550");
+  await expect(anon.getByTestId("split-who")).toHaveText("You owe Aman");
+  await expect(anon.locator('link[rel="manifest"]')).toHaveAttribute(
+    "href",
+    `${link}/manifest`,
+  );
+  const manifest = await (await anon.request.get(`${link}/manifest`)).json();
+  expect(manifest.start_url).toBe(link);
+  // She adds a ₹400 coffee she paid for, split equally: she's owed ₹200.
+  await anon.getByRole("button", { name: "Add expense" }).click();
+  const anonSheet = anon.getByRole("dialog");
+  await anonSheet.getByLabel("Amount").fill("400");
+  await anonSheet.getByLabel("What was it").fill("Coffee");
+  await anonSheet.getByRole("button", { name: "Save" }).click();
+  await settle(anon);
+  await expect(anon.getByTestId("split-balance")).toHaveText("₹350");
+  await anon.screenshot({
+    path: "test-results/split-link.png",
+    fullPage: true,
+  });
+  // Nothing else opens without a login.
+  await anon.goto("/cards");
+  await expect(anon).toHaveURL(/\/login/);
+  await page.goto("/split");
+  await expect(page.getByTestId("split-balance")).toHaveText("₹350");
+  await page.screenshot({
+    path: "test-results/split-share.png",
+    fullPage: true,
+  });
+  // Turned off, the link stops working.
+  await shareBox.getByRole("button", { name: "Turn off" }).click();
+  await expect(
+    shareBox.getByRole("button", { name: "Make a link" }),
+  ).toBeVisible();
+  await anon.goto(link);
+  await expect(anon.getByTestId("split-balance")).toHaveCount(0);
+
   await admin.from("bank_transactions").delete().eq("id", spend.data!.id);
   await ownerCtx.close();
   await memberCtx.close();
+  await anonCtx.close();
 });

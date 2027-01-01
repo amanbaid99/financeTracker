@@ -79,6 +79,16 @@ A shared ledger per person, like a split app (DECISIONS, 1 Jan 2027).
 - Tests: `tests/unit/splitter.test.ts`, a Splitter case in the RLS tests, and
   `tests/e2e/splitter.spec.ts` (owner and member in two browsers, the fake AI reading text).
 
+## Splitter share links, no login, 1 Jan 2027
+
+Owner: a link Riya can open and add to her home screen without logging in. On `/split`, each
+person has a Share link card: Make a link, Share link (phone share sheet, or copy), Turn off.
+`/s/<token>` is public in the proxy and shows the ledger from her side, with Add expense,
+Settle up, Type it and History. Migration `20270101110000_splitter_links.sql` (applied to
+hosted): `split_people.share_token` and `split_link_read`, `split_link_save`,
+`split_link_delete` (security definer, token-checked, one ledger only). Tests: an RLS case and
+the link steps in `tests/e2e/splitter.spec.ts`.
+
 ## Mom moves into the Splitter; loans from a person removed, 1 Jan 2027
 
 Owner: keep money with people in one place. Hosted data: Splitter person Mom with "Loan from

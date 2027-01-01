@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { requireUser } from "@/lib/data";
+import { createClient } from "@/lib/supabase/server";
 import { todayIST } from "@/lib/dates";
 import {
   balance,
@@ -28,6 +29,8 @@ export interface SplitterData {
   tagged: string[];
   /** The owner can give someone a login (admins only, as with invites). */
   canInvite: boolean;
+  /** Opened from a share link: its token (no login). */
+  link?: string | null;
 }
 
 const missing = (e: { code?: string } | null) =>
@@ -43,7 +46,7 @@ export const loadSplitter = cache(async (): Promise<SplitterData> => {
   const today = todayIST();
   const people = await supabase
     .from("split_people")
-    .select("id,user_id,name,member_email,owner_name")
+    .select("id,user_id,name,member_email,owner_name,share_token")
     .order("created_at");
   if (missing(people.error))
     return {
@@ -118,6 +121,7 @@ export const loadSplitter = cache(async (): Promise<SplitterData> => {
         name: p.name,
         memberEmail: p.member_email,
         ownerName: p.owner_name || "Them",
+        shareToken: viewer === "owner" ? p.share_token : null,
       },
       entries: list,
       balance: balance(list),
@@ -193,3 +197,65 @@ export const loadSplitBalances = cache(
     });
   },
 );
+
+interface LinkRow {
+  person: { id: string; name: string; owner_name: string };
+  entries: {
+    id: string;
+    kind: SplitEntry["kind"];
+    note: string;
+    amount: number;
+    paid_by: Side;
+    owner_share: number | null;
+    on_date: string;
+    by: Side;
+  }[];
+}
+
+/**
+ * The ledger behind a share link (owner, 1 Jan 2027), seen from the side of
+ * the person it's for. No login: the database checks the token. Null when
+ * the link is off or wrong.
+ */
+export async function loadLinkLedger(
+  token: string,
+): Promise<SplitterData | null> {
+  if (!/^[A-Za-z0-9_-]{32,64}$/.test(token)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("split_link_read", { t: token });
+  if (error || !data) return null;
+  const row = data as unknown as LinkRow;
+  const entries: SplitEntry[] = row.entries.map((e) => ({
+    id: e.id,
+    personId: row.person.id,
+    kind: e.kind,
+    note: e.note,
+    amount: e.amount,
+    paidBy: e.paid_by,
+    ownerShare: e.owner_share,
+    date: e.on_date,
+    spend: null,
+    by: e.by,
+  }));
+  return {
+    viewer: "member",
+    ledgers: [
+      {
+        person: {
+          id: row.person.id,
+          name: row.person.name,
+          memberEmail: null,
+          ownerName: row.person.owner_name || "Them",
+          shareToken: null,
+        },
+        entries,
+        balance: balance(entries),
+      },
+    ],
+    today: todayIST(),
+    spends: [],
+    tagged: [],
+    canInvite: false,
+    link: token,
+  };
+}

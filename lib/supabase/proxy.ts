@@ -3,8 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 import { supabaseEnv } from "./env";
 
-// /sync is called by the Gmail script and checks its own key.
-const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/sync"];
+// /sync is called by the Gmail script and checks its own key. /s/<token>
+// is a Splitter share link: the database checks the token.
+const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/sync", "/s"];
 
 /** Refreshes the auth session cookie and sends signed-out visitors to /login. */
 export async function updateSession(request: NextRequest) {

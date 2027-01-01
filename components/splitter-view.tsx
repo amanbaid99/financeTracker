@@ -1,7 +1,12 @@
 "use client";
 
-import { Pencil, Plus, Sparkles, Trash2, UserPlus } from "lucide-react";
-import { useState } from "react";
+import { Link2, Pencil, Plus, Sparkles, Trash2, UserPlus } from "lucide-react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useRun } from "@/components/bill-sheet";
 import { Field } from "@/components/forms/field";
 import { MoneyInput } from "@/components/money-input";
@@ -23,12 +28,41 @@ import {
 import {
   deleteEntry,
   deletePerson,
+  makeShareLink,
   readSplitText,
   saveEntry,
   savePerson,
+  stopShareLink,
+  type EntryInput,
 } from "@/lib/splitter-actions";
+import {
+  linkDeleteEntry,
+  linkReadText,
+  linkSaveEntry,
+} from "@/lib/splitter-link";
 import type { Ledger, SplitterData } from "@/lib/splitter-data";
 import { cn } from "@/lib/utils";
+
+/** A share link's token when the page was opened from one (no login). */
+const LinkToken = createContext<string | null>(null);
+
+/** Save, remove and read, signed in or through a share link. */
+function useLedgerActions() {
+  const link = useContext(LinkToken);
+  return {
+    save: (input: EntryInput) => {
+      if (!link) return saveEntry(input);
+      const { personId: _p, spend: _s, ...rest } = input;
+      void _p;
+      void _s;
+      return linkSaveEntry(link, rest);
+    },
+    remove: (id: string) =>
+      link ? linkDeleteEntry(link, id) : deleteEntry(id),
+    read: (personId: string, text: string) =>
+      link ? linkReadText(link, text) : readSplitText(personId, text),
+  };
+}
 
 /**
  * The Splitter (owner, 1 Jan 2027): one balance per person, a log of what
@@ -43,86 +77,88 @@ export function SplitterView({ data }: { data: SplitterData }) {
   const owner = data.viewer === "owner";
 
   return (
-    <main className="space-y-4">
-      <h1 className="font-display text-3xl italic">Splitter</h1>
+    <LinkToken.Provider value={data.link ?? null}>
+      <main className="space-y-4">
+        <h1 className="font-display text-3xl italic">Splitter</h1>
 
-      {owner && data.ledgers.length > 0 && (
-        <div
-          role="tablist"
-          aria-label="People"
-          className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
-        >
-          {data.ledgers.map((l) => (
-            <button
-              key={l.person.id}
-              type="button"
-              role="tab"
-              aria-selected={l.person.id === ledger?.person.id}
-              onClick={() => setSelected(l.person.id)}
-              className={cn(
-                "min-h-10 shrink-0 rounded-full border px-4 text-sm",
-                l.person.id === ledger?.person.id
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border/60 bg-card",
-              )}
-            >
-              {l.person.name}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => setPersonSheet("new")}
-            className="flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-dashed border-border px-4 text-sm"
+        {owner && data.ledgers.length > 0 && (
+          <div
+            role="tablist"
+            aria-label="People"
+            className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
           >
-            <Plus className="size-4" aria-hidden />
-            Person
-          </button>
-        </div>
-      )}
-
-      {!ledger ? (
-        owner ? (
-          <section className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-5">
-            <p className="font-semibold">Split money with someone</p>
-            <p className="text-sm text-muted-foreground">
-              Add a person to keep one running balance with them. You can give
-              them their own login that only opens the Splitter.
-            </p>
-            <Button
+            {data.ledgers.map((l) => (
+              <button
+                key={l.person.id}
+                type="button"
+                role="tab"
+                aria-selected={l.person.id === ledger?.person.id}
+                onClick={() => setSelected(l.person.id)}
+                className={cn(
+                  "min-h-10 shrink-0 rounded-full border px-4 text-sm",
+                  l.person.id === ledger?.person.id
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border/60 bg-card",
+                )}
+              >
+                {l.person.name}
+              </button>
+            ))}
+            <button
               type="button"
-              className="min-h-11 w-full"
               onClick={() => setPersonSheet("new")}
+              className="flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-dashed border-border px-4 text-sm"
             >
-              <UserPlus className="size-4" aria-hidden />
-              Add a person
-            </Button>
-          </section>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Nothing shared with you yet.
-          </p>
-        )
-      ) : (
-        <LedgerView
-          key={ledger.person.id}
-          ledger={ledger}
-          data={data}
-          onEditPerson={() => setPersonSheet(ledger)}
-        />
-      )}
+              <Plus className="size-4" aria-hidden />
+              Person
+            </button>
+          </div>
+        )}
 
-      {personSheet && (
-        <PersonSheet
-          ledger={personSheet === "new" ? null : personSheet}
-          canInvite={data.canInvite}
-          onClose={() => setPersonSheet(null)}
-          onSaved={(id) => {
-            if (id) setSelected(id);
-            setPersonSheet(null);
-          }}
-        />
-      )}
-    </main>
+        {!ledger ? (
+          owner ? (
+            <section className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-5">
+              <p className="font-semibold">Split money with someone</p>
+              <p className="text-sm text-muted-foreground">
+                Add a person to keep one running balance with them. You can give
+                them their own login that only opens the Splitter.
+              </p>
+              <Button
+                type="button"
+                className="min-h-11 w-full"
+                onClick={() => setPersonSheet("new")}
+              >
+                <UserPlus className="size-4" aria-hidden />
+                Add a person
+              </Button>
+            </section>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Nothing shared with you yet.
+            </p>
+          )
+        ) : (
+          <LedgerView
+            key={ledger.person.id}
+            ledger={ledger}
+            data={data}
+            onEditPerson={() => setPersonSheet(ledger)}
+          />
+        )}
+
+        {personSheet && (
+          <PersonSheet
+            ledger={personSheet === "new" ? null : personSheet}
+            canInvite={data.canInvite}
+            onClose={() => setPersonSheet(null)}
+            onSaved={(id) => {
+              if (id) setSelected(id);
+              setPersonSheet(null);
+            }}
+          />
+        )}
+      </main>
+    </LinkToken.Provider>
   );
 }
 
@@ -200,6 +236,8 @@ function LedgerView({
           </button>
         </div>
       </section>
+
+      {viewer === "owner" && <ShareLink ledger={ledger} />}
 
       <TextBox personId={ledger.person.id} viewer={viewer} them={them} />
 
@@ -361,6 +399,7 @@ function EntrySheet({
   const [spend, setSpend] = useState(entry?.spend ?? null);
   const [confirm, setConfirm] = useState(false);
   const { pending, run, errorText } = useRun(onClose);
+  const act = useLedgerActions();
   const owner = viewer === "owner";
   const settle = kind === "settle";
   const payer: "me" | "them" = settle
@@ -419,7 +458,7 @@ function EntrySheet({
         onSubmit={(e) => {
           e.preventDefault();
           run(() =>
-            saveEntry({
+            act.save({
               id: entry?.id ?? null,
               personId,
               kind,
@@ -627,7 +666,7 @@ function EntrySheet({
                 variant="outline"
                 className="min-h-11 text-danger"
                 disabled={pending}
-                onClick={() => run(() => deleteEntry(entry.id))}
+                onClick={() => run(() => act.remove(entry.id))}
               >
                 Yes, remove
               </Button>
@@ -645,6 +684,99 @@ function EntrySheet({
           ))}
       </form>
     </Sheet>
+  );
+}
+
+/**
+ * A link that opens this ledger without a login (owner, 1 Jan 2027), to
+ * share with the person or add to their home screen. A new link ends the
+ * old one; Turn off ends it.
+ */
+function ShareLink({ ledger }: { ledger: Ledger }) {
+  const token = ledger.person.shareToken ?? null;
+  const [copied, setCopied] = useState(false);
+  const { pending, run, errorText } = useRun();
+  // The site's address, on the client only (no mismatch on first paint).
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "",
+  );
+  const url = token ? `${origin}/s/${token}` : null;
+  const share = async () => {
+    if (!url) return;
+    const name = ledger.person.name;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `Splitter with ${name}`, url });
+        return;
+      }
+    } catch {
+      // Closed the share sheet: fall back to copying.
+    }
+    await navigator.clipboard?.writeText(url);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <section
+      aria-label="Share link"
+      className="surface-card space-y-2 rounded-3xl border border-border/60 bg-card p-4"
+    >
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"
+        >
+          <Link2 className="size-4" />
+        </span>
+        <p className="min-w-0 flex-1 text-sm">
+          {token
+            ? `${ledger.person.name} can open this with the link, no login.`
+            : `Send ${ledger.person.name} a link to see and add to this, no login.`}
+        </p>
+      </div>
+      {token ? (
+        <>
+          <p
+            data-testid="share-url"
+            className="truncate rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground"
+          >
+            {url}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              className="min-h-11"
+              onClick={share}
+              disabled={pending}
+            >
+              {copied ? "Copied" : "Share link"}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-11"
+              disabled={pending}
+              onClick={() => run(() => stopShareLink(ledger.person.id))}
+            >
+              Turn off
+            </Button>
+          </div>
+        </>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 w-full"
+          disabled={pending}
+          onClick={() => run(() => makeShareLink(ledger.person.id))}
+        >
+          Make a link
+        </Button>
+      )}
+      {errorText}
+    </section>
   );
 }
 
@@ -667,11 +799,12 @@ function TextBox({
     setText("");
   });
   void viewer;
+  const act = useLedgerActions();
   const read = async () => {
     setError("");
     setReading(true);
     try {
-      const res = await readSplitText(personId, text);
+      const res = await act.read(personId, text);
       if (res.ok) setDrafts(res.drafts);
       else setError(res.error);
     } catch {
@@ -683,7 +816,7 @@ function TextBox({
   const saveAll = () =>
     run(async () => {
       for (const d of drafts ?? []) {
-        const r = await saveEntry({
+        const r = await act.save({
           id: null,
           personId,
           kind: d.kind,

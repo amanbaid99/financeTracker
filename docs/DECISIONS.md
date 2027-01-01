@@ -21,6 +21,11 @@ opens only the shared ledger.
 - **Spending:** an owner's card or UPI spend can be tagged to an entry (suggested when the amount
   matches within 3 days), or put in the Splitter from a spend's Split. Then only the owner's
   share counts, and the rest isn't listed under Still owed to you (the balance covers it).
+- **Share link, no login** (owner, 1 Jan 2027): Make a link on a person gives `/s/<token>`
+  (a random 32-character token). It opens only that ledger, to read, add, change and remove
+  (not entries tagged to the owner's spends), through `split_link_*` database functions that
+  check the token; the tables stay shut to signed-out visitors. The page has its own home
+  screen manifest so the icon opens the ledger. Turn off (or a new link) ends it at once.
 - **Mom is a Splitter ledger** (owner, 1 Jan 2027, replacing "Mom stays a payable"): money
   from any person lives in the Splitter. Her loan moved over as "Loan from Mom" plus each thing
   bought for her (your share ₹0), so the balance is what's left. Loans are for banks and cards

@@ -983,6 +983,102 @@ describe("spend splits", () => {
       .eq("note", "Splitter")
       .eq("email", emailB);
   });
+
+  it("opens one ledger through its share link, and nothing else", async () => {
+    const anon = createClient<Database>(url, anonKey, {
+      auth: { persistSession: false },
+    });
+    const p = await a
+      .from("split_people")
+      .insert({ name: "Link friend" })
+      .select("id")
+      .single();
+    expect(p.error).toBeNull();
+    const pid = p.data!.id;
+    const args = {
+      p_id: null,
+      p_kind: "expense",
+      p_note: "Coffee",
+      p_amount: 400,
+      p_paid_by: "member",
+      p_owner_share: 200,
+      p_on_date: "2027-01-01",
+    };
+    // No link yet: nothing opens, nothing saves.
+    const guess = "x".repeat(32);
+    expect((await anon.rpc("split_link_read", { t: guess })).data).toBeNull();
+    expect(
+      (await anon.rpc("split_link_save", { t: guess, ...args })).error,
+    ).toBeTruthy();
+    // Only the owner can set the link.
+    const token = "L".repeat(40);
+    await b.from("split_people").update({ share_token: token }).eq("id", pid);
+    expect((await anon.rpc("split_link_read", { t: token })).data).toBeNull();
+    expect(
+      (
+        await a
+          .from("split_people")
+          .update({ share_token: token })
+          .eq("id", pid)
+      ).error,
+    ).toBeNull();
+    // With it: that ledger, and saving and removing there.
+    const read = await anon.rpc("split_link_read", { t: token });
+    expect(read.data).toMatchObject({ person: { name: "Link friend" } });
+    const saved = await anon.rpc("split_link_save", { t: token, ...args });
+    expect(saved.error).toBeNull();
+    expect(
+      (await a.from("split_entries").select("note").eq("id", saved.data!)).data,
+    ).toEqual([{ note: "Coffee" }]);
+    // The tables themselves stay shut to a visitor with no login.
+    expect(
+      (await anon.from("split_entries").select("id").eq("person_id", pid)).data,
+    ).toEqual([]);
+    expect((await anon.from("split_people").select("id")).data).toEqual([]);
+    // An entry from another ledger can't be reached through this link.
+    const other = await a
+      .from("split_people")
+      .insert({ name: "Other friend" })
+      .select("id")
+      .single();
+    const otherEntry = await a
+      .from("split_entries")
+      .insert({
+        person_id: other.data!.id,
+        kind: "settle",
+        note: "Paid",
+        amount: 50,
+        paid_by: "owner",
+        on_date: "2027-01-01",
+      })
+      .select("id")
+      .single();
+    expect(
+      (
+        await anon.rpc("split_link_delete", {
+          t: token,
+          p_id: otherEntry.data!.id,
+        })
+      ).data,
+    ).toBe(false);
+    expect(
+      (
+        await anon.rpc("split_link_save", {
+          t: token,
+          ...args,
+          p_id: otherEntry.data!.id,
+        })
+      ).error,
+    ).toBeTruthy();
+    expect(
+      (await anon.rpc("split_link_delete", { t: token, p_id: saved.data! }))
+        .data,
+    ).toBe(true);
+    // Turned off, the link stops.
+    await a.from("split_people").update({ share_token: null }).eq("id", pid);
+    expect((await anon.rpc("split_link_read", { t: token })).data).toBeNull();
+    await a.from("split_people").delete().in("id", [pid, other.data!.id]);
+  });
 });
 
 describe("spend paybacks", () => {
