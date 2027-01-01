@@ -79,6 +79,13 @@ A shared ledger per person, like a split app (DECISIONS, 1 Jan 2027).
 - Tests: `tests/unit/splitter.test.ts`, a Splitter case in the RLS tests, and
   `tests/e2e/splitter.spec.ts` (owner and member in two browsers, the fake AI reading text).
 
+## Splitter form, simpler, 1 Jan 2027
+
+Owner: "too complicated". Add expense is now Amount, What was it, then one list: You paid,
+split equally / You paid, they owe it all / They paid, split equally / They paid, you owe it
+all / Something else (who paid and your share). The date shows as Today with Change date.
+A matching spend is one tick line.
+
 ## Status card: guilt-free a day and Cashflow, 1 Jan 2027
 
 Owner: keep guilt-free, add it per day, and show Cashflow (bank less bills due) to know when to

@@ -305,20 +305,22 @@ function EntryRow({
   );
 }
 
-const MODE_LABEL = (m: SplitMode, them: string) =>
-  ({
-    half: "Half each",
-    all_theirs: `All ${them}'s`,
-    all_mine: "All mine",
-    custom: "Custom",
-  })[m];
+/** The usual ways to split, as one choice (owner: "too complicated"). */
+type Option = "me_half" | "me_theirs" | "them_half" | "them_mine" | "custom";
+
+function optionOf(paidBy: "me" | "them", mode: SplitMode): Option {
+  if (mode === "half") return paidBy === "me" ? "me_half" : "them_half";
+  if (paidBy === "me" && mode === "all_theirs") return "me_theirs";
+  if (paidBy === "them" && mode === "all_mine") return "them_mine";
+  return "custom";
+}
 
 /** Add or change an entry. */
 function EntrySheet({
   personId,
   viewer,
   them,
-  kind: startKind,
+  kind,
   entry,
   data,
   onClose,
@@ -331,55 +333,84 @@ function EntrySheet({
   data: SplitterData;
   onClose: () => void;
 }) {
-  const [kind, setKind] = useState(startKind);
   const [note, setNote] = useState(entry?.note ?? "");
   const [amount, setAmount] = useState<number | null>(entry?.amount ?? null);
   const [date, setDate] = useState(entry?.date ?? data.today);
-  const [paidBy, setPaidBy] = useState<"me" | "them">(
-    entry ? (entry.paidBy === viewer ? "me" : "them") : "me",
-  );
+  const [pickDate, setPickDate] = useState(false);
+  const startPaid: "me" | "them" = entry
+    ? entry.paidBy === viewer
+      ? "me"
+      : "them"
+    : "me";
   const startShare =
     entry && entry.kind === "expense" ? myShare(entry, viewer) : null;
-  const [mode, setMode] = useState<SplitMode>(() => {
-    if (!entry || entry.kind === "settle" || startShare === null) return "half";
-    if (startShare === entry.amount) return "all_mine";
-    if (startShare === 0) return "all_theirs";
-    if (startShare === Math.ceil(entry.amount / 2)) return "half";
-    return "custom";
-  });
+  const startMode: SplitMode =
+    !entry || entry.kind === "settle" || startShare === null
+      ? "half"
+      : startShare === entry.amount
+        ? "all_mine"
+        : startShare === 0
+          ? "all_theirs"
+          : startShare === Math.ceil(entry.amount / 2)
+            ? "half"
+            : "custom";
+  const [option, setOption] = useState<Option>(optionOf(startPaid, startMode));
+  // Settle up, and "Something else": who paid and your share.
+  const [paidBy, setPaidBy] = useState<"me" | "them">(startPaid);
   const [share, setShare] = useState<number | null>(startShare);
   const [spend, setSpend] = useState(entry?.spend ?? null);
   const [confirm, setConfirm] = useState(false);
   const { pending, run, errorText } = useRun(onClose);
   const owner = viewer === "owner";
+  const settle = kind === "settle";
+  const payer: "me" | "them" = settle
+    ? paidBy
+    : option === "custom"
+      ? paidBy
+      : option.startsWith("me")
+        ? "me"
+        : "them";
+  const mode: SplitMode = settle
+    ? "half"
+    : option === "me_half" || option === "them_half"
+      ? "half"
+      : option === "me_theirs"
+        ? "all_theirs"
+        : option === "them_mine"
+          ? "all_mine"
+          : "custom";
   const tagged = new Set(
     data.tagged.filter(
       (k) => !entry?.spend || k !== `${entry.spend.source}:${entry.spend.id}`,
     ),
   );
+  const canTag = owner && !settle && payer === "me";
   const matches =
-    owner && kind === "expense" && paidBy === "me" && amount
+    canTag && amount
       ? matchingSpends({ amount, date }, data.spends, tagged)
       : [];
   const linked =
     spend &&
     data.spends.find((s) => s.source === spend.source && s.id === spend.id);
-  const mine =
-    amount == null
-      ? null
-      : mode === "half"
-        ? Math.ceil(amount / 2)
-        : mode === "all_mine"
-          ? amount
-          : mode === "all_theirs"
-            ? 0
-            : share;
-  const title = entry
-    ? kind === "settle"
+  const spendRows = canTag
+    ? [
+        ...(linked && !matches.some((m) => m.id === linked.id) ? [linked] : []),
+        ...matches,
+      ]
+    : [];
+  const options: [Option, string][] = [
+    ["me_half", "You paid, split equally"],
+    ["me_theirs", `You paid, ${them} owes it all`],
+    ["them_half", `${them} paid, split equally`],
+    ["them_mine", `${them} paid, you owe it all`],
+    ["custom", "Something else"],
+  ];
+  const title = settle
+    ? entry
       ? "Change settle-up"
-      : "Change expense"
-    : kind === "settle"
-      ? "Settle up"
+      : "Settle up"
+    : entry
+      ? "Change expense"
       : "Add expense";
   return (
     <Sheet title={title} onClose={onClose}>
@@ -394,29 +425,24 @@ function EntrySheet({
               kind,
               note: note.trim(),
               amount: amount ?? 0,
-              paidBy,
+              paidBy: payer,
               mode,
               myShare: mode === "custom" ? share : null,
               date,
-              spend: kind === "expense" && paidBy === "me" ? spend : null,
+              spend: canTag ? spend : null,
             }),
           );
         }}
       >
-        {!entry && (
-          <div
-            role="radiogroup"
-            aria-label="Type"
-            className="grid grid-cols-2 gap-2"
-          >
-            {(["expense", "settle"] as const).map((k) => (
-              <Chip key={k} on={kind === k} onClick={() => setKind(k)}>
-                {k === "expense" ? "Expense" : "Settle up"}
-              </Chip>
-            ))}
-          </div>
-        )}
-        {kind === "expense" && (
+        <Field label="Amount" htmlFor="split-amount">
+          <MoneyInput
+            id="split-amount"
+            value={amount}
+            onChange={setAmount}
+            required
+          />
+        </Field>
+        {!settle && (
           <Field label="What was it" htmlFor="split-note">
             <Input
               id="split-note"
@@ -427,129 +453,149 @@ function EntrySheet({
             />
           </Field>
         )}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Amount" htmlFor="split-amount">
-            <MoneyInput
-              id="split-amount"
-              value={amount}
-              onChange={setAmount}
-              required
-            />
-          </Field>
-          <Field label="Date" htmlFor="split-date">
-            <Input
-              id="split-date"
-              type="date"
-              value={date}
-              max={data.today}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
-          </Field>
-        </div>
-        <fieldset className="space-y-1.5">
-          <legend className="text-sm font-medium">
-            {kind === "settle" ? "Who paid who" : "Who paid"}
-          </legend>
+
+        {settle ? (
           <div
             role="radiogroup"
             aria-label="Who paid"
             className="grid grid-cols-2 gap-2"
           >
             <Chip on={paidBy === "me"} onClick={() => setPaidBy("me")}>
-              {kind === "settle" ? `You paid ${them}` : "You"}
+              You paid {them}
             </Chip>
             <Chip on={paidBy === "them"} onClick={() => setPaidBy("them")}>
-              {kind === "settle" ? `${them} paid you` : them}
+              {them} paid you
             </Chip>
           </div>
-        </fieldset>
-        {kind === "expense" && (
-          <fieldset className="space-y-1.5">
-            <legend className="text-sm font-medium">Split</legend>
+        ) : (
+          <div role="radiogroup" aria-label="Split" className="space-y-1.5">
+            {options.map(([o, label]) => (
+              <button
+                key={o}
+                type="button"
+                role="radio"
+                aria-checked={option === o}
+                onClick={() => setOption(o)}
+                className={cn(
+                  "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm",
+                  option === o ? "bg-primary/15 font-medium" : "",
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "size-4 shrink-0 rounded-full border-2",
+                    option === o
+                      ? "border-primary bg-primary"
+                      : "border-muted-foreground/50",
+                  )}
+                />
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {!settle && option === "custom" && (
+          <div className="space-y-3 rounded-2xl bg-muted/50 p-3">
             <div
               role="radiogroup"
-              aria-label="Split"
+              aria-label="Who paid"
               className="grid grid-cols-2 gap-2"
             >
-              {(["half", "all_theirs", "all_mine", "custom"] as const).map(
-                (m) => (
-                  <Chip key={m} on={mode === m} onClick={() => setMode(m)}>
-                    {MODE_LABEL(m, them)}
-                  </Chip>
-                ),
-              )}
+              <Chip on={paidBy === "me"} onClick={() => setPaidBy("me")}>
+                You paid
+              </Chip>
+              <Chip on={paidBy === "them"} onClick={() => setPaidBy("them")}>
+                {them} paid
+              </Chip>
             </div>
-            {mode === "custom" && (
-              <Field label="Your share" htmlFor="split-share">
-                <MoneyInput
-                  id="split-share"
-                  value={share}
-                  onChange={setShare}
-                />
-              </Field>
-            )}
-            {amount != null && mine != null && mine <= amount && (
-              <p
-                className="tabular text-xs text-muted-foreground"
-                data-testid="split-shares"
-              >
-                You {formatINR(mine)} · {them} {formatINR(amount - mine)}
-              </p>
-            )}
-          </fieldset>
+            <Field label="Your share" htmlFor="split-share">
+              <MoneyInput id="split-share" value={share} onChange={setShare} />
+            </Field>
+          </div>
         )}
-        {owner &&
-          kind === "expense" &&
-          paidBy === "me" &&
-          (linked || matches.length > 0) && (
-            <fieldset className="space-y-1.5">
-              <legend className="text-sm font-medium">
-                Is this one of your spends?
-              </legend>
-              <p className="text-xs text-muted-foreground">
-                Tag it and only your share counts on Spending.
-              </p>
-              <div className="space-y-1.5">
-                {[
-                  ...(linked && !matches.some((m) => m.id === linked.id)
-                    ? [linked]
-                    : []),
-                  ...matches,
-                ].map((s) => {
-                  const on = spend?.id === s.id && spend.source === s.source;
-                  return (
-                    <button
-                      key={`${s.source}:${s.id}`}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={on}
-                      onClick={() =>
-                        setSpend(on ? null : { source: s.source, id: s.id })
-                      }
-                      className={cn(
-                        "flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border px-3 text-left text-sm",
-                        on
-                          ? "border-primary bg-primary/10"
-                          : "border-border/60",
-                      )}
-                    >
-                      <span className="min-w-0 break-words">
-                        {s.name}
-                        <span className="block text-xs text-muted-foreground">
-                          {formatDate(s.date)} ·{" "}
-                          {s.source === "card" ? "Card" : "UPI"}
-                        </span>
-                      </span>
-                      <span className="tabular shrink-0">
-                        {formatINR(s.amount)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
+
+        {!settle && amount != null && (
+          <p
+            className="tabular text-xs text-muted-foreground"
+            data-testid="split-shares"
+          >
+            {(() => {
+              const mine =
+                mode === "half"
+                  ? Math.ceil(amount / 2)
+                  : mode === "all_mine"
+                    ? amount
+                    : mode === "all_theirs"
+                      ? 0
+                      : share;
+              return mine != null && mine <= amount
+                ? `You ${formatINR(mine)} · ${them} ${formatINR(amount - mine)}`
+                : "Your share can't be more than the amount.";
+            })()}
+          </p>
+        )}
+
+        {spendRows.map((s) => {
+          const on = spend?.id === s.id && spend.source === s.source;
+          return (
+            <button
+              key={`${s.source}:${s.id}`}
+              type="button"
+              role="checkbox"
+              aria-checked={on}
+              aria-label={`Your spend ${s.name} ${formatINR(s.amount)}`}
+              onClick={() =>
+                setSpend(on ? null : { source: s.source, id: s.id })
+              }
+              className="flex min-h-11 w-full items-center gap-3 text-left text-sm"
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "grid size-5 shrink-0 place-items-center rounded-md border-2 text-[11px] leading-none",
+                  on
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-muted-foreground/50",
+                )}
+              >
+                {on ? "✓" : ""}
+              </span>
+              <span className="min-w-0 flex-1 break-words text-muted-foreground">
+                Your {s.source === "card" ? "card" : "UPI"} spend: {s.name},{" "}
+                {formatDate(s.date)}
+              </span>
+            </button>
+          );
+        })}
+
+        <div className="text-sm text-muted-foreground">
+          {pickDate ? (
+            <Field label="Date" htmlFor="split-date">
+              <Input
+                id="split-date"
+                type="date"
+                value={date}
+                max={data.today}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
+            </Field>
+          ) : (
+            <>
+              {date === data.today ? "Today" : formatDate(date)} ·{" "}
+              <button
+                type="button"
+                className="text-primary underline"
+                onClick={() => setPickDate(true)}
+              >
+                Change date
+              </button>
+            </>
           )}
+        </div>
+
         {errorText}
         <div className="grid grid-cols-2 gap-3">
           <Button

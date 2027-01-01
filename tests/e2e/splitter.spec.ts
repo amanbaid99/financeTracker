@@ -155,7 +155,6 @@ test("the Splitter, shared with a Splitter-only login", async ({ browser }) => {
   await expect(page.getByTestId("split-balance")).toHaveText("₹550");
 
   // Tag one of your spends: a ₹2,000 UPI payment today.
-  const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
   const spend = await admin
     .from("bank_transactions")
     .insert({
@@ -173,7 +172,6 @@ test("the Splitter, shared with a Splitter-only login", async ({ browser }) => {
   await page.getByRole("button", { name: "Add expense" }).click();
   await sheet.getByLabel("What was it").fill("Lunch");
   await sheet.getByLabel("Amount").fill("2000");
-  await sheet.getByLabel("Date").fill(today);
   await sheet.getByRole("checkbox", { name: /THE GOOD RESTAURANT/ }).click();
   await page.screenshot({ path: "test-results/split-sheet.png" });
   await sheet.getByRole("button", { name: "Save" }).click();
