@@ -79,6 +79,11 @@ A shared ledger per person, like a split app (DECISIONS, 1 Jan 2027).
 - Tests: `tests/unit/splitter.test.ts`, a Splitter case in the RLS tests, and
   `tests/e2e/splitter.spec.ts` (owner and member in two browsers, the fake AI reading text).
 
+## Status card: Billed in place of Overall, 1 Jan 2027
+
+Owner: the bottom row shows Billed (card bills generated and not paid yet, `bills.total`) where
+Overall was: In your bank, Cashflow, Billed, Outstanding. Overall still works out guilt-free.
+
 ## Splitter tab, split-app form, share link row, 1 Jan 2027
 
 Owner: Splitter is a fifth tab in the bottom bar and sidebar (no longer under Status). The

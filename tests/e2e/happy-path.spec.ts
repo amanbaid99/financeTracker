@@ -1222,12 +1222,12 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   );
   expect(o, "card page overflows at 375px").toBeLessThanOrEqual(0);
   await page.screenshot({ path: "test-results/card-375.png", fullPage: true });
-  // Status counts the outstanding in Overall and Outstanding. Overall
-  // leaves out the EMIs not billed yet.
+  // Status shows the card bills not paid yet where Overall was (owner,
+  // 1 Jan 2027), and the outstanding.
   await page.getByRole("link", { name: "Status" }).first().click();
-  await expect(page.getByRole("region", { name: "Status" })).toContainText(
-    "Overall",
-  );
+  await expect(
+    page.getByRole("region", { name: "Status" }).getByTestId("billed"),
+  ).toHaveText("₹3,00,000");
   await expect(page.getByRole("region", { name: "Status" })).toContainText(
     "Outstanding",
   );

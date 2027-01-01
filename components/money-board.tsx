@@ -399,15 +399,12 @@ export function MoneyBoard({
                 )}
                 {room && status.afterAll !== null ? (
                   <div className="lg:text-left">
-                    <dt className="text-xs text-hero-muted">Overall</dt>
-                    <dd
-                      className={cn(
-                        "font-medium",
-                        status.afterAll < 0 && "text-hero-negative",
-                      )}
-                    >
-                      {status.afterAll < 0 ? "−" : ""}
-                      {formatINR(Math.abs(status.afterAll))}
+                    {/* Card bills not paid yet, in place of Overall
+                        (owner, 1 Jan 2027). Overall still decides
+                        guilt-free. */}
+                    <dt className="text-xs text-hero-muted">Billed</dt>
+                    <dd data-testid="billed" className="font-medium">
+                      {formatINR(status.bills.total)}
                     </dd>
                   </div>
                 ) : (
