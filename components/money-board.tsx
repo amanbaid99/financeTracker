@@ -309,29 +309,32 @@ export function MoneyBoard({
                   <p className="text-sm text-hero-muted">
                     Guilt-free until {shortDate(room.payday)}
                   </p>
+                  {/* Never below ₹0 (owner, 1 Jan 2027): red at ₹0, and
+                      the line says what food and travel is short. */}
                   <StatusAmount
-                    value={room.left}
-                    signed={room.left < 0}
+                    value={room.short > 0 ? -1 : room.left}
+                    display={formatINR(room.left)}
+                    signed={false}
                     className="text-[31px] lg:text-[43px]"
                   />
                   <p
                     role="status"
                     data-testid="day-amount"
-                    data-low={room.left < 0 ? "true" : undefined}
+                    data-low={room.short > 0 ? "true" : undefined}
                     className={cn(
                       "tabular mt-1 text-sm lg:text-base",
-                      room.left < 0 ? "text-hero-negative" : "text-hero-muted",
+                      room.short > 0 ? "text-hero-negative" : "text-hero-muted",
                     )}
                   >
-                    {/* Set aside for food and travel: the least you need a
-                        day times the days to salary. With guilt-free above,
-                        it makes up everything left (owner, 1 Jan 2027). */}
-                    {room.left + room.kept < 0 ? (
+                    {room.short > 0 ? (
                       <>
                         <span className="font-semibold">
-                          {formatINR(-(room.left + room.kept))} short
+                          −{formatINR(room.short)}
                         </span>{" "}
-                        before salary
+                        short for food and travel
+                        {room.floor
+                          ? ` (${formatINR(room.floor)} × ${room.days} days)`
+                          : ""}
                       </>
                     ) : room.floor ? (
                       <>
@@ -969,10 +972,13 @@ function signed(n: number): string {
 
 function StatusAmount({
   value,
+  display,
   signed: withSign,
   className,
 }: {
   value: number;
+  /** Text to show in place of the amount; `value` still sets the colour. */
+  display?: string;
   /** Cashflow shows + or −; Overall only its colour (owner, 26 Dec 2026). */
   signed: boolean;
   className?: string;
@@ -990,7 +996,7 @@ function StatusAmount({
       {/* No "left" or "short" word (owner, 25 Dec 2026): a minus and red
           say it's short, a plus and green that there's money over. */}
       <span className="whitespace-nowrap">
-        {withSign ? signed(value) : formatINR(Math.abs(value))}
+        {display ?? (withSign ? signed(value) : formatINR(Math.abs(value)))}
       </span>
     </p>
   );

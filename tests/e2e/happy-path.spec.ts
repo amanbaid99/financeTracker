@@ -804,7 +804,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // With a bank balance, the big number is guilt-free until salary, with
   // the daily amount kept under it (owner, 31 Dec 2026).
   await expect(statusCard.getByTestId("day-amount")).toContainText(
-    /saved for food and travel|Set the least you need a day on Budget|short before salary/,
+    /saved for food and travel|Set the least you need a day on Budget|short for food and travel/,
   );
   // A new bill is unpaid: it shows under Debit with its due date
   // worked out from the card's days, and the big number is the bank minus
@@ -833,11 +833,14 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(statusCard).toContainText("Guilt-free until");
   await expect(statusCard).not.toContainText("Outstanding");
   const big = statusCard.getByTestId("status-amount");
-  // Short shows as a minus, no word (owner, 25 Dec 2026).
-  await expect(big).toContainText("−₹");
-  await expect(big).not.toContainText(/short|left/);
-  const bigText = await big.innerText();
-  const toPay = 72810 + rupees(bigText);
+  // Short: guilt-free stops at ₹0 in red, and the line under it says by how
+  // much, with a minus (owner, 1 Jan 2027).
+  await expect(big).toHaveText("₹0");
+  await expect(big).toHaveAttribute("data-short", "true");
+  const line = statusCard.getByTestId("day-amount");
+  await expect(line).toContainText("short for food and travel");
+  const lineText = await line.innerText();
+  const toPay = 72810 + rupees(lineText.split("short")[0]);
   expect(toPay).toBeGreaterThanOrEqual(100000);
   await expect(debit).toContainText(
     "Card bills are already counted in Outstanding.",

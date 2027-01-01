@@ -1,81 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { guiltFree, lastSalaryDay, lastStatementDay } from "@/lib/guilt-free";
+import { guiltFree } from "@/lib/guilt-free";
 
 describe("guilt-free money until salary", () => {
-  it("finds the day the last salary landed", () => {
-    const credits = [
-      { amount: 109239, party: "VFS GLOBAL", date: "2026-12-24" },
-      { amount: 189737, party: "Fund redemption", date: "2026-12-26" },
-    ];
-    expect(lastSalaryDay(credits, "2026-12-31", 160000)).toBe("2026-12-24");
-    // No salary seen: the last working day on or before today.
-    expect(lastSalaryDay([], "2027-01-10", 160000)).toBe("2026-12-31");
-    expect(lastSalaryDay([], "2027-01-29", 160000)).toBe("2027-01-29");
-  });
-
-  it("knows each card's last statement day", () => {
-    expect(lastStatementDay(30, "2026-12-31")).toBe("2026-12-30");
-    expect(lastStatementDay(30, "2027-01-10")).toBe("2026-12-30");
-    // February is short: the 30th falls on the 28th.
-    expect(lastStatementDay(30, "2027-02-27")).toBe("2027-01-30");
-    expect(lastStatementDay(30, "2027-02-28")).toBe("2027-02-28");
-    expect(lastStatementDay(null, "2027-01-10")).toBeNull();
-  });
-
-  it("keeps the daily amount for every day and counts card spends since salary", () => {
-    const g = guiltFree({
-      cashflow: 43819,
-      cards: [
-        {
-          statementDay: 30,
-          bills: [{ month: "2026-12-01" }],
-          alertSpends: [
-            { day: "2026-12-20", amount: 5000 }, // before salary
-            { day: "2026-12-28", amount: 2000 }, // on the 30 Dec bill
-            { day: "2026-12-31", amount: 1200 }, // counts
-          ],
-        },
-        {
-          statementDay: null,
-          alertSpends: [{ day: "2026-12-26", amount: 500 }],
-        },
-      ],
-      today: "2026-12-31",
+  it("is Overall less the daily amount for every day to salary", () => {
+    // 1 Jan to 29 Jan: 28 days, ₹22,400 kept.
+    expect(
+      guiltFree({ overall: 30361, today: "2027-01-01", floor: 800 }),
+    ).toEqual({
+      payday: "2027-01-29",
+      days: 28,
       floor: 800,
-      salaryOn: "2026-12-24",
-      cameEarly: false,
+      kept: 22400,
+      left: 7961,
+      short: 0,
     });
-    // 31 Dec to 29 Jan: 29 days, ₹23,200 kept.
-    expect(g).toMatchObject({ payday: "2027-01-29", days: 29, kept: 23200 });
-    expect(g.cardSince).toBe(1700);
-    expect(g.left).toBe(43819 - 1700 - 23200);
   });
 
-  it("counts spends before the statement until its bill is saved", () => {
-    const g = guiltFree({
-      cashflow: 10000,
-      cards: [
-        {
-          statementDay: 30,
-          bills: [{ month: "2026-11-01" }],
-          alertSpends: [{ day: "2026-12-28", amount: 2000 }],
-        },
-      ],
-      today: "2026-12-31",
-      floor: null,
-      salaryOn: "2026-12-24",
-    });
-    expect(g.cardSince).toBe(2000);
+  it("stops at ₹0 and says how much food and travel isn't covered", () => {
+    const g = guiltFree({ overall: 10000, today: "2027-01-01", floor: 800 });
+    expect(g.left).toBe(0);
+    expect(g.short).toBe(12400);
+    // Overall below zero: short by that too.
+    expect(
+      guiltFree({ overall: -5000, today: "2027-01-01", floor: 800 }).short,
+    ).toBe(27400);
   });
 
-  it("goes below zero when even the basics don't fit", () => {
-    const g = guiltFree({
-      cashflow: 10000,
-      cards: [],
-      today: "2026-12-31",
-      floor: 800,
-      salaryOn: "2026-12-24",
-    });
-    expect(g.left).toBe(10000 - 23200);
+  it("is all of Overall without a daily amount", () => {
+    const g = guiltFree({ overall: 30361, today: "2027-01-01", floor: null });
+    expect(g).toMatchObject({ kept: 0, left: 30361, short: 0 });
   });
 });

@@ -23,7 +23,7 @@ import {
 import { moneyStatus, type MoneyItem } from "@/lib/money-status";
 import { moneyLine } from "@/lib/money-lines";
 import { loadSimpleBudget } from "@/lib/budget-ratio-data";
-import { guiltFree, lastSalaryDay } from "@/lib/guilt-free";
+import { guiltFree } from "@/lib/guilt-free";
 import { salaryCameEarly } from "@/lib/payday";
 
 export const metadata: Metadata = { title: "Status" };
@@ -92,20 +92,16 @@ export default async function CardsPage({
   });
   // What Status is short: the big number (Overall, or This month).
   const short = Math.max(0, -(status.afterAll ?? status.status));
-  // Guilt-free until salary (owner, 31 Dec 2026): Cashflow (the bank less
-  // bills, EMIs and other things due now), less card spends since salary,
-  // less the least you need a day for every day to salary. Not Overall: it
-  // takes off card spends the next salary pays and counts money owed to you
-  // (the self loan included) that won't land before salary.
+  // Guilt-free until salary: Overall (Cashflow until a card has an
+  // outstanding) less the least you need a day for every day to salary
+  // (owner, 1 Jan 2027).
   const room =
     bank.balance === null
       ? null
       : guiltFree({
-          cashflow: status.status,
-          cards,
+          overall: status.afterAll ?? status.status,
           today,
           floor: budget.dailyFloor,
-          salaryOn: lastSalaryDay(bank.credits, today, budget.salary),
           cameEarly: salaryCameEarly(bank.credits, today, budget.salary),
         });
   return (

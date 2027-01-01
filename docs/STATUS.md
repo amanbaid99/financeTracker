@@ -65,6 +65,18 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## Guilt-free comes from Overall and stops at ₹0, 1 Jan 2027
+
+Owner: Status should count Credit (the self loan and money owed to you), like Overall. Guilt-free
+is now Overall (the bank plus Credit, less everything owed, card outstanding included) less the
+least you need a day times the days to salary. With the owner's numbers: ₹30,361 − ₹22,400 =
+₹7,961. Card spends since salary and the salary-day guess are gone (Overall already counts every
+card's outstanding), and so are `lastSalaryDay` and `lastStatementDay`.
+
+- Never below ₹0: it shows ₹0 in red, and the line under it says "−₹X short for food and travel
+  (₹800 × 28 days)". Otherwise "₹22,400 saved for food and travel (₹800 × 28 days)".
+- e2e reads the shortfall from that line.
+
 ## Status leads with guilt-free money until salary, 31 Dec 2026
 
 Owner's idea, to make Status one calm number. The big number is now **Guilt-free until 29 Jan**
