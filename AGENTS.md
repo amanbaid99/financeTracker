@@ -28,10 +28,11 @@ These come from the owner. Breaking one is a bug even if the tests pass.
    `lib/statement/ai-categories.ts` (only public scheme names). AI never calculates; it explains or extracts, and its output is checked.
    (The one exception, Quick add on Household, was removed with Household on 28 Dec 2026.)
 3. **Nothing is saved without the user confirming it.** Suggestions open a prefilled form; the
-   user presses Save. Imports show a review step first. Don't write to the user's hosted data
-   without asking them. Owner-approved exceptions: card spends from bank alert emails, bank
-   account money in and out from Kotak alert emails, and card bills from statement emails save
-   on their own (see DECISIONS, 3, 10 and 26 Dec 2026).
+   user presses Save. Imports show a review step first. Owner-approved exceptions: card spends
+   from bank alert emails, bank account money in and out from Kotak alert emails, and card bills
+   from statement emails save on their own (see DECISIONS, 3, 10 and 26 Dec 2026). This rule is
+   about the app. Agents working with the owner change the hosted database on their own (see
+   Database changes).
 4. **No "not investment advice" footer.** The owner removed it from every page (3 Dec 2026). The
    full disclaimer stays on `/privacy`, linked from Settings.
 5. **UI copy:** plain, friendly English, short sentences, no jargon, and **no em dashes** (use a
@@ -50,8 +51,9 @@ The owner asked for these two, every session, not only when building features:
 
 1. **Categorise payments together.** Help sort spends (card and UPI) so Spending gives a true
    picture. Read the month's unsorted spends (Others, Paid to people, guessed) from the hosted
-   database, suggest a category for each with a short reason, and save only what the owner
-   confirms (rule 3). Prefer a payee rule for businesses and a one-spend change for people.
+   database, pick a category for each with a short reason and save it right away (owner,
+   1 Jan 2027), then list what you saved so the owner can correct any. Ask only when you
+   can't tell what a spend was. Prefer a payee rule for businesses and a one-spend change for people.
 2. **When money runs low or goes negative, analyse it together and plan next steps.** Look at
    Status (bank, card dues, Overall), Spending (wants against needs for the month), Budget
    (Personal, Save and invest) and loans, explain where it went, then propose a plan in this
@@ -102,10 +104,12 @@ SUPABASE_PUBLISHABLE_KEY=... SUPABASE_SECRET_KEY=... npm run test:rls   # keys: 
 3. The hosted database does **not** update on deploy. After the code is pushed, the migration has
    to be applied to the hosted project (Supabase project ref `sbkpirchaaljlwzgntrf`, region
    Mumbai) with the Supabase MCP `apply_migration` tool, or give the owner the SQL to run in the
-   dashboard. The owner approved applying additive migrations without asking (31 Dec 2026).
-   Still ask first for anything that loses data (dropping a table or column, deleting or
-   rewriting rows) and for any direct write to the owner's records (rule 3). Ship code that tolerates the column not existing
-   yet only if you can't do this together.
+   dashboard. **Do every database change on your own, without asking (owner, 1 Jan 2027):**
+   migrations, and writes to the owner's records (categories, bills, entries, fixes). Then say
+   in your reply exactly what changed. Before anything that deletes or rewrites rows, or drops a
+   table or column, save the rows it removes (a `select` of them in your reply or in a scratch
+   file) so it can be undone. Ship code that tolerates the column not existing yet only if you
+   can't apply the migration.
 
 ## Deploying
 
