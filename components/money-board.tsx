@@ -332,17 +332,13 @@ export function MoneyBoard({
                           −{formatINR(room.short)}
                         </span>{" "}
                         short for food and travel
-                        {room.floor
-                          ? ` (${formatINR(room.floor)} × ${room.days} days)`
-                          : ""}
                       </>
                     ) : room.floor ? (
                       <>
                         <span className="font-semibold">
                           {formatINR(room.kept)}
                         </span>{" "}
-                        saved for food and travel ({formatINR(room.floor)} ×{" "}
-                        {room.days} days)
+                        saved for food and travel
                       </>
                     ) : (
                       "Set the least you need a day on Budget"

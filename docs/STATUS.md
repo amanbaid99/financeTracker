@@ -73,8 +73,8 @@ least you need a day times the days to salary. With the owner's numbers: ₹30,3
 ₹7,961. Card spends since salary and the salary-day guess are gone (Overall already counts every
 card's outstanding), and so are `lastSalaryDay` and `lastStatementDay`.
 
-- Never below ₹0: it shows ₹0 in red, and the line under it says "−₹X short for food and travel
-  (₹800 × 28 days)". Otherwise "₹22,400 saved for food and travel (₹800 × 28 days)".
+- Never below ₹0: it shows ₹0 in red, and the line under it says "−₹X short for food and travel".
+  Otherwise "₹22,400 saved for food and travel" (owner, 1 Jan 2027: no "₹800 × 28 days").
 - e2e reads the shortfall from that line.
 
 ## Status leads with guilt-free money until salary, 31 Dec 2026
