@@ -1611,16 +1611,19 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Manage Bike loan" }),
   ).toHaveCount(0);
-  // A loan with no EMI (a credit line, money you owe someone): just what's
-  // owed, no EMI in the budget.
+  // A loan with no EMI (a credit line): just what's owed, no EMI in the
+  // budget. Money from a person goes in the Splitter instead.
   await go("/net-worth");
   await page.getByRole("button", { name: "Add a loan" }).click();
-  await addLoanSheet.getByLabel("Name").fill("Friend loan");
-  await addLoanSheet.getByRole("radio", { name: "A person" }).click();
-  await expect(addLoanSheet.getByLabel("EMI date")).toHaveCount(0);
   await expect(
-    addLoanSheet.getByRole("radiogroup", { name: "Do you pay an EMI?" }),
-  ).toHaveCount(0);
+    addLoanSheet.getByText("Add them in the Splitter"),
+  ).toBeVisible();
+  await addLoanSheet.getByLabel("Name").fill("Friend loan");
+  await addLoanSheet
+    .getByRole("radiogroup", { name: "Do you pay an EMI?" })
+    .getByRole("radio", { name: "No" })
+    .click();
+  await expect(addLoanSheet.getByLabel("EMI date")).toHaveCount(0);
   await addLoanSheet.getByLabel("Left to pay").fill("25000");
   await addLoanSheet.getByRole("button", { name: "Add loan" }).click();
   const friendLoan = page.getByRole("button", { name: "Manage Friend loan" });
@@ -1634,65 +1637,15 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Edit Friend loan EMI" }),
   ).toHaveCount(0);
-  // Its sheet logs payments (amount, day, note); each comes off what's owed
-  // and removing one puts it back.
+  // Its sheet shows what's left; no prepayment check without an EMI.
   await go("/net-worth");
   await page.getByRole("button", { name: "Manage Friend loan" }).click();
   await expect(
     page.getByRole("region", { name: "Prepayment check" }),
   ).toHaveCount(0);
-  const payments = page.getByRole("region", { name: "Payments" });
-  const friendSummary = page.getByRole("region", {
-    name: "Friend loan summary",
-  });
-  await expect(friendSummary).toContainText("₹25,000 left to pay");
-  // One Log payment button opens the small form.
-  await expect(payments.getByLabel("Amount paid")).toHaveCount(0);
-  await payments.getByRole("button", { name: "Log payment" }).click();
-  await payments.getByLabel("Amount paid").fill("5000");
-  await payments.getByLabel("Note (optional)").fill("Paid by UPI");
-  await payments.getByRole("button", { name: "Log payment" }).click();
-  await expect(friendSummary).toContainText("₹20,000 left to pay");
-  await expect(payments.getByLabel("Amount paid")).toHaveCount(0);
-  const log = payments.getByRole("list", { name: "Payment log" });
-  await expect(log).toContainText("₹5,000");
-  await expect(log).toContainText("Paid by UPI");
-  // What it was for, then the date; the amount and the bin sit on one line.
-  const row = log.getByRole("listitem").first();
-  await expect(row).toContainText(/Paid by UPI\s*\d{1,2} \w{3} \d{4}/);
-  const mid = async (l: import("@playwright/test").Locator) => {
-    const b = (await l.boundingBox())!;
-    return b.y + b.height / 2;
-  };
-  expect(
-    Math.abs(
-      (await mid(row.getByText("₹5,000"))) -
-        (await mid(row.getByRole("button", { name: /^Remove the / }))),
-    ),
-  ).toBeLessThan(3);
-  await row.screenshot({ path: "test-results/loan-payment-375.png" });
-  await payments.getByRole("button", { name: "Log payment" }).click();
-  await payments.getByLabel("Amount paid").fill("30000");
-  await payments.getByRole("button", { name: "Log payment" }).click();
-  await expect(payments).toContainText("That's more than you owe (₹20,000).");
-  // Tapping a payment fills the form to change it; what's owed moves by
-  // the difference.
-  await log.getByRole("button", { name: /^Edit the / }).click();
-  await expect(payments.getByLabel("Amount paid")).toHaveValue("5,000");
-  await expect(payments.getByLabel("Note (optional)")).toHaveValue(
-    "Paid by UPI",
-  );
-  await payments.getByLabel("Amount paid").fill("6000");
-  await payments.getByRole("button", { name: "Save changes" }).click();
-  await expect(friendSummary).toContainText("₹19,000 left to pay");
-  await expect(log).toContainText("₹6,000");
   await expect(
-    payments.getByRole("button", { name: "Log payment" }),
-  ).toBeVisible();
-  await log.getByRole("button", { name: /^Remove the / }).click();
-  await log.getByRole("button", { name: /^Tap again to remove/ }).click();
-  await expect(friendSummary).toContainText("₹25,000 left to pay");
-  await expect(log).toHaveCount(0);
+    page.getByRole("region", { name: "Friend loan summary" }),
+  ).toContainText("₹25,000 left to pay");
   await page.getByRole("button", { name: "Close", exact: true }).click();
   // Loans live under What you owe: Status has no Paying back rows
   // (owner, 26 Dec 2026), but what's left still counts in Overall.

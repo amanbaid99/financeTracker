@@ -4,21 +4,11 @@ import { LoanManagement } from "@/components/loan-management";
 import { Progress } from "@/components/ui/progress";
 import { formatINR } from "@/lib/format";
 import { monthYear } from "@/lib/goal-summary";
-import type { Repayment } from "@/lib/data";
 import { closePlan } from "@/lib/loan-close";
 import { loanView, repaidBar, type Loan } from "@/lib/loans";
 
 /** What you owe: each loan's balance and how much is repaid. Tap one to manage the loan. */
-export function OweList({
-  loans,
-  today,
-  repayments = [],
-}: {
-  loans: Loan[];
-  today: string;
-  /** Payments logged on loans with no EMI. */
-  repayments?: Repayment[];
-}) {
+export function OweList({ loans, today }: { loans: Loan[]; today: string }) {
   const all = loans.map((l) => loanView(l, today));
   const views = all
     .filter((v) => !v.closed)
@@ -46,12 +36,7 @@ export function OweList({
         ) : (
           <ul className="divide-y">
             {views.map((v) => (
-              <LoanRow
-                key={v.loan.id}
-                view={v}
-                today={today}
-                repayments={repayments}
-              />
+              <LoanRow key={v.loan.id} view={v} today={today} />
             ))}
           </ul>
         )}
@@ -67,21 +52,15 @@ export function OweList({
 export function LoanRow({
   view: v,
   today,
-  repayments,
 }: {
   view: ReturnType<typeof loanView>;
   today: string;
-  repayments: Repayment[];
 }) {
-  const bar = repaidBar(v, repayments);
+  const bar = repaidBar(v);
   const plan = closePlan(v.state, v.loan.closeBy, today);
   return (
     <li className="py-2">
-      <LoanManagement
-        loan={v.loan}
-        today={today}
-        log={repayments.filter((r) => r.loanId === v.loan.id)}
-      >
+      <LoanManagement loan={v.loan} today={today}>
         <span
           className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary"
           aria-hidden

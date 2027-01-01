@@ -6,11 +6,9 @@ import { nth } from "@/components/card-face";
 import { LoanDetailsForm } from "@/components/loan-details-form";
 import { LoanEmiLog } from "@/components/loan-emi-log";
 import { LoanPrepay } from "@/components/loan-prepay";
-import { LoanRepayments } from "@/components/loan-repayments";
 import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import type { Repayment } from "@/lib/data";
 import { formatINR } from "@/lib/format";
 import { monthYear } from "@/lib/goal-summary";
 import { closePlan } from "@/lib/loan-close";
@@ -23,20 +21,18 @@ type View = "main" | "edit" | "close" | "delete";
 /**
  * A loan's sheet (owner, 26 Dec 2026: one loan, one sheet). On top: what's
  * left, how much is repaid, the EMI or none, and what it takes to close it
- * by its date. Then the one thing you do often: mark the EMI paid, or log a
- * payment. Everything else is in Edit loan.
+ * by its date. Then the one thing you do often: mark the EMI paid. With no
+ * EMI, update what's left in Edit loan. Everything else is in Edit loan.
  */
 export function LoanManagement({
   loan,
   today,
-  log = [],
   closed = false,
   children,
   buttonLabel,
 }: {
   loan: Loan;
   today: string;
-  log?: Repayment[];
   closed?: boolean;
   children?: React.ReactNode;
   /** Text for the small button when there are no children (default Manage loan). */
@@ -55,7 +51,7 @@ export function LoanManagement({
   const hasEmi = !!loan.emi && loan.emi > 0;
   const v = loanView(loan, today);
   const left = Math.max(0, v.state.balance);
-  const bar = repaidBar(v, log);
+  const bar = repaidBar(v);
   const plan = closed ? null : closePlan(v.state, loan.closeBy, today);
 
   return (
@@ -158,10 +154,8 @@ export function LoanManagement({
                     This loan is closed. It&apos;s left out of what you owe and
                     future EMIs.
                   </p>
-                ) : hasEmi ? (
-                  <LoanEmiLog loan={loan} today={today} />
                 ) : (
-                  <LoanRepayments loan={loan} log={log} today={today} folded />
+                  hasEmi && <LoanEmiLog loan={loan} today={today} />
                 )}
 
                 {!closed && hasEmi && (

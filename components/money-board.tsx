@@ -36,7 +36,6 @@ import type { BankMove } from "@/lib/bank-alerts";
 import type { Bill, Card } from "@/lib/cards";
 import { clearParam } from "@/lib/clear-param";
 import { LoanRow } from "@/components/owe-list";
-import type { Repayment } from "@/lib/data";
 import { loanView, type Loan } from "@/lib/loans";
 import { todayIST } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
@@ -96,7 +95,6 @@ export function MoneyBoard({
   line,
   payingBack = [],
   selfLoan = null,
-  repayments = [],
   room = null,
 }: {
   /** What's free a day until salary; null without a bank balance. */
@@ -105,8 +103,6 @@ export function MoneyBoard({
   payingBack?: Loan[];
   /** The self loan's log, for its sheet. */
   selfLoan?: SelfLoan | null;
-  /** Payments logged on loans with no EMI, for their sheets. */
-  repayments?: Repayment[];
   cards: Card[];
   status: MoneyStatus;
   bankOn: string | null;
@@ -620,7 +616,6 @@ export function MoneyBoard({
                       key={l.id}
                       view={loanView(l, today)}
                       today={today}
-                      repayments={repayments}
                     />
                   ))}
                 </ul>

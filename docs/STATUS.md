@@ -79,6 +79,17 @@ A shared ledger per person, like a split app (DECISIONS, 1 Jan 2027).
 - Tests: `tests/unit/splitter.test.ts`, a Splitter case in the RLS tests, and
   `tests/e2e/splitter.spec.ts` (owner and member in two browsers, the fake AI reading text).
 
+## Mom moves into the Splitter; loans from a person removed, 1 Jan 2027
+
+Owner: keep money with people in one place. Hosted data: Splitter person Mom with "Loan from
+Mom" ₹67,000 and the 16 things logged on her loan (₹14,674), balance −₹52,326 as before; the
+Electrician entry is tagged to the ₹1,000 UPI spend (your share ₹500). The Mom loan, its 16
+payments and the one "toward Mom" split were deleted (rows saved in the session's scratch
+file). Code removed: the no-EMI payment log (`components/loan-repayments.tsx`, edit and remove
+repayment, `loadRepayments`), "A person" in Add a loan, "Paid toward a loan?" and "Toward X" on
+Spending (`loanMatches`, `setSpendsCategory`). EMI loans keep Log prepayment
+(`components/log-prepayment.tsx`).
+
 ## Splitter form, simpler, 1 Jan 2027
 
 Owner: "too complicated". Add expense is now Amount, What was it, then one list: You paid,

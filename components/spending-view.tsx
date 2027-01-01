@@ -28,24 +28,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { merchantLabel } from "@/lib/card-alerts";
 import { formatDate, formatINR } from "@/lib/format";
-import {
-  PAYBACK_DAYS,
-  type Credit,
-  type LoanRepayment,
-  type Suggestion,
-} from "@/lib/paybacks";
+import { PAYBACK_DAYS, type Credit, type Suggestion } from "@/lib/paybacks";
 import {
   answerPayback,
   setSpendCategory,
   saveSplit,
-  setSpendsCategory,
   undoPayback,
 } from "@/lib/spending-actions";
 import {
   CATEGORIES,
   CATEGORY_LABEL,
   monthLabel,
-  net,
   placesIn,
   type Category,
   type MonthSpending,
@@ -102,8 +95,6 @@ export interface PaidRow {
 
 /** Money from people you can mark as paying back a spend. */
 const Credits = createContext<Credit[]>([]);
-/** Loans from a person, for a split's "the rest went toward". */
-const PersonLoans = createContext<{ id: string; name: string }[]>([]);
 /** People in the Splitter, to put a spend in their ledger. */
 const SplitPeople = createContext<{ id: string; name: string }[]>([]);
 
@@ -133,9 +124,7 @@ export function SpendingView({
   biggest = [],
   toSort = [],
   places = [],
-  loanSpends = [],
   stillOwed = [],
-  personLoans = [],
   splitPeople = [],
 }: {
   /** This month, then months with spends, newest first. */
@@ -170,12 +159,8 @@ export function SpendingView({
   biggest?: SpendItem[];
   toSort?: SpendItem[];
   places?: { name: string; amount: number; count: number }[];
-  /** Spends that look like they went toward a loan from a person. */
-  loanSpends?: { repayment: LoanRepayment; item: SpendItem }[];
   /** Splits not paid back yet, every month (owner, 31 Dec 2026). */
   stillOwed?: SpendItem[];
-  /** Loans from a person, for "the rest went toward a loan". */
-  personLoans?: { id: string; name: string }[];
   splitPeople?: { id: string; name: string }[];
 }) {
   const router = useRouter();
@@ -244,268 +229,261 @@ export function SpendingView({
 
   return (
     <Credits.Provider value={credits}>
-      <PersonLoans.Provider value={personLoans}>
-        <SplitPeople.Provider value={splitPeople}>
-          {/* Phone: one column with two tabs. Laptop: the month, how it went and
+      <SplitPeople.Provider value={splitPeople}>
+        {/* Phone: one column with two tabs. Laptop: the month, how it went and
         By card on the left, By category on the right, both in view. */}
-          <div
-            className={cn(
-              // Phone: one column, Where it went right after the trend. Laptop:
-              // the left column beside Where it went.
-              "flex flex-col gap-4 transition-opacity lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[23rem_minmax(0,1fr)]",
-              pending && "opacity-60",
-            )}
-          >
-            <div className="max-lg:contents lg:space-y-4">
-              {range ? (
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="tabular text-base font-semibold">
-                    {formatDate(range.from)} to {formatDate(range.to)}
-                  </h2>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="min-h-10 shrink-0 text-primary"
-                    onClick={() => {
-                      setPicking(false);
-                      goMonth(range.to.slice(0, 7));
-                    }}
-                  >
-                    By month
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Earlier month"
-                    disabled={at >= months.length - 1}
-                    onClick={() => goMonth(months[at + 1])}
-                  >
-                    <ChevronLeft className="size-5" aria-hidden />
-                  </Button>
-                  <h2 className="text-base font-semibold">
-                    {monthLabel(month)}
-                  </h2>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Later month"
-                    disabled={at <= 0}
-                    onClick={() => goMonth(months[at - 1])}
-                  >
-                    <ChevronRight className="size-5" aria-hidden />
-                  </Button>
-                </div>
-              )}
-
-              {picking ? (
-                <form
-                  aria-label="Pick dates"
-                  className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!from || !to) return;
+        <div
+          className={cn(
+            // Phone: one column, Where it went right after the trend. Laptop:
+            // the left column beside Where it went.
+            "flex flex-col gap-4 transition-opacity lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[23rem_minmax(0,1fr)]",
+            pending && "opacity-60",
+          )}
+        >
+          <div className="max-lg:contents lg:space-y-4">
+            {range ? (
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="tabular text-base font-semibold">
+                  {formatDate(range.from)} to {formatDate(range.to)}
+                </h2>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-10 shrink-0 text-primary"
+                  onClick={() => {
                     setPicking(false);
-                    go(`from=${from}&to=${to}`);
+                    goMonth(range.to.slice(0, 7));
                   }}
                 >
-                  <div className="grid grid-cols-2 gap-3">
-                    <Field label="From" htmlFor="spend-from">
-                      <Input
-                        id="spend-from"
-                        type="date"
-                        value={from}
-                        max={to || today}
-                        onChange={(e) => setFrom(e.target.value)}
-                        required
-                      />
-                    </Field>
-                    <Field label="To" htmlFor="spend-to">
-                      <Input
-                        id="spend-to"
-                        type="date"
-                        value={to}
-                        min={from}
-                        max={today}
-                        onChange={(e) => setTo(e.target.value)}
-                        required
-                      />
-                    </Field>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="min-h-11"
-                      onClick={() => setPicking(false)}
-                    >
-                      Cancel
-                    </Button>
-                    <Button type="submit" className="min-h-11">
-                      Show
-                    </Button>
-                  </div>
-                </form>
-              ) : (
-                // Weekly check-ins (owner, 30 Dec 2026), or any dates.
-                <div className="grid grid-cols-3 gap-2">
-                  {(
-                    [
-                      ["This week", weekRange(today, 0)],
-                      ["Last week", weekRange(today, 1)],
-                    ] as const
-                  ).map(([label, w]) => (
-                    <Button
-                      key={label}
-                      type="button"
-                      variant="outline"
-                      className="min-h-11"
-                      aria-pressed={
-                        range?.from === w.from && range?.to === w.to
-                      }
-                      onClick={() => go(`from=${w.from}&to=${w.to}`)}
-                    >
-                      {label}
-                    </Button>
-                  ))}
+                  By month
+                </Button>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Earlier month"
+                  disabled={at >= months.length - 1}
+                  onClick={() => goMonth(months[at + 1])}
+                >
+                  <ChevronLeft className="size-5" aria-hidden />
+                </Button>
+                <h2 className="text-base font-semibold">{monthLabel(month)}</h2>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Later month"
+                  disabled={at <= 0}
+                  onClick={() => goMonth(months[at - 1])}
+                >
+                  <ChevronRight className="size-5" aria-hidden />
+                </Button>
+              </div>
+            )}
+
+            {picking ? (
+              <form
+                aria-label="Pick dates"
+                className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!from || !to) return;
+                  setPicking(false);
+                  go(`from=${from}&to=${to}`);
+                }}
+              >
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="From" htmlFor="spend-from">
+                    <Input
+                      id="spend-from"
+                      type="date"
+                      value={from}
+                      max={to || today}
+                      onChange={(e) => setFrom(e.target.value)}
+                      required
+                    />
+                  </Field>
+                  <Field label="To" htmlFor="spend-to">
+                    <Input
+                      id="spend-to"
+                      type="date"
+                      value={to}
+                      min={from}
+                      max={today}
+                      onChange={(e) => setTo(e.target.value)}
+                      required
+                    />
+                  </Field>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
                   <Button
                     type="button"
                     variant="outline"
                     className="min-h-11"
-                    onClick={() => setPicking(true)}
+                    onClick={() => setPicking(false)}
                   >
-                    <CalendarRange className="size-4" aria-hidden />
-                    {range ? "Dates" : "Pick dates"}
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="min-h-11">
+                    Show
                   </Button>
                 </div>
-              )}
-
-              <HeroCard
-                label={
-                  range
-                    ? "Spent in these dates"
-                    : running
-                      ? "Spent so far"
-                      : `Spent in ${monthLabel(month).split(" ")[0]}`
-                }
-                spending={spending}
-                beforeTotal={beforeTotal}
-                beforeLabel={beforeLabel}
-                running={running}
-              />
-              {trend.some((t) => t.total > 0) && (
-                <TrendChart
-                  trend={trend}
-                  month={range ? null : month}
-                  onPick={(m) => goMonth(m)}
-                />
-              )}
-              <div className="space-y-4 max-lg:order-2">
-                <FlowCard
-                  flow={flow}
-                  label={
-                    range
-                      ? "Money out in these dates"
-                      : `Money out ${running ? "so far" : `in ${monthLabel(month).split(" ")[0]}`}`
-                  }
-                  note={note}
-                />
-
-                {toSort.length > 0 && <ToSort items={toSort} />}
-                {loanSpends.length > 0 && <LoanSpends list={loanSpends} />}
-                {suggestions.length > 0 && (
-                  <PaybackSuggestions list={suggestions} />
-                )}
-                {paidRows.length > 0 && (
-                  <PaidBack rows={paidRows} total={spending.paidBack} />
-                )}
-                {stillOwed.length > 0 && <StillOwed items={stillOwed} />}
-                {biggest.length > 0 && <Biggest items={biggest} />}
-
-                {places.length > 0 && (
-                  <section
-                    aria-labelledby="places-h"
-                    className="surface-card hidden rounded-3xl border border-border/60 bg-card p-4 lg:block"
-                  >
-                    <h2 id="places-h" className="font-semibold">
-                      Top places
-                    </h2>
-                    <PlaceList places={places} />
-                  </section>
-                )}
-
-                <section
-                  aria-labelledby="by-card-h"
-                  className="surface-card hidden rounded-3xl border border-border/60 bg-card p-4 lg:block"
-                >
-                  <h2 id="by-card-h" className="font-semibold">
-                    By card
-                  </h2>
-                  {cardList}
-                </section>
-              </div>
-            </div>
-
-            <section
-              aria-label="Where it went"
-              className="surface-card space-y-3 max-lg:order-1 rounded-3xl border border-border/60 bg-card p-4 lg:space-y-1 lg:p-5"
-            >
-              <div
-                role="tablist"
-                aria-label="Group by"
-                className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 lg:hidden"
-              >
+              </form>
+            ) : (
+              // Weekly check-ins (owner, 30 Dec 2026), or any dates.
+              <div className="grid grid-cols-3 gap-2">
                 {(
                   [
-                    ["category", "By category"],
-                    ["card", "By card"],
-                    ["place", "By place"],
+                    ["This week", weekRange(today, 0)],
+                    ["Last week", weekRange(today, 1)],
                   ] as const
-                ).map(([k, label]) => (
-                  <button
-                    key={k}
+                ).map(([label, w]) => (
+                  <Button
+                    key={label}
                     type="button"
-                    role="tab"
-                    aria-selected={view === k}
-                    className="min-h-10 rounded-lg text-sm aria-selected:bg-card aria-selected:font-medium aria-selected:shadow-sm"
-                    onClick={() => setView(k)}
+                    variant="outline"
+                    className="min-h-11"
+                    aria-pressed={range?.from === w.from && range?.to === w.to}
+                    onClick={() => go(`from=${w.from}&to=${w.to}`)}
                   >
                     {label}
-                  </button>
+                  </Button>
                 ))}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => setPicking(true)}
+                >
+                  <CalendarRange className="size-4" aria-hidden />
+                  {range ? "Dates" : "Pick dates"}
+                </Button>
               </div>
-              <h2 className="hidden font-semibold lg:block">By category</h2>
-              <div
-                className={cn(
-                  "space-y-2",
-                  view !== "category" && "hidden lg:block",
-                )}
+            )}
+
+            <HeroCard
+              label={
+                range
+                  ? "Spent in these dates"
+                  : running
+                    ? "Spent so far"
+                    : `Spent in ${monthLabel(month).split(" ")[0]}`
+              }
+              spending={spending}
+              beforeTotal={beforeTotal}
+              beforeLabel={beforeLabel}
+              running={running}
+            />
+            {trend.some((t) => t.total > 0) && (
+              <TrendChart
+                trend={trend}
+                month={range ? null : month}
+                onPick={(m) => goMonth(m)}
+              />
+            )}
+            <div className="space-y-4 max-lg:order-2">
+              <FlowCard
+                flow={flow}
+                label={
+                  range
+                    ? "Money out in these dates"
+                    : `Money out ${running ? "so far" : `in ${monthLabel(month).split(" ")[0]}`}`
+                }
+                note={note}
+              />
+
+              {toSort.length > 0 && <ToSort items={toSort} />}
+              {suggestions.length > 0 && (
+                <PaybackSuggestions list={suggestions} />
+              )}
+              {paidRows.length > 0 && (
+                <PaidBack rows={paidRows} total={spending.paidBack} />
+              )}
+              {stillOwed.length > 0 && <StillOwed items={stillOwed} />}
+              {biggest.length > 0 && <Biggest items={biggest} />}
+
+              {places.length > 0 && (
+                <section
+                  aria-labelledby="places-h"
+                  className="surface-card hidden rounded-3xl border border-border/60 bg-card p-4 lg:block"
+                >
+                  <h2 id="places-h" className="font-semibold">
+                    Top places
+                  </h2>
+                  <PlaceList places={places} />
+                </section>
+              )}
+
+              <section
+                aria-labelledby="by-card-h"
+                className="surface-card hidden rounded-3xl border border-border/60 bg-card p-4 lg:block"
               >
-                {categoryList}
-              </div>
-              {view === "card" && (
-                <div className="space-y-3 lg:hidden">{cardList}</div>
-              )}
-              {view === "place" && (
-                <div className="lg:hidden">
-                  {places.length ? (
-                    <PlaceList places={places} />
-                  ) : (
-                    <p className="py-6 text-center text-sm text-muted-foreground">
-                      {nothing ?? "No spends this month."}
-                    </p>
-                  )}
-                </div>
-              )}
-            </section>
+                <h2 id="by-card-h" className="font-semibold">
+                  By card
+                </h2>
+                {cardList}
+              </section>
+            </div>
           </div>
-        </SplitPeople.Provider>
-      </PersonLoans.Provider>
+
+          <section
+            aria-label="Where it went"
+            className="surface-card space-y-3 max-lg:order-1 rounded-3xl border border-border/60 bg-card p-4 lg:space-y-1 lg:p-5"
+          >
+            <div
+              role="tablist"
+              aria-label="Group by"
+              className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 lg:hidden"
+            >
+              {(
+                [
+                  ["category", "By category"],
+                  ["card", "By card"],
+                  ["place", "By place"],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === k}
+                  className="min-h-10 rounded-lg text-sm aria-selected:bg-card aria-selected:font-medium aria-selected:shadow-sm"
+                  onClick={() => setView(k)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <h2 className="hidden font-semibold lg:block">By category</h2>
+            <div
+              className={cn(
+                "space-y-2",
+                view !== "category" && "hidden lg:block",
+              )}
+            >
+              {categoryList}
+            </div>
+            {view === "card" && (
+              <div className="space-y-3 lg:hidden">{cardList}</div>
+            )}
+            {view === "place" && (
+              <div className="lg:hidden">
+                {places.length ? (
+                  <PlaceList places={places} />
+                ) : (
+                  <p className="py-6 text-center text-sm text-muted-foreground">
+                    {nothing ?? "No spends this month."}
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+      </SplitPeople.Provider>
     </Credits.Provider>
   );
 }
@@ -701,11 +679,9 @@ function SpendList({
                     showCategory && CATEGORY_LABEL[m.category],
                     how,
                     m.split &&
-                      (m.split.loan
-                        ? `your share of ${formatINR(m.amount)}, the rest toward ${m.split.loan}`
-                        : m.split.splitter
-                          ? `your share of ${formatINR(m.amount)}, in Splitter with ${m.split.splitter}`
-                          : `your share of ${formatINR(m.amount)}`),
+                      (m.split.splitter
+                        ? `your share of ${formatINR(m.amount)}, in Splitter with ${m.split.splitter}`
+                        : `your share of ${formatINR(m.amount)}`),
                     m.paidBack > 0 && `${formatINR(m.paidBack)} paid back`,
                   ]
                     .filter(Boolean)
@@ -763,98 +739,6 @@ function ToSort({ items }: { items: SpendItem[] }) {
         </Button>
       )}
     </section>
-  );
-}
-
-/**
- * Spends that look like they went toward a loan from a person (owner, 31
- * Dec 2026): bought for Mom and logged on her loan. Yes leaves them all out
- * of Personal; No on one keeps it where it is.
- */
-function LoanSpends({
-  list,
-}: {
-  list: { repayment: LoanRepayment; item: SpendItem }[];
-}) {
-  const { pending, run, errorText } = useRun();
-  const total = list.reduce((t, m) => t + net(m.item), 0);
-  const loans = [...new Set(list.map((m) => m.repayment.loan))].join(", ");
-  return (
-    <section
-      aria-label="Paid toward a loan?"
-      className="surface-card space-y-3 rounded-3xl border border-border/60 bg-card p-4"
-    >
-      <h2 className="font-semibold">Paid toward a loan?</h2>
-      <p className="tabular text-sm">
-        {list.length} spend{list.length === 1 ? "" : "s"} ({formatINR(total)})
-        match payments you logged on {loans}. They aren&apos;t your Personal
-        spending.
-      </p>
-      <ul className="divide-y text-sm">
-        {list.map(({ repayment: r, item: m }) => (
-          <LoanSpendRow key={`${m.source}-${m.id}`} r={r} m={m} />
-        ))}
-      </ul>
-      {errorText}
-      <Button
-        type="button"
-        className="min-h-11 w-full"
-        disabled={pending}
-        onClick={() =>
-          run(() =>
-            setSpendsCategory({
-              spends: list.map(({ item: m }) => ({
-                source: m.source,
-                id: m.id,
-              })),
-              category: "not_personal",
-            }),
-          )
-        }
-      >
-        {pending
-          ? "Saving…"
-          : `Yes, leave ${list.length === 1 ? "it" : "them"} out`}
-      </Button>
-    </section>
-  );
-}
-
-function LoanSpendRow({ r, m }: { r: LoanRepayment; m: SpendItem }) {
-  const { pending, run, errorText } = useRun();
-  return (
-    <li className="py-2">
-      <div className="flex items-center justify-between gap-3">
-        <span className="min-w-0">
-          <span className="block break-words">{nameOf(m)}</span>
-          <span className="block text-xs text-muted-foreground">
-            {[formatDate(m.date), m.card ?? "UPI", r.note]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        </span>
-        <span className="tabular shrink-0">{formatINR(m.amount)}</span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="min-h-11 shrink-0 text-primary"
-          disabled={pending}
-          aria-label={`Not for ${r.loan}: ${nameOf(m)}`}
-          onClick={() =>
-            run(() =>
-              setSpendsCategory({
-                spends: [{ source: m.source, id: m.id }],
-                category: m.category,
-              }),
-            )
-          }
-        >
-          No
-        </Button>
-      </div>
-      {errorText}
-    </li>
   );
 }
 
@@ -1195,10 +1079,9 @@ function PaidBackByHand({
 
 /**
  * Split a spend (owner, 31 Dec 2026): only your share counts. The rest is
- * owed by someone, or went toward a loan from a person, such as Mom's.
+ * owed by someone, or goes on a Splitter balance (Mom, Riya).
  */
 function SplitEditor({ item }: { item: SpendItem }) {
-  const loans = useContext(PersonLoans);
   const people = useContext(SplitPeople);
   // In the Splitter with this person (owner, 1 Jan 2027).
   const [personId, setPersonId] = useState<string | null>(
@@ -1209,9 +1092,6 @@ function SplitEditor({ item }: { item: SpendItem }) {
     item.split?.share ?? Math.round(item.amount / 2),
   );
   const [who, setWho] = useState(item.split?.who ?? "");
-  const [loanId, setLoanId] = useState<string | null>(
-    loans.find((l) => l.name === item.split?.loan)?.id ?? null,
-  );
   const { pending, run, errorText } = useRun();
   const save = (s: number | null) =>
     run(() =>
@@ -1229,7 +1109,6 @@ function SplitEditor({ item }: { item: SpendItem }) {
               id: item.id,
               share: s,
               who: who.trim() || null,
-              loanId,
             }),
     );
   if (!open)
@@ -1280,11 +1159,9 @@ function SplitEditor({ item }: { item: SpendItem }) {
         The rest, {formatINR(Math.max(0, rest))},{" "}
         {personId
           ? `goes on ${people.find((p) => p.id === personId)?.name}'s Splitter balance.`
-          : loanId
-            ? `went toward ${loans.find((l) => l.id === loanId)?.name}.`
-            : "is owed to you."}
+          : "is owed to you."}
       </p>
-      {(loans.length > 0 || people.length > 0) && (
+      {people.length > 0 && (
         <div
           role="radiogroup"
           aria-label="The rest"
@@ -1293,14 +1170,8 @@ function SplitEditor({ item }: { item: SpendItem }) {
           {[
             { id: null as string | null, name: "Owed to me", kind: "owed" },
             ...people.map((p) => ({ ...p, kind: "person" })),
-            ...loans.map((l) => ({ ...l, kind: "loan" })),
           ].map((l) => {
-            const on =
-              l.kind === "person"
-                ? personId === l.id
-                : l.kind === "loan"
-                  ? !personId && loanId === l.id
-                  : !personId && !loanId;
+            const on = l.kind === "person" ? personId === l.id : !personId;
             return (
               <button
                 key={`${l.kind}-${l.id ?? "owed"}`}
@@ -1309,7 +1180,6 @@ function SplitEditor({ item }: { item: SpendItem }) {
                 aria-checked={on}
                 onClick={() => {
                   setPersonId(l.kind === "person" ? l.id : null);
-                  setLoanId(l.kind === "loan" ? l.id : null);
                 }}
                 className={cn(
                   "min-h-10 rounded-full border px-3 text-sm",
@@ -1318,17 +1188,13 @@ function SplitEditor({ item }: { item: SpendItem }) {
                     : "border-border/60 bg-card",
                 )}
               >
-                {l.kind === "person"
-                  ? `Splitter: ${l.name}`
-                  : l.kind === "loan"
-                    ? `Toward ${l.name}`
-                    : l.name}
+                {l.kind === "person" ? `Splitter: ${l.name}` : l.name}
               </button>
             );
           })}
         </div>
       )}
-      {!loanId && !personId && (
+      {!personId && (
         <Field label="Who owes it (optional)" htmlFor={`who-${item.id}`}>
           <Input
             id={`who-${item.id}`}

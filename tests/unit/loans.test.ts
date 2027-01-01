@@ -82,29 +82,15 @@ describe("repaid bar", () => {
   it("uses the amount borrowed when it's saved", async () => {
     const { repaidBar } = await import("@/lib/loans");
     const v = loanView(loan(), TODAY);
-    expect(repaidBar(v, [])).toEqual({ repaid: v.repaid, of: 300000 });
+    expect(repaidBar(v)).toEqual({ repaid: v.repaid, of: 300000 });
   });
 
-  it("a loan with no EMI counts from the balance before its logged payments", async () => {
+  it("shows no bar without the amount borrowed", async () => {
     const { repaidBar } = await import("@/lib/loans");
     const v = loanView(
-      loan({
-        principal: null,
-        emi: null,
-        totalEmis: null,
-        ratePct: 0,
-        outstanding: 64881,
-        asOf: TODAY,
-      }),
+      loan({ principal: null, emi: null, totalEmis: null, ratePct: 0 }),
       TODAY,
     );
-    const paid = [
-      { loanId: "l1", amount: 2000 },
-      { loanId: "l1", amount: 119 },
-      { loanId: "other", amount: 5000 },
-    ];
-    expect(repaidBar(v, paid)).toEqual({ repaid: 2119, of: 67000 });
-    // Nothing logged yet: no bar.
-    expect(repaidBar(v, [])).toBeNull();
+    expect(repaidBar(v)).toBeNull();
   });
 });

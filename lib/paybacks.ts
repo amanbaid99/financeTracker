@@ -4,12 +4,7 @@
 // of it (a split bill), within a few weeks after it. You say yes or no;
 // nothing counts until you do. Pure: callers pass rows and today in.
 
-import {
-  looksLikePerson,
-  paysACard,
-  payeeKey,
-  type SpendItem,
-} from "./spending";
+import { looksLikePerson, paysACard, payeeKey } from "./spending";
 
 /** Money into the bank, from the alert emails. */
 export interface Credit {
@@ -127,20 +122,16 @@ export function suggestPaybacks({
   self: string | null;
   today: string;
   /** Your share of split spends: only the rest can be paid back. */
-  splits?: Map<
-    string,
-    { share: number; loan: string | null; splitter?: string | null }
-  >;
+  splits?: Map<string, { share: number; splitter?: string | null }>;
 }): Suggestion[] {
   const left = new Map<string, number>();
   const paid = paidBackBySpend(paybacks);
   for (const s of spends) {
     const k = spendKey(s.source, s.id);
     const split = splits.get(k);
-    // A split toward a loan isn't owed back; any other split is the rest.
-    // In the Splitter, the ledger settles it, not a payback.
+    // A split is owed the rest; in the Splitter, the ledger settles it.
     const owed = split
-      ? split.loan || split.splitter
+      ? split.splitter
         ? 0
         : s.amount - split.share
       : s.amount;
@@ -200,51 +191,4 @@ export function suggestPaybacks({
   return out.sort((a, b) =>
     a.credit.date < b.credit.date ? 1 : a.credit.date > b.credit.date ? -1 : 0,
   );
-}
-
-/** A payment logged on a loan from a person (no EMI), such as Mom's. */
-export interface LoanRepayment {
-  id: string;
-  loan: string;
-  amount: number;
-  date: string;
-  note: string | null;
-}
-
-/**
- * Spends that look like they went toward a loan from a person (owner, 31
- * Dec 2026): you bought something for Mom and logged it on her loan, so
- * it isn't your Personal spending. The same amount within a day of the
- * payment; each payment and spend matched once. Spends you set a category
- * on yourself are left alone.
- */
-export function loanMatches(
-  repayments: LoanRepayment[],
-  items: SpendItem[],
-): { repayment: LoanRepayment; item: SpendItem }[] {
-  const used = new Set<string>();
-  const out: {
-    repayment: LoanRepayment;
-    item: SpendItem;
-  }[] = [];
-  for (const r of repayments.toSorted((a, b) => (a.date < b.date ? -1 : 1))) {
-    const item = items
-      .filter(
-        (i) =>
-          !used.has(`${i.source}:${i.id}`) &&
-          i.how !== "spend" &&
-          i.category !== "not_personal" &&
-          i.amount === r.amount &&
-          Math.abs(dayNumber(i.date) - dayNumber(r.date)) <= 1,
-      )
-      .toSorted(
-        (a, b) =>
-          Math.abs(dayNumber(a.date) - dayNumber(r.date)) -
-          Math.abs(dayNumber(b.date) - dayNumber(r.date)),
-      )[0];
-    if (!item) continue;
-    used.add(`${item.source}:${item.id}`);
-    out.push({ repayment: r, item });
-  }
-  return out;
 }

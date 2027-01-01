@@ -15,7 +15,6 @@ import {
   loadGoals,
   loadLoans,
   loadPendingStatement,
-  loadRepayments,
   loadSelfLoan,
   loadSnapshot,
   loadSyncHealth,
@@ -45,7 +44,6 @@ export default async function CardsPage({
     backupOn,
     { goals },
     fundStatement,
-    repayments,
     { budget },
     selfLoan,
     splitBalances,
@@ -59,7 +57,6 @@ export default async function CardsPage({
     loadBackupOn(),
     loadGoals(),
     loadPendingStatement(),
-    loadRepayments(),
     loadSimpleBudget(),
     loadSelfLoan(),
     loadSplitBalances(),
@@ -148,7 +145,6 @@ export default async function CardsPage({
         fundUpdate={<FundUpdate statement={fundStatement} />}
         line={moneyLine(today)}
         payingBack={loans.filter((l) => l.onStatus && l.outstanding > 0)}
-        repayments={repayments}
         room={room}
         selfLoan={selfLoan}
       />

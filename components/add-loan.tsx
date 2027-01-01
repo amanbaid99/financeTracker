@@ -38,25 +38,12 @@ export function AddLoan() {
   );
 }
 
-type Lender = "bank" | "person";
-
-const LENDERS: [Lender, string][] = [
-  ["bank", "Bank or card"],
-  ["person", "A person"],
-];
-
-const LENDER_HINT: Record<Lender, string> = {
-  bank: "Counts in Overall on Status and in net worth.",
-  person: "Paid back bit by bit, no EMI. Counts in Overall on Status.",
-};
-
 /**
- * Add a loan (owner, 28 Dec 2026: simple). Who lent it sets the rest: a
- * bank can have an EMI, a person is paid back bit by bit.
+ * Add a loan (owner, 28 Dec 2026: simple). Money from a person goes in the
+ * Splitter instead (owner, 1 Jan 2027).
  */
 function LoanForm({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState("");
-  const [lender, setLender] = useState<Lender>("bank");
   const [withEmi, setWithEmi] = useState(true);
   const [owed, setOwed] = useState<number | null>(null);
   const [emi, setEmi] = useState<number | null>(null);
@@ -65,7 +52,7 @@ function LoanForm({ onDone }: { onDone: () => void }) {
   const [rate, setRate] = useState("");
   const [closeBy, setCloseBy] = useState("");
   const { pending, run, errorText } = useRun(onDone);
-  const hasEmi = lender === "bank" && withEmi;
+  const hasEmi = withEmi;
   return (
     <form
       className="space-y-4"
@@ -80,7 +67,6 @@ function LoanForm({ onDone }: { onDone: () => void }) {
             monthsLeft: hasEmi && left ? Number(left) : null,
             ratePct: hasEmi && rate ? Number(rate) : 0,
             closeBy: closeBy || null,
-            lender,
           }),
         );
       }}
@@ -95,16 +81,9 @@ function LoanForm({ onDone }: { onDone: () => void }) {
           required
         />
       </Field>
-      <fieldset className="space-y-1.5">
-        <legend className="text-sm font-medium">Who lent it?</legend>
-        <Choice
-          label="Who lent it?"
-          options={LENDERS}
-          value={lender}
-          onChange={setLender}
-        />
-        <p className="text-xs text-muted-foreground">{LENDER_HINT[lender]}</p>
-      </fieldset>
+      <p className="text-xs text-muted-foreground">
+        Borrowed from a person? Add them in the Splitter instead.
+      </p>
       <Field label="Left to pay" htmlFor="loan-new-owed">
         <MoneyInput
           id="loan-new-owed"
@@ -113,20 +92,18 @@ function LoanForm({ onDone }: { onDone: () => void }) {
           required
         />
       </Field>
-      {lender === "bank" && (
-        <fieldset className="space-y-1.5">
-          <legend className="text-sm font-medium">Do you pay an EMI?</legend>
-          <Choice
-            label="Do you pay an EMI?"
-            options={[
-              [true, "Yes"],
-              [false, "No"],
-            ]}
-            value={withEmi}
-            onChange={setWithEmi}
-          />
-        </fieldset>
-      )}
+      <fieldset className="space-y-1.5">
+        <legend className="text-sm font-medium">Do you pay an EMI?</legend>
+        <Choice
+          label="Do you pay an EMI?"
+          options={[
+            [true, "Yes"],
+            [false, "No"],
+          ]}
+          value={withEmi}
+          onChange={setWithEmi}
+        />
+      </fieldset>
       {hasEmi && (
         <div className="grid grid-cols-2 gap-3">
           <Field label="EMI amount" htmlFor="loan-new-emi">

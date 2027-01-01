@@ -488,12 +488,11 @@ export interface SpendItem {
 
 /**
  * A spend you split (owner, 31 Dec 2026): your share counts, the rest is
- * owed by `who`, or went toward a loan from a person (`loan`, its name).
+ * owed by `who`, or is in the Splitter with someone.
  */
 export interface Split {
   share: number;
   who: string | null;
-  loan: string | null;
   /** In the Splitter with this person (owner, 1 Jan 2027): what they owe is
    * in that ledger's balance, not in Still owed to you. */
   splitter?: string | null;
@@ -650,15 +649,13 @@ function spendingWhere(
     // What a friend paid back doesn't count as spent.
     const back = Math.min(s.amount, paid.get(`${s.source}:${s.id}`) ?? 0);
     // Split: only your share counts (owner, 31 Dec 2026). The rest is owed
-    // to you until it's paid back, or went toward a loan from a person.
+    // to you until it's paid back, or sits in a Splitter balance.
     const split = splits.get(`${s.source}:${s.id}`) ?? null;
     const net = split
       ? Math.min(split.share, s.amount - back)
       : s.amount - back;
     const owed =
-      split && !split.loan && !split.splitter
-        ? Math.max(0, s.amount - split.share - back)
-        : 0;
+      split && !split.splitter ? Math.max(0, s.amount - split.share - back) : 0;
     if (category !== "not_personal") paidBack += back;
     byCat.set(category, (byCat.get(category) ?? 0) + net);
     (items[category] ??= []).push({

@@ -4,7 +4,7 @@ import { cache } from "react";
 
 import { requireUser } from "./data";
 import { todayIST } from "./dates";
-import type { Credit, LoanRepayment, Payback } from "./paybacks";
+import type { Credit, Payback } from "./paybacks";
 
 import {
   CATEGORIES,
@@ -57,10 +57,8 @@ export const loadSpending = cache(async () => {
     tagRows,
     profile,
     paybackRows,
-    loanRows,
     splitRows,
     splitterRows,
-    personLoans,
   ] = await Promise.all([
     supabase
       .from("credit_cards")
@@ -115,18 +113,10 @@ export const loadSpending = cache(async () => {
       .from("spend_paybacks")
       .select("credit_id,spend_source,spend_id,amount")
       .eq("user_id", user.id),
-    // Payments on loans from a person, to leave out spends that went to
-    // them (lib/paybacks.ts, loanMatches).
-    supabase
-      .from("loan_payments")
-      .select("id,amount,paid_on,note,loans(name,emi)")
-      .eq("user_id", user.id)
-      .eq("kind", "repayment")
-      .gte("paid_on", since.slice(0, 10)),
     // Spends you split (owner, 31 Dec 2026).
     supabase
       .from("spend_splits")
-      .select("spend_source,spend_id,your_share,who,loans(name)")
+      .select("spend_source,spend_id,your_share,who")
       .eq("user_id", user.id),
     // Spends in the Splitter (owner, 1 Jan 2027).
     supabase
@@ -134,26 +124,16 @@ export const loadSpending = cache(async () => {
       .select("spend_source,spend_id,owner_share,split_people(name)")
       .eq("user_id", user.id)
       .not("spend_id", "is", null),
-    // Loans from a person, for "the rest went toward a loan".
-    supabase
-      .from("loans")
-      .select("id,name,emi,outstanding")
-      .eq("user_id", user.id)
-      .order("created_at"),
   ]);
   if (cards.error) throw new Error(cards.error.message);
   if (tagRows.error) throw new Error(tagRows.error.message);
   if (paybackRows.error) throw new Error(paybackRows.error.message);
-  if (loanRows.error) throw new Error(loanRows.error.message);
   if (splitRows.error) throw new Error(splitRows.error.message);
-  if (personLoans.error) throw new Error(personLoans.error.message);
   const splits = new Map<string, Split>();
   for (const r of splitRows.data ?? []) {
-    const loan = Array.isArray(r.loans) ? r.loans[0] : r.loans;
     splits.set(`${r.spend_source}:${r.spend_id}`, {
       share: r.your_share,
       who: r.who,
-      loan: loan?.name ?? null,
     });
   }
   // The Splitter wins over an older split of the same spend. Until its
@@ -171,7 +151,6 @@ export const loadSpending = cache(async () => {
     splits.set(`${r.spend_source}:${r.spend_id}`, {
       share: r.owner_share ?? 0,
       who: person?.name ?? null,
-      loan: null,
       splitter: person?.name ?? "Splitter",
     });
   }
@@ -217,22 +196,6 @@ export const loadSpending = cache(async () => {
     })),
     splits,
     splitPeople,
-    personLoans: (personLoans.data ?? [])
-      .filter((l) => !(l.emi && l.emi > 0) && l.outstanding > 0)
-      .map((l) => ({ id: l.id, name: l.name })),
-    repayments: (loanRows.data ?? []).flatMap((r): LoanRepayment[] => {
-      const loan = Array.isArray(r.loans) ? r.loans[0] : r.loans;
-      if (!loan || (loan.emi ?? 0) > 0) return [];
-      return [
-        {
-          id: r.id,
-          loan: loan.name,
-          amount: r.amount,
-          date: r.paid_on,
-          note: r.note,
-        },
-      ];
-    }),
     paybacks: (paybackRows.data ?? []).map((p): Payback => ({
       creditId: p.credit_id,
       spend:

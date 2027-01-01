@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loanMatches, openCredits, suggestPaybacks } from "@/lib/paybacks";
+import { openCredits, suggestPaybacks } from "@/lib/paybacks";
 import {
   categoryAmounts,
   countedItems,
@@ -72,40 +72,6 @@ describe("last month", () => {
   });
 });
 
-describe("loan matches", () => {
-  const repayments = [
-    {
-      id: "r1",
-      loan: "Mom",
-      amount: 1619,
-      date: "2026-12-13",
-      note: "Starbazaar, House",
-    },
-    { id: "r2", loan: "Mom", amount: 500, date: "2026-12-13", note: null },
-  ];
-  it("matches the same amount within a day, once each", () => {
-    const got = loanMatches(repayments, countedItems(month));
-    expect(got.map((m) => [m.repayment.id, m.item.id])).toEqual([
-      ["r1", "star"],
-    ]);
-  });
-
-  it("leaves alone spends you set a category on", () => {
-    const own = monthSpending(
-      "2026-12",
-      [
-        {
-          ...card("star", 1619, "STAR BAZAAR", "2026-12-13"),
-          category: "groceries",
-        },
-      ],
-      [],
-      cards,
-    );
-    expect(loanMatches(repayments, countedItems(own))).toEqual([]);
-  });
-});
-
 describe("weeks", () => {
   it("run Monday to Sunday, this week up to today", () => {
     // 30 Dec 2026 is a Wednesday.
@@ -122,8 +88,8 @@ describe("weeks", () => {
 
 describe("splits", () => {
   const spends = [card("tix", 13676, "CAS THUMPN", "2026-12-09")];
-  const split = (share: number, loan: string | null = null) =>
-    new Map([["card:tix", { share, who: "Priya", loan }]]);
+  const split = (share: number, splitter: string | null = null) =>
+    new Map([["card:tix", { share, who: "Priya", splitter }]]);
 
   it("count only your share, and the rest is owed until paid back", () => {
     const m = monthSpending(
@@ -152,7 +118,7 @@ describe("splits", () => {
     expect(countedItems(back)[0]).toMatchObject({ counted: 6838, owed: 0 });
   });
 
-  it("toward a loan is not owed back", () => {
+  it("in the Splitter is not owed back", () => {
     const m = monthSpending(
       "2026-12",
       spends,
@@ -223,7 +189,7 @@ describe("money flow", () => {
       {},
       "Priya Shah",
       new Map(),
-      new Map([["card:tix", { share: 4000, who: null, loan: null }]]),
+      new Map([["card:tix", { share: 4000, who: null }]]),
     );
     const f = moneyFlow(m);
     expect(f).toMatchObject({ spending: 4000, forOthers: 6000 });

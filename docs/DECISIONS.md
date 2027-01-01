@@ -21,8 +21,11 @@ opens only the shared ledger.
 - **Spending:** an owner's card or UPI spend can be tagged to an entry (suggested when the amount
   matches within 3 days), or put in the Splitter from a spend's Split. Then only the owner's
   share counts, and the rest isn't listed under Still owed to you (the balance covers it).
-- **Mom stays a payable** (owner, 31 Dec 2026), not a Splitter ledger, so her loan isn't
-  counted twice.
+- **Mom is a Splitter ledger** (owner, 1 Jan 2027, replacing "Mom stays a payable"): money
+  from any person lives in the Splitter. Her loan moved over as "Loan from Mom" plus each thing
+  bought for her (your share ₹0), so the balance is what's left. Loans are for banks and cards
+  only: Add a loan has no "A person", and the no-EMI payment log, "Paid toward a loan?" on
+  Spending and "Toward Mom" on a split are gone. Prepayments on EMI loans can still be logged.
 
 ## Money a day until salary, with one floor, 30 Dec 2026
 

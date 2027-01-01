@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Field } from "@/components/forms/field";
-import { LoanRepayments } from "@/components/loan-repayments";
+import { LogPrepayment } from "@/components/log-prepayment";
 import { MoneyInput } from "@/components/money-input";
 import { Button } from "@/components/ui/button";
 import { formatINR } from "@/lib/format";
@@ -54,13 +54,11 @@ export function LoanPrepay({ loan, today }: { loan: Loan; today: string }) {
           )}
           {/* Owner, 28 Dec 2026: paid it? Log it, it comes off what's left. */}
           {paying ? (
-            <LoanRepayments
+            <LogPrepayment
               key={amount}
               loan={loan}
-              log={[]}
               today={today}
               amount={amount}
-              prepay
               onSaved={() => {
                 setPaying(false);
                 setAmount(null);

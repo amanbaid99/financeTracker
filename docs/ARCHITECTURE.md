@@ -30,7 +30,7 @@ section wins.
   phone order differs from the columns, the two column wrappers are `contents` on a phone and each
   block carries `max-lg:order-*`. A new block on Status or Goals needs an order and a column.
 - **Loans on Status:** loans with `on_status` show in a Paying back card (`LoanRow` from
-  `components/owe-list.tsx`). Household was removed (28 Dec 2026); Mom is a loan from a person.
+  `components/owe-list.tsx`). Household was removed (28 Dec 2026); money from a person (Mom, Riya) is in the Splitter (`lib/splitter*.ts`, `components/splitter-view.tsx`).
   `household_entries` stays in the database and backups only.
 - **Sync on open:** `components/auto-sync.tsx` (in the app layout, only with a saved script
   link) posts to `app/sync/auto/route.ts` on open and on return to the front. `claim_sync`

@@ -3,7 +3,6 @@ import { BackLink } from "@/components/back-link";
 import { SpendingView } from "@/components/spending-view";
 import { CARD_COLORS, type CardColor } from "@/lib/card-colors";
 import {
-  loanMatches,
   openCredits,
   paidBackBySpend,
   spendKey,
@@ -121,8 +120,7 @@ export default async function SpendsPage({
         paid,
         data.splits,
       );
-  // Last month's categories, places, what to sort and spends
-  // that went toward a loan from a person (owner, 31 Dec 2026).
+  // Last month's categories, places and what to sort.
   const prev = prevMonth(month);
   const day = Number(data.today.slice(8, 10));
   const beforeMonth =
@@ -224,9 +222,7 @@ export default async function SpendsPage({
           .slice(0, 5)}
         toSort={toSort(now)}
         places={topPlaces(now)}
-        loanSpends={loanMatches(data.repayments, countedItems(now))}
         stillOwed={stillOwed}
-        personLoans={data.personLoans}
         splitPeople={data.splitPeople}
       />
     </main>

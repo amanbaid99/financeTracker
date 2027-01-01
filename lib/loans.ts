@@ -211,20 +211,9 @@ export interface LoanTotals {
   openEnded: boolean;
 }
 
-/**
- * How much of a loan is repaid, for the bar. Uses the amount borrowed when
- * it's saved. A loan with no EMI usually has none, so it counts from what was
- * owed before the first logged payment: today's balance plus those payments.
- */
-export function repaidBar(
-  v: LoanView,
-  repayments: { loanId: string; amount: number }[],
-): { repaid: number; of: number } | null {
+/** How much of a loan is repaid, for the bar, against the amount borrowed. */
+export function repaidBar(v: LoanView): { repaid: number; of: number } | null {
   if (v.repaid !== null && v.loan.principal)
     return { repaid: v.repaid, of: v.loan.principal };
-  const logged = repayments
-    .filter((r) => r.loanId === v.loan.id)
-    .reduce((s, r) => s + r.amount, 0);
-  if (logged <= 0) return null;
-  return { repaid: logged, of: v.state.balance + logged };
+  return null;
 }

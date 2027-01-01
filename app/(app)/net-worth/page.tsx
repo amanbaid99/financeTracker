@@ -10,7 +10,6 @@ import {
   loadCurrentNetWorth,
   loadGoals,
   loadLoans,
-  loadRepayments,
   loadSnapshot,
 } from "@/lib/data";
 import { buildPortfolio } from "@/lib/portfolio";
@@ -35,13 +34,12 @@ export default async function NetWorthPage({
   searchParams: Promise<{ do?: string; category?: string }>;
 }) {
   const { do: action, category } = await searchParams;
-  const [{ goals, investments, links, today }, snap, worth, loans, repayments] =
+  const [{ goals, investments, links, today }, snap, worth, loans] =
     await Promise.all([
       loadGoals(),
       loadSnapshot(),
       loadCurrentNetWorth(),
       loadLoans(),
-      loadRepayments(),
     ]);
   const initialCategory =
     action === "add" && PREFILL.includes(category ?? "") ? category! : null;
@@ -106,7 +104,7 @@ export default async function NetWorthPage({
           </div>
         </div>
         <div className="min-w-0">
-          <OweList loans={loans} today={today} repayments={repayments} />
+          <OweList loans={loans} today={today} />
         </div>
       </div>
     </main>

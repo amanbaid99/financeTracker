@@ -5,7 +5,6 @@
 
 import { parseISODate } from "./dates";
 
-
 /** The last Monday to Friday of a month (`m` is 1 to 12). */
 export function lastWorkingDay(y: number, m: number): string {
   const d = new Date(Date.UTC(y, m, 0));

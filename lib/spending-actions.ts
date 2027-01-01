@@ -120,7 +120,7 @@ export async function answerPayback(input: unknown) {
         .eq("credit_id", creditId),
       supabase
         .from("spend_splits")
-        .select("your_share,loan_id")
+        .select("your_share")
         .eq("user_id", user.id)
         .eq("spend_source", spend.source)
         .eq("spend_id", spend.id)
@@ -129,11 +129,9 @@ export async function answerPayback(input: unknown) {
     if (before.error || used.error || split.error) return fail;
     const sum = (rows: { amount: number | null }[] | null) =>
       (rows ?? []).reduce((t, p) => t + (p.amount ?? 0), 0);
-    // A split is owed only the rest; one toward a loan isn't owed at all.
+    // A split is owed only the rest.
     const owed = split.data
-      ? split.data.loan_id
-        ? 0
-        : row.data.amount - split.data.your_share
+      ? row.data.amount - split.data.your_share
       : row.data.amount;
     const left = owed - sum(before.data);
     if (left <= 0)
@@ -181,49 +179,12 @@ export async function undoPayback(input: unknown) {
   return { ok: true as const };
 }
 
-const manySchema = z.object({
-  spends: z
-    .array(
-      z.object({ source: z.enum(["card", "bank"]), id: z.string().uuid() }),
-    )
-    .min(1)
-    .max(100),
-  category: z.enum(CATEGORIES),
-});
-
-/**
- * Put several spends in one category at once, each for itself only (owner,
- * 31 Dec 2026: spends that went toward a loan from a person, left out of
- * Personal in one tap).
- */
-export async function setSpendsCategory(input: unknown) {
-  const parsed = manySchema.safeParse(input);
-  if (!parsed.success)
-    return { ok: false as const, error: "Something was missing. Try again." };
-  const { spends, category } = parsed.data;
-  const { supabase, user } = await requireUser();
-  for (const source of ["card", "bank"] as const) {
-    const ids = spends.filter((s) => s.source === source).map((s) => s.id);
-    if (!ids.length) continue;
-    const { error } = await supabase
-      .from(source === "card" ? "card_transactions" : "bank_transactions")
-      .update({ category })
-      .in("id", ids)
-      .eq("user_id", user.id);
-    if (error)
-      return { ok: false as const, error: "Could not save. Try again." };
-  }
-  revalidatePath("/cards/spends");
-  return { ok: true as const };
-}
-
 const splitSchema = z.object({
   source: z.enum(["card", "bank"]),
   id: z.string().uuid(),
   /** Your share; null removes the split. */
   share: z.number().int().min(0).nullable(),
   who: z.string().trim().max(60).nullable().optional(),
-  loanId: z.string().uuid().nullable().optional(),
 });
 
 /**
@@ -235,7 +196,7 @@ export async function saveSplit(input: unknown) {
   const parsed = splitSchema.safeParse(input);
   if (!parsed.success)
     return { ok: false as const, error: "Check your share and try again." };
-  const { source, id, share, who, loanId } = parsed.data;
+  const { source, id, share, who } = parsed.data;
   const { supabase, user } = await requireUser();
   const fail = { ok: false as const, error: "Could not save. Try again." };
   if (share === null) {
@@ -273,8 +234,7 @@ export async function saveSplit(input: unknown) {
         spend_source: source,
         spend_id: id,
         your_share: share,
-        who: loanId ? null : who || null,
-        loan_id: loanId ?? null,
+        who: who || null,
       },
       { onConflict: "user_id,spend_source,spend_id" },
     );

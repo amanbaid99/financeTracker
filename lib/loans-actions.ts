@@ -183,39 +183,30 @@ export async function undoEmiPaid(
   }
 }
 
-const repaymentSchema = z.object({
+const prepaymentSchema = z.object({
   loanId: uuid,
   amount: z.number().int().min(1, "add an amount").max(1e11),
   date: isoDate,
   note: z.string().trim().max(200).nullable(),
-  /** A prepayment on a loan with an EMI (owner, 28 Dec 2026). */
-  prepay: z.boolean().optional(),
 });
 
 /**
- * Logs a payment on a loan with no EMI (money owed to someone, a credit
- * line): any amount on any day, with an optional note. It comes off what's
- * owed. Only after the owner presses Log payment.
+ * Logs a prepayment on a loan with an EMI (owner, 28 Dec 2026): it comes
+ * off the balance on that day, after the EMIs due by then. Only after the
+ * owner presses Log prepayment. Money from a person lives in the Splitter.
  */
-export async function logRepayment(
-  input: z.input<typeof repaymentSchema>,
+export async function logPrepayment(
+  input: z.input<typeof prepaymentSchema>,
 ): Promise<Result> {
   try {
-    const v = repaymentSchema.parse(input);
+    const v = prepaymentSchema.parse(input);
     if (v.date > todayIST())
       return { ok: false, error: "Pick today or an earlier day." };
     const { supabase, userId } = await session();
     const loan = await loadLoan(supabase, v.loanId);
-    if (loan.emi && loan.emi > 0 && !v.prepay)
-      return {
-        ok: false,
-        error: "This loan has an EMI. Mark EMIs paid instead.",
-      };
-    // A prepayment comes off the balance on that day, after the EMIs due
-    // by then; a payment on a loan with no EMI off what's saved.
-    const owed = v.prepay
-      ? Math.max(0, Math.round(loanView(loan, v.date).state.balance))
-      : loan.outstanding;
+    if (!loan.emi || loan.emi <= 0)
+      return { ok: false, error: "Only a loan with an EMI can be prepaid." };
+    const owed = Math.max(0, Math.round(loanView(loan, v.date).state.balance));
     if (v.amount > owed)
       return {
         ok: false,
@@ -235,103 +226,10 @@ export async function logRepayment(
     if (payErr) throw new Error(payErr.message);
     const { error } = await supabase
       .from("loans")
-      .update({
-        outstanding: owed - v.amount,
-        outstanding_as_of: v.prepay || v.date > loan.asOf ? v.date : loan.asOf,
-      })
+      .update({ outstanding: owed - v.amount, outstanding_as_of: v.date })
       .eq("id", loan.id)
       .eq("user_id", userId);
     if (error) throw new Error(error.message);
-    return done();
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-const repaymentEditSchema = z.object({
-  id: uuid,
-  amount: z.number().int().min(1, "add an amount").max(1e11),
-  date: isoDate,
-  note: z.string().trim().max(200).nullable(),
-});
-
-/**
- * Changes a logged payment (amount, day, note). What's owed moves by the
- * difference. Only after the owner presses Save changes.
- */
-export async function editRepayment(
-  input: z.input<typeof repaymentEditSchema>,
-): Promise<Result> {
-  try {
-    const v = repaymentEditSchema.parse(input);
-    if (v.date > todayIST())
-      return { ok: false, error: "Pick today or an earlier day." };
-    const { supabase, userId } = await session();
-    const { data: p, error } = await supabase
-      .from("loan_payments")
-      .select("id, loan_id, amount")
-      .eq("id", v.id)
-      .eq("user_id", userId)
-      .eq("kind", "repayment")
-      .single();
-    if (error) throw new Error("Could not find that payment.");
-    const loan = await loadLoan(supabase, p.loan_id);
-    const owedBefore = loan.outstanding + p.amount;
-    if (v.amount > owedBefore)
-      return {
-        ok: false,
-        error: `That's more than you owe (${formatINR(owedBefore)}).`,
-      };
-    const { error: payErr } = await supabase
-      .from("loan_payments")
-      .update({
-        amount: v.amount,
-        due_date: v.date,
-        paid_on: v.date,
-        note: v.note || null,
-      })
-      .eq("id", p.id)
-      .eq("user_id", userId);
-    if (payErr) throw new Error(payErr.message);
-    if (v.amount !== p.amount) {
-      const { error: upd } = await supabase
-        .from("loans")
-        .update({ outstanding: owedBefore - v.amount })
-        .eq("id", loan.id)
-        .eq("user_id", userId);
-      if (upd) throw new Error(upd.message);
-    }
-    return done();
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-/** Removes a logged payment: its amount goes back onto what's owed. */
-export async function removeRepayment(id: string): Promise<Result> {
-  try {
-    const { supabase, userId } = await session();
-    const { data: p, error } = await supabase
-      .from("loan_payments")
-      .select("id, loan_id, amount")
-      .eq("id", uuid.parse(id))
-      .eq("user_id", userId)
-      .eq("kind", "repayment")
-      .single();
-    if (error) throw new Error("Could not find that payment.");
-    const loan = await loadLoan(supabase, p.loan_id);
-    const { error: upd } = await supabase
-      .from("loans")
-      .update({ outstanding: loan.outstanding + p.amount })
-      .eq("id", loan.id)
-      .eq("user_id", userId);
-    if (upd) throw new Error(upd.message);
-    const { error: del } = await supabase
-      .from("loan_payments")
-      .delete()
-      .eq("id", p.id)
-      .eq("user_id", userId);
-    if (del) throw new Error(del.message);
     return done();
   } catch (e) {
     return fail(e);
@@ -352,8 +250,6 @@ const newLoanSchema = z
       .nullable()
       .optional(),
     inOverall: z.boolean().optional(),
-    /** Who lent it (owner, 28 Dec 2026): a person's loan has no EMI. */
-    lender: z.enum(["bank", "person"]).optional(),
   })
   .superRefine((v, ctx) => {
     if (v.emi && !v.emiDay)
@@ -366,8 +262,7 @@ const newLoanSchema = z
 
 /**
  * Adds a loan straight from What you owe (owner, 24 Dec 2026), with no goal:
- * with an EMI (amount, day, EMIs left, rate) or with none (money owed to
- * someone, paid back bit by bit). The balance counts from today, and the
+ * with an EMI (amount, day, EMIs left, rate) or with none (a credit line). The balance counts from today, and the
  * repaid bar from what's owed now. Budget
  * lines aren't added: EMIs there are typed by hand.
  */
@@ -378,7 +273,7 @@ export async function addLoan(
     const v = newLoanSchema.parse(input);
     const { supabase, userId } = await session();
     const today = todayIST();
-    const withEmi = v.lender !== "person" && !!v.emi && v.emi > 0;
+    const withEmi = !!v.emi && v.emi > 0;
     const res = await supabase
       .from("loans")
       .insert({
