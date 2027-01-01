@@ -323,27 +323,22 @@ export function MoneyBoard({
                       room.left < 0 ? "text-hero-negative" : "text-hero-muted",
                     )}
                   >
-                    {room.left < 0 ? (
-                      room.floor ? (
-                        <>
-                          Short, even with only{" "}
-                          <span className="font-semibold">
-                            {formatINR(room.floor)} a day
-                          </span>{" "}
-                          for meals and travel
-                        </>
-                      ) : (
-                        "Short before salary"
-                      )
-                    ) : room.floor ? (
+                    {/* The whole amount left until salary, daily basics
+                        included (owner, 1 Jan 2027: not the ₹800). */}
+                    {room.left + room.kept < 0 ? (
                       <>
                         <span className="font-semibold">
-                          {formatINR(room.floor)} a day
+                          {formatINR(-(room.left + room.kept))} short
                         </span>{" "}
-                        kept for meals and travel
+                        before salary
                       </>
                     ) : (
-                      "Set the least you need a day on Budget"
+                      <>
+                        <span className="font-semibold">
+                          {formatINR(room.left + room.kept)}
+                        </span>{" "}
+                        left until salary
+                      </>
                     )}
                   </p>
                 </>

@@ -804,7 +804,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // With a bank balance, the big number is guilt-free until salary, with
   // the daily amount kept under it (owner, 31 Dec 2026).
   await expect(statusCard.getByTestId("day-amount")).toContainText(
-    /kept for meals and travel|Set the least you need a day on Budget|Short/,
+    /left until salary|short before salary/,
   );
   // A new bill is unpaid: it shows under Debit with its due date
   // worked out from the card's days, and the big number is the bank minus
