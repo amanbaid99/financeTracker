@@ -24,7 +24,7 @@ create table public.split_entries (
   person_id uuid not null references public.split_people (id) on delete cascade,
   -- The ledger's owner, copied from the person (trigger below).
   user_id uuid not null references auth.users (id) on delete cascade,
-  created_by uuid not null default auth.uid() references auth.users (id) on delete set null,
+  created_by uuid default auth.uid() references auth.users (id) on delete set null,
   -- expense: something bought. settle: money paid to the other person.
   kind text not null check (kind in ('expense', 'settle')),
   note text not null check (char_length(btrim(note)) between 1 and 80),
