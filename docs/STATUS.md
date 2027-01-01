@@ -79,6 +79,13 @@ A shared ledger per person, like a split app (DECISIONS, 1 Jan 2027).
 - Tests: `tests/unit/splitter.test.ts`, a Splitter case in the RLS tests, and
   `tests/e2e/splitter.spec.ts` (owner and member in two browsers, the fake AI reading text).
 
+## Billed includes EMIs billed on a card statement, 1 Jan 2027
+
+Owner: the HDFC jumbo loans (HDFC 1 ₹5,102 and HDFC 2 ₹9,913) are on the HDFC statement, so
+Billed adds a loan's next EMI when the loan has a bill day and that statement is out
+(`statementBefore` in `lib/money-status.ts`). They stay their own rows in Debit, so nothing is
+counted twice. Billed now: ₹2,48,718 of card bills plus ₹15,015 = ₹2,63,733.
+
 ## Goal amount sheet says why recommended is under what it needs, 1 Jan 2027
 
 Owner asked why "needs ₹11,000" and "Use recommended: ₹10,985" both show. Goals are filled in

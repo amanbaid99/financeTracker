@@ -45,6 +45,12 @@ export interface MoneyStatus {
   /** In the bank minus what's due now: negative means short. Money owed
    * to you isn't counted here; it is in Overall. */
   status: number;
+  /**
+   * Billed and not paid yet (owner, 1 Jan 2027): unpaid card bills, plus
+   * loan EMIs billed on a card statement (a loan with a bill day, such as a
+   * card's jumbo loan) once that statement is out.
+   */
+  billed: number;
   /** Unpaid card bills: the big number on Status. */
   bills: {
     total: number;
@@ -153,10 +159,14 @@ export function moneyStatus({
           cardId: c.id,
         });
   const end = monthEnd(today);
+  let billedEmis = 0;
   for (const l of loans) {
     // A loan on a card is paid with that card's bill.
     if (l.cardId) continue;
     const next = loanView(l, today).next;
+    // Billed on a statement: the statement before the EMI is out.
+    if (next && l.billDay && statementBefore(next.date, l.billDay) <= today)
+      billedEmis += next.amount;
     if (next && next.date <= end)
       payables.push({
         key: `emi-${l.id}-${next.date}`,
@@ -229,6 +239,7 @@ export function moneyStatus({
     owed,
     credit,
     status: inBank - toPay,
+    billed: billRows.reduce((s, p) => s + p.amount, 0) + billedEmis,
     bills: {
       total: billRows.reduce((s, p) => s + p.amount, 0),
       count: billRows.length,
@@ -244,4 +255,21 @@ export function moneyStatus({
     comingBack,
     payingBack,
   };
+}
+
+/** The statement day on or before `date` (yyyy-mm-dd), as yyyy-mm-dd. */
+export function statementBefore(date: string, day: number): string {
+  let y = Number(date.slice(0, 4));
+  let m = Number(date.slice(5, 7));
+  const last = (yy: number, mm: number) =>
+    new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+  if (Number(date.slice(8, 10)) < Math.min(day, last(y, m))) {
+    m -= 1;
+    if (m === 0) {
+      m = 12;
+      y -= 1;
+    }
+  }
+  const d = Math.min(day, last(y, m));
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }

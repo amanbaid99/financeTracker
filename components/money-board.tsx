@@ -399,12 +399,12 @@ export function MoneyBoard({
                 )}
                 {room && status.afterAll !== null ? (
                   <div className="lg:text-left">
-                    {/* Card bills not paid yet, in place of Overall
-                        (owner, 1 Jan 2027). Overall still decides
-                        guilt-free. */}
+                    {/* Billed and not paid yet, in place of Overall
+                        (owner, 1 Jan 2027): card bills and EMIs billed on a
+                        statement. Overall still decides guilt-free. */}
                     <dt className="text-xs text-hero-muted">Billed</dt>
                     <dd data-testid="billed" className="font-medium">
-                      {formatINR(status.bills.total)}
+                      {formatINR(status.billed)}
                     </dd>
                   </div>
                 ) : (

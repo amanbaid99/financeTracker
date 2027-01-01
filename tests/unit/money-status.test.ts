@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billDueDate, moneyStatus } from "@/lib/money-status";
+import { billDueDate, moneyStatus, statementBefore } from "@/lib/money-status";
 import type { Card } from "@/lib/cards";
 import type { Loan } from "@/lib/loans";
 
@@ -66,6 +66,43 @@ describe("bill due date", () => {
     expect(billDueDate("2027-01", 10, 31)).toBe("2027-01-31");
     expect(billDueDate("2027-01", 31, 30)).toBe("2027-02-28");
     expect(billDueDate("2026-11", 20, null)).toBeNull();
+  });
+});
+
+describe("billed", () => {
+  it("finds the statement before an EMI", () => {
+    expect(statementBefore("2027-01-18", 30)).toBe("2026-12-30");
+    expect(statementBefore("2027-03-18", 30)).toBe("2027-02-28");
+    expect(statementBefore("2027-01-30", 30)).toBe("2027-01-30");
+    expect(statementBefore("2027-01-18", 5)).toBe("2027-01-05");
+  });
+
+  it("adds an EMI billed on a statement once the statement is out", () => {
+    const jumbo = loan({
+      emi: 9913,
+      emiDay: 18,
+      billDay: 30,
+      asOf: "2026-12-18",
+      outstanding: 310794,
+    });
+    const at = (t: string) =>
+      moneyStatus({
+        cards: [card("c", [bill("b", 7032, false, "2027-01-19")])],
+        loans: [jumbo],
+        bank: 0,
+        today: t,
+      }).billed;
+    expect(at("2026-12-29")).toBe(7032);
+    expect(at("2027-01-01")).toBe(7032 + 9913);
+    // Without a bill day it's an EMI, not a bill.
+    expect(
+      moneyStatus({
+        cards: [],
+        loans: [loan({ emi: 9913, emiDay: 18, asOf: "2026-12-18" })],
+        bank: 0,
+        today: "2027-01-01",
+      }).billed,
+    ).toBe(0);
   });
 });
 
