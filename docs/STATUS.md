@@ -82,9 +82,9 @@ A shared ledger per person, like a split app (DECISIONS, 1 Jan 2027).
 ## Status card: guilt-free a day and Cashflow, 1 Jan 2027
 
 Owner: keep guilt-free, add it per day, and show Cashflow (bank less bills due) to know when to
-move money in from a liquid fund. Under guilt-free: what's saved for food and travel, then
-"₹245 a day guilt-free for 28 days". The row below is a 2 by 2 grid on a phone: In your bank,
-Cashflow (red with "Move money in" when below zero), Overall, Outstanding.
+move money in from a liquid fund. Under guilt-free: what's saved for food and travel (the per-day
+line was tried and removed the same day, owner). The row below is a 2 by 2 grid on a phone: In your bank,
+Cashflow (red when below zero), Overall, Outstanding.
 
 ## Paid back? stops asking about rupees left over, 1 Jan 2027
 

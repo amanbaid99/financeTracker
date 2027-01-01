@@ -345,19 +345,6 @@ export function MoneyBoard({
                       "Set the least you need a day on Budget"
                     )}
                   </p>
-                  {/* Guilt-free a day until salary (owner, 1 Jan 2027). */}
-                  {room.left > 0 && (
-                    <p
-                      data-testid="guilt-free-day"
-                      className="tabular text-sm text-hero-muted lg:text-base"
-                    >
-                      <span className="font-semibold text-hero-foreground">
-                        {formatINR(Math.floor(room.left / room.days))} a day
-                      </span>{" "}
-                      guilt-free for {room.days}{" "}
-                      {room.days === 1 ? "day" : "days"}
-                    </p>
-                  )}
                 </>
               ) : (
                 <>
@@ -411,11 +398,6 @@ export function MoneyBoard({
                       )}
                     >
                       {signed(status.status)}
-                      {status.status < 0 && (
-                        <span className="block text-xs font-normal">
-                          Move money in
-                        </span>
-                      )}
                     </dd>
                   </div>
                 )}
