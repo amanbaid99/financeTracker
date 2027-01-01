@@ -56,6 +56,7 @@ export function GoalAmountsSheet({
   const total = values.reduce<number>((s, n) => s + (n ?? 0), 0);
   const single = leaves.length === 1;
   const same = suggested.every((n, i) => n === (values[i] ?? 0));
+  const recommended = suggested.reduce((t, n) => t + n, 0);
   return (
     <Sheet title={title} onClose={onClose}>
       <form
@@ -89,9 +90,19 @@ export function GoalAmountsSheet({
           disabled={pending || same}
           onClick={() => setValues(suggested)}
         >
-          Use recommended: {formatINR(suggested.reduce((t, n) => t + n, 0))} a
-          month
+          Use recommended: {formatINR(recommended)} a month
         </Button>
+        {/* Why recommended can be under what it needs (owner, 1 Jan 2027):
+            goals are filled in order, and this one gets what's left. */}
+        {needed !== null && recommended < needed && (
+          <p
+            data-testid="recommended-why"
+            className="tabular -mt-2 text-xs text-muted-foreground"
+          >
+            {formatINR(needed - recommended)} less than it needs: that&apos;s
+            all Save and invest has left after the goals above it.
+          </p>
+        )}
         {leaves.map((l, i) => (
           <Field
             key={l.holdingId ?? "goal"}

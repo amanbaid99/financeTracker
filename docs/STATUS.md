@@ -79,6 +79,13 @@ A shared ledger per person, like a split app (DECISIONS, 1 Jan 2027).
 - Tests: `tests/unit/splitter.test.ts`, a Splitter case in the RLS tests, and
   `tests/e2e/splitter.spec.ts` (owner and member in two browsers, the fake AI reading text).
 
+## Goal amount sheet says why recommended is under what it needs, 1 Jan 2027
+
+Owner asked why "needs ₹11,000" and "Use recommended: ₹10,985" both show. Goals are filled in
+Goals order; a later goal gets what's left. When recommended is less, a line under the button
+now says so: "₹15 less than it needs: that's all Save and invest has left after the goals above
+it."
+
 ## Status card: Billed in place of Overall, 1 Jan 2027
 
 Owner: the bottom row shows Billed (card bills generated and not paid yet, `bills.total`) where
