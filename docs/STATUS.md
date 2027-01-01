@@ -65,6 +65,27 @@ Safety and tidy-up
 - Monthly backup. Done 10 Dec 2026 (see below).
 - Remove dead code. Done 10 Dec 2026 (see below). Old tables stay (owner).
 
+## The Splitter, 1 Jan 2027
+
+A shared ledger per person, like a split app (DECISIONS, 1 Jan 2027).
+
+- `/split` (Status: Splitter beside Credit, and in the laptop sidebar): people as tabs, the
+  balance, Add expense and Settle up, Type it, and History. Tap an entry to change or remove it.
+- Give a person a login email and they get `/shared`: only that ledger, no tabs, Sign out.
+- Tables `split_people` and `split_entries` with RLS; members come from the token's email.
+  Migration `20270101100000_splitter.sql`, applied to hosted.
+- Balances show on Status as Credit or Debit and count in Overall. Tagged spends count only your
+  share on Spending. Backup includes both tables.
+- Tests: `tests/unit/splitter.test.ts`, a Splitter case in the RLS tests, and
+  `tests/e2e/splitter.spec.ts` (owner and member in two browsers, the fake AI reading text).
+
+## Status card: guilt-free a day and Cashflow, 1 Jan 2027
+
+Owner: keep guilt-free, add it per day, and show Cashflow (bank less bills due) to know when to
+move money in from a liquid fund. Under guilt-free: what's saved for food and travel, then
+"₹245 a day guilt-free for 28 days". The row below is a 2 by 2 grid on a phone: In your bank,
+Cashflow (red with "Move money in" when below zero), Overall, Outstanding.
+
 ## Paid back? stops asking about rupees left over, 1 Jan 2027
 
 A yes records the spend's amount, which can be ₹1 less than the payment (₹22,959 of ₹22,960).

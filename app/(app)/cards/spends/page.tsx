@@ -227,6 +227,7 @@ export default async function SpendsPage({
         loanSpends={loanMatches(data.repayments, countedItems(now))}
         stillOwed={stillOwed}
         personLoans={data.personLoans}
+        splitPeople={data.splitPeople}
       />
     </main>
   );

@@ -17,8 +17,8 @@ import "server-only";
 
 import type { AiSettings, ChatMessage } from "@/lib/ai/openrouter";
 
-/** What the AI is asked to do. Only statement categories are left. */
-export type Task = "categorize";
+/** What the AI is asked to do: statement categories, and Splitter text. */
+export type Task = "categorize" | "split";
 
 interface Policy {
   json: boolean;
@@ -35,6 +35,14 @@ export const POLICIES: Record<Task, Policy> = {
     maxTokens: 1500,
     timeoutMs: 30_000,
     minContext: 8_000,
+    maxPaidInput: 1,
+  },
+  // Splitter text to entries (owner, 1 Jan 2027): short, one answer.
+  split: {
+    json: true,
+    maxTokens: 800,
+    timeoutMs: 20_000,
+    minContext: 4_000,
     maxPaidInput: 1,
   },
 };

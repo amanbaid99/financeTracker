@@ -810,17 +810,178 @@ describe("spend splits", () => {
     ).toEqual([]);
     expect(
       (
-        await b
-          .from("self_loan_entries")
-          .insert({
-            user_id: idA,
-            kind: "took",
-            amount: 1,
-            on_date: "2026-12-10",
-          })
+        await b.from("self_loan_entries").insert({
+          user_id: idA,
+          kind: "took",
+          amount: 1,
+          on_date: "2026-12-10",
+        })
       ).error,
     ).toBeTruthy();
     await a.from("self_loan_entries").delete().eq("id", ok.data!.id);
+  });
+
+  it("shares one ledger with its member and keeps everything else closed", async () => {
+    // A person without a login: only the owner sees them.
+    const p = await a
+      .from("split_people")
+      .insert({ name: "Friend" })
+      .select("id")
+      .single();
+    expect(p.error).toBeNull();
+    const pid = p.data!.id;
+    expect(
+      (await b.from("split_people").select("id").eq("id", pid)).data,
+    ).toEqual([]);
+    expect(
+      (
+        await b.from("split_entries").insert({
+          person_id: pid,
+          kind: "expense",
+          note: "Sneaky",
+          amount: 100,
+          paid_by: "member",
+          owner_share: 50,
+          on_date: "2027-01-01",
+        })
+      ).error,
+    ).toBeTruthy();
+
+    // Only an admin can give someone a login.
+    expect(
+      (
+        await a
+          .from("split_people")
+          .update({ member_email: emailB })
+          .eq("id", pid)
+      ).error,
+    ).toBeTruthy();
+    await admin.from("app_admins").insert({ email: emailA });
+    expect(
+      (
+        await a
+          .from("split_people")
+          .update({ member_email: emailA })
+          .eq("id", pid)
+      ).error,
+    ).toBeTruthy();
+    const invite = await a
+      .from("split_people")
+      .update({ member_email: emailB })
+      .eq("id", pid)
+      .select("owner_name")
+      .single();
+    expect(invite.error).toBeNull();
+
+    // The member sees the ledger and adds to it.
+    expect(
+      (await b.from("split_people").select("id").eq("id", pid)).data,
+    ).toHaveLength(1);
+    expect((await b.rpc("split_is_member")).data).toBe(true);
+    expect((await a.rpc("split_is_member")).data).toBe(false);
+    const theirs = await b
+      .from("split_entries")
+      .insert({
+        person_id: pid,
+        kind: "expense",
+        note: "Cab",
+        amount: 600,
+        paid_by: "member",
+        owner_share: 300,
+        on_date: "2027-01-01",
+      })
+      .select("id,user_id,created_by")
+      .single();
+    expect(theirs.error).toBeNull();
+    // It belongs to the owner's ledger, added by the member.
+    expect(theirs.data).toMatchObject({ user_id: idA, created_by: idB });
+    expect(
+      (await a.from("split_entries").select("id").eq("id", theirs.data!.id))
+        .data,
+    ).toHaveLength(1);
+    // Both can change it; nobody can move its owner or author.
+    expect(
+      (
+        await a
+          .from("split_entries")
+          .update({
+            amount: 700,
+            owner_share: 350,
+            created_by: idA,
+            user_id: idB,
+          })
+          .eq("id", theirs.data!.id)
+          .select("user_id,created_by,amount")
+          .single()
+      ).data,
+    ).toEqual({ user_id: idA, created_by: idB, amount: 700 });
+
+    // The member can't manage people or add their own.
+    expect(
+      (
+        await b
+          .from("split_people")
+          .update({ name: "Renamed" })
+          .eq("id", pid)
+          .select("id")
+      ).data,
+    ).toEqual([]);
+    expect(
+      (await b.from("split_people").insert({ name: "Mine" })).error,
+    ).toBeTruthy();
+
+    // Only the owner tags their own spends.
+    const spend = await admin
+      .from("bank_transactions")
+      .insert({
+        user_id: idA,
+        amount: 600,
+        kind: "debit",
+        party: "CAB CO",
+        happened_at: "2027-01-01T10:00:00Z",
+        source_id: `rls-split-${run}`,
+      })
+      .select("id")
+      .single();
+    const tag = {
+      person_id: pid,
+      kind: "expense",
+      note: "Cab",
+      amount: 600,
+      paid_by: "owner",
+      owner_share: 300,
+      on_date: "2027-01-01",
+      spend_source: "bank",
+      spend_id: spend.data!.id,
+    };
+    expect((await b.from("split_entries").insert(tag)).error).toBeTruthy();
+    const tagged = await a
+      .from("split_entries")
+      .insert(tag)
+      .select("id")
+      .single();
+    expect(tagged.error).toBeNull();
+    // Not twice.
+    expect((await a.from("split_entries").insert(tag)).error).toBeTruthy();
+
+    // Taking the login away closes the ledger to them.
+    await a.from("split_people").update({ member_email: null }).eq("id", pid);
+    expect(
+      (await b.from("split_entries").select("id").eq("person_id", pid)).data,
+    ).toEqual([]);
+
+    await a.from("split_people").delete().eq("id", pid);
+    expect(
+      (await admin.from("split_entries").select("id").eq("person_id", pid))
+        .data,
+    ).toEqual([]);
+    await admin.from("bank_transactions").delete().eq("id", spend.data!.id);
+    await admin.from("app_admins").delete().eq("email", emailA);
+    await admin
+      .from("allowed_emails")
+      .delete()
+      .eq("note", "Splitter")
+      .eq("email", emailB);
   });
 });
 
@@ -1061,6 +1222,22 @@ describe("row level security", () => {
       amount: 2000,
     });
     if (owed.error) throw owed.error;
+    const person = await a
+      .from("split_people")
+      .insert({ name: "Seed" })
+      .select("id")
+      .single();
+    if (person.error) throw person.error;
+    const entry = await a.from("split_entries").insert({
+      person_id: person.data.id,
+      kind: "expense",
+      note: "Seed",
+      amount: 100,
+      paid_by: "owner",
+      owner_share: 50,
+      on_date: "2027-01-01",
+    });
+    if (entry.error) throw entry.error;
   });
 
   const tables = [
@@ -1087,6 +1264,8 @@ describe("row level security", () => {
     "loan_payments",
     "net_worth_history",
     "runway_items",
+    "split_people",
+    "split_entries",
   ] as const;
 
   for (const t of tables.filter((x) => x !== "ai_requests")) {

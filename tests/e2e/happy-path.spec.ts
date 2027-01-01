@@ -1897,9 +1897,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const sidebar = page.locator("aside");
   await expect(sidebar).toBeVisible();
   await expect(
-    // The four sections, plus Spending under Status.
+    // The four sections, plus Spending and Splitter under Status.
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveCount(5);
+  ).toHaveCount(6);
   await expect(sidebar.getByRole("link", { name: "Status" })).toHaveAttribute(
     "aria-current",
     "page",

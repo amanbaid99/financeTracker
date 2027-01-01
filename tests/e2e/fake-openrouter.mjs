@@ -54,6 +54,36 @@ http
     req.on("end", () => {
       const data = JSON.parse(body || "{}");
       const messages = data.messages ?? [];
+      // Splitter text (1 Jan 2027): a fixed reading of the test's note.
+      if (messages[0]?.content?.includes("bill-splitting app")) {
+        const note = messages[0].content.split("Note: ").pop() ?? "";
+        const entries = [];
+        if (/cab 600/i.test(note))
+          entries.push({
+            kind: "expense",
+            note: "Cab",
+            amount: 600,
+            paid_by: "them",
+            split: "half",
+          });
+        if (/coffee 450/i.test(note))
+          entries.push({
+            kind: "expense",
+            note: "Coffee",
+            amount: 450,
+            paid_by: "me",
+            split: "all_theirs",
+          });
+        // A made-up amount the app must drop.
+        entries.push({
+          kind: "expense",
+          note: "Invented",
+          amount: 777,
+          paid_by: "me",
+          split: "half",
+        });
+        return reply(res, JSON.stringify({ entries }));
+      }
       if (
         messages[0]?.role === "user" &&
         messages[0].content.includes("Classify each")

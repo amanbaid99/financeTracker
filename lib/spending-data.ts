@@ -59,6 +59,7 @@ export const loadSpending = cache(async () => {
     paybackRows,
     loanRows,
     splitRows,
+    splitterRows,
     personLoans,
   ] = await Promise.all([
     supabase
@@ -127,6 +128,12 @@ export const loadSpending = cache(async () => {
       .from("spend_splits")
       .select("spend_source,spend_id,your_share,who,loans(name)")
       .eq("user_id", user.id),
+    // Spends in the Splitter (owner, 1 Jan 2027).
+    supabase
+      .from("split_entries")
+      .select("spend_source,spend_id,owner_share,split_people(name)")
+      .eq("user_id", user.id)
+      .not("spend_id", "is", null),
     // Loans from a person, for "the rest went toward a loan".
     supabase
       .from("loans")
@@ -149,6 +156,33 @@ export const loadSpending = cache(async () => {
       loan: loan?.name ?? null,
     });
   }
+  // The Splitter wins over an older split of the same spend. Until its
+  // migration reaches the database, there are none.
+  if (
+    splitterRows.error &&
+    !["42P01", "PGRST205"].includes(splitterRows.error.code)
+  )
+    throw new Error(splitterRows.error.message);
+  for (const r of splitterRows.data ?? []) {
+    if (!r.spend_source || !r.spend_id) continue;
+    const person = Array.isArray(r.split_people)
+      ? r.split_people[0]
+      : r.split_people;
+    splits.set(`${r.spend_source}:${r.spend_id}`, {
+      share: r.owner_share ?? 0,
+      who: person?.name ?? null,
+      loan: null,
+      splitter: person?.name ?? "Splitter",
+    });
+  }
+  const splitPeople =
+    (
+      await supabase
+        .from("split_people")
+        .select("id,name")
+        .eq("user_id", user.id)
+        .order("created_at")
+    ).data ?? [];
   const tags: PayeeTags = {};
   for (const t of tagRows.data ?? []) {
     const c = asCategory(t.category);
@@ -182,6 +216,7 @@ export const loadSpending = cache(async () => {
       date: ist(c.happened_at),
     })),
     splits,
+    splitPeople,
     personLoans: (personLoans.data ?? [])
       .filter((l) => !(l.emi && l.emi > 0) && l.outstanding > 0)
       .map((l) => ({ id: l.id, name: l.name })),

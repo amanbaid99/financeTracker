@@ -1,0 +1,195 @@
+import "server-only";
+import { cache } from "react";
+import { requireUser } from "@/lib/data";
+import { todayIST } from "@/lib/dates";
+import {
+  balance,
+  entryEffect,
+  type Side,
+  type SpendLite,
+  type SplitEntry,
+  type SplitPerson,
+} from "@/lib/splitter";
+
+export interface Ledger {
+  person: SplitPerson;
+  entries: SplitEntry[];
+  /** Positive: the member owes the owner. */
+  balance: number;
+}
+
+export interface SplitterData {
+  viewer: Side;
+  ledgers: Ledger[];
+  today: string;
+  /** The owner's recent spends, to tag (owner only). */
+  spends: SpendLite[];
+  /** `source:id` of spends already in a ledger. */
+  tagged: string[];
+  /** The owner can give someone a login (admins only, as with invites). */
+  canInvite: boolean;
+}
+
+const missing = (e: { code?: string } | null) =>
+  e?.code === "42P01" || e?.code === "PGRST205";
+
+/**
+ * Everything the Splitter shows the signed-in person. The owner sees every
+ * ledger; a member sees the one they're in. Row level security decides
+ * which rows come back.
+ */
+export const loadSplitter = cache(async (): Promise<SplitterData> => {
+  const { supabase, user } = await requireUser();
+  const today = todayIST();
+  const people = await supabase
+    .from("split_people")
+    .select("id,user_id,name,member_email,owner_name")
+    .order("created_at");
+  if (missing(people.error))
+    return {
+      viewer: "owner",
+      ledgers: [],
+      today,
+      spends: [],
+      tagged: [],
+      canInvite: false,
+    };
+  if (people.error) throw new Error(people.error.message);
+  const rows = people.data ?? [];
+  const mine = rows.filter((p) => p.user_id === user.id);
+  const viewer: Side =
+    mine.length === 0 && rows.length > 0 ? "member" : "owner";
+  const shown = viewer === "owner" ? mine : rows.slice(0, 1);
+  const ids = shown.map((p) => p.id);
+  const since = new Date(Date.now() - 45 * 864e5).toISOString();
+  const [entries, card, bank, admin] = await Promise.all([
+    ids.length
+      ? supabase
+          .from("split_entries")
+          .select(
+            "id,person_id,kind,note,amount,paid_by,owner_share,on_date,spend_source,spend_id,created_by,created_at",
+          )
+          .in("person_id", ids)
+          .order("on_date", { ascending: false })
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
+    viewer === "owner"
+      ? supabase
+          .from("card_transactions")
+          .select("id,amount,merchant,happened_at")
+          .eq("user_id", user.id)
+          .eq("kind", "spend")
+          .gte("happened_at", since)
+      : Promise.resolve({ data: [], error: null }),
+    viewer === "owner"
+      ? supabase
+          .from("bank_transactions")
+          .select("id,amount,party,happened_at")
+          .eq("user_id", user.id)
+          .eq("kind", "debit")
+          .gte("happened_at", since)
+      : Promise.resolve({ data: [], error: null }),
+    viewer === "owner"
+      ? supabase.rpc("is_admin")
+      : Promise.resolve({ data: false, error: null }),
+  ]);
+  if (entries.error) throw new Error(entries.error.message);
+  const ownerOf = new Map(shown.map((p) => [p.id, p.user_id]));
+  const all: SplitEntry[] = (entries.data ?? []).map((e) => ({
+    id: e.id,
+    personId: e.person_id,
+    kind: e.kind as SplitEntry["kind"],
+    note: e.note,
+    amount: e.amount,
+    paidBy: e.paid_by as Side,
+    ownerShare: e.owner_share,
+    date: e.on_date,
+    spend:
+      e.spend_source && e.spend_id
+        ? { source: e.spend_source as "card" | "bank", id: e.spend_id }
+        : null,
+    by: e.created_by === ownerOf.get(e.person_id) ? "owner" : "member",
+  }));
+  const ledgers: Ledger[] = shown.map((p) => {
+    const list = all.filter((e) => e.personId === p.id);
+    return {
+      person: {
+        id: p.id,
+        name: p.name,
+        memberEmail: p.member_email,
+        ownerName: p.owner_name || "Them",
+      },
+      entries: list,
+      balance: balance(list),
+    };
+  });
+  const ist = (at: string) => todayIST(new Date(at));
+  const spends: SpendLite[] = [
+    ...(card.data ?? []).map((s) => ({
+      source: "card" as const,
+      id: s.id,
+      name: s.merchant?.trim() || "Card spend",
+      amount: s.amount,
+      date: ist(s.happened_at),
+    })),
+    ...(bank.data ?? []).map((s) => ({
+      source: "bank" as const,
+      id: s.id,
+      name: s.party?.trim() || "UPI",
+      amount: s.amount,
+      date: ist(s.happened_at),
+    })),
+  ];
+  return {
+    viewer,
+    ledgers,
+    today,
+    spends,
+    tagged: all.flatMap((e) =>
+      e.spend ? [`${e.spend.source}:${e.spend.id}`] : [],
+    ),
+    canInvite: admin.data === true,
+  };
+});
+
+/** Is the signed-in person a Splitter-only member. */
+export const isSplitMember = cache(async (): Promise<boolean> => {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("split_is_member");
+  // The owner can't be their own member (the database refuses it).
+  return !error && data === true;
+});
+
+/** The owner's Splitter balances, for Status (Credit and Debit). */
+export const loadSplitBalances = cache(
+  async (): Promise<{ id: string; name: string; balance: number }[]> => {
+    const { supabase, user } = await requireUser();
+    const people = await supabase
+      .from("split_people")
+      .select("id,name")
+      .eq("user_id", user.id);
+    if (missing(people.error)) return [];
+    if (people.error) throw new Error(people.error.message);
+    if (!people.data.length) return [];
+    const entries = await supabase
+      .from("split_entries")
+      .select("person_id,kind,amount,paid_by,owner_share")
+      .eq("user_id", user.id);
+    if (entries.error) throw new Error(entries.error.message);
+    return people.data.map((p) => {
+      const list = (entries.data ?? [])
+        .filter((e) => e.person_id === p.id)
+        .map((e) => ({
+          kind: e.kind as SplitEntry["kind"],
+          amount: e.amount,
+          paidBy: e.paid_by as Side,
+          ownerShare: e.owner_share,
+        }));
+      return {
+        id: p.id,
+        name: p.name,
+        balance: list.reduce((t, e) => t + entryEffect(e), 0),
+      };
+    });
+  },
+);

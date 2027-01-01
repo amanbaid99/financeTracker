@@ -16,11 +16,13 @@ export interface MoneyItem {
   /** The self loan: money the Budget owes you. Counted in Overall, not in
    * what's free a day. Its row opens the self loan's log. */
   self?: boolean;
+  /** A Splitter balance (owner, 1 Jan 2027): its row opens the Splitter. */
+  split?: boolean;
 }
 
 export interface Payable {
   key: string;
-  kind: "bill" | "emi" | "item";
+  kind: "bill" | "emi" | "item" | "split";
   /** Bill or loan id, for marking it paid. */
   id: string;
   name: string;
@@ -170,10 +172,10 @@ export function moneyStatus({
     if (i.kind === "to_pay")
       payables.push({
         key: `item-${i.id}`,
-        kind: "item",
+        kind: i.split ? "split" : "item",
         id: i.id,
         name: i.label,
-        detail: "To pay",
+        detail: i.split ? "Splitter" : "To pay",
         amount: i.amount,
         due: i.due,
       });

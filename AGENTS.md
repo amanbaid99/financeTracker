@@ -24,9 +24,12 @@ These come from the owner. Breaking one is a bug even if the tests pass.
    categories ("a liquid fund", "an index fund"). The user's own holdings may be named by the name
    they typed or imported. This applies to code, seed data, UI copy, tests and AI prompts.
 2. **Never send personal details to AI.** No names, emails, PAN, phone or card numbers, and no
-   names the user typed (goals, holdings, bills). The only AI use left is
-   `lib/statement/ai-categories.ts` (only public scheme names). AI never calculates; it explains or extracts, and its output is checked.
-   (The one exception, Quick add on Household, was removed with Household on 28 Dec 2026.)
+   names the user typed (goals, holdings, bills). AI is used in two places:
+   `lib/statement/ai-categories.ts` (only public scheme names), and the Splitter's "Type it"
+   box (`lib/splitter-actions.ts`, owner-approved exception, 1 Jan 2027): the typed note goes to
+   AI with emails, phone and card numbers removed, and nothing from the app (no names, no
+   balances). AI never calculates; it explains or extracts, and its output is checked (every
+   amount must be in the typed text) and shown for review before Save.
 3. **Nothing is saved without the user confirming it.** Suggestions open a prefilled form; the
    user presses Save. Imports show a review step first. Owner-approved exceptions: card spends
    from bank alert emails, bank account money in and out from Kotak alert emails, and card bills

@@ -494,6 +494,9 @@ export interface Split {
   share: number;
   who: string | null;
   loan: string | null;
+  /** In the Splitter with this person (owner, 1 Jan 2027): what they owe is
+   * in that ledger's balance, not in Still owed to you. */
+  splitter?: string | null;
 }
 
 export interface MonthSpending {
@@ -653,7 +656,9 @@ function spendingWhere(
       ? Math.min(split.share, s.amount - back)
       : s.amount - back;
     const owed =
-      split && !split.loan ? Math.max(0, s.amount - split.share - back) : 0;
+      split && !split.loan && !split.splitter
+        ? Math.max(0, s.amount - split.share - back)
+        : 0;
     if (category !== "not_personal") paidBack += back;
     byCat.set(category, (byCat.get(category) ?? 0) + net);
     (items[category] ??= []).push({

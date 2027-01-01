@@ -7,17 +7,21 @@ import { ToastProvider } from "@/components/ui/toast";
 import { SettingsLink } from "@/components/nav-pending";
 import { SideNav } from "@/components/side-nav";
 import { needsPrivacyConsent, requireUser } from "@/lib/data";
+import { isSplitMember } from "@/lib/splitter-data";
 
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [needsConsent, { supabase, user }] = await Promise.all([
+  const [needsConsent, { supabase, user }, member] = await Promise.all([
     needsPrivacyConsent(),
     requireUser(),
+    isSplitMember(),
   ]);
   if (needsConsent) redirect("/consent");
+  // A Splitter-only login sees the shared ledger and nothing else.
+  if (member) redirect("/shared");
   // Sync on open only once the Gmail script's web app link is saved.
   const script = await supabase
     .from("card_alert_keys")

@@ -1,5 +1,29 @@
 # Product decisions
 
+## The Splitter, 1 Jan 2027
+
+The owner split costs with their girlfriend in another app, then copied the total here by hand.
+The Splitter replaces that: one running balance per person, and a login for that person that
+opens only the shared ledger.
+
+- **Balances:** each entry is an expense (who paid, how it's split) or a settle-up. Stored from
+  the owner's side (`paid_by` owner or member, `owner_share`); the member sees it flipped. Half
+  of an odd amount gives the extra rupee to whoever is entering it.
+- **Splitter-only login:** the owner (an admin) types the person's email; the email goes on the
+  invite list. That login is sent to `/shared` from every page, sees no tab bar, and the
+  database lets it read only that one ledger (`split_can`). Both sides can add, change and
+  remove entries. Taking the email away closes the ledger and removes it from the invite list.
+- **Type it:** "dinner 1800, I paid, half each" is read by AI into entries (new exception to
+  rule 2, owner's choice). Only numbers in the typed text are accepted, and nothing saves until
+  Save. The AI never works out amounts; the app does.
+- **Status:** each balance is Credit (they owe you) or Debit (you owe them), so Overall counts
+  money the girlfriend owes without copying totals. The rows open the Splitter; no ticking off.
+- **Spending:** an owner's card or UPI spend can be tagged to an entry (suggested when the amount
+  matches within 3 days), or put in the Splitter from a spend's Split. Then only the owner's
+  share counts, and the rest isn't listed under Still owed to you (the balance covers it).
+- **Mom stays a payable** (owner, 31 Dec 2026), not a Splitter ledger, so her loan isn't
+  counted twice.
+
 ## Money a day until salary, with one floor, 30 Dec 2026
 
 The owner opened Status for comfort, and Overall swung between "I have plenty" and "it won't

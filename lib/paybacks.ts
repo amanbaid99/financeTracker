@@ -127,7 +127,10 @@ export function suggestPaybacks({
   self: string | null;
   today: string;
   /** Your share of split spends: only the rest can be paid back. */
-  splits?: Map<string, { share: number; loan: string | null }>;
+  splits?: Map<
+    string,
+    { share: number; loan: string | null; splitter?: string | null }
+  >;
 }): Suggestion[] {
   const left = new Map<string, number>();
   const paid = paidBackBySpend(paybacks);
@@ -135,7 +138,12 @@ export function suggestPaybacks({
     const k = spendKey(s.source, s.id);
     const split = splits.get(k);
     // A split toward a loan isn't owed back; any other split is the rest.
-    const owed = split ? (split.loan ? 0 : s.amount - split.share) : s.amount;
+    // In the Splitter, the ledger settles it, not a payback.
+    const owed = split
+      ? split.loan || split.splitter
+        ? 0
+        : s.amount - split.share
+      : s.amount;
     left.set(k, owed - (paid.get(k) ?? 0));
   }
   const me = self ? payeeKey(self) : null;

@@ -25,6 +25,7 @@ import { moneyLine } from "@/lib/money-lines";
 import { loadSimpleBudget } from "@/lib/budget-ratio-data";
 import { guiltFree } from "@/lib/guilt-free";
 import { salaryCameEarly } from "@/lib/payday";
+import { loadSplitBalances } from "@/lib/splitter-data";
 
 export const metadata: Metadata = { title: "Status" };
 
@@ -47,6 +48,7 @@ export default async function CardsPage({
     repayments,
     { budget },
     selfLoan,
+    splitBalances,
   ] = await Promise.all([
     loadCards(),
     loadLoans(),
@@ -60,6 +62,7 @@ export default async function CardsPage({
     loadRepayments(),
     loadSimpleBudget(),
     loadSelfLoan(),
+    loadSplitBalances(),
   ]);
   const cashback = await loadCashbackCaps(monthOf(today));
   // Money owed to you and other things to pay, typed on this page.
@@ -83,6 +86,18 @@ export default async function CardsPage({
       due: selfLoan.goal?.clearBy ?? null,
       self: true,
     });
+  // Splitter balances (owner, 1 Jan 2027): Credit when they owe you, Debit
+  // when you owe them. They move as entries are added, nothing to tick off.
+  for (const b of splitBalances)
+    if (b.balance !== 0)
+      items.push({
+        id: `split-${b.id}`,
+        kind: b.balance > 0 ? "owed_to_me" : "to_pay",
+        label: b.name,
+        amount: Math.abs(b.balance),
+        due: null,
+        split: true,
+      });
   const status = moneyStatus({
     cards,
     loans,

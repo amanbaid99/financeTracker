@@ -1754,6 +1754,92 @@ export type Database = {
         };
         Relationships: [];
       };
+      split_entries: {
+        Row: {
+          amount: number;
+          created_at: string;
+          created_by: string;
+          id: string;
+          kind: string;
+          note: string;
+          on_date: string;
+          owner_share: number | null;
+          paid_by: string;
+          person_id: string;
+          spend_id: string | null;
+          spend_source: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          amount: number;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          kind: string;
+          note: string;
+          on_date: string;
+          owner_share?: number | null;
+          paid_by: string;
+          person_id: string;
+          spend_id?: string | null;
+          spend_source?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          kind?: string;
+          note?: string;
+          on_date?: string;
+          owner_share?: number | null;
+          paid_by?: string;
+          person_id?: string;
+          spend_id?: string | null;
+          spend_source?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "split_entries_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "split_people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      split_people: {
+        Row: {
+          created_at: string;
+          id: string;
+          member_email: string | null;
+          name: string;
+          owner_name: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          member_email?: string | null;
+          name: string;
+          owner_name?: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          member_email?: string | null;
+          name?: string;
+          owner_name?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       spend_paybacks: {
         Row: {
           id: string;
@@ -1824,6 +1910,7 @@ export type Database = {
         Returns: Json;
       };
       card_statement_passwords: { Args: { p_key: string }; Returns: string[] };
+      split_is_member: { Args: never; Returns: boolean };
       check_alert_key: { Args: { p_key: string }; Returns: boolean };
       ingest_cas_statement: {
         Args: {

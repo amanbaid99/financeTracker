@@ -18,6 +18,8 @@ export const BACKUP_TABLES = [
   "merchant_categories",
   "runway_items",
   "self_loan_entries",
+  "split_people",
+  "split_entries",
   "budget_ratio_plans",
   "budget_ideas",
   "mind_items",

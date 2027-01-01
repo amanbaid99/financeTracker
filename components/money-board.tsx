@@ -5,6 +5,7 @@ import {
   Banknote,
   CreditCard,
   HandCoins,
+  Users,
   Landmark,
   PieChart,
   Plus,
@@ -344,6 +345,19 @@ export function MoneyBoard({
                       "Set the least you need a day on Budget"
                     )}
                   </p>
+                  {/* Guilt-free a day until salary (owner, 1 Jan 2027). */}
+                  {room.left > 0 && (
+                    <p
+                      data-testid="guilt-free-day"
+                      className="tabular text-sm text-hero-muted lg:text-base"
+                    >
+                      <span className="font-semibold text-hero-foreground">
+                        {formatINR(Math.floor(room.left / room.days))} a day
+                      </span>{" "}
+                      guilt-free for {room.days}{" "}
+                      {room.days === 1 ? "day" : "days"}
+                    </p>
+                  )}
                 </>
               ) : (
                 <>
@@ -357,7 +371,14 @@ export function MoneyBoard({
                   />
                 </>
               )}
-              <dl className="tabular mt-5 flex items-end justify-between gap-4 border-t border-white/10 pt-4 text-sm lg:justify-start lg:gap-14 lg:text-base">
+              <dl
+                className={cn(
+                  "tabular mt-5 border-t border-white/10 pt-4 text-sm lg:text-base",
+                  room
+                    ? "grid grid-cols-2 gap-x-4 gap-y-3 lg:flex lg:gap-14"
+                    : "flex items-end justify-between gap-4 lg:justify-start lg:gap-14",
+                )}
+              >
                 <div>
                   <dt className="text-xs">
                     <button
@@ -377,8 +398,29 @@ export function MoneyBoard({
                     )}
                   </dd>
                 </div>
+                {/* Cashflow: the bank less bills due (owner, 1 Jan 2027),
+                    to see when to move money in from a liquid fund. */}
+                {room && (
+                  <div className="text-right lg:text-left">
+                    <dt className="text-xs text-hero-muted">Cashflow</dt>
+                    <dd
+                      data-testid="cashflow"
+                      className={cn(
+                        "font-medium",
+                        status.status < 0 && "text-hero-negative",
+                      )}
+                    >
+                      {signed(status.status)}
+                      {status.status < 0 && (
+                        <span className="block text-xs font-normal">
+                          Move money in
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                )}
                 {room && status.afterAll !== null ? (
-                  <div className="text-center lg:text-left">
+                  <div className="lg:text-left">
                     <dt className="text-xs text-hero-muted">Overall</dt>
                     <dd
                       className={cn(
@@ -481,6 +523,31 @@ export function MoneyBoard({
                                 date: p.due!,
                                 label: `${p.name} EMI`,
                               };
+                      if (p.kind === "split")
+                        return (
+                          <li key={p.key}>
+                            <Link
+                              href="/split"
+                              className="press flex items-center gap-3 py-3"
+                              aria-label={`Open the Splitter with ${p.name}`}
+                            >
+                              <RowIcon icon={HandCoins} />
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-baseline justify-between gap-3">
+                                  <span className="min-w-0 break-words text-sm font-medium">
+                                    {p.name}
+                                  </span>
+                                  <span className="tabular shrink-0 text-sm font-semibold">
+                                    {formatINR(p.amount)}
+                                  </span>
+                                </span>
+                                <span className="mt-0.5 block text-xs text-muted-foreground">
+                                  You owe them · Splitter
+                                </span>
+                              </span>
+                            </Link>
+                          </li>
+                        );
                       const paidFrom = emiPaidFrom(payment);
                       return (
                         <SwipeToPay
@@ -592,6 +659,14 @@ export function MoneyBoard({
                 >
                   Credit
                 </h2>
+                <span className="flex-1" />
+                <Link
+                  href="/split"
+                  className="press inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium"
+                >
+                  <Users className="size-4" aria-hidden />
+                  Splitter
+                </Link>
                 <Button
                   type="button"
                   size="sm"
@@ -617,23 +692,48 @@ export function MoneyBoard({
                   </p>
                 ) : (
                   <ul className="divide-y" aria-label="Owed to you">
-                    {status.owed.map((i) => (
-                      <OwedRow
-                        key={i.id}
-                        item={i}
-                        onEdit={() =>
-                          setSheet(
-                            i.self
-                              ? { kind: "self" }
-                              : {
-                                  kind: "item",
-                                  itemKind: "owed_to_me",
-                                  item: i,
-                                },
-                          )
-                        }
-                      />
-                    ))}
+                    {status.owed.map((i) =>
+                      i.split ? (
+                        <li key={i.id}>
+                          <Link
+                            href="/split"
+                            className="press flex items-center gap-3 py-3"
+                            aria-label={`Open the Splitter with ${i.label}`}
+                          >
+                            <RowIcon icon={HandCoins} />
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-baseline justify-between gap-3">
+                                <span className="min-w-0 break-words text-sm font-medium">
+                                  {i.label}
+                                </span>
+                                <span className="tabular shrink-0 text-sm font-semibold">
+                                  {formatINR(i.amount)}
+                                </span>
+                              </span>
+                              <span className="block text-xs text-muted-foreground">
+                                Owes you · Splitter
+                              </span>
+                            </span>
+                          </Link>
+                        </li>
+                      ) : (
+                        <OwedRow
+                          key={i.id}
+                          item={i}
+                          onEdit={() =>
+                            setSheet(
+                              i.self
+                                ? { kind: "self" }
+                                : {
+                                    kind: "item",
+                                    itemKind: "owed_to_me",
+                                    item: i,
+                                  },
+                            )
+                          }
+                        />
+                      ),
+                    )}
                   </ul>
                 )}
               </div>
