@@ -36,7 +36,7 @@ export function alertMessages(
       body:
         c.merchant?.trim() ||
         (c.kind === "credit" ? "Card refund" : "Card spend"),
-      url: "/cards/spends",
+      url: "/cards",
     })),
     ...bank.map((b) => ({
       title:
@@ -67,7 +67,7 @@ export function alertMessages(
     {
       title: `${one.length} new from your emails`,
       body: `${parts.join(", ")}.`,
-      url: card.length ? "/cards/spends" : "/cards",
+      url: "/cards",
       tag: "alerts",
     },
   ];

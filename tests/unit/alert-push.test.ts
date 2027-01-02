@@ -23,8 +23,8 @@ describe("alertMessages", () => {
         [{ amount: 5000, kind: "debit", party: "Landlord" }],
       ),
     ).toEqual([
-      { title: "₹270 on SBI", body: "SWIGGY", url: "/cards/spends" },
-      { title: "₹500 back on HDFC", body: "Card refund", url: "/cards/spends" },
+      { title: "₹270 on SBI", body: "SWIGGY", url: "/cards" },
+      { title: "₹500 back on HDFC", body: "Card refund", url: "/cards" },
       { title: "₹5,000 out of your bank", body: "Landlord", url: "/cards" },
     ]);
   });
@@ -36,7 +36,7 @@ describe("alertMessages", () => {
         [{ amount: 1, kind: "credit", party: null }],
       ),
     ).toEqual([
-      { title: "₹99 on SBI", body: "Card spend", url: "/cards/spends" },
+      { title: "₹99 on SBI", body: "Card spend", url: "/cards" },
       { title: "₹1 into your bank", body: "Bank account", url: "/cards" },
     ]);
   });
@@ -53,7 +53,7 @@ describe("alertMessages", () => {
       {
         title: "5 new from your emails",
         body: "₹1,50,300 on cards (3 spends), ₹1,000 out of your bank, ₹2,50,000 into your bank.",
-        url: "/cards/spends",
+        url: "/cards",
         tag: "alerts",
       },
     ]);

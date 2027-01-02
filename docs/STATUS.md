@@ -79,6 +79,22 @@ A shared ledger per person, like a split app (DECISIONS, 1 Jan 2027).
 - Tests: `tests/unit/splitter.test.ts`, a Splitter case in the RLS tests, and
   `tests/e2e/splitter.spec.ts` (owner and member in two browsers, the fake AI reading text).
 
+## Budget's Each month sorts itself, 2 Jan 2027
+
+Owner: group and sort the list. After Salary: EMIs largest first, then expenses largest first,
+then Family (new line type for money sent home, counted with Expenses in the bar), then Save and
+invest and Personal (`sortLines` in `lib/simple-budget.ts`). Hosted budget: "ICICI EMI"
+(₹34,000) changed from Expense to EMI, and "Mom" (₹10,000) from Expense to Family.
+
+## Spending and the cashback strip removed, 2 Jan 2027
+
+Owner: simplify. Removed the Spending page and all its code (`spending-view.tsx`,
+`lib/spending*.ts`, `lib/paybacks.ts`, their tests), the Spending quick button on Status, "See
+where it went" on Budget, the sidebar link and spend tagging in the Splitter. `/cards/spends`
+redirects to `/cards`. Also removed the "5% cashback this month" strip on Status
+(`cashback-caps.tsx`, `loadCashbackCaps`). Each card's Cashback page stays. Alert push
+notifications open Status. Database tables and rows are untouched.
+
 ## Billed includes EMIs billed on a card statement, 1 Jan 2027
 
 Owner: the HDFC jumbo loans (HDFC 1 ₹5,102 and HDFC 2 ₹9,913) are on the HDFC statement, so

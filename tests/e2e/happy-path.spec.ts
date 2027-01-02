@@ -1051,141 +1051,6 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await expect(spendList).toContainText("Amazon Pay India");
     await expect(spendList).toContainText(/Today, \d{1,2}:\d{2} [ap]m/);
     await spendList.screenshot({ path: "test-results/card-spends-375.png" });
-    // Spending, from Status (back 30 Dec 2026): card spends and UPI by
-    // category. No salary yet, so no Personal to check against.
-    const back = page.url();
-    await go("/cards");
-    await page.getByRole("link", { name: "Spending this month" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Spending", exact: true }),
-    ).toBeVisible();
-    // Where the money went (owner, 31 Dec 2026): all money out, then your
-    // spending and what wasn't spending.
-    const spent = page.getByRole("region", { name: "Money out" });
-    await expect(spent).toContainText("Money out so far");
-    await expect(
-      spent.getByRole("list", { name: "Where the money went" }),
-    ).toContainText(/Your spending\s*₹2,596/);
-    await expect(spent).toContainText("₹2,596");
-    const byCategory = page.getByRole("list", { name: "By category" });
-    await expect(byCategory).toContainText("Shopping");
-    await expect(byCategory).toContainText("Food and eating out");
-    await expect(byCategory).toContainText("Others");
-    // To sort, biggest first (owner, 31 Dec 2026).
-    const sortBox = page.getByRole("region", { name: "To sort" });
-    await expect(sortBox).toContainText("1 spend");
-    await expect(sortBox).toContainText("CORNER SHOP");
-    // Top places, one row per place.
-    await page.getByRole("tab", { name: "By place" }).click();
-    await expect(page.getByRole("list", { name: "Top places" })).toContainText(
-      "Amazon",
-    );
-    await page.getByRole("tab", { name: "By category" }).click();
-    // Sort the UPI spend: a shop, so every spend from it moves.
-    await page.getByRole("button", { name: /^Others, ₹102, 1 spend$/ }).click();
-    // A category opens to its places, each place to its spends (31 Dec 2026).
-    await page
-      .getByRole("list", { name: "Others places" })
-      .getByRole("button", { name: /corner shop/i })
-      .click();
-    await page
-      .getByRole("list", { name: "CORNER SHOP spends" })
-      .getByRole("button", { name: /Pick a category for CORNER SHOP/ })
-      .click();
-    await page.getByRole("radio", { name: "Groceries" }).click();
-    await expect(
-      page.getByRole("checkbox", { name: /Every spend from CORNER SHOP/ }),
-    ).toBeChecked();
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(byCategory).not.toContainText("Others");
-    await expect(byCategory).toContainText("Groceries");
-    await expect(sortBox).toHaveCount(0);
-    // Not personal is left out of what you spent.
-    await page
-      .getByRole("button", { name: /^Food and eating out, ₹494, 1 spend$/ })
-      .click();
-    await page
-      .getByRole("list", { name: "Food and eating out places" })
-      .getByRole("button", { name: /Swiggy/i })
-      .click();
-    await page
-      .getByRole("list", { name: "Swiggy spends" })
-      .getByRole("button", { name: /Pick a category for Swiggy/i })
-      .click();
-    await page.getByRole("radio", { name: "Not personal" }).click();
-    await page
-      .getByRole("checkbox", { name: /Every spend from Swiggy/i })
-      .uncheck();
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(spent).toContainText(/Your spending\s*₹2,102/);
-    const leftOut = spent.getByRole("button", { name: /^Other money out/ });
-    await expect(leftOut).toContainText("₹494");
-    await page.screenshot({
-      path: "test-results/spending-375.png",
-      fullPage: true,
-    });
-    // Back to the app's pick for that one spend.
-    await leftOut.click();
-    await page
-      .getByRole("list", { name: "Other money out spends" })
-      .getByRole("button", { name: /Pick a category for Swiggy/i })
-      .click();
-    await page.getByRole("button", { name: "Let the app pick" }).click();
-    await expect(spent).toContainText(/Your spending\s*₹2,596/);
-    await expect(leftOut).toHaveCount(0);
-    // A friend sends back the Swiggy money: the app asks, and Yes takes it
-    // off what you spent (owner, 30 Dec 2026). Undo puts it back.
-    {
-      const { error: creditError } = await db.from("bank_transactions").insert({
-        user_id: row!.user_id,
-        amount: 494,
-        kind: "credit",
-        party: "RAVI MEHTA",
-        happened_at: new Date(Date.now() + 2000).toISOString(),
-        source_id: `e2e-payback-${Date.now()}`,
-      });
-      if (creditError) throw creditError;
-    }
-    await page.reload();
-    const paidBackAsk = page.getByRole("region", { name: "Paid back?" });
-    await expect(paidBackAsk).toContainText(
-      /₹494 from RAVI MEHTA on .* looks like it paid back Swiggy/i,
-    );
-    await paidBackAsk
-      .getByRole("button", { name: /Yes, ₹494 paid back Swiggy/i })
-      .click();
-    await expect(paidBackAsk).toHaveCount(0);
-    await expect(spent).toContainText(/Your spending\s*₹2,102/);
-    const paidBack = page.getByRole("region", { name: "Paid back by friends" });
-    await expect(paidBack).toContainText("₹494");
-    await paidBack
-      .getByRole("button", { name: /Paid back by friends/ })
-      .click();
-    await page.screenshot({
-      path: "test-results/spending-paid-back-375.png",
-      fullPage: true,
-    });
-    await paidBack
-      .getByRole("button", { name: "Undo ₹494 paid back by RAVI MEHTA" })
-      .click();
-    await expect(paidBack).toHaveCount(0);
-    await expect(spent).toContainText(/Your spending\s*₹2,596/);
-    // No: that money isn't asked about again.
-    const ask = page.getByRole("region", { name: "Paid back?" });
-    await ask
-      .getByRole("listitem")
-      .filter({ hasText: "RAVI MEHTA" })
-      .getByRole("button", { name: "No", exact: true })
-      .click();
-    await expect(page.getByText(/from RAVI MEHTA/)).toHaveCount(0);
-    await page.reload();
-    await expect(page.getByText(/from RAVI MEHTA/)).toHaveCount(0);
-    // A week at a time (owner, 30 Dec 2026).
-    await page.getByRole("button", { name: "This week" }).click();
-    await expect(page).toHaveURL(/from=\d{4}-\d{2}-\d{2}&to=/);
-    await page.getByRole("button", { name: "By month" }).click();
-    await expect(spent).toContainText("Money out so far");
-    await go(back);
     for (const amount of ["₹2,000", "₹494"])
       await page
         .getByRole("button", { name: `Remove ${amount} spend` })
@@ -1576,16 +1441,13 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Edit Save and invest" }),
   ).toContainText("₹80,000");
-  // From Personal, see where it went (owner, 31 Dec 2026: no over or under,
-  // just where the money goes).
-  await page.getByRole("link", { name: "See where it went" }).click();
-  const flow = page.getByRole("region", { name: "Money out" });
-  await expect(flow).toContainText("Your spending");
-  await expect(page.getByText(/Over by|left of/)).toHaveCount(0);
-  await page.screenshot({
-    path: "test-results/spending-flow-375.png",
-    fullPage: true,
-  });
+  // Spending was removed (owner, 2 Jan 2027): no link to it, and the old
+  // address goes to Status.
+  await expect(
+    page.getByRole("link", { name: "See where it went" }),
+  ).toHaveCount(0);
+  await page.goto("/cards/spends");
+  await expect(page).toHaveURL(/\/cards$/);
   await page.goto("/goals/budget");
   // A loan added straight from What you owe, no goal (owner, 24 Dec 2026).
   await go("/net-worth");
@@ -1850,9 +1712,9 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   const sidebar = page.locator("aside");
   await expect(sidebar).toBeVisible();
   await expect(
-    // The five sections, plus Spending under Status.
+    // The five sections (Spending was removed, 2 Jan 2027).
     page.getByRole("navigation", { name: "Main" }).getByRole("link"),
-  ).toHaveCount(6);
+  ).toHaveCount(5);
   await expect(sidebar.getByRole("link", { name: "Status" })).toHaveAttribute(
     "aria-current",
     "page",

@@ -52,15 +52,11 @@ These come from the owner. Breaking one is a bug even if the tests pass.
 
 ## Standing routines with the owner (31 Dec 2026)
 
-The owner asked for these two, every session, not only when building features:
+The owner asked for this every session, not only when building features. (Categorising
+payments was the other routine; it went with the Spending page, removed 2 Jan 2027.)
 
-1. **Categorise payments together.** Help sort spends (card and UPI) so Spending gives a true
-   picture. Read the month's unsorted spends (Others, Paid to people, guessed) from the hosted
-   database, pick a category for each with a short reason and save it right away (owner,
-   1 Jan 2027), then list what you saved so the owner can correct any. Ask only when you
-   can't tell what a spend was. Prefer a payee rule for businesses and a one-spend change for people.
-2. **When money runs low or goes negative, analyse it together and plan next steps.** Look at
-   Status (bank, card dues, Overall), Spending (wants against needs for the month), Budget
+1. **When money runs low or goes negative, analyse it together and plan next steps.** Look at
+   Status (bank, card dues, Overall, Billed), Budget
    (Personal, Save and invest) and loans, explain where it went, then propose a plan in this
    order: card bills paid in full, emergency fund used then refilled, loan EMIs, dated goals,
    long-term goals. The owner decides; nothing changes without their yes.
@@ -137,7 +133,7 @@ and its dependencies are available there (it brings `pypdfium2`; `pypdf` is **no
   them. `/portfolio`, `/assets` and `/assets/net-worth` go to `/net-worth` (its own tab again, 28 Dec 2026), `/liabilities` to `/net-worth`, `/liabilities/cards` to
   `/cards`, `/goals/plan` and `/goals/roadmap` to `/goals`, `/liabilities/salary`, `/goals/runway`
   and `/goals/salary` to `/goals/budget`, `/updates` to `/goals` (the balance page joined Edit loan),
-  `/wishlist`, `/cards/household` and `/ask` to `/cards` (removed 28 Dec 2026; `/cards/spends` is Spending again since 30 Dec 2026), and
+  `/wishlist`, `/cards/household`, `/ask` and `/cards/spends` to `/cards` (Spending removed again 2 Jan 2027), and
   `/help` and `/whats-new` to `/today`.
 - There's no + button (removed 14 Dec 2026): each page has its own quick buttons. Links with
   `?do=...` open a page's sheet, and buttons on the same page fire a `tracker:quick-action` event

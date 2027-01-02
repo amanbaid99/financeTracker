@@ -9,6 +9,7 @@ import {
   settle,
   toSheet,
   type SimpleBudget,
+  sortLines,
 } from "@/lib/simple-budget";
 
 const f1 = "00000000-0000-4000-8000-0000000000f1";
@@ -287,5 +288,28 @@ describe("EMIs typed by hand (owner, 16 Dec 2026)", () => {
     expect(read.rows.filter((r) => r.loanId)).toEqual([]);
     expect(read.rows.map((r) => r.name)).toContain("Loan 2 EMI");
     expect(readSimpleBudget(read).emisByHand).toBe(true);
+  });
+});
+
+describe("Each month order", () => {
+  it("puts EMIs, then expenses, then family, each largest first", () => {
+    const lines = [
+      { id: "a", name: "Rent", amount: 23000 },
+      { id: "emi-x", name: "HDFC EMI", amount: 15015 },
+      { id: "b", name: "Mom", amount: 10000, kind: "family" as const },
+      { id: "c", name: "ICICI EMI", amount: 34000, kind: "emi" as const },
+      { id: "d", name: "Phone", amount: 5000 },
+      { id: "e", name: "RD", amount: 2000, kind: "save" as const },
+      { id: "f", name: "Airpods", amount: 4509 },
+    ];
+    expect(sortLines(lines).map((l) => l.name)).toEqual([
+      "ICICI EMI",
+      "HDFC EMI",
+      "Rent",
+      "Phone",
+      "Airpods",
+      "Mom",
+      "RD",
+    ]);
   });
 });

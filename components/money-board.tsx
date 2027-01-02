@@ -7,7 +7,6 @@ import {
   HandCoins,
   Users,
   Landmark,
-  PieChart,
   Plus,
   Receipt,
   type LucideIcon,
@@ -90,7 +89,6 @@ export function MoneyBoard({
   syncWarning = null,
   canSyncNow = false,
   backupDue = false,
-  cashback = null,
   fundUpdate = null,
   line,
   payingBack = [],
@@ -124,8 +122,6 @@ export function MoneyBoard({
   canSyncNow?: boolean;
   /** No backup yet, or the last one is a month old. */
   backupDue?: boolean;
-  /** Cashback caps this month (server-rendered), under the summary. */
-  cashback?: React.ReactNode;
   /** A CAS from email waiting for review (a small line with Review). */
   fundUpdate?: React.ReactNode;
   /** Today's line about money, in place of the page title. */
@@ -225,16 +221,6 @@ export function MoneyBoard({
         label="Update bank balance"
         onClick={() => setSheet({ kind: "bank" })}
       />
-      {/* From 1280px the sidebar lists Spending under Status. */}
-      <span className="contents xl:hidden">
-        <QuickButton
-          compact={compact}
-          icon={PieChart}
-          text="Spending"
-          label="Spending this month"
-          href="/cards/spends"
-        />
-      </span>
       <QuickButton
         compact={compact}
         icon={Coins}
@@ -713,7 +699,6 @@ export function MoneyBoard({
               </div>
             </section>
             {/* Cashback caps this month. */}
-            <div className="empty:hidden max-lg:order-6">{cashback}</div>
             {/* The monthly backup reminder sits at the end, so it doesn't push
               the big card down (owner, 22 Dec 2026). */}
             {backupDue && (

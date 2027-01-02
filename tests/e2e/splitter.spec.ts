@@ -180,18 +180,11 @@ test("the Splitter, shared with a Splitter-only login", async ({ browser }) => {
   await sheet.getByRole("button", { name: "Add" }).click();
   await settle(page);
   await expect(page.getByTestId("split-balance")).toHaveText("₹1,550");
-  // On Spending only my ₹1,000 counts, and it isn't "still owed" too.
-  await page.goto("/cards/spends");
-  await expect(page.getByText(/in Splitter with Riya/).first()).toBeVisible();
   await page.goto("/split");
   await page.screenshot({
     path: "test-results/split-owner.png",
     fullPage: true,
   });
-  await page.goto("/cards/spends");
-  await expect(
-    page.getByRole("region", { name: "Still owed to you" }),
-  ).toHaveCount(0);
 
   // The member signs in: only the shared ledger, no tabs, no other pages.
   const memberCtx = await browser.newContext({

@@ -1,5 +1,15 @@
 # Product decisions
 
+## Spending and the Status cashback strip removed, 2 Jan 2027
+
+The owner: "not required, let's simplify". Gone: the Spending page (`/cards/spends`, now a
+redirect to Status), its quick button on Status, "See where it went" on Budget, the sidebar
+link, paybacks from friends, tagging a spend into the Splitter, and the "5% cashback this
+month" strip on Status. Card spends from alert emails still save and still show on each card's
+page, and a card's own Cashback page stays. The tables (`spend_categories`, `spend_splits`,
+`spend_paybacks`, payee rules) are kept with their rows, so nothing is lost; no code reads
+them now. Older Spending notes below are history.
+
 ## The Splitter, 1 Jan 2027
 
 The owner split costs with their girlfriend in another app, then copied the total here by hand.

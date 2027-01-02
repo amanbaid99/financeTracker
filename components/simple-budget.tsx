@@ -1,7 +1,6 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import NextLink from "next/link";
 import { GoalIcon } from "@/components/goal-icon";
 import { createContext, useContext, useEffect, useState } from "react";
 import { useRun } from "@/components/bill-sheet";
@@ -24,6 +23,7 @@ import {
   budgetView,
   LINE_KINDS,
   lineKind,
+  sortLines,
   settle,
   type BudgetShare,
   type FixedLine,
@@ -98,7 +98,7 @@ export function SimpleBudgetBoard({
   goals: SplitGoalInput[];
   /** Looking at a budget idea: edits save to it, not to the budget. */
   ideaId?: string;
-  /** Open the Personal sheet (`?do=personal`, from Spending). */
+  /** Open the Personal sheet (`?do=personal`). */
   openPersonal?: boolean;
 }) {
   // Personal stays what you set; Save and invest takes the rest (settle).
@@ -199,14 +199,6 @@ export function SimpleBudgetBoard({
                   ? "Over your salary. Lower a cost or Save and invest."
                   : "Left for you each month"}
               </p>
-              {/* Over it this month? See where it went first (owner, 30
-                  Dec 2026). */}
-              <NextLink
-                href="/cards/spends"
-                className="mt-2 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
-              >
-                See where it went
-              </NextLink>
             </div>
             <div className="shrink-0 text-right lg:mt-4 lg:flex lg:items-baseline lg:gap-2">
               <p className="text-xs text-hero-muted lg:text-sm">Salary</p>
@@ -230,7 +222,7 @@ export function SimpleBudgetBoard({
                 onEdit={() => setSheet({ kind: "salary" })}
                 strong
               />
-              {budget.fixed.map((f) => (
+              {sortLines(budget.fixed).map((f) => (
                 <Row
                   key={f.id}
                   label={f.name}
@@ -761,6 +753,7 @@ const SHARE = {
   emi: { label: "EMI", bar: "bg-hero-danger/75" },
   save: { label: "Save and invest", bar: "bg-hero-foreground/60" },
   personal: { label: "Personal", bar: "bg-hero-accent" },
+  family: { label: "Family", bar: "bg-hero-muted/45" },
 } as const satisfies Record<LineKind, { label: string; bar: string }>;
 
 /**

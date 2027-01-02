@@ -118,7 +118,6 @@ section wins.
 | `/goals/new`                                       | New goal                                                                                                                                                  |
 | `/assets`, `/assets/net-worth`, `/assets/withdraw` | Redirect to `/goals` (Net worth joined Goals; Plan a withdrawal removed, 14 Dec 2026)                                                                     |
 | `/cards`                                           | The first page: Status, Debit (unpaid bills, EMIs this month), Credit (bank), your cards                                                                  |
-| `/cards/spends`                                    | Spending: card spends and UPI by category, against Personal from Budget (`lib/spending.ts`); paybacks from friends (`lib/paybacks.ts`)                    |
 | `/wishlist`, `/cards/household`                    | Redirect to `/cards` (removed 28 Dec 2026 to keep the app simple)                                                                                         |
 | `/import`                                          | CAS statement import with a review step                                                                                                                   |
 | `/settings`                                        | Theme and accent, backup, invites (admins), delete account                                                                                                |
@@ -166,7 +165,7 @@ unit tests in `tests/unit/`.
 - **`lib/goal-summary.ts`**: the one-line headline and colour for each goal, and goal sort order.
 - **`lib/goal-required-sip.ts`** and **`lib/goal-split.ts`**: the one planner (see Current shape).
 - **Budget**: the saved sheet is read once through `loadSimpleBudget` (`lib/budget-ratio-data.ts`)
-  for Budget, Goals and Spending; `lib/simple-budget.ts` works out Personal and Save and invest,
+  for Budget and Goals; `lib/simple-budget.ts` works out Personal and Save and invest,
   `lib/save-split.ts` and `lib/budget-goals.ts` split it by goal.
 - **Net worth**: `net_worth_history` (one row per day) is filled by database triggers on
   `holdings` and `loans`. Pages use `loadCurrentNetWorth` and don't read history (the graphs were
@@ -217,7 +216,7 @@ shows it with Review, which opens `/import?statement=<id>` and starts at step 2.
 - `components/goal-actions.tsx`, `goal-list.tsx`: the goal list; `goal-amounts-sheet.tsx`: a
   goal's amounts a month, shared by Budget and Goals.
 - `components/money-board.tsx`: Status; `card-detail.tsx`, `card-milestones.tsx`,
-  `card-cashback.tsx`: a card's page; `spending-view.tsx`: Spending.
+  `card-cashback.tsx`: a card's page.
 - `components/ui/`: button, card, badge, input, progress (shadcn style).
 - Theme: CSS tokens in `app/globals.css`; 10 accents, light and dark (`lib/theme.ts`). Accent
   changes need the `profiles_accent_check` constraint updated by a migration.

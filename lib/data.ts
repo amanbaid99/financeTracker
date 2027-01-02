@@ -8,7 +8,6 @@ import {
   type EmailSpend,
 } from "./card-alerts";
 import {
-  cashbackUse,
   monthRange,
   readCashback,
   type CashbackBucket,
@@ -946,80 +945,6 @@ export async function loadCashback(
     })),
     cashbackReady: ready,
   };
-}
-
-/** One cashback bucket's use this month, for the small Status strip. */
-export interface CashbackCap {
-  label: string;
-  earned: number;
-  cap: number;
-  /** More spend that still earns cashback before the cap. */
-  roomLeft: number;
-  full: boolean;
-}
-
-/** Status shows only the 5% caps (owner, 19 Dec 2026). */
-const STATUS_RATE_BPS = 500;
-
-/**
- * The 5% cashback caps this month on every card that has one, for Status:
- * how much is used and how much more you can spend before the cap, so you
- * know which card to reach for. Cards without a 5% bucket are left out.
- * Empty when none has one (or before the migration).
- */
-export async function loadCashbackCaps(
-  month: string,
-): Promise<{ cardId: string; label: string; caps: CashbackCap[] }[]> {
-  const { supabase, user } = await requireUser();
-  const { first, next } = monthRange(month);
-  const istStart = (day: string) => `${day}T00:00:00+05:30`;
-  const cards = await supabase
-    .from("credit_cards")
-    .select("id,label,cashback")
-    .eq("user_id", user.id)
-    .not("cashback", "is", null)
-    .order("label");
-  const withBuckets = (cards.data ?? [])
-    .map((c) => ({ ...c, buckets: readCashback(c.cashback) }))
-    .filter((c) => c.buckets?.some((b) => b.rateBps === STATUS_RATE_BPS));
-  if (cards.error || withBuckets.length === 0) return [];
-  const txns = await supabase
-    .from("card_transactions")
-    .select("id,card_id,amount,kind,merchant,happened_at,via_upi,bucket")
-    .eq("user_id", user.id)
-    .in(
-      "card_id",
-      withBuckets.map((c) => c.id),
-    )
-    .gte("happened_at", istStart(first))
-    .lt("happened_at", istStart(next));
-  if (txns.error) return [];
-  return withBuckets.map((c) => {
-    const spends = txns.data
-      .filter((t) => t.card_id === c.id)
-      .map((t) => ({
-        id: t.id,
-        amount: t.amount,
-        kind: t.kind === "credit" ? ("credit" as const) : ("spend" as const),
-        merchant: t.merchant,
-        at: t.happened_at,
-        viaUpi: t.via_upi,
-        bucket: t.bucket,
-      }));
-    return {
-      cardId: c.id,
-      label: c.label,
-      caps: cashbackUse(spends, c.buckets!)
-        .buckets.filter((u) => u.bucket.rateBps === STATUS_RATE_BPS)
-        .map((u) => ({
-          label: u.bucket.label,
-          earned: u.earned,
-          cap: u.bucket.cap,
-          roomLeft: u.roomLeft,
-          full: u.full,
-        })),
-    };
-  });
 }
 
 /** The self loan's log, oldest first, and the goal that plans its payback. */

@@ -18,7 +18,7 @@ export const budgetRowSchema = z
     value: z.number().finite().min(0).max(1e9),
     loanId: z.string().uuid().nullable(),
     /** Budget line type for the salary bar (lib/simple-budget.ts LineKind). */
-    kind: z.enum(["expense", "emi", "save", "personal"]).optional(),
+    kind: z.enum(["expense", "emi", "save", "personal", "family"]).optional(),
   })
   .superRefine((row, ctx) => {
     if (row.mode === "amount" && !Number.isInteger(row.value))

@@ -76,6 +76,7 @@ const BY_KIND: Record<LineKind, IconKey> = {
   emi: "bank",
   save: "piggy",
   personal: "wallet",
+  family: "people",
 };
 
 /** A chart colour per type, so expenses, EMIs and savings tell apart. */
@@ -86,6 +87,7 @@ const SLOT: Record<LineKind | "salary" | "invest", number> = {
   save: 1,
   invest: 1,
   personal: 5,
+  family: 4,
 };
 
 /** The icon for a line: by its name, else by its type. */

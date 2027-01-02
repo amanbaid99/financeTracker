@@ -13,7 +13,13 @@ import { isRuleRow, rowAmount, type BudgetSheet } from "./budget-sheet";
  * put away (an RD, a premium) or personal spending. It only changes where
  * the line counts in the salary bar; every line still comes off the salary.
  */
-export const LINE_KINDS = ["expense", "emi", "save", "personal"] as const;
+export const LINE_KINDS = [
+  "expense",
+  "emi",
+  "save",
+  "personal",
+  "family",
+] as const;
 export type LineKind = (typeof LINE_KINDS)[number];
 
 export interface FixedLine {
@@ -27,6 +33,32 @@ export interface FixedLine {
 /** A line's type, with the default for lines saved before types existed. */
 export function lineKind(f: Pick<FixedLine, "id" | "kind">): LineKind {
   return f.kind ?? (f.id.startsWith("emi-") ? "emi" : "expense");
+}
+
+/**
+ * Each month, sorted on its own (owner, 2 Jan 2027): EMIs, then expenses,
+ * each largest first, then family. Lines marked Save or Personal follow.
+ * Same amounts keep the order they were added in.
+ */
+export const LINE_ORDER: LineKind[] = [
+  "emi",
+  "expense",
+  "family",
+  "save",
+  "personal",
+];
+export function sortLines<T extends Pick<FixedLine, "id" | "kind" | "amount">>(
+  lines: T[],
+): T[] {
+  return lines
+    .map((l, i) => ({ l, i }))
+    .sort(
+      (a, b) =>
+        LINE_ORDER.indexOf(lineKind(a.l)) - LINE_ORDER.indexOf(lineKind(b.l)) ||
+        b.l.amount - a.l.amount ||
+        a.i - b.i,
+    )
+    .map((x) => x.l);
 }
 export interface SaveLine {
   id: string;
@@ -243,7 +275,8 @@ export interface BudgetShare {
 export function budgetShares(b: SimpleBudget): BudgetShare[] {
   const sum = (k: LineKind) =>
     b.fixed.reduce((s, f) => s + (lineKind(f) === k ? f.amount : 0), 0);
-  const expenses = sum("expense");
+  // Family (money sent home, owner 2 Jan 2027) counts with expenses.
+  const expenses = sum("expense") + sum("family");
   const emi = sum("emi");
   const save = b.save + sum("save");
   const personal = b.salary - expenses - emi - save;

@@ -18,7 +18,6 @@ function done(id?: string): Result {
   revalidatePath("/shared");
   revalidatePath("/s/[token]", "page");
   revalidatePath("/cards");
-  revalidatePath("/cards/spends");
   return { ok: true, id };
 }
 
@@ -192,108 +191,6 @@ export async function deleteEntry(id: string): Promise<Result> {
       .eq("id", v);
     if (error) throw new Error(error.message);
     if (!count) throw new Error("!That entry isn't there any more.");
-    return done();
-  } catch (e) {
-    return fail(e, "Could not remove it. Try again.");
-  }
-}
-
-/**
- * Put one of the owner's spends into a ledger (from Spending). `myShare`
- * is the owner's share: 0 when it was all for them.
- */
-export async function addSpendToSplitter(input: {
-  personId: string;
-  source: "card" | "bank";
-  id: string;
-  myShare: number;
-}): Promise<Result> {
-  try {
-    const v = z
-      .object({
-        personId: z.string().uuid(),
-        source: z.enum(["card", "bank"]),
-        id: z.string().uuid(),
-        myShare: z.number().int().min(0),
-      })
-      .parse(input);
-    const { supabase, user } = await requireUser();
-    const spend =
-      v.source === "card"
-        ? await supabase
-            .from("card_transactions")
-            .select("amount,merchant,happened_at")
-            .eq("id", v.id)
-            .eq("user_id", user.id)
-            .maybeSingle()
-            .then(
-              (r) =>
-                r.data && {
-                  amount: r.data.amount,
-                  name: r.data.merchant,
-                  at: r.data.happened_at,
-                },
-            )
-        : await supabase
-            .from("bank_transactions")
-            .select("amount,party,happened_at")
-            .eq("id", v.id)
-            .eq("user_id", user.id)
-            .maybeSingle()
-            .then(
-              (r) =>
-                r.data && {
-                  amount: r.data.amount,
-                  name: r.data.party,
-                  at: r.data.happened_at,
-                },
-            );
-    if (!spend) throw new Error("!That spend isn't there any more.");
-    if (v.myShare > spend.amount)
-      throw new Error("!Your share can't be more than the spend.");
-    const saved = await saveEntry({
-      id: null,
-      personId: v.personId,
-      kind: "expense",
-      note: (spend.name?.trim() || "Card spend").slice(0, 80),
-      amount: spend.amount,
-      paidBy: "me",
-      mode: "custom",
-      myShare: v.myShare,
-      date: todayIST(new Date(spend.at)),
-      spend: { source: v.source, id: v.id },
-    });
-    // One place for a split: the Splitter replaces an older split on it.
-    if (saved.ok)
-      await supabase
-        .from("spend_splits")
-        .delete()
-        .eq("spend_source", v.source)
-        .eq("spend_id", v.id)
-        .eq("user_id", user.id);
-    return saved;
-  } catch (e) {
-    return fail(e, "Could not add it. Try again.");
-  }
-}
-
-/** Take a spend back out of the Splitter. */
-export async function removeSpendFromSplitter(
-  source: "card" | "bank",
-  id: string,
-): Promise<Result> {
-  try {
-    const v = z
-      .object({ source: z.enum(["card", "bank"]), id: z.string().uuid() })
-      .parse({ source, id });
-    const { supabase, user } = await requireUser();
-    const { error } = await supabase
-      .from("split_entries")
-      .delete()
-      .eq("spend_source", v.source)
-      .eq("spend_id", v.id)
-      .eq("user_id", user.id);
-    if (error) throw new Error(error.message);
     return done();
   } catch (e) {
     return fail(e, "Could not remove it. Try again.");
