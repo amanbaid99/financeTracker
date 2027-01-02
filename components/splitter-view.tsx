@@ -528,18 +528,37 @@ function EntrySheet({
           <section aria-label="Split" className="space-y-2">
             <div className="flex items-center justify-between px-1">
               <span className="text-sm font-medium">Split</span>
-              <button
-                type="button"
-                className="min-h-10 text-sm text-muted-foreground underline underline-offset-4"
-                onClick={() => {
-                  if (equal) setShare(mine);
-                  setEqual(!equal);
-                  setInMe(true);
-                  setInThem(true);
-                }}
+              {/* Both choices shown, the current one filled (owner, 2 Jan
+                  2027: one word read like a button to switch). */}
+              <div
+                role="radiogroup"
+                aria-label="How to split"
+                className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1"
               >
-                {equal ? "Equally" : "Unequally"}
-              </button>
+                {([true, false] as const).map((eq) => (
+                  <button
+                    key={String(eq)}
+                    type="button"
+                    role="radio"
+                    aria-checked={equal === eq}
+                    className={cn(
+                      "min-h-9 rounded-full px-3 text-sm",
+                      equal === eq
+                        ? "bg-card font-medium shadow-sm"
+                        : "text-muted-foreground",
+                    )}
+                    onClick={() => {
+                      if (equal === eq) return;
+                      if (equal) setShare(mine);
+                      setEqual(eq);
+                      setInMe(true);
+                      setInThem(true);
+                    }}
+                  >
+                    {eq ? "Equally" : "Unequally"}
+                  </button>
+                ))}
+              </div>
             </div>
             <ul className="divide-y rounded-2xl bg-muted px-4">
               {(
@@ -568,14 +587,14 @@ function EntrySheet({
                   ) : null}
                   <span className="min-w-0 flex-1 text-base">{name}</span>
                   {!equal && i === 0 ? (
-                    <div className="w-32">
-                      <MoneyInput
-                        id="split-share"
-                        aria-label="Your share"
-                        value={share}
-                        onChange={setShare}
-                      />
-                    </div>
+                    <MoneyInput
+                      id="split-share"
+                      aria-label="Your share"
+                      value={share}
+                      onChange={setShare}
+                      className="-mr-3 w-32"
+                      inputClassName="h-10 border-border bg-background pr-3 text-right font-medium"
+                    />
                   ) : (
                     <span className="tabular text-base font-medium">
                       {formatINR(Math.max(0, value))}

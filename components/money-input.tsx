@@ -10,6 +10,7 @@ export function MoneyInput({
   value,
   onChange,
   className,
+  inputClassName,
   id,
   name,
   placeholder = "0",
@@ -19,6 +20,8 @@ export function MoneyInput({
   value: number | null;
   onChange: (v: number | null) => void;
   className?: string;
+  /** Extra classes on the input itself, e.g. text-right. */
+  inputClassName?: string;
   id?: string;
   name?: string;
   placeholder?: string;
@@ -42,7 +45,10 @@ export function MoneyInput({
         required={required}
         aria-label={ariaLabel}
         placeholder={placeholder}
-        className="tabular h-12 w-full min-w-0 rounded-2xl border border-transparent bg-muted pl-8.5 pr-4 text-base focus-visible:border-foreground placeholder:text-muted-foreground"
+        className={cn(
+          "tabular h-12 w-full min-w-0 rounded-2xl border border-transparent bg-muted pl-8.5 pr-4 text-base focus-visible:border-foreground placeholder:text-muted-foreground",
+          inputClassName,
+        )}
         value={display}
         onFocus={(e) => {
           setDraft(value == null ? "" : fmt.format(value));

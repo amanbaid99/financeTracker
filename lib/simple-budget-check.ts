@@ -14,6 +14,7 @@ export const simpleBudgetSchema = z.object({
         name: z.string().trim().min(1, "Name each cost.").max(80),
         amount: z.number().int().min(0).max(1e9),
         kind: z.enum(LINE_KINDS).optional(),
+        day: z.number().int().min(1).max(31).optional(),
       }),
     )
     .max(50),

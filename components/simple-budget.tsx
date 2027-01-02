@@ -24,6 +24,7 @@ import {
   LINE_KINDS,
   lineKind,
   sortLines,
+  ordinal,
   settle,
   type BudgetShare,
   type FixedLine,
@@ -229,9 +230,14 @@ export function SimpleBudgetBoard({
                   icon={lineKind(f)}
                   // Expenses is most lines: only other types say so.
                   detail={
-                    lineKind(f) === "expense"
-                      ? undefined
-                      : SHARE[lineKind(f)].label
+                    [
+                      lineKind(f) === "expense"
+                        ? null
+                        : SHARE[lineKind(f)].label,
+                      f.day ? `Due on the ${ordinal(f.day)}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || undefined
                   }
                   amount={f.amount}
                   onEdit={() => setSheet({ kind: "fixed", line: f })}
@@ -255,26 +261,6 @@ export function SimpleBudgetBoard({
               text="Add a fixed cost"
               onClick={() => setSheet({ kind: "fixed", line: null })}
             />
-          </div>
-        </section>
-
-        {/* Its own section, not a line of the monthly budget (owner, 31
-            Dec 2026): the least you need a day for meals and travel.
-            Status warns you when what's free a day is below it. */}
-        <section aria-labelledby="day-title" className="space-y-2">
-          <h2 id="day-title" className="text-lg font-bold tracking-tight">
-            Every day
-          </h2>
-          <div className="rounded-2xl border bg-card px-4 lg:rounded-3xl">
-            <ul aria-label="Every day">
-              <Row
-                label="Least you need a day"
-                detail="Meals and travel. Status warns you below this."
-                icon="personal"
-                amount={budget.dailyFloor ?? 0}
-                onEdit={() => setSheet({ kind: "floor" })}
-              />
-            </ul>
           </div>
         </section>
 
@@ -345,6 +331,26 @@ export function SimpleBudgetBoard({
             </span>
           </button>
         </section>
+
+        {/* At the bottom (owner, 2 Jan 2027). Its own section, not a line of the monthly budget (owner, 31
+            Dec 2026): the least you need a day for meals and travel.
+            Status warns you when what's free a day is below it. */}
+        <section aria-labelledby="day-title" className="space-y-2">
+          <h2 id="day-title" className="text-lg font-bold tracking-tight">
+            Every day
+          </h2>
+          <div className="rounded-2xl border bg-card px-4 lg:rounded-3xl">
+            <ul aria-label="Every day">
+              <Row
+                label="Least you need a day"
+                detail="Meals and travel. Status warns you below this."
+                icon="personal"
+                amount={budget.dailyFloor ?? 0}
+                onEdit={() => setSheet({ kind: "floor" })}
+              />
+            </ul>
+          </div>
+        </section>
       </div>
 
       {sheet?.kind === "salary" && (
@@ -411,6 +417,7 @@ export function SimpleBudgetBoard({
                             name: l.name,
                             amount: l.amount,
                             kind: l.kind,
+                            ...(l.day ? { day: l.day } : {}),
                           }
                         : f,
                     ),
@@ -424,6 +431,7 @@ export function SimpleBudgetBoard({
                         name: l.name,
                         amount: l.amount,
                         kind: l.kind,
+                        ...(l.day ? { day: l.day } : {}),
                       },
                     ],
                   }
@@ -607,7 +615,7 @@ function AmountSheet({
   );
 }
 
-type KindLine = SaveLine & { kind?: LineKind };
+type KindLine = SaveLine & { kind?: LineKind; day?: number };
 
 function LineSheet({
   title,
@@ -620,7 +628,7 @@ function LineSheet({
   onClose,
 }: {
   title: string;
-  line: SaveLine | null;
+  line: KindLine | null;
   /** Shown as a type picker when given (fixed lines). */
   kind?: LineKind;
   budget: SimpleBudget;
@@ -635,6 +643,7 @@ function LineSheet({
   const [amount, setAmount] = useState<number | null>(line?.amount ?? null);
   const [goalId, setGoalId] = useState(line?.goalId ?? "");
   const [kind, setKind] = useState(givenKind);
+  const [day, setDay] = useState(line?.day ? String(line.day) : "");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const persist = useContext(SaveTo);
   const { pending, run, errorText } = useRun(onClose);
@@ -652,6 +661,9 @@ function LineSheet({
                 amount: amount ?? 0,
                 goalId: goals && goalId ? goalId : null,
                 ...(kind ? { kind } : {}),
+                ...(kind && Number(day) >= 1 && Number(day) <= 31
+                  ? { day: Number(day) }
+                  : {}),
               }),
             ),
           );
@@ -675,6 +687,22 @@ function LineSheet({
             required
           />
         </Field>
+        {kind && (
+          <Field label="Due on day (optional)" htmlFor="l-day">
+            <Input
+              id="l-day"
+              inputMode="numeric"
+              value={day}
+              onChange={(e) =>
+                setDay(e.target.value.replace(/[^\d]/g, "").slice(0, 2))
+              }
+              placeholder="e.g. 5"
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              Day of the month. Adding it to Debit on Status fills the date.
+            </p>
+          </Field>
+        )}
         {kind && (
           <fieldset className="space-y-1.5">
             <legend className="text-sm font-medium">Type</legend>

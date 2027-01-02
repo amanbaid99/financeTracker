@@ -106,6 +106,17 @@ test("the Splitter, shared with a Splitter-only login", async ({ browser }) => {
   await expect(sheet.getByTestId("split-shares")).toHaveText(
     "You ₹901 · Riya ₹900",
   );
+  // Unequally: type your share, the rest is theirs. Both choices show.
+  await sheet.getByRole("radio", { name: "Unequally", exact: true }).click();
+  await sheet.getByLabel("Your share").fill("200");
+  await expect(sheet.getByTestId("split-shares")).toHaveText(
+    "You ₹200 · Riya ₹1,601",
+  );
+  await sheet.screenshot({ path: "test-results/split-unequal.png" });
+  await sheet.getByRole("radio", { name: "Equally", exact: true }).click();
+  await expect(sheet.getByTestId("split-shares")).toHaveText(
+    "You ₹901 · Riya ₹900",
+  );
   await sheet.getByRole("button", { name: "Add" }).click();
   await settle(page);
   await expect(page.getByTestId("split-balance")).toHaveText("₹900");

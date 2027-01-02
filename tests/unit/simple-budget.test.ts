@@ -10,6 +10,8 @@ import {
   toSheet,
   type SimpleBudget,
   sortLines,
+  nextDueDate,
+  ordinal,
 } from "@/lib/simple-budget";
 
 const f1 = "00000000-0000-4000-8000-0000000000f1";
@@ -311,5 +313,43 @@ describe("Each month order", () => {
       "Mom",
       "RD",
     ]);
+  });
+});
+
+describe("due day", () => {
+  it("finds the next due date from a day of the month", () => {
+    expect(nextDueDate(5, "2027-01-02")).toBe("2027-01-05");
+    expect(nextDueDate(2, "2027-01-02")).toBe("2027-01-02");
+    expect(nextDueDate(1, "2027-01-02")).toBe("2027-02-01");
+    expect(nextDueDate(31, "2027-02-10")).toBe("2027-02-28");
+    expect(nextDueDate(10, "2027-12-20")).toBe("2028-01-10");
+  });
+  it("says 1st, 2nd, 3rd, 11th, 22nd", () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31].map(ordinal)).toEqual([
+      "1st",
+      "2nd",
+      "3rd",
+      "4th",
+      "11th",
+      "12th",
+      "13th",
+      "21st",
+      "22nd",
+      "23rd",
+      "31st",
+    ]);
+  });
+  it("keeps the day through the saved sheet", () => {
+    const b = readSimpleBudget(
+      toSheet({
+        salary: 100000,
+        fixed: [{ id: "r", name: "Rent", amount: 23000, day: 5 }],
+        save: 0,
+        lines: [],
+        fundIds: [],
+        emiOverrides: {},
+      }),
+    );
+    expect(b.fixed[0].day).toBe(5);
   });
 });

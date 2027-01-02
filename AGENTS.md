@@ -135,7 +135,7 @@ and its dependencies are available there (it brings `pypdfium2`; `pypdf` is **no
   and `/goals/salary` to `/goals/budget`, `/updates` to `/goals` (the balance page joined Edit loan),
   `/wishlist`, `/cards/household`, `/ask` and `/cards/spends` to `/cards` (Spending removed again 2 Jan 2027), and
   `/help` and `/whats-new` to `/today`.
-- There's no + button (removed 14 Dec 2026): each page has its own quick buttons. Links with
+- There's no + button (removed 14 Dec 2026), and Status has no quick buttons (2 Jan 2027). Links with
   `?do=...` open a page's sheet, and buttons on the same page fire a `tracker:quick-action` event
   (`components/quick-add.tsx`). Pages listen with `useQuickAction`. Clear the param with
   `clearParam` after opening.

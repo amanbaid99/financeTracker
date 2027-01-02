@@ -72,8 +72,9 @@ export function budgetPins(lines: SaveLine[]): Map<string, number> {
  * Save and invest is split by goal, in the order Goals shows them (owner,
  * 29 Dec 2026: automatic again, by urgency, no thinking). Each goal gets up
  * to what it needs a month; amounts you set stay put; what's left goes to
- * the last goal (lib/save-split.ts). A goal with nothing to put in, or no
- * date, shows only if you set an amount on it. A loan with a Close it by
+ * the last goal (lib/save-split.ts). A goal with nothing to put in shows
+ * only if you set an amount on it; one with no date always shows, at what
+ * you set (₹0 by default). A loan with a Close it by
  * date is a row too, right after the emergency fund. Each row's status is
  * for the amount it gets.
  */
@@ -113,6 +114,11 @@ export function budgetNeeds({
         ? lockedStatus(group.goal, 0, today, false, sipStart).needed
         : group.required;
       const required = needed ?? group.required;
+      // No date (owner, 2 Jan 2027, a Backup goal): always listed, at ₹0
+      // unless you type an amount, and never given what's left over.
+      const undated = !group.goal.targetDate;
+      if (undated)
+        return [{ ...budgetGoalInput({ ...group, required: 0 }), fixed: true }];
       if ((required === null || required <= 0) && !pinned) return [];
       return [budgetGoalInput({ ...group, required })];
     });

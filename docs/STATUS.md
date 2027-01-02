@@ -79,6 +79,25 @@ A shared ledger per person, like a split app (DECISIONS, 1 Jan 2027).
 - Tests: `tests/unit/splitter.test.ts`, a Splitter case in the RLS tests, and
   `tests/e2e/splitter.spec.ts` (owner and member in two browsers, the fake AI reading text).
 
+## Budget due days, undated goals on Budget, Splitter form fixes, 2 Jan 2027
+
+- Budget lines can have a due day ("Due on day", 1 to 31), shown as "Due on the 5th". Something
+  to pay on Status lists budget lines not in Debit yet ("From your budget"); a tap fills name,
+  amount and the next due date (`nextDueDate`), so Debit sorts it. Loan EMI lines and Save or
+  Personal lines aren't offered.
+- A goal with no date is always on Budget's Save and invest (owner's Backup goal), at ₹0
+  unless you type an amount, and never given what's left over (`fixed`).
+- Splitter form: Equally and Unequally are a two-choice switch, and the Your share box is
+  right-aligned with the other person's amount.
+- The Splitter link beside Credit on Status is gone (the Splitter has its own tab).
+
+## Status quick buttons removed, Every day at the bottom of Budget, 2 Jan 2027
+
+Owner: removed Add bill, Bank and Extra money under the Status card (and `quick-button.tsx`).
+Bills are still added from each card's page, the bank balance from "In your bank", and
+`/cards?do=bill|bank|extra` still open their sheets. Budget's Every day (Least you need a day)
+moved below Save and invest.
+
 ## Budget's Each month sorts itself, 2 Jan 2027
 
 Owner: group and sort the list. After Salary: EMIs largest first, then expenses largest first,

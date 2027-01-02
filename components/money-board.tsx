@@ -1,16 +1,14 @@
 "use client";
 
 import {
-  Coins,
   Banknote,
   CreditCard,
   HandCoins,
-  Users,
-  Landmark,
   Plus,
   Receipt,
   type LucideIcon,
 } from "lucide-react";
+import { nextDueDate, ordinal } from "@/lib/simple-budget";
 import Link from "next/link";
 import { CardFace } from "@/components/card-face";
 import { useCallback, useState } from "react";
@@ -23,8 +21,7 @@ import {
   CreditPaymentProvider,
 } from "@/components/credit-payment";
 import { MoneyInput } from "@/components/money-input";
-import { QUICK_ACTION, useQuickAction } from "@/components/quick-add";
-import { QuickButton } from "@/components/quick-button";
+import { useQuickAction } from "@/components/quick-add";
 import { Sheet } from "@/components/sheet";
 import { SimpleCardSheet } from "@/components/simple-card-sheet";
 import { SyncNowButton } from "@/components/sync-now-button";
@@ -94,7 +91,13 @@ export function MoneyBoard({
   payingBack = [],
   selfLoan = null,
   room = null,
+  budgetLines = [],
 }: {
+  /**
+   * Budget's monthly lines you pay yourself (owner, 2 Jan 2027): picks in
+   * Something to pay, with the next due date from their day.
+   */
+  budgetLines?: BudgetPick[];
   /** What's free a day until salary; null without a bank balance. */
   room?: GuiltFree | null;
   /** Loans switched to Show on Status: their progress, under the card. */
@@ -203,38 +206,6 @@ export function MoneyBoard({
     if (card && bill) setSheet({ kind: "bill", card, bill });
   };
 
-  // The quick actions (Credit and To pay are the + Add on each list): round buttons under the summary on a phone, small
-  // buttons beside the title on a laptop.
-  const quickActions = (compact: boolean) => (
-    <>
-      <QuickButton
-        compact={compact}
-        icon={Receipt}
-        text="Add bill"
-        label="Add a card bill"
-        onClick={pickBill}
-      />
-      <QuickButton
-        compact={compact}
-        icon={Landmark}
-        text="Bank"
-        label="Update bank balance"
-        onClick={() => setSheet({ kind: "bank" })}
-      />
-      <QuickButton
-        compact={compact}
-        icon={Coins}
-        text="Extra money"
-        label="I have extra money"
-        onClick={() =>
-          window.dispatchEvent(
-            new CustomEvent(QUICK_ACTION, { detail: "extra" }),
-          )
-        }
-      />
-    </>
-  );
-
   return (
     // With bank emails coming in, a bill payment already shows up as money
     // out, so don't offer to take it off the bank again.
@@ -248,12 +219,6 @@ export function MoneyBoard({
           <p className="min-w-0 pr-10 pt-5 font-serif text-[1.75rem] italic leading-tight tracking-tight lg:pr-0 lg:pt-0 xl:text-4xl">
             {line}
           </p>
-          <nav
-            aria-label="Quick actions"
-            className="hidden shrink-0 gap-2 whitespace-nowrap lg:flex"
-          >
-            {quickActions(true)}
-          </nav>
         </div>
         {syncWarning && (
           <Link
@@ -421,14 +386,6 @@ export function MoneyBoard({
                 )}
               </dl>
             </section>
-
-            {/* Quick actions, instead of add rows in each list. */}
-            <nav
-              aria-label="Quick actions"
-              className="grid grid-cols-4 gap-2 max-lg:order-7 lg:hidden"
-            >
-              {quickActions(false)}
-            </nav>
 
             {/* Debit (owner, 25 Dec 2026, was Due this month): everything to pay, soonest first. Card bills
                 are listed for their dates but already counted in On your
@@ -620,13 +577,6 @@ export function MoneyBoard({
                   Credit
                 </h2>
                 <span className="flex-1" />
-                <Link
-                  href="/split"
-                  className="press inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium"
-                >
-                  <Users className="size-4" aria-hidden />
-                  Splitter
-                </Link>
                 <Button
                   type="button"
                   size="sm"
@@ -786,6 +736,10 @@ export function MoneyBoard({
         <ItemSheet
           itemKind={sheet.itemKind}
           item={sheet.item}
+          today={today}
+          picks={budgetLines.filter(
+            (l) => !status.payables.some((p) => p.name === l.name),
+          )}
           onClose={close}
         />
       )}
@@ -910,13 +864,25 @@ function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
 }
 
 /** Money owed to you (Credit) or something else to pay (Debit). */
+export interface BudgetPick {
+  name: string;
+  amount: number;
+  /** Day of the month it's due, when set on Budget. */
+  day: number | null;
+}
+
 function ItemSheet({
   itemKind,
   item,
+  today,
+  picks,
   onClose,
 }: {
   itemKind: MoneyItem["kind"];
   item: MoneyItem | null;
+  today: string;
+  /** Budget lines not in Debit yet, offered when adding something to pay. */
+  picks: BudgetPick[];
   onClose: () => void;
 }) {
   const owed = itemKind === "owed_to_me";
@@ -951,6 +917,37 @@ function ItemSheet({
           );
         }}
       >
+        {!owed && !item && picks.length > 0 && (
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">From your budget</p>
+            <div
+              role="group"
+              aria-label="From your budget"
+              className="flex flex-wrap gap-2"
+            >
+              {picks
+                .toSorted((a, b) => (a.day ?? 99) - (b.day ?? 99))
+                .map((p) => (
+                  <button
+                    key={p.name}
+                    type="button"
+                    className={cn(
+                      "press min-h-10 rounded-full bg-muted px-3 text-sm",
+                      label === p.name && "bg-primary text-primary-foreground",
+                    )}
+                    onClick={() => {
+                      setLabel(p.name);
+                      setAmount(p.amount);
+                      setDue(p.day ? nextDueDate(p.day, today) : "");
+                    }}
+                  >
+                    {p.name} · {formatINR(p.amount)}
+                    {p.day ? ` · ${ordinal(p.day)}` : ""}
+                  </button>
+                ))}
+            </div>
+          </div>
+        )}
         <Field label={owed ? "What is it" : "What for"} htmlFor="i-label">
           <Input
             id="i-label"

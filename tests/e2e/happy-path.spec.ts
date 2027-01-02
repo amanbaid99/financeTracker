@@ -809,7 +809,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // A new bill is unpaid: it shows under Debit with its due date
   // worked out from the card's days, and the big number is the bank minus
   // what's on the cards minus other bills this month.
-  await page.getByRole("button", { name: "Add a card bill" }).click();
+  await page.goto("/cards?do=bill");
   await page.getByLabel("Statement month").fill("2026-09");
   await expect(page.getByLabel("Due date")).toHaveValue("2026-10-08");
   await page.getByLabel("Bill amount").fill("100000");
@@ -918,7 +918,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     await expect(credit).toContainText("₹72,810");
   }
   // Logging the same month again doesn't overwrite it.
-  await page.getByRole("button", { name: "Add a card bill" }).click();
+  await page.goto("/cards?do=bill");
   await page.getByLabel("Statement month").fill("2026-09");
   await page.getByLabel("Bill amount").fill("1");
   await page.getByRole("button", { name: "Add bill", exact: true }).click();
@@ -977,7 +977,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   // No cheat sheet.
   await expect(page.getByText(/Which card to use|Visit log/)).toHaveCount(0);
   await page.getByRole("link", { name: "Status" }).first().click();
-  await page.getByRole("button", { name: "Add a card bill" }).click();
+  await page.goto("/cards?do=bill");
   await page.getByLabel("Statement month").fill("2026-10");
   await page.getByLabel("Bill amount").fill("300000");
   await page.getByRole("button", { name: "Add bill", exact: true }).click();
@@ -998,7 +998,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   });
 
   // Each card has its own page: bills, outstanding, milestones.
-  await page.getByRole("link", { name: "Status" }).first().click();
+  await go("/cards");
   await page.getByRole("link", { name: "Open Regalia Gold" }).click();
   await expect(
     page.getByRole("list", { name: "Bill history" }).getByRole("listitem"),
@@ -1115,7 +1115,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     fullPage: true,
   });
 
-  // Status has I have extra money among its quick buttons. A one-time amount
+  // I have extra money opens from a link (no quick buttons, 2 Jan 2027). A one-time amount
   // first covers what Status is short, kept in the bank.
   await go("/cards");
   // Short shows as a minus on the big number.
@@ -1124,7 +1124,7 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
     .getByRole("region", { name: "Status" })
     .getByTestId("status-amount")
     .getAttribute("data-short");
-  await page.getByRole("button", { name: "I have extra money" }).click();
+  await page.goto("/cards?do=extra");
   const extraSheet = page.getByRole("dialog", { name: "I have extra money" });
   await expect(extraSheet).toBeVisible();
   await extraSheet.getByLabel("How much?").fill("1000000");
@@ -1189,10 +1189,27 @@ test("invite-only sign in and goal tracking", async ({ page }) => {
   await expect(
     page.getByRole("radio", { name: "Expenses", exact: true }),
   ).toHaveAttribute("aria-checked", "true");
+  // A due day (owner, 2 Jan 2027): Debit fills the date from it.
+  await page.getByLabel("Due on day (optional)").fill("5");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("button", { name: "Edit Rent" })).toContainText(
     "₹23,000",
   );
+  await expect(page.getByRole("button", { name: "Edit Rent" })).toContainText(
+    "Due on the 5th",
+  );
+  await page.goto("/cards");
+  await page.getByRole("button", { name: "Add something to pay" }).click();
+  await page
+    .getByRole("group", { name: "From your budget" })
+    .getByRole("button", { name: /^Rent · ₹23,000 · 5th$/ })
+    .click();
+  await expect(page.getByLabel("What for")).toHaveValue("Rent");
+  await expect(page.getByLabel("Due by (optional)")).toHaveValue(
+    /^\d{4}-\d{2}-05$/,
+  );
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.goto("/goals/budget");
   // No What your goals need section on Budget (owner removed it).
   await expect(
     page.getByRole("heading", { name: "What your goals need" }),

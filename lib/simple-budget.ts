@@ -28,6 +28,47 @@ export interface FixedLine {
   amount: number;
   /** Not set: an EMI line from a loan (`emi-…`) is an EMI, others a cost. */
   kind?: LineKind;
+  /**
+   * Day of the month it's due, 1 to 31 (owner, 2 Jan 2027). Adding it to
+   * Debit fills the next due date, so Debit sorts it.
+   */
+  day?: number;
+}
+
+/** 1st, 2nd, 3rd, 4th … 31st. */
+export function ordinal(n: number): string {
+  const t = n % 100;
+  const s =
+    t >= 11 && t <= 13
+      ? "th"
+      : n % 10 === 1
+        ? "st"
+        : n % 10 === 2
+          ? "nd"
+          : n % 10 === 3
+            ? "rd"
+            : "th";
+  return `${n}${s}`;
+}
+
+/**
+ * The next date a monthly line falls due, yyyy-mm-dd: this month when the
+ * day is today or later, else next month. Short months use their last day.
+ */
+export function nextDueDate(day: number, today: string): string {
+  let y = Number(today.slice(0, 4));
+  let m = Number(today.slice(5, 7));
+  const last = (yy: number, mm: number) =>
+    new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+  if (Math.min(day, last(y, m)) < Number(today.slice(8, 10))) {
+    m += 1;
+    if (m === 13) {
+      m = 1;
+      y += 1;
+    }
+  }
+  const d = Math.min(day, last(y, m));
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
 /** A line's type, with the default for lines saved before types existed. */
@@ -140,6 +181,7 @@ export function readSimpleBudget(sheet: BudgetSheet | null): SimpleBudget {
         name: r.name,
         amount: rowAmount(r, sheet.salary),
         ...(r.kind ? { kind: r.kind } : {}),
+        ...(r.day ? { day: r.day } : {}),
       })),
     save,
     lines: (sheet.saveLines ?? []).map((l) => ({ ...l })),
@@ -188,6 +230,7 @@ export function toSheet(b: SimpleBudget): BudgetSheet {
       value: f.amount,
       loanId: null,
       ...(f.kind ? { kind: f.kind } : {}),
+      ...(f.day ? { day: f.day } : {}),
     })),
     excludedLoanIds: [],
     rules: {

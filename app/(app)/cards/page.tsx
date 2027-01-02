@@ -19,6 +19,7 @@ import {
 import { moneyStatus, type MoneyItem } from "@/lib/money-status";
 import { moneyLine } from "@/lib/money-lines";
 import { loadSimpleBudget } from "@/lib/budget-ratio-data";
+import { lineKind } from "@/lib/simple-budget";
 import { guiltFree } from "@/lib/guilt-free";
 import { salaryCameEarly } from "@/lib/payday";
 import { loadSplitBalances } from "@/lib/splitter-data";
@@ -141,6 +142,15 @@ export default async function CardsPage({
         line={moneyLine(today)}
         payingBack={loans.filter((l) => l.onStatus && l.outstanding > 0)}
         room={room}
+        // Lines you pay yourself: not loan EMIs (already in Debit), not
+        // Save or Personal.
+        budgetLines={budget.fixed
+          .filter(
+            (f) =>
+              !f.id.startsWith("emi-") &&
+              !["save", "personal"].includes(lineKind(f)),
+          )
+          .map((f) => ({ name: f.name, amount: f.amount, day: f.day ?? null }))}
         selfLoan={selfLoan}
       />
     </main>
