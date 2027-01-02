@@ -259,3 +259,92 @@ export async function loadLinkLedger(
     link: token,
   };
 }
+
+/** A spend on the "Add from your spends" page. */
+export interface PickSpend extends SpendLite {
+  /** Card name, or "UPI" for a bank payment. */
+  via: string;
+  /** Already in a ledger: whose. */
+  inLedger: string | null;
+}
+
+/**
+ * Your latest 50 card and UPI spends, newest first, for adding to a ledger
+ * (owner, 2 Jan 2027), and the ledgers you can add them to.
+ */
+export async function loadSpendPicker(): Promise<{
+  people: { id: string; name: string }[];
+  spends: PickSpend[];
+}> {
+  const { supabase, user } = await requireUser();
+  const [people, card, bank, cards, tagged] = await Promise.all([
+    supabase
+      .from("split_people")
+      .select("id,name")
+      .eq("user_id", user.id)
+      .order("created_at"),
+    supabase
+      .from("card_transactions")
+      .select("id,amount,merchant,happened_at,card_id")
+      .eq("user_id", user.id)
+      .eq("kind", "spend")
+      .order("happened_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("bank_transactions")
+      .select("id,amount,party,happened_at")
+      .eq("user_id", user.id)
+      .eq("kind", "debit")
+      .order("happened_at", { ascending: false })
+      .limit(50),
+    supabase.from("credit_cards").select("id,label").eq("user_id", user.id),
+    supabase
+      .from("split_entries")
+      .select("spend_source,spend_id,person_id")
+      .eq("user_id", user.id)
+      .not("spend_id", "is", null),
+  ]);
+  for (const r of [people, card, bank, cards, tagged])
+    if (r.error) throw new Error(r.error.message);
+  const names = new Map((people.data ?? []).map((p) => [p.id, p.name]));
+  const label = new Map((cards.data ?? []).map((c) => [c.id, c.label]));
+  const inLedger = new Map(
+    (tagged.data ?? []).map((t) => [
+      `${t.spend_source}:${t.spend_id}`,
+      names.get(t.person_id) ?? "a ledger",
+    ]),
+  );
+  const ist = (at: string) => todayIST(new Date(at));
+  const spends = [
+    ...(card.data ?? []).map((s) => ({
+      at: s.happened_at,
+      source: "card" as const,
+      id: s.id,
+      name: s.merchant?.trim() || "Card spend",
+      amount: s.amount,
+      date: ist(s.happened_at),
+      via: label.get(s.card_id) ?? "Card",
+    })),
+    ...(bank.data ?? []).map((s) => ({
+      at: s.happened_at,
+      source: "bank" as const,
+      id: s.id,
+      name: s.party?.trim() || "UPI",
+      amount: s.amount,
+      date: ist(s.happened_at),
+      via: "UPI",
+    })),
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 50)
+    .map((s) => ({
+      source: s.source,
+      id: s.id,
+      name: s.name,
+      amount: s.amount,
+      date: s.date,
+      via: s.via,
+      inLedger: inLedger.get(`${s.source}:${s.id}`) ?? null,
+    }));
+  return { people: people.data ?? [], spends };
+}

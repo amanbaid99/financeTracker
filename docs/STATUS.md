@@ -79,6 +79,15 @@ A shared ledger per person, like a split app (DECISIONS, 1 Jan 2027).
 - Tests: `tests/unit/splitter.test.ts`, a Splitter case in the RLS tests, and
   `tests/e2e/splitter.spec.ts` (owner and member in two browsers, the fake AI reading text).
 
+## Splitter: Add from your spends, 2 Jan 2027
+
+Owner: a button on each ledger ("Add from your spends") opens `/split/spends`: your latest 50
+card and UPI spends, newest first, 10 a page (Newer / Older). Tap to tick one or many (ticks
+stay across pages), choose Half each or All theirs, then "Add N to Riya". Each becomes an
+expense you paid, tagged to its spend (`addSpendsToSplitter`, `loadSpendPicker`,
+`components/spend-picker.tsx`). Spends already in a ledger show "Added to …" and can't be
+ticked. With more than one ledger, pick which at the top.
+
 ## Budget due days, undated goals on Budget, Splitter form fixes, 2 Jan 2027
 
 - Budget lines can have a due day ("Due on day", 1 to 31), shown as "Due on the 5th". Something

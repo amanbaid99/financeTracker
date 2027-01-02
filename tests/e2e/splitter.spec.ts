@@ -297,7 +297,55 @@ test("the Splitter, shared with a Splitter-only login", async ({ browser }) => {
   await anon.goto(link);
   await expect(anon.getByTestId("split-balance")).toHaveCount(0);
 
+  // Add from your spends (owner, 2 Jan 2027): the latest 50, 10 a page,
+  // ticks kept across pages. The tagged lunch is already in.
+  const base = Date.now();
+  const shops = await admin
+    .from("bank_transactions")
+    .insert(
+      Array.from({ length: 12 }, (_, i) => ({
+        user_id: ownerId,
+        amount: 100 + i,
+        kind: "debit",
+        party: `SHOP ${i + 1}`,
+        happened_at: new Date(base + (i + 1) * 60_000).toISOString(),
+        source_id: `e2e-pick-${run}-${i}`,
+      })),
+    )
+    .select("id");
+  expect(shops.error).toBeNull();
+  await page.goto("/split");
+  await page.getByRole("link", { name: "Add from your spends" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Add from your spends" }),
+  ).toBeVisible();
+  const list = page.getByRole("list", { name: "Your spends" });
+  await expect(list.getByRole("checkbox")).toHaveCount(10);
+  await list.getByRole("checkbox", { name: /^SHOP 12, ₹111/ }).click();
+  await page.getByRole("button", { name: "Older" }).click();
+  await expect(page.getByText("Page 2 of 2")).toBeVisible();
+  await expect(
+    list.getByRole("checkbox", { name: /THE GOOD RESTAURANT/ }),
+  ).toBeDisabled();
+  await expect(list).toContainText("Added to Riya");
+  await list.getByRole("checkbox", { name: /^SHOP 1, ₹100/ }).click();
+  await page.getByRole("radio", { name: "All Riya's" }).click();
+  await expect(page.getByTestId("pick-summary")).toHaveText(
+    "2 spends, ₹211. Riya owes you ₹211.",
+  );
+  await page.screenshot({ path: "test-results/split-pick.png" });
+  await page.getByRole("button", { name: "Add 2 to Riya" }).click();
+  await expect(page).toHaveURL(/\/split$/);
+  await expect(page.getByTestId("split-balance")).toHaveText("₹561");
+
   await admin.from("bank_transactions").delete().eq("id", spend.data!.id);
+  await admin
+    .from("bank_transactions")
+    .delete()
+    .in(
+      "id",
+      shops.data!.map((r) => r.id),
+    );
   await ownerCtx.close();
   await memberCtx.close();
   await anonCtx.close();

@@ -198,6 +198,104 @@ export async function deleteEntry(id: string): Promise<Result> {
 }
 
 /**
+ * Add your own spends to a ledger (owner, 2 Jan 2027: pick from the latest
+ * spends). You paid each; `split` says whose it was: half each (your half
+ * has the odd rupee) or all theirs. One already in a ledger is skipped.
+ */
+export async function addSpendsToSplitter(input: {
+  personId: string;
+  split: "half" | "all_theirs";
+  spends: { source: "card" | "bank"; id: string }[];
+}): Promise<Result & { added?: number }> {
+  try {
+    const v = z
+      .object({
+        personId: z.string().uuid(),
+        split: z.enum(["half", "all_theirs"]),
+        spends: z
+          .array(
+            z.object({
+              source: z.enum(["card", "bank"]),
+              id: z.string().uuid(),
+            }),
+          )
+          .min(1, "Pick at least one spend.")
+          .max(50),
+      })
+      .parse(input);
+    const { supabase, user } = await requireUser();
+    const ids = (src: "card" | "bank") =>
+      v.spends.filter((s) => s.source === src).map((s) => s.id);
+    const [card, bank, taken] = await Promise.all([
+      ids("card").length
+        ? supabase
+            .from("card_transactions")
+            .select("id,amount,merchant,happened_at")
+            .eq("user_id", user.id)
+            .in("id", ids("card"))
+        : Promise.resolve({ data: [], error: null }),
+      ids("bank").length
+        ? supabase
+            .from("bank_transactions")
+            .select("id,amount,party,happened_at")
+            .eq("user_id", user.id)
+            .in("id", ids("bank"))
+        : Promise.resolve({ data: [], error: null }),
+      supabase
+        .from("split_entries")
+        .select("spend_source,spend_id")
+        .eq("user_id", user.id)
+        .in(
+          "spend_id",
+          v.spends.map((s) => s.id),
+        ),
+    ]);
+    if (card.error || bank.error || taken.error)
+      throw new Error((card.error ?? bank.error ?? taken.error)!.message);
+    const inLedger = new Set(
+      (taken.data ?? []).map((t) => `${t.spend_source}:${t.spend_id}`),
+    );
+    const found = [
+      ...(card.data ?? []).map((r) => ({
+        source: "card" as const,
+        id: r.id,
+        amount: r.amount,
+        name: r.merchant?.trim() || "Card spend",
+        at: r.happened_at,
+      })),
+      ...(bank.data ?? []).map((r) => ({
+        source: "bank" as const,
+        id: r.id,
+        amount: r.amount,
+        name: r.party?.trim() || "UPI",
+        at: r.happened_at,
+      })),
+    ].filter((s) => !inLedger.has(`${s.source}:${s.id}`));
+    let added = 0;
+    for (const s of found) {
+      const saved = await saveEntry({
+        id: null,
+        personId: v.personId,
+        kind: "expense",
+        note: s.name.slice(0, 80),
+        amount: s.amount,
+        paidBy: "me",
+        mode: "custom",
+        myShare: v.split === "half" ? Math.ceil(s.amount / 2) : 0,
+        date: todayIST(new Date(s.at)),
+        spend: { source: s.source, id: s.id },
+      });
+      if (!saved.ok) return { ...saved, added };
+      added += 1;
+    }
+    revalidatePath("/split/spends");
+    return { ok: true, added };
+  } catch (e) {
+    return fail(e, "Could not add them. Try again.");
+  }
+}
+
+/**
  * Read typed text into entries for review. Nothing is saved: the person
  * checks the drafts and presses Save.
  */

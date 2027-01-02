@@ -1,6 +1,15 @@
 "use client";
 
-import { Link2, Pencil, Plus, Sparkles, Trash2, UserPlus } from "lucide-react";
+import {
+  Link2,
+  Pencil,
+  Plus,
+  Receipt,
+  Sparkles,
+  Trash2,
+  UserPlus,
+} from "lucide-react";
+import NextLink from "next/link";
 import {
   createContext,
   useContext,
@@ -235,6 +244,16 @@ function LedgerView({
             Settle up
           </button>
         </div>
+        {/* Your latest spends, to add one or many (owner, 2 Jan 2027). */}
+        {viewer === "owner" && !data.link && (
+          <NextLink
+            href={`/split/spends?to=${ledger.person.id}`}
+            className="press mt-3 flex min-h-11 items-center justify-center gap-1.5 rounded-full text-sm font-medium text-hero-foreground underline-offset-4 hover:underline"
+          >
+            <Receipt className="size-4" aria-hidden />
+            Add from your spends
+          </NextLink>
+        )}
       </section>
 
       <TextBox personId={ledger.person.id} viewer={viewer} them={them} />
